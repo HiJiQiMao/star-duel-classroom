@@ -5,7 +5,7 @@ function ornament(s){return `<div class="ornament"><i></i><h1>${s}</h1><i></i></
 function podium(){return `<span class="summon" aria-hidden="true"><i class="aura"></i><i class="disc"><b></b><em></em></i><i class="radius"></i></span>`}
 function displayHero(i,t){
  const h=heroOf(mode==='solo'?sideData(i):t,i),k=spellOf(h);
- return `<div class="heroArea"><button aria-label="${esc(h.name)}，点击预览${k.name}" class="stand ${h.img?'':'hasArt'}" data-do="trySkill" data-v="${i}">${h.img?podium():''}<span class="rig enter">${puppet(h)}</span></button>
+ return `<div class="heroArea" style="--pick-light:${k.light};--pick-hue:${k.color}"><button aria-label="${esc(h.name)}，点击预览${k.name}" class="stand ${h.img?'':'hasArt'}" data-do="trySkill" data-v="${i}">${h.img?podium():''}<span class="rig enter">${puppet(h)}</span></button>
  <div class="legend"><span class="heroTitle ${h.img?'user':''}">${esc(h.name)}</span><button class="skillChip" style="--kit:${k.light};--deep:${k.color}" data-do="trySkill" data-v="${i}" title="点击预览大招"><i>${icon(k.ico)}</i>${k.name}${icon('play')}</button></div></div>`;
 }
 function waitingPick(i){return distinctPick()&&i!==draftFirst&&!locked[draftFirst]}
@@ -39,7 +39,7 @@ function teamMarkup(t,i){
 }
 function lockLabel(i){return waitingPick(i)?`${icon('clock')}等${sideLabel[draftFirst]}先选`:locked[i]?`${icon('check')}已锁定 <small>点击取消</small>`:`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>锁定英雄`}
 function home(){
- stopGame();if(mode==='multi')return partyLobby();stopRolling();previewStamp=[-1000,-1000];locked=mode==='solo'?[false,true]:[false,false];if(mode==='random'&&!pair)return drawRoom();
+ stopGame();if(mode==='randomOne'&&!pair)return drawRoom();if(usesSeats())return partyLobby();stopRolling();previewStamp=[-1000,-1000];locked=mode==='solo'?[false,true]:[false,false];if(mode==='random'&&!pair)return drawRoom();
  rosterPage=S.teams.map((t,i)=>heroOf(t,i).group??0);
  const m=activeMode();
  setView('home',`<div class="stage lobby draft"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
@@ -52,13 +52,26 @@ act.home=home;
 act.pickStyle=v=>{if(+v===+distinctPick())return;S.rules.draft=+v?'turn':'free';save();refreshSetup()};
 act.switchFirst=()=>{draftFirst=1-draftFirst;home()};
 function choose(i,id){
- if(mode==='multi')return partyChoose(i,id);
+ if(usesSeats())return partyChoose(i,id);
  if(screen!=='home'||locked[i]||waitingPick(i))return;
  if(taken(i,id))return say('这位英雄已被对方锁定，请换一位');
  const t=S.teams[i];if(t.hero===id)return preview(i);
- clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];save();previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
+ const oldPage=rosterPage[i];clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];saveSelection();previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
  parent.querySelector('.onstage').innerHTML=displayHero(i,t);
- syncPick(i);play(i?'blue':'red');sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
+ const changedPage=oldPage!==rosterPage[i];
+ syncPick(i,changedPage);
+ if(!changedPage){
+  const bar=parent.querySelector('.rosterBar');
+  for(const slot of bar.querySelectorAll('.slot[data-do="pick"]')){
+   const selected=slot.dataset.v===i+':'+id;
+   if(slot.classList.contains('on')===selected)continue;
+   slot.classList.toggle('on',selected);slot.setAttribute('aria-pressed',selected);
+   if(selected)slot.insertAdjacentHTML('beforeend','<span>'+icon('check')+'</span>');
+   else slot.lastElementChild?.matches('span')&&slot.lastElementChild.remove();
+  }
+  bar.querySelector('[data-do="moreHeroes"]')?.classList.toggle('pickedCustom',!!heroOf(t,i).img);
+ }
+ play(i?'blue':'red');sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
 }
 act.pick=v=>{const [s,id]=v.split(':');choose(+s,id)};
 function syncPick(i,redraw=true){
@@ -69,7 +82,7 @@ function syncPick(i,redraw=true){
 act.lock=v=>{
  const i=+v;if(screen!=='home'||mode==='solo'&&i===1||waitingPick(i)||taken(i,heroOf(S.teams[i],i).id))return;
  locked[i]=!locked[i];syncPick(i);
- if(locked[i]){play('join');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else play('tap');
+ if(locked[i]){heroSeal($(`.camp.c${i}`));play('join');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else play('tap');
  if(locked.every(Boolean))return begin();
  if(distinctPick()){
   const other=1-i;
@@ -86,13 +99,22 @@ act.help=explain;
 function finishTabs(){return `<div class="draftOptions finishTabs" aria-label="胜负规则">${['score','first'].map(v=>btn('finishMode',ruleName(v==='first'),v===S.rules.finish?'selected':'',v,`aria-pressed="${v===S.rules.finish}"`)).join('')}</div>`}
 act.finishMode=v=>{if(!canRace(mode)||!['first','score'].includes(v)||S.rules.finish===v)return;S.rules.finish=v;save();if(mode==='multi'){refreshPartyBar();return}const tab=$('.draftBar .finishTabs');if(tab){tab.outerHTML=finishTabs();$('.draftBar>span').textContent=modeHint()}};
 let options;
-act.rules=()=>{options={...S.rules};rulesForm()};
+act.rules=()=>{options={...S.rules};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
 function rulesForm(){
  const row=(key,title,hint,values)=>`<div class="fieldrow"><div><b>${title}</b><p>${hint}</p></div><div class="choices">${values.map(([v,t])=>btn('setRule',t,'pick '+(v===options[key]?'active':''),key+':'+JSON.stringify(v),`aria-pressed="${v===options[key]}"`)).join('')}</div></div>`;
- const peopleMode=['random','multi','solo'].includes(mode);
- const goalTitle=screen==='modes'?'题数上限':mode==='rush'?'抢答题数':peopleMode?'每人题数':'每队题数';
- const goalHint=screen==='modes'?`当前题库异题每队 ${questionCount(deck(),options)} 题，抢答共 ${questionCount(deck(),options,'rush')} 题。`:mode==='multi'?`${partyCount()} 人独立答题，当前题库每人 ${questionCount(deck(),options)} 题。`:mode==='solo'?`你和星核守卫各答 ${questionCount(deck(),options)} 题。`:mode==='rush'?`两边抢答相同的 ${questionCount(deck(),options)} 道题。`:`两边各 ${questionCount(deck(),options)} 题，双方不重复。`;
- panel(icon('gear')+'对局设置',`${screen==='modes'||canRace(mode)?row('finish','胜负规则','适用于经典对决、多人 PK 和随机 PK。先答完即结束，答错也计进度，不能跳题。',[['score','比总分'],['first','先答完获胜']]):''}${row('goal',goalTitle,goalHint,[4,6,8,10,12,20].map(x=>[x,x+' 题']))}${row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']])}${row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']])}${peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 始终由抽中的两人作答。',[[false,'自由答题'],[true,'一人一题']])}${row('effects','动画特效','老旧教学电脑可选择轻量。',[[true,'完整'],[false,'轻量']])}`,btn('close','取消')+btn('saveRules','确定','primary'),{keep:true});
+ if(mode==='pairs'){pairRules(row);bindGoal();return}
+ const single=mode==='randomOne',peopleMode=single||['random','multi','solo'].includes(mode);
+ const goalTitle=single?'单人题数':screen==='modes'?'题数上限':mode==='rush'?'抢答题数':peopleMode?'每人题数':'每队题数';
+ panel(icon('gear')+'对局设置',`${screen==='modes'||canRace(mode)?row('finish','胜负规则','适用于经典对决、多人 PK 和随机双人 PK。先答完即结束，答错也计进度，不能跳题。',[['score','比总分'],['first','先答完获胜']]):''}${goalControl(goalTitle)}${row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']])}${row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']])}${peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']])}${row('effects','动画特效','老旧教学电脑可选择轻量。',[[true,'完整'],[false,'轻量']])}`,btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ bindGoal();
 }
-act.setRule=v=>{const [k,n]=v.split(':');options[k]=JSON.parse(n);rulesForm()};
-act.saveRules=()=>{S.rules=options;document.body.classList.toggle('lite',!S.rules.effects);save();refreshSetup()};
+act.setRule=v=>{
+ const [k,n]=v.split(':');
+ if(k===goalKey(mode))return setGoalDraft(n);
+ options[k]=JSON.parse(n);rulesForm();
+};
+act.saveRules=()=>{
+ const value=parseGoal($('#customGoal').value,mode);if(value===null)return;
+ // Opening matching with a one-question quiz should not silently change the quiz.
+ if(mode!=='pairs'||value!==2||options.goal!==1||goalTouched)options[goalKey(mode)]=value;
+ S.rules=options;document.body.classList.toggle('lite',!S.rules.effects);save();refreshSetup()};

@@ -11,7 +11,7 @@ const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
- return {units,drawQuestions,questionCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer};})();`,context);
+ return {parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 
@@ -21,10 +21,28 @@ test('Standalone document contains 30 playable NOVA heroes and no external resou
  for(const key of ['name','id','spell'])assert.equal(new Set(api.starters.map(h=>h[key])).size,30);
  for(const h of api.starters)assert.equal(api.spellOf(h).name,h.spell);
  assert.equal(new Set(kits.map(s=>s.name)).size,6);
- for(const h of api.starters){assert.ok(kits[h.kit]);assert.ok(html.includes(`.${h.id}{--pic:url("data:image/webp;base64,`))}
+ for(const h of api.starters){
+  assert.ok(kits[h.kit]);
+  const image=fs.readFileSync(path.join(root,'src/art',h.id+'.webp')).toString('base64');
+  assert.ok(html.includes(`"${h.id}":"data:image/webp;base64,${image}"`));
+ }
  assert.equal((html.match(/<\/script>/gi)||[]).length,3);
  assert.doesNotMatch(html,/<(?:script|img|link)\b[^>]+(?:src|href)=["']https?:/i);
  assert.ok(html.includes("connect-src 'none'"));assert.ok(html.includes('id="pack" type="application/json">null</script>'));
+});
+test('The eight mode cards use distinct portraits and solo shows the actual guardian',()=>{
+ const posters=api.modes.map(m=>api.scene(m.id).match(/nova\d\d/g)||[]);
+ assert.ok(posters.every(ids=>ids.length>0));
+ assert.equal(new Set(posters.flat()).size,posters.flat().length);
+ assert.deepEqual(api.scene('solo').match(/nova\d\d/g),[api.SOLO_BOSS]);
+ assert.equal(api.scene('multi').match(/teamSlice/g).length,3);
+});
+test('Music stays embedded and leaves room for answers and spoken words',()=>{
+ const song=fs.readFileSync(path.join(root,'src/skyward.mp3'));
+ assert.ok(song.length>10000&&html.includes(song.toString('base64')));
+ assert.ok(api.musicLevel('cover',false)>api.musicLevel('arena',false));
+ assert.ok(api.musicLevel('arena',false)>api.musicLevel('arena',true));
+ assert.ok(api.musicLevel('arena',true)>0);
 });
 test('394 distinct real questions, 220 in mixed play, 234 matching audio clips',()=>{
  const all=units.slice(1).flatMap(d=>d.list.map(r=>norm(r[0])));
@@ -119,8 +137,39 @@ test('Random student selection honors absences, joins one guest and ends the cyc
  assert.deepEqual(json(api.drawNames(roster)),{list:['林一','王三'],skipped:1});
  assert.throws(()=>api.drawNames({...roster,absent:'不在名单'}));
 });
+test('Matching deals unique cards, shares short decks fairly and avoids trivial final waves',()=>{
+ assert.equal(api.modes.find(m=>m.id==='pairs').name,'知识消消乐');
+ assert.equal(api.seatCount({},'pairs'),2);
+ for(let n=2;n<=20;n++){
+  let left=n,waves=0;while(left){const group=api.waveSize(left);assert.ok(group>=2&&group<=4);left-=group;waves++}
+  assert.equal(waves,Math.ceil(n/4));
+ }
+ for(const d of units)for(const size of [1,2,3,4]){
+  const count=questionCount(d,{goal:8},'pairs'),hands=api.drawPairs(d,count,size);
+  assert.equal(hands.length,size);
+  for(const h of hands){
+   assert.equal(h.length,count);
+   for(const key of ['prompt','answer'])assert.equal(new Set(h.map(q=>norm(q[key]))).size,count);
+  }
+  const unique=api.pairPool(d).length;
+  for(const n of [api.waveSize(count),count])if(unique>=n*size)assert.equal(new Set(hands.flatMap(h=>h.slice(0,n).map(q=>norm(q.answer)))).size,n*size);
+ }
+ const short={list:[['a','Ａ'],['b','a'],['c','B'],['d','B'],['c','D']]};
+ assert.equal(questionCount(short,{goal:8},'pairs'),2);
+ assert.equal(questionCount({list:short.list.slice(0,2)},{goal:8},'pairs'),0);
+ assert.equal(api.drawPairs(short,2,4).length,4);
+ const custom={list:[['哪个词语写法正确？','我'],['题目二','你']]};
+ assert.equal(api.pairPool(custom)[0][0].prompt,custom.list[0][0]);
+});
+test('Matching ranks clears before errors, allows ties and handles solo timeout',()=>{
+ const sides=[[3,3],[2,0],[3,1],[3,1]].map(([hits,errors])=>({hits,score:10*hits,log:Array(hits+errors).fill({})}));
+ const r={mode:'pairs',first:null,finish:'pairs',sides};
+ assert.deepEqual(json(api.rankings(r).map(x=>[x.i,x.rank])),[[2,1],[3,1],[0,3],[1,4]]);
+ assert.equal(api.outcome(r),-1);r.sides=sides.slice(0,3);assert.equal(api.outcome(r),2);
+ r.sides=[sides[0]];assert.equal(api.outcome(r),'none');r.first=0;assert.equal(api.outcome(r),'all');
+});
 test('Rush mode copies every prompt and choice, suppresses the first wrong side only',()=>{
- assert.equal(new Set(api.modes.map(m=>m.id)).size,7);
+ assert.equal(new Set(api.modes.map(m=>m.id)).size,8);
  const d=units[0],n=questionCount(d,{goal:300},'rush'),[a,b]=drawQuestions(d,n,'rush');
  assert.equal(n,220);assert.deepEqual(json(a),json(b));assert.equal(new Set(a.map(q=>q.prompt)).size,n);
  assert.notEqual(a[0].options,b[0].options);
@@ -161,4 +210,95 @@ test('Tug respects ultimate distance, grid respects lines over points, classic c
  h.sides[0].log.forEach((q,j)=>q.cell=j*4);h.sides[1].log.forEach((q,j)=>q.cell=[1,3,5,7][j]);
  const objective=api.objective(h);assert.deepEqual(json(objective.line),[0,4,8]);
  assert.equal(api.outcome({...h,objective}),0);assert.equal(api.boardLine(Array(9).fill(null)),null);
+});
+
+test('Single random draw uses one name, never a standby, and honors exclusions and existing progress',()=>{
+ const r={...api.defaultRoll(),single:true,first:3,last:6,absent:'4',used:['3 号']};
+ const draw=api.nextPair(r);
+ assert.equal(draw.length,1);assert.ok(['5 号','6 号'].includes(draw[0]));
+ r.used.push(...draw);
+ assert.equal(api.rollStatus(r).guest,false);
+ const last=api.nextPair(r);assert.equal(last.length,1);assert.ok(!r.used.includes(last[0]));
+ r.used.push(...last);assert.equal(api.nextPair(r),null);
+ assert.deepEqual(json(api.nextPair({...api.defaultRoll(),single:true,first:9,last:9})),['9 号']);
+ const names={...api.defaultRoll(),single:true,type:'names',names:'一一、阿文、阿文',absent:'一一'};
+ assert.deepEqual(json(api.nextPair(names)),['阿文']);
+ assert.throws(()=>api.nextPair({...names,single:false}));
+ assert.throws(()=>api.nextPair({...names,absent:'一一、阿文'}));
+});
+test('Single draw supports one question or the entire available deck and has no rankings',()=>{
+ const d={list:units[0].list.slice(0,5)},r={goal:8,finish:'first',singleGoal:6},m='randomOne';
+ assert.equal(api.seatCount(r,m),1);assert.equal(api.canRace(m),false);
+ assert.equal(questionCount(d,{goal:8},m),1);assert.equal(questionCount(d,r,m),5);
+ assert.equal(questionCount(d,r,'random'),2);
+ const hands=drawQuestions(d,5,m);assert.equal(hands.length,1);assert.equal(new Set(hands[0].map(q=>q.prompt)).size,5);
+ const report={mode:m,goal:1,sides:[{hits:1,score:10,log:[{right:true}]}]};
+ assert.deepEqual(json(api.objective(report)),{});assert.equal(api.outcome(report),'all');
+ assert.match(api.resultTitle(report),/全部答对/);assert.match(api.resultDetail(report),/10 分/);
+ report.sides[0].hits=0;assert.equal(api.resultTitle(report),'答题完成');
+ report.sides[0].log=[];assert.equal(api.resultTitle(report),'本次成绩');
+});
+test('A two-column bank accepts 2 through 5000 different questions plus a heading',()=>{
+ const rows=[['题目','正确答案'],...Array.from({length:5000},(_,i)=>['题目'+i,'解答'+i])];
+ assert.equal(prepareRows(rows).list.length,5000);
+ assert.throws(()=>prepareRows([...rows,['再加一道','答案']]),/5000/);
+ assert.equal(prepareRows(rows.slice(0,3)).list.length,2);
+ assert.throws(()=>prepareRows(rows.slice(0,2)),/两道/);
+});
+
+test('Editing and deleting mixed rows keeps subject labels aligned without changing source units',()=>{
+ const d=units[0],original=json(d);
+ const edited=api.changeQuestion(d,0,['新题','正确答案','甲','乙','丙','提示'],'国学');
+ assert.equal(edited.subjects[0],'国学');
+ assert.equal(edited.list[0][5],'提示');
+ const copy=api.changeQuestion(edited,edited.list.length,['末题','末答案','','','',''],'地理');
+ assert.equal(copy.subjects.at(-1),'地理');
+ const indices=new Set([0,33,91]);
+ const cut=api.withoutQuestions(copy,indices);
+ assert.deepEqual(json(cut.subjects),json(copy.subjects.filter((_,i)=>!indices.has(i))));
+ assert.deepEqual(json(cut.list),json(copy.list.filter((_,i)=>!indices.has(i))));
+ assert.deepEqual(json(d),original);
+ assert.throws(()=>api.changeQuestion(d,0,d.list[1]),/相同题目/);
+ assert.throws(()=>api.changeQuestion(d,0,['新题','答案','答案']),/重复选项/);
+ assert.throws(()=>api.changeQuestion(d,0,['新题',' ']),/正确答案/);
+});
+test('Bank removal handles the current bank, the last bank, restoration and a previous local profile',()=>{
+ const custom={id:'my_deck',name:'我的试题',list:units[0].list.slice(0,2)};
+ const s={decks:[custom],current:custom.id,history:[{score:50}]};
+ const {applyDeckChange:change,availableDecks:read}=api;
+ assert.equal(read(s).length,units.length+1);
+ assert.throws(()=>api.changeQuestion(custom,1,null),/2 道题/);
+ const modified={...units[0],name:'新名称'};
+ change('mix',modified,s);assert.equal(read(s)[1],modified);
+ change(custom.id,null,s);assert.equal(s.current,'mix');
+ change('mix',null,s);assert.equal(s.current,units[1].id);
+ assert.ok(!read(json(s)).some(d=>d.id==='mix'));
+ for(const d of units.slice(1))change(d.id,null,s);
+ assert.equal(s.current,'');assert.equal(read(s).length,0);
+ change('mix',undefined,s);assert.equal(read(s)[0],units[0]);assert.equal(s.current,'mix');
+ assert.deepEqual(s.history,[{score:50}]);
+});
+
+test('Custom goal accepts whole numbers, respects pair minimum, and rejects out of range values',()=>{
+ for(const v of ['',0,'1.5','-7','4e2','0x20','3题',5001])assert.equal(api.parseGoal(v,'classic'),null);
+ assert.equal(api.parseGoal(' １５ ','multi'),15);
+ assert.equal(api.parseGoal(1,'pairs'),null);assert.equal(api.parseGoal(2,'pairs'),2);
+ assert.equal(api.parseGoal('5000','randomOne'),5000);
+ assert.equal(api.validGoal('20'),false);
+ const d={list:units[0].list.slice(0,30)},r={goal:15,singleGoal:7,partySize:3};
+ for(const mode of ['classic','random','solo','tug','grid'])assert.equal(questionCount(d,r,mode),15);
+ assert.equal(questionCount(d,r,'multi'),10);assert.equal(questionCount(d,r,'randomOne'),7);
+ assert.equal(questionCount(d,{...r,goal:1},'classic'),1);
+ assert.equal(questionCount(d,{...r,goal:1},'pairs'),2);
+ assert.equal(questionCount(d,{...r,goal:29},'rush'),29);
+ assert.equal(questionCount(d,{...r,goal:35},'pairs'),api.pairPool(d).length);
+});
+test('Large two-column lessons provide distinct choices and a bounded progress display',()=>{
+ const d={list:Array.from({length:5000},(_,i)=>['题干'+i,'答案'+i])};
+ const [questions]=drawQuestions(d,questionCount(d,{singleGoal:5000},'randomOne'),'randomOne');
+ assert.equal(questions.length,5000);assert.equal(new Set(questions.map(q=>q.prompt)).size,5000);
+ for(const q of questions){assert.equal(new Set(q.options).size,4);assert.ok(q.options.includes(q.answer))}
+ const long=api.questionProgress(5000,Array(4999));
+ assert.equal(long.match(/<i /g).length,3);assert.match(long,/now/);
+ assert.equal(api.questionProgress(15,[]).match(/<i /g).length,15);
 });

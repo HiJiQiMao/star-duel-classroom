@@ -19,22 +19,48 @@ function makeUnits(){
  return [mix,...subs.slice(0,2),english[1],...subs.slice(2),english[2],english[0],english[3]];
 }
 const partyCount=(r=S.rules)=>Number.isInteger(r.partySize)?clamp(r.partySize,3,12):3;
-function questionCount(d=deck(),r=S.rules,id=mode){return Math.min(r.goal,Math.floor(d.list.length/(id==='rush'?1:id==='multi'?partyCount(r):2)))}
+const seatCount=(r=S.rules,id=mode)=>id==='randomOne'?1:id==='pairs'?(Number.isInteger(r.pairSize)?clamp(r.pairSize,1,4):2):partyCount(r);
+const maxGoal=5000;
+const validGoal=n=>Number.isInteger(n)&&n>=1&&n<=maxGoal;
+const goalKey=id=>id==='randomOne'?'singleGoal':'goal';
+const goalMinimum=id=>id==='pairs'?2:1;
+function requestedGoal(r,id){
+ const key=goalKey(id);
+ return Math.max(goalMinimum(id),validGoal(r[key])?r[key]:defaultRules[key]);
+}
+function capacity(d,r,id){
+ if(id==='pairs')return pairPool(d).length;
+ const seats=id==='rush'||id==='randomOne'?1:id==='multi'?partyCount(r):2;
+ return Math.floor(d.list.length/seats);
+}
+function questionCount(d=deck(),r=S.rules,id=mode){
+ const n=Math.min(requestedGoal(r,id),capacity(d,r,id));
+ return n<goalMinimum(id)?0:n;
+}
 function drawQuestions(d,goal,id='classic',size=partyCount()){
- const count=id==='multi'?size:2,indices=idxList(count),buckets=new Map(),q=indices.map(()=>[]);
+ const count=id==='randomOne'?1:id==='multi'?size:2,indices=idxList(count),buckets=new Map(),q=indices.map(()=>[]);
  d.list.forEach((row,i)=>{
   const tag=d.subjects?.[i]||d.tag||'自选';if(!buckets.has(tag))buckets.set(tag,[]);
   buckets.get(tag).push(row);
  });
  const packs=[...buckets].map(([tag,list])=>({tag,list,bag:shuffle(list)}));
+ // Build each answer pool once, then sample at most four candidates per question.
+ const pools=new Map();
+ function otherAnswers(rows,answer){
+  if(!pools.has(rows))pools.set(rows,[...new Map(rows.map(r=>[norm(r[1]),r[1]]))]);
+  const pool=pools.get(rows),key=norm(answer),out=[];
+  for(let i=0;i<pool.length&&out.length<3;i++){
+   const j=i+Math.floor(Math.random()*(pool.length-i));
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+   if(pool[i][0]!==key)out.push(pool[i][1]);
+  }
+  return out;
+ }
  function make(row,tag,list){
   const [prompt,answer,b,c,e,note]=row;
   let wrong=[b,c,e].filter(Boolean);
   if(!wrong.length){
-   const otherAnswers=rows=>{
-    const m=new Map(rows.map(r=>[norm(r[1]),r[1]]));m.delete(norm(answer));return shuffle([...m.values()]).slice(0,3);
-   };
-   wrong=otherAnswers(list);if(!wrong.length)wrong=otherAnswers(d.list);
+   wrong=otherAnswers(list,answer);if(!wrong.length)wrong=otherAnswers(d.list,answer);
   }
   return {prompt,answer,note:note||'',tag,options:shuffle([answer,...wrong]),english:tag==='英语'||clipIndex.has(norm(prompt))};
  }

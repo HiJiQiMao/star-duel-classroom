@@ -1,7 +1,7 @@
 
 :root{
  color-scheme:dark;--paper:#f4f7ff;--dim:#bac9f5;--gold:#ffdc62;--navy:#090827;--panel:#171d52;--line:#414e92;
- --red:#ff887f;--blue:#74ddff;--pixel:clamp(2px,.34vh,4px);--sky:url("@SCENERY@");
+ --red:#ff887f;--blue:#74ddff;--pixel:clamp(2px,.34vh,4px);
  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans CJK SC",system-ui,sans-serif;
  background:#060934;color:var(--paper);font-synthesis:weight;-webkit-text-size-adjust:100%;
 }

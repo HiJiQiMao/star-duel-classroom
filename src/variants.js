@@ -1,5 +1,6 @@
 const attempts=p=>p.log.filter(q=>!q.missed).length;
 const queuesDone=g=>g.sides.every(p=>p.log.length===p.questions.length);
+const completedLabel=g=>g.mode==='randomOne'?'答题结束':g.mode==='multi'?'全员完成':'双方完成';
 function canAnswer(g,p){
  if(p.until!==null||g.phase!=='answer')return false;
  if(g.mode==='rush')return g.rushPending!==p.i;
@@ -26,10 +27,14 @@ function advanceBoards(g){
  if(g.mode==='rush'||g.mode==='grid'){
   if(g.advanceAt===null||g.elapsed<g.advanceAt)return;
   g.advanceAt=null;g.phase='answer';stopVoice();
-  if(g.mode==='grid'){g.turn=1-g.turn;gridTurn(g)}else g.sides.forEach(showQuestion);
+  if(g.mode==='grid'){g.turn=1-g.turn;gridTurn(g)}else showBatch(g.sides);
   updateMission(g);return;
  }
- for(const p of g.sides){if(p.until!==null&&g.elapsed>=p.until){p.until=null;showQuestion(p)}}
+ let ready;
+ for(const p of g.sides)if(p.until!==null&&g.elapsed>=p.until){
+  p.until=null;(ready??=[]).push(p);
+ }
+ if(ready)showBatch(ready,g.mode==='pairs');
 }
 function afterAnswer(g,p,right,delay){
  if(g.mode==='rush')return resolveRush(g,p,right,delay);
@@ -42,7 +47,7 @@ function afterAnswer(g,p,right,delay){
  p.until=g.elapsed+delay;
  if(g.finish==='first'&&p.log.length===p.questions.length){g.first=p.i;return closeRound('率先答完')}
  const o=updateMission(g);
- if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(g.mode==='multi'?'全员完成':'双方完成');
+ if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));
 }
 function appendSkip(p,missed=false){
  const n=p.log.length,q=p.questions[n];
@@ -76,7 +81,7 @@ act.place=v=>{
  const item=g.sides[g.turn].log.at(-1);item.cell=j;g.phase='wait';g.advanceAt=g.elapsed+560*S.rules.pace;play('join');
  $('#board'+g.turn+' .status').textContent='已落子';drawGrid(g);const o=updateMission(g);bump($$('.squareCell')[j],1.22);
  if(o.line&&!lowFX())burst($$('.squareCell')[o.line[1]],g.turn,24);
- if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(g.mode==='multi'?'全员完成':'双方完成');
+ if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));
 };
 function undoShared(g){
  if(!g.sides.some(p=>p.log.length))return;
@@ -96,7 +101,7 @@ function skipShared(g){
   if(!queuesDone(g))gridTurn(g);
  }else{
   for(const p of g.sides)if(g.rushPending!==p.i)appendSkip(p);
-  g.rushPending=null;if(!queuesDone(g))g.sides.forEach(showQuestion);
+  g.rushPending=null;if(!queuesDone(g))showBatch(g.sides);
  }
  if(queuesDone(g))return finishEarly('双方完成');updateMission(g);pausePanel();
 }

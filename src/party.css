@@ -67,3 +67,20 @@
 
 .clock.elapsedClock::before{content:"用时";display:inline-block;vertical-align:middle;font-size:.415em;letter-spacing:.05em;margin:-.35em .42em 0 0;color:#ffdf93}
 @media(max-width:760px){.clock.elapsedClock::before{display:none}}
+/* One guardian portrait for solo play. The multiplayer card uses three separate slanted panels. */
+.solo .scene .partyBadge{left:7.1%;right:auto;top:6.4%;font-size:clamp(10px,4.7cqmin,23px)}
+.portal.multi{--shine:#98efff;--lit:#3168ac;--mid:#1f5089;--tint:#151a49;--skyline:#56e4ff}
+.multi .scene:after{background:linear-gradient(90deg,#10163791,transparent 64%),linear-gradient(11deg,#0b1336de 5%,#0a153aa8 34%,transparent 59%)}
+.multi .scene .teamSlice{position:absolute;inset:0 auto 0 26%;width:37%;overflow:hidden;clip-path:polygon(42% 0,100% 0,58% 100%,0 100%);background:#33172c}
+.teamSlice span{position:absolute;top:0;left:57.7%;width:var(--print,54cqw);aspect-ratio:602/1012;translate:calc(-1 * var(--cx)) 0;background:var(--pic) center/cover;transform-origin:var(--cx) var(--cy);mask-image:linear-gradient(black 80%,transparent);-webkit-mask-image:linear-gradient(black 80%,transparent)}
+.multi .scene .teamSlice:after{content:'';position:absolute;inset:0;clip-path:polygon(42% 0,43.7% 0,1.7% 100%,0 100%);background:linear-gradient(#fff3b5,#ffe2bb9e 53%,#ffce7d18)}
+.multi .scene .teamSlice.nova16{left:46.9%;--print:59cqw;background:#35223a}
+.multi .scene .teamSlice.nova08{left:67.8%;--print:64cqw;background:#18294a;clip-path:polygon(42% 0,100% 0,100% 100%,0 100%)}
+.teamSlice.nova08 span{left:65%;translate:calc(var(--cx) - 100%) 0;transform:scaleX(-1);transform-origin:center}
+.multi .scene .gleams{display:none}
+@container (min-aspect-ratio:3/2){.teamSlice span{width:48cqw;top:-1.5cqh}.teamSlice.nova08 span{width:51cqw}}
+@media(max-width:640px) and (orientation:portrait){.solo .partyBadge{display:none}.multi .scene{top:38%}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ body:not(.lite) .teamSlice span{transition:scale .36s ease}
+ body:not(.lite) .multi:hover .teamSlice span{scale:1.06}
+}

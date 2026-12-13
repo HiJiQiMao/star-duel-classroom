@@ -90,3 +90,5 @@ body[data-view=arena] #landscape{background-size:100% 65%}.skyline .centerMeter,
  .arena-tug .centerMeter .clock,.arena-grid .centerMeter .clock,.arena-rush .centerMeter .clock{line-height:1.1;margin-bottom:.06em}
  .arena-tug .tugMeter{gap:3.4vh;bottom:6%}.arena-grid .missionText,.arena-rush .missionText{bottom:9%}
 }
+.matchGem>.i-star{width:.97em;height:.97em;stroke-width:.85;filter:drop-shadow(0 0 .12em #00747e)}
+.folioNo .i-star{width:.95em;height:.95em;vertical-align:-.06em}

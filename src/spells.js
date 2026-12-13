@@ -96,19 +96,32 @@ function novaHit(x,y,r,p,k,sig,dir=1,arrival=false){
  ctx.restore();
 }
 // Width follows the direction of motion. The two edges thin out independently.
+// Bands share the same arc and falloff. Reuse the vertices for each lane in this frame.
+const trailX=new Float64Array(25),trailY=new Float64Array(25),trailEdge=new Float64Array(25);
+function trailSteps(count){
+ return idxList(count+1).map(n=>{
+  const f=n/count;return {f,fade:(1-f)**.71,width:Math.sin(Math.PI*f*.925)};
+ });
+}
+const smallTrail=trailSteps(14),bigTrail=trailSteps(24);
 function stream(at,u,r,t,k,kit,ult){
- const count=ult?24:14, span=ult?.67:.44;
+ const count=ult?24:14, span=ult?.67:.44,steps=ult?bigTrail:smallTrail;
+ for(let n=0;n<=count;n++){
+  const point=at(Math.max(0,u-(1-steps[n].f)*span));trailX[n]=point[0];trailY[n]=point[1];
+ }
  const base=at(Math.max(0,u-span)),end=at(u);
  const g=ctx.createLinearGradient(...base,...end);g.addColorStop(0,k.color+'00');g.addColorStop(.48,k.color+'d2');g.addColorStop(.9,k.light);g.addColorStop(1,'#fff');
  for(let j=0;j<(ult?3:1);j++){
-  const lo=[],hi=[];
+  ctx.beginPath();
   for(let n=0;n<=count;n++){
-   const f=n/count,v=Math.max(0,u-(1-f)*span),[x,y]=at(v);
+   const {f,fade,width}=steps[n],x=trailX[n],y=trailY[n];
    const sway=kit===5?Math.sin(n*5.2+Math.floor(t*18)*7)*.36:Math.sin(f*7+t*10+j*2.09)*(kit===1?.87:.63);
-   const drift=r*sway*(1-f)**.71*(j?1.35:.54),w=r*Math.sin(Math.PI*f*.925)*(j?.047:.21);
-   lo.push([x,y+drift-w]);hi.push([x,y+drift+w]);
+   const drift=r*sway*fade*(j?1.35:.54),w=r*width*(j?.047:.21);
+   if(n===0)ctx.moveTo(x,y+drift-w);else ctx.lineTo(x,y+drift-w);
+   trailEdge[n]=y+drift+w;
   }
-  polygon(lo.concat(hi.reverse()),j===1?'#fff8c5c7':g);
+  for(let n=count;n>=0;n--)ctx.lineTo(trailX[n],trailEdge[n]);
+  ctx.closePath();ctx.fillStyle=j===1?'#fff8c5c7':g;ctx.fill();
  }
  for(let n=1;n<=(ult?19:7);n++){
   const v=u-n*.035;if(v<0)break;
@@ -126,7 +139,7 @@ function lanePulse(o,p){
  ctx.restore();
 }
 function paintCast(o,p){
- const {a,b,k,kit,i,ult,sig,demo,zone,bounds}=o,dir=zone?1:i?-1:1;
+ const {a,b,k,kit,i,ult,sig,demo,zone,bounds}=o,dir=zone&&!o.cover?1:i?-1:1;
  if(zone&&!demo)return lanePulse(o,p);
  const room=o.ceiling-o.lower;
  const r=Math.min(a.r*(ult?.315:.163),Math.abs(b.x-a.x)*(o.album?.37:.235),demo?Infinity:Math.max(room*.405,a.r*.112));
@@ -157,6 +170,7 @@ function paintCast(o,p){
  }
 }
 function renderFX(t){
+ if(laneHits.length)flushLaneHits();
  ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);ctx.lineCap='round';shots=shots.filter(o=>t-o.t<o.life);
  for(const o of shots){
   const p=clamp((t-o.t)/o.life,0,1),{a,b,k}=o;ctx.save();

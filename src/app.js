@@ -16,23 +16,40 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,draft:'free',timer:90,goal:8,effects:true,turns:false,pace:1};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
 const storeKey='starDuel.v1.'+(bundle?.id||'local');
 function initData(){
- const start={coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:bundle?[bundle.deck]:[],current:bundle?.deck.id||units[0].id,history:[]};
+ const start={unitChanges:{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:bundle?[bundle.deck]:[],current:bundle?.deck.id||units[0].id,history:[]};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
-   return {...start,...s,rules:{...defaultRules,...s.rules}};
+   return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};
   }
  }catch{}
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;
-const decks=()=>[...S.decks,...units],deck=()=>decks().find(d=>d.id===S.current)||units[0];
+// Original units remain immutable. A local override replaces a unit by id, null removes it.
+const emptyDeck={id:'',name:'请选择题库',tag:'',list:[]};
+const baseDeck=id=>units.find(d=>d.id===id);
+function availableDecks(state){
+ const changes=state.unitChanges||{};
+ return [...state.decks,...units.map(d=>Object.hasOwn(changes,d.id)?changes[d.id]:d).filter(Boolean)];
+}
+const decks=()=>availableDecks(S);
+function deck(){const list=decks();return list.find(d=>d.id===S.current)||list[0]||emptyDeck}
 const nameOf=(team,i)=>team.members[i].name||((i+1)+' 号选手');
 const act=Object.create(null);
+// Coalesce successive avatar changes, especially with large lesson banks. Other settings still save immediately.
+let selectionSave=0;
+function saveSelection(){
+ clearTimeout(selectionSave);selectionSave=setTimeout(save,180);
+}
+function flushSelection(){if(selectionSave)save()}
+window.addEventListener('pagehide',flushSelection);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSelection()});
 function save(){
+ clearTimeout(selectionSave);selectionSave=0;
  try{localStorage.setItem(storeKey,JSON.stringify(S));return true}
  catch{queueMicrotask(()=>say('本机空间不足，保存失败，当前页面仍可使用。换电脑或关闭前请打包课件',4200));return false}
 }
@@ -44,7 +61,7 @@ function say(text,ms=2600){
 }
 function setView(view,html){
  $$('.celebration').forEach(node=>node.remove());
- clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;window.scrollTo(0,0);
+ const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;window.scrollTo(0,0);syncMix();sceneMotion(view,previous);
 }
 function dismiss(){
  if(modal.open)clearShow();
@@ -76,7 +93,7 @@ function ib(what,ico,title,v='',cls=''){
  return btn(what,icon(ico),'square '+cls,v,`title="${esc(title)}" aria-label="${esc(title)}"`);
 }
 function toolsBar(help=true){
- return `<div class="tools">${help?btn('help',icon('help')+'<span>玩法说明</span>','toolbar-btn helpbtn','','aria-label="玩法说明"'):''}${ib('sound',S.sound?'sound':'mute',S.sound?'关闭音效':'开启音效','','toolbar-btn')}${document.fullscreenEnabled||document.webkitFullscreenEnabled?ib('full',fullscreen()?'shrink':'expand',fullscreen()?'退出全屏':'全屏显示','','toolbar-btn'):''}</div>`;
+ return `<div class="tools">${help?btn('help',icon('help')+'<span>玩法说明</span>','toolbar-btn helpbtn','','aria-label="玩法说明"'):''}${audioButtons()}${document.fullscreenEnabled||document.webkitFullscreenEnabled?ib('full',fullscreen()?'shrink':'expand',fullscreen()?'退出全屏':'全屏显示','','toolbar-btn'):''}</div>`;
 }
 function fullscreen(){return document.fullscreenElement||document.webkitFullscreenElement}
 function syncFull(){
@@ -89,24 +106,3 @@ act.full=async()=>{
  try{if(fullscreen()){await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)}
  catch{say('请尝试使用 F11 或系统全屏按钮')}
 };
-let ac;
-function unlock(){
- if(!S.sound)return;
- try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}
-}
-function play(which){
- if(!S.sound)return;
- unlock();if(!ac)return;
- const seq={tap:[735],join:[392,587,784],start:[392,523,659,784,1046],tick:[524],go:[988,1318],red:[523,784],blue:[659,988],right:[587,740,880,1175],wrong:[247,164],time:[329,247,196],win:[523,659,784,1046,0,784,880,1046,1318,1568],draw:[523,587,659,523],next:[660,882]}[which]||[];
- const delta=which==='tap'?.075:which==='win'?.116:which==='right'?.085:.092;
- const t=ac.currentTime+.01;
- seq.forEach((f,i)=>{
-  if(!f)return;
-  const o=ac.createOscillator(),g=ac.createGain(),at=t+i*delta;
-  o.type=which==='tap'?'sine':'triangle';o.frequency.value=f;
-  g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(which==='tap'?.026:.047,at+.006);
-  g.gain.exponentialRampToValueAtTime(.0001,at+(which==='tap'?.08:delta*1.8));
-  o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+delta*2+.03);
- });
-}
-act.sound=(v,el)=>{S.sound=!S.sound;save();el.innerHTML=icon(S.sound?'sound':'mute');el.title=S.sound?'关闭音效':'开启音效';el.setAttribute('aria-label',el.title);if(S.sound)play('next');else if(ac)ac.suspend().catch(()=>{});say(S.sound?'音效已开启':'音效已关闭',1150)};

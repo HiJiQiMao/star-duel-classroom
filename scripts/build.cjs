@@ -9,10 +9,11 @@ function portraitStyle({id,focus:[x,y,w]}){
  // Locate each face in a common square mask regardless of the composition of the original art.
  const zoom=10000/w, horiz=Math.max(0,Math.min(100,(x-w/2)*100/(100-w)));
  const vert=Math.max(0,Math.min(100,(y-w*301/1012)*100/(100-w*301/506)));
- return `.${id}{--pic:url("${asset(id+'.webp','image/webp')}");--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
+ return `.${id}{--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
 }
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish'].map(k=>r(k+'.css')).join('\n').replace('@SCENERY@',asset('sky.webp','image/webp')).replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
-const engine=['visuals','app','modes','draw','decks','heroes','voice','teams','fx','library','pack','lobby','battle','variants','results','party','cover','scene','spells','boot'].map(x=>r(x+'.js')).join('\n').replace('@NOVA@',()=>JSON.stringify(heroes).replace(/</g,'\\u003c')).replace('@DECKS@',()=>r('decks.json')).replace('@QUESTIONS@',()=>r('questions.json')).replace('@AUDIO@',()=>r('clips.json'));
+const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals'].map(k=>r(k+'.css')).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const engine=['resources','visuals','app','modes','draw','decks','heroes','voice','teams','fx','library','banks','pack','goals','lobby','battle','variants','results','party','cover','scene','spells','pairs','soundtrack','motion','boot'].map(x=>r(x+'.js')).join('\n').replace('@ARTWORK@',()=>JSON.stringify(artwork)).replace('@NOVA@',()=>JSON.stringify(heroes).replace(/</g,'\\u003c')).replace('@DECKS@',()=>r('decks.json')).replace('@QUESTIONS@',()=>r('questions.json')).replace('@AUDIO@',()=>r('clips.json')).replace('@SKYWARD@',()=>fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64'));
 const sheet=r('xlsx.full.min.js').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,x=>'\\x'+x.charCodeAt(0).toString(16).padStart(2,'0'));
 const license=name=>fs.readFileSync(path.join(root,'licenses',name+'.txt'),'utf8').replace(/--/g,'—');
 const head=`<!DOCTYPE html>
@@ -21,7 +22,7 @@ const head=`<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a39">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>星穹对决 · NOVA 课堂竞技场</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
 <style>${css}</style>

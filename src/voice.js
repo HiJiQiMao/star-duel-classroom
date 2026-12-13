@@ -1,7 +1,7 @@
 let voiceID=0,speakingSide='';
 const clips=@AUDIO@;
 const clipIndex=new Map(builtins.flatMap(d=>d[1]).map(([term],i)=>[norm(term),i]));
-let voiceContext,wordSource,voiceTimer;
+let voiceContext,wordSource,voiceTimer,systemSpeaking=false;
 function enableVoice(){
  try{
   voiceContext=voiceContext||new(window.AudioContext||window.webkitAudioContext)();
@@ -10,12 +10,13 @@ function enableVoice(){
  }catch{return null}
 }
 function voiceLight(on){
+ readingAloud=on;syncMix();
  $$('.read').forEach(b=>b.classList.toggle('speaking',on&&b.dataset.v===speakingSide));
 }
 function stopVoice(){
  voiceID++;clearTimeout(voiceTimer);voiceLight(false);
  if(wordSource){wordSource.onended=null;try{wordSource.stop();wordSource.disconnect()}catch{}wordSource=null}
- if(window.speechSynthesis)try{speechSynthesis.cancel()}catch{}
+ if(systemSpeaking){systemSpeaking=false;try{speechSynthesis.cancel()}catch{}}
 }
 function localEnglish(){
  try{
@@ -35,15 +36,15 @@ function speak(term,fail){
    const line=new SpeechSynthesisUtterance(term.replace('...',' '));
    line.voice=v;line.lang=v.lang;line.rate=.88;line.onerror=bad;
    line.onstart=()=>{if(id===voiceID){begun=true;voiceLight(true)}};
-   line.onend=()=>{if(id===voiceID)voiceLight(false)};
-   speechSynthesis.speak(line);voiceTimer=setTimeout(()=>{if(!begun)bad()},2200);
+   line.onend=()=>{if(id===voiceID){systemSpeaking=false;voiceLight(false)}};
+   systemSpeaking=true;speechSynthesis.speak(line);voiceTimer=setTimeout(()=>{if(!begun)bad()},2200);
   }catch{bad()}
  };
  const clip=clips[clipIndex.get(norm(term))],ctx=clip&&enableVoice();
  if(!ctx)return systemVoice();
  voiceTimer=setTimeout(systemVoice,1800);
  try{
-  const buffer=Uint8Array.from(atob(clip),c=>c.charCodeAt(0)).buffer;
+  const buffer=base64Bytes(clip).buffer;
   Promise.all([ctx.resume(),ctx.decodeAudioData(buffer)]).then(([,audio])=>{
    if(id!==voiceID||triedLocal)return;
    clearTimeout(voiceTimer);

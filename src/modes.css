@@ -23,3 +23,40 @@
 @media(max-height:560px) and (orientation:landscape){.drawStage{gap:1.25vh}.drawCards{margin:.4vh auto;max-height:none}.drawCard small,.rollNote,.rollHeading{font-size:12px}.drawCard strong{font-size:min(var(--nameSize,10vh),10vh)}.drawCard{gap:1vh}.rollActions .btn,.rollLinks .btn{font-size:14px;padding:.42em 1em;min-height:2em}.rollLinks .btn{font-size:11px}.rollSetup{padding:.28em .85em}}
 .lite .stage :is(.drawHalo,.rollMain,.gleams,.portal,.drawCard strong),.lite .rollMain:after,.lite .portal:after{animation:none}.lite .rollMain:after{display:none}
 @media(prefers-reduced-motion:reduce){.stage *,.stage *:before,.stage *:after{animation:none!important;transition:none!important}.rollMain:after{display:none}}
+
+/* Teacher draw controls. Keep the roster and round visible in both formats. */
+.rollTabs{display:flex;gap:.2em;padding:.2em;border:1px solid #a6d4ff69;border-radius:3em;background:#080f32cf}
+.rollTabs .btn{font-size:1em;font-weight:800;min-height:2.36em;color:#dbeaff;padding:.4em 1.08em;background:transparent;border:0;border-radius:3em;box-shadow:none}
+.rollTabs .btn[aria-pressed=true]{background:linear-gradient(160deg,#fff5c7,#ffcc76);color:#412541;box-shadow:0 1px 12px #ffdb883b}
+.singleDrawRoom .drawCards{width:min(90%,94vh)}
+.singleDrawRoom .drawCard{--team:#87ecff;--shade:#13365f;--soft:#154063;background:radial-gradient(ellipse at 25% 60%,#246f96 0%,#133766 43%,#191b4c 95%);box-shadow:0 0 28px #32cdff24,inset 0 0 35px #155790aa}
+.singleDrawRoom .drawCard .art{inset:0 auto 0 0;width:62%;opacity:.88;mask-image:linear-gradient(90deg,#000 20%,transparent 90%);-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent 90%)}
+.singleDrawRoom .drawCard small{font-size:clamp(14px,2.75 * var(--u),40px);text-shadow:0 2px 5px #001a3e}
+.singleDrawRoom .drawCard strong{text-shadow:0 .055em #184875,0 2px 12px #091737}
+.singleRollLobby .partyGrid{width:min(96vw,67vh);margin-inline:auto}
+.arena.arena-randomOne .partyGrid{width:min(96vw,136vh);margin-inline:auto}
+.arena-randomOne .gems{max-width:100%}
+.pauseCards:has(>section:only-child){grid-template-columns:1fr}
+@media(max-aspect-ratio:1/1){
+ .drawRoom .rollHeading{flex-flow:row wrap;gap:.55em 1em}
+ .drawRoom .rollTabs{flex-basis:70%;max-width:480px}
+ .drawRoom .rollTabs .btn{flex:1;font-size:1.16em}
+ .drawRoom .rollHeading:after{content:"";flex-basis:100%;height:0;order:1}
+ .drawRoom .rollHeading>:not(.rollTabs){order:2}
+ .singleDrawRoom .drawCards{max-height:67vw}
+ .singleDrawRoom .drawCard strong{font-size:var(--nameSize)}
+ .singleDrawRoom .rollActions .btn{font-size:clamp(13px,3.8vw,22px);padding:.66em .72em}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .rollTabs .btn{min-height:1.95em;padding:.33em .8em}
+}
+
+.studentGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(8.4em,46%),1fr));max-height:43vh;gap:.5em;padding:.25em;overflow:auto;overscroll-behavior:contain}
+.studentGrid .studentChoice{display:flex;flex-direction:column;gap:.08em;min-height:3.05em;padding:.46em .32em;color:#fff4cf;border:1px solid #e7c77878;background:linear-gradient(145deg,#423b63,#1a2649);white-space:normal;overflow-wrap:anywhere}
+.studentGrid .studentChoice:is(:hover,:focus-visible){color:white;border-color:#ffdf89;background:linear-gradient(135deg,#774954,#443352)}
+.studentChoice small{font-size:.69em;color:#b3e5ef}
+.studentGrid .note{grid-column:1/-1;text-align:center}
+@media (max-width:640px){
+ .singleDrawRoom .rollLinks .btn{font-size:clamp(10px,2.86vw,15px);padding-inline:.38em}
+ .singleDrawRoom .rollLinks .ico{display:none}
+}

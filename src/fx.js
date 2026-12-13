@@ -1,7 +1,25 @@
+// Build the same full-rate noise envelopes between interactions. Each concurrent cast uses a distinct sample.
+const noiseSamples=[];
+function makeNoise(){
+ const len=Math.floor(ac.sampleRate*.42),sample=ac.createBuffer(1,len,ac.sampleRate),noise=sample.getChannelData(0);
+ for(let i=0;i<len;i++){const fade=1-i/len;noise[i]=(Math.random()*2-1)*fade*fade*fade}
+ return sample;
+}
+let preparingNoise=false;
+function fillNoise(){
+ if(preparingNoise||!ac||!S.sound||noiseSamples.length>=12||document.hidden)return;
+ preparingNoise=true;
+ const next=()=>{
+  preparingNoise=false;
+  if(!S.sound||document.hidden)return;
+  noiseSamples.push(makeNoise());fillNoise();
+ };
+ if(window.requestIdleCallback)requestIdleCallback(next);else setTimeout(next,80);
+}
 function specialAudio(kind){
  if(!S.sound)return;unlock();if(!ac)return;
  try{
-  const bus=ac.createGain();bus.gain.value=.48;bus.connect(ac.destination);
+  const bus=ac.createGain();bus.gain.value=.48;bus.connect(effectBus);
   const start=ac.currentTime+.008;
   function glide(type,at,a,b,span,vol){
    const o=ac.createOscillator(),g=ac.createGain(),t=start+at;o.type=type;
@@ -12,25 +30,31 @@ function specialAudio(kind){
   glide('triangle',0,128,920,.4,.14);glide('sine',.25,205,46,.62,.34);
   const notes=[[392,523,659,784,1046],[494,659,831,988,1318],[440,554,659,880,1109],[523,659,784,1046,1318]][kind%4];
   notes.forEach((n,i)=>{glide('triangle',.15+i*.063,n*.94,n,.39,.13);glide('sine',.41+i*.078,n*1.5,n*1.5,.54,.07)});
-  const len=Math.floor(ac.sampleRate*.42),sample=ac.createBuffer(1,len,ac.sampleRate),noise=sample.getChannelData(0);
-  for(let i=0;i<len;i++)noise[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  const sample=noiseSamples.pop()||makeNoise();fillNoise();
   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),vol=ac.createGain();vol.gain.value=.15;filter.type='lowpass';filter.frequency.value=kind===1?4000:1400;src.buffer=sample;src.connect(filter);filter.connect(vol);vol.connect(bus);src.start(start+.28);
  }catch{}
 }
 // One canvas, active only during casts. World coordinates use CSS pixels.
 const fxCanvas=$('#effects');let ctx=fxCanvas.getContext('2d'),shots=[],fxFrame=0,fxScale=1;
-const lowFX=()=>!S.rules.effects||matchMedia('(prefers-reduced-motion: reduce)').matches;
-function clearShow(){$$('.cutIn,.jointTitle,.simpleFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);fxCanvas.style.display='none'}
+let reducedMotion;
+const lowFX=()=>!S.rules.effects||(reducedMotion??=matchMedia('(prefers-reduced-motion: reduce)')).matches;
+function clearShow(){$$('.cutIn,.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);fxCanvas.style.display='none'}
 function move(el,frames,ms,easing='ease-out'){
  if(el?.animate&&!lowFX())return el.animate(frames,{duration:ms,easing});
 }
 function bump(el,n){move(el,[{transform:`scale(${n})`},{transform:'scale(.93)',offset:.68},{transform:'none'}],330)}
 function flash(el){if(lowFX()){el.style.opacity=1;setTimeout(()=>el.style.opacity='',580);return}move(el,[{opacity:0,transform:'translateY(30%) scale(.5)'},{opacity:1,transform:'scale(1.2)',offset:.2},{opacity:1,transform:'translateY(-45%)',offset:.67},{opacity:0,transform:'translateY(-92%)'}],920)}
 function xy(el){const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height*.54,r:Math.min(r.width,r.height)}}
-function queueFX(o){
+function startFX(){
  if(!fxFrame){// Cap the drawing surface on 4K classroom displays without reducing text resolution.
-  fxScale=Math.min(devicePixelRatio||1,1.45,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)));fxCanvas.width=Math.ceil(innerWidth*fxScale);fxCanvas.height=Math.ceil(innerHeight*fxScale);ctx.setTransform(fxScale,0,0,fxScale,0,0);fxCanvas.style.display='block';fxFrame=requestAnimationFrame(renderFX)}
- if(shots.length>(mode==='multi'?29:10))shots.shift();const h=o.i==null?null:heroOf(sideData(o.i),o.i);
+  fxScale=Math.min(devicePixelRatio||1,1.45,Math.sqrt(2800000/Math.max(1,innerWidth*innerHeight)));const w=Math.ceil(innerWidth*fxScale),h=Math.ceil(innerHeight*fxScale);
+  if(fxCanvas.width!==w)fxCanvas.width=w;
+  if(fxCanvas.height!==h)fxCanvas.height=h;
+  ctx.setTransform(fxScale,0,0,fxScale,0,0);fxCanvas.style.display='block';fxFrame=requestAnimationFrame(renderFX)}
+}
+function queueFX(o){
+ startFX();
+ if(shots.length>(mode==='multi'?29:10))shots.shift();const h=o.hero??(o.i==null?null:heroOf(sideData(o.i),o.i));
  shots.push({...o,k:h?spellOf(h):kits[o.kit],sig:signature(h,o.kit),t:performance.now()});
 }
 function clearCaster(i){
@@ -80,7 +104,22 @@ const TAU=2*Math.PI;
 function ring(x,y,r,color,w,sy=1,start=0,range=TAU){ctx.save();ctx.translate(x,y);ctx.scale(1,sy);ctx.beginPath();ctx.arc(0,0,Math.max(0,r),start,start+range);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();ctx.restore()}
 function glow(x,y,r,color,power=1){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.24,color);g.addColorStop(1,color+'00');ctx.save();ctx.globalAlpha*=power;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore()}
 function polygon(points,fill,stroke,w=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke()}}
-function starShape(x,y,r,angle,color,points=4){ctx.save();ctx.translate(x,y);ctx.rotate(angle);polygon(idxList(points*2).map(i=>[Math.cos(i*Math.PI/points)*r*(i%2?.26:1),Math.sin(i*Math.PI/points)*r*(i%2?.26:1)]),color);ctx.restore()}
+// The unit path is the same for every spark. Preserve the original size, position, rotation and tint.
+const sparkPaths=new Map();
+function starShape(x,y,r,angle,color,points=4){
+ if(!r)return;
+ let path=sparkPaths.get(points);
+ if(!path){
+  path=new Path2D();path.moveTo(1,0);
+  for(let j=1;j<2*points;j++){
+   const a=j*Math.PI/points,s=j%2?.26:1;
+   path.lineTo(Math.cos(a)*s,Math.sin(a)*s);
+  }
+  path.closePath();sparkPaths.set(points,path);
+ }
+ const c=Math.cos(angle)*r,s=Math.sin(angle)*r;
+ ctx.save();ctx.transform(c,s,-s,c,x,y);ctx.fillStyle=color;ctx.fill(path);ctx.restore();
+}
 function reward(board,i,ultimate){
  if(lowFX()||board.classList.contains('reading'))return;
  const button=board.querySelector('.correct');if(!button)return;
@@ -94,8 +133,11 @@ function reward(board,i,ultimate){
 }
 function drawReward(o,p,k){
  const path=o.points,r=o.ult?11:8;
- const lengths=path.slice(1).map(([x,y],j)=>Math.hypot(x-path[j][0],y-path[j][1]));
- const total=lengths.reduce((a,b)=>a+b,0);
+ if(!o.lengths){
+  o.lengths=path.slice(1).map(([x,y],j)=>Math.hypot(x-path[j][0],y-path[j][1]));
+  o.total=o.lengths.reduce((a,b)=>a+b,0);
+ }
+ const {lengths,total}=o;
  function pos(v){let d=clamp(v,0,1)*total;
   for(let j=0;j<lengths.length;j++){
    const n=lengths[j];if(d<=n&&n){const [x,y]=path[j],[x1,y1]=path[j+1];return [x+(x1-x)*d/n,y+(y1-y)*d/n]}

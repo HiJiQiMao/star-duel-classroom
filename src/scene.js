@@ -11,7 +11,7 @@ function atmosphere(h,density=8){
 }
 function foilFrame(h){
  const id=h.id.slice(-2),num=String(+id+1).padStart(2,'0');
- return `<span class="foilFrame"><span class="folioNo"><em>✦</em> ${num}</span><span class="heroStamp">${h.alias} <em>◆</em> ${h.role}</span></span>`;
+ return `<span class="foilFrame"><span class="folioNo"><em>${icon('star')}</em> ${num}</span><span class="heroStamp">${h.alias} <em>◆</em> ${h.role}</span></span>`;
 }
 function openingScene(g){
  const total=g.sides.length;

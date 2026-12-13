@@ -99,7 +99,7 @@ body[data-view=cover] #stars{z-index:3}
 .avatar .novaCard .paint{background-position:var(--fx) var(--fy);background-size:calc(var(--zoom) * .83) auto}
 .avatar .novaCard b{position:absolute;inset:auto 2% 1.4%;text-align:center;padding:.6em 0 .24em;font:400 clamp(13px,min(2.2vw,3.8vh),48px)/1.1 Xing,serif;background:linear-gradient(transparent,#090818de 81%);color:#fff2c8;text-shadow:0 1px 3px #160d1c;border-radius:0 0 1em 1em}
 .zoomFace .art.novaFace{inset:0;height:100%;aspect-ratio:auto;mask-image:linear-gradient(90deg,black 79%,transparent);-webkit-mask-image:linear-gradient(90deg,black 79%,transparent)}
-/* The painted scenes in the six doors sit behind the labels. */
+/* Hall portraits sit behind the mode labels. */
 .scene .poster.art{inset:0 0 0 auto;width:66%;height:100%;transform:none;background-size:cover;background-position:var(--cx) 10%;mask-image:linear-gradient(90deg,transparent,#000 47%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 47%);filter:none}
 .scene:after{background:linear-gradient(90deg,var(--tint) 3%,transparent 76%),linear-gradient(0deg,#100d36c2,transparent 40%)}
 .scene .constellation{width:26%;inset:auto 7% 9% auto;z-index:1;padding:2%;transform:rotate(9deg)}
