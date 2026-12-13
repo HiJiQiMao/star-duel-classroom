@@ -1,0 +1,164 @@
+'use strict';
+// Test the actual bundled engine without a remote service or a browser dependency.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'..');
+const XLSX=require(path.join(root,'src/xlsx.full.min.js'));
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const source=html.split('<script id="engine">')[1].split('</script>')[0];
+const idle=()=>{};
+const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
+const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
+const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
+ return {units,drawQuestions,questionCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer};})();`,context);
+const json=value=>JSON.parse(JSON.stringify(value));
+const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
+
+test('Standalone document contains 30 playable NOVA heroes and no external resources',()=>{
+ assert.equal(api.starters.length,30);
+ assert.deepEqual(json(api.realmHeroes.map(a=>a.length)),[10,10,10]);
+ for(const key of ['name','id','spell'])assert.equal(new Set(api.starters.map(h=>h[key])).size,30);
+ for(const h of api.starters)assert.equal(api.spellOf(h).name,h.spell);
+ assert.equal(new Set(kits.map(s=>s.name)).size,6);
+ for(const h of api.starters){assert.ok(kits[h.kit]);assert.ok(html.includes(`.${h.id}{--pic:url("data:image/webp;base64,`))}
+ assert.equal((html.match(/<\/script>/gi)||[]).length,3);
+ assert.doesNotMatch(html,/<(?:script|img|link)\b[^>]+(?:src|href)=["']https?:/i);
+ assert.ok(html.includes("connect-src 'none'"));assert.ok(html.includes('id="pack" type="application/json">null</script>'));
+});
+test('394 distinct real questions, 220 in mixed play, 234 matching audio clips',()=>{
+ const all=units.slice(1).flatMap(d=>d.list.map(r=>norm(r[0])));
+ assert.equal(all.length,394);assert.equal(new Set(all).size,all.length);
+ assert.equal(units[0].list.length,220);assert.equal(new Set(units[0].subjects).size,6);
+ assert.equal(clips.length,234);assert.equal(clipIndex.size,clips.length);
+ for(const d of units){
+  const parsed=prepareRows(d.list);assert.equal(parsed.skipped,0);assert.equal(parsed.list.length,d.list.length);
+  if(d.tag==='英语')for(const [word] of d.list){const buf=Buffer.from(clips[clipIndex.get(norm(word))],'base64');assert.ok(buf.length>500,word)}
+ }
+});
+test('All generated arithmetic answers are exact',()=>{
+ for(const [prompt,value] of units.find(d=>d.id==='math').list){
+  const [x,op,y]=prompt.split(' ');const a=Number(x),b=Number(y);
+  assert.equal(Number(value),({'+':a+b,'−':a-b,'×':a*b,'÷':a/b})[op]);
+ }
+});
+test('Every built-in round has disjoint prompts, paired subjects and a single right choice',()=>{
+ for(const d of units)for(const goal of [4,6,8,10,12,20,200]){
+  const n=questionCount(d,{goal});assert.equal(n,Math.min(Math.floor(d.list.length/2),goal));
+  const [a,b]=drawQuestions(d,n);assert.equal(a.length,n);assert.equal(b.length,n);
+  assert.deepEqual(a.map(q=>q.tag),b.map(q=>q.tag));
+  const seen=new Set();for(const q of [...a,...b]){
+   assert.ok(!seen.has(norm(q.prompt)),q.prompt);seen.add(norm(q.prompt));
+   assert.ok(q.options.length>=2&&q.options.length<=4,q.prompt);assert.equal(new Set(q.options.map(norm)).size,q.options.length);
+   assert.equal(q.options.filter(o=>o===q.answer).length,1);
+  }
+ }
+});
+test('2-column, true/false, letter-key, TSV and CSV imports round-trip',()=>{
+ const t='\ufeff题目,正确答案,干扰项1,干扰项2,干扰项3,解析\r\n"甲,乙",人名,颜色,,,"阅读提示，选""人名"""\r\n2 + 3,5,4,3,2,\r\n地球是恒星吗,否,是,,,\r\n';
+ const {list}=prepareRows(parseText(t));assert.equal(list.length,3);assert.equal(list[0][5],'阅读提示，选"人名"');assert.deepEqual(prepareRows(parseText(asText(list))).list,list);
+ const rows=prepareRows(parseText('题目\tA\tB\tC\tD\t答案\t解析\n一加一\t0\t1\t2\t3\tＣ\t算术\n夏天冷吗\t对\t错\t\t\t错\t气温')).list;
+ assert.equal(rows[0][1],'2');assert.equal(rows[0][5],'算术');assert.equal(rows[1][1],'错');
+ assert.equal(prepareRows(parseText('apple,苹果\r\nmoon,月亮\r\nAPPLE,苹果')).skipped,1);
+ const odd=prepareRows(parseText('甲,红\n乙,蓝\n丙,白\n丁,黑\n戊,绿')).list;
+ const d={list:odd,subjects:['a','b','b','c','d']};assert.equal(questionCount(d,{goal:8}),2);
+ for(const q of drawQuestions(d,2).flat())assert.ok(q.options.length>=2);
+});
+test('The Excel reader accepts XLSX and XLS, using only the first sheet',()=>{
+ const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([api.columns,...api.examples]),'题库');
+ XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([['无关内容']]),'第二张表');
+ for(const ext of ['xls','xlsx']){
+  const arr=XLSX.write(workbook,{type:'array',bookType:ext});
+  const parsed=prepareRows(api.readLocalFile({name:'课堂.'+ext},new Uint8Array(arr)));
+  assert.deepEqual(json(parsed.list),json(api.examples));
+ }
+});
+test('Bad imports fail early. Formula-looking answers export as text',()=>{
+ for(const txt of ['a,b','a,1\na,2','q,1,1\nw,2','abc,1\ndef,1','a,b\n"bad,c','a,b\nx,1,2,3,4,5,6'])assert.throws(()=>prepareRows(parseText(txt)));
+ assert.throws(()=>prepareRows(Array.from({length:5001},(_,i)=>[String(i),String(i)])),/5000/);
+ assert.equal(api.csvItem('=3*5'),'"\'=3*5"');assert.equal(api.esc('<img>'), '&lt;img&gt;');
+});
+test('Wrong answers retain energy, undo restores points, chain and best streak',()=>{
+ const p={log:[{right:true,gain:10},{right:false,gain:0},{right:true,gain:10},{right:true,gain:20}]};
+ api.getScores(p);assert.deepEqual([p.hits,p.score,p.chain,p.best],[3,40,2,2]);
+ p.log.pop();api.getScores(p);assert.deepEqual([p.hits,p.score,p.chain,p.best],[2,20,1,1]);
+ assert.equal(api.fmtTime(90),'01:30');assert.equal(api.fmtTime(Infinity),'∞');
+});
+test('Classroom CSV template imports with eight usable questions and four per team',()=>{
+ const bytes=fs.readFileSync(path.join(root,'题库模板.csv'));
+ const {list,skipped}=prepareRows(api.readLocalFile({name:'题库模板.csv'},bytes));
+ assert.equal(skipped,0);assert.equal(list.length,8);
+ const d={list,tag:'课堂'};assert.equal(questionCount(d,{goal:8}),4);
+ const sides=drawQuestions(d,4);assert.deepEqual(json(sides.map(s=>s.length)),[4,4]);
+ assert.equal(new Set(sides.flat().map(q=>q.prompt)).size,8);
+ for(const q of sides.flat()) assert.equal(q.options.filter(x=>x===q.answer).length,1);
+});
+test('3–12 independent seats get the same number of disjoint questions',()=>{
+ assert.equal(api.partyCount({}),3);assert.equal(api.partyCount({partySize:50}),12);
+ assert.ok(api.modes.some(m=>m.id==='multi'));assert.ok(!api.modes.some(m=>m.id==='raid'));
+ for(let n=3;n<=12;n++)for(const d of units){
+  const goal=questionCount(d,{goal:20,partySize:n},'multi');
+  assert.equal(goal,Math.min(20,Math.floor(d.list.length/n)));
+  const sides=drawQuestions(d,goal,'multi',n);assert.equal(sides.length,n);assert.ok(sides.every(s=>s.length===goal));
+  assert.equal(new Set(sides.flat().map(q=>norm(q.prompt))).size,n*goal);
+  for(const q of sides.flat())assert.equal(q.options.filter(x=>x===q.answer).length,1);
+ }
+ assert.equal(questionCount({list:[1,2]},{goal:8,partySize:3},'multi'),0);
+});
+test('Random student selection honors absences, joins one guest and ends the cycle',()=>{
+ const r={...api.defaultRoll(),first:8,last:15,absent:'9、12-13'};
+ assert.deepEqual(json(api.drawNames(r).list),['8 号','10 号','11 号','14 号','15 号']);
+ for(let i=0;i<2;i++){
+  const pair=api.nextPair(r);assert.equal(new Set(pair).size,2);
+  assert.ok(pair.every(n=>!r.used.includes(n)));r.used.push(...pair);
+ }
+ const last=api.nextPair(r);assert.equal(last.filter(n=>r.used.includes(n)).length,1);
+ assert.ok(api.rollStatus(r).guest);r.used.push(...last);assert.equal(api.nextPair(r),null);
+ assert.throws(()=>api.drawNames({...r,last:210}));assert.throws(()=>api.drawNames({...r,absent:'8-14'}));
+ const roster={...r,type:'names',names:'林一，周二\n王三、王三',absent:'周二'};
+ assert.deepEqual(json(api.drawNames(roster)),{list:['林一','王三'],skipped:1});
+ assert.throws(()=>api.drawNames({...roster,absent:'不在名单'}));
+});
+test('Rush mode copies every prompt and choice, suppresses the first wrong side only',()=>{
+ assert.equal(new Set(api.modes.map(m=>m.id)).size,7);
+ const d=units[0],n=questionCount(d,{goal:300},'rush'),[a,b]=drawQuestions(d,n,'rush');
+ assert.equal(n,220);assert.deepEqual(json(a),json(b));assert.equal(new Set(a.map(q=>q.prompt)).size,n);
+ assert.notEqual(a[0].options,b[0].options);
+ const g={phase:'answer',mode:'rush',rushPending:0},p={until:null,i:0,log:[{right:true,gain:10},{missed:true},{right:true,gain:10}]};
+ assert.equal(api.canAnswer(g,p),false);assert.equal(api.canAnswer(g,{...p,i:1}),true);
+ api.getScores(p);assert.equal(api.attempts(p),2);assert.equal(p.chain,2);assert.equal(p.score,20);
+});
+function battleFor(mode,a,b){
+ const sides=[a,b].map((n,i)=>({i,log:Array.from({length:n},(_,k)=>({right:true,gain:api.scoreFor(k+1)}))}));
+ sides.forEach(api.getScores);return {mode,goal:8,sides};
+}
+test('First to finish wins regardless of score and ties use competition ranks',()=>{
+ const sides=[[3,40],[4,10],[3,40],[2,20]].map(([n,score])=>({score,log:Array.from({length:n},()=>({}))}));
+ const r={mode:'multi',goal:4,sides,first:1,finish:'first'};
+ assert.equal(api.outcome(r),1);assert.deepEqual(json(api.rankings(r).map(t=>[t.i,t.rank])),[[1,1],[0,2],[2,2],[3,4]]);
+ r.finish='score';assert.equal(api.outcome(r),-1);assert.deepEqual(json(api.rankings(r).map(t=>t.rank)),[1,1,3,4]);
+ r.first=null;r.finish='first';r.goal=6;assert.equal(api.outcome(r),1);
+ r.sides[1].log.pop();assert.equal(api.outcome(r),-1);
+ for(const mode of ['classic','random','multi'])assert.equal(api.canRace(mode),true);
+ for(const mode of ['rush','tug','grid'])assert.equal(api.canRace(mode),false);
+ const race={mode:'classic',goal:3,first:1,finish:'first',sides:[sides[0],sides[1]]};assert.equal(api.outcome(race),1);
+ race.first=null;assert.equal(api.outcome(race),0);
+});
+test('Unlimited races count up from zero, while timed races keep a hard deadline',()=>{
+ const g={finish:'first',limit:Infinity,elapsed:0};assert.equal(api.fmtTime(api.clockValue(g)),'00:00');
+ g.elapsed=65123;assert.equal(api.fmtTime(api.clockValue(g)),'01:05');
+ g.finish='score';assert.equal(api.fmtTime(api.clockValue(g)),'∞');
+ g.finish='first';g.limit=90000;assert.equal(api.fmtTime(api.clockValue(g)),'00:25');g.elapsed=90123;assert.equal(api.clockValue(g),0);
+});
+test('Party lessons carry only playable heroes and reset names and locks',()=>{
+ const seats=api.partySetup(['nova09','custom1','missing'],[{id:'custom1'}]);
+ assert.equal(seats.length,12);assert.equal(seats[0].hero,'nova09');assert.equal(seats[1].hero,'custom1');assert.equal(seats[2].hero,'nova21');assert(seats.every(s=>!s.name&&!s.locked));
+});
+test('Tug respects ultimate distance, grid respects lines over points, classic can draw',()=>{
+ const g=battleFor('tug',0,3);assert.equal(api.objective(g).pull,-4);assert.equal(api.outcome(g),1);
+ assert.equal(api.objective(g).finish,'旗帜到达终点');assert.equal(api.outcome(battleFor('classic',2,2)),-1);
+ const h=battleFor('grid',3,4);
+ h.sides[0].log.forEach((q,j)=>q.cell=j*4);h.sides[1].log.forEach((q,j)=>q.cell=[1,3,5,7][j]);
+ const objective=api.objective(h);assert.deepEqual(json(objective.line),[0,4,8]);
+ assert.equal(api.outcome({...h,objective}),0);assert.equal(api.boardLine(Array(9).fill(null)),null);
+});

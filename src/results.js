@@ -1,0 +1,56 @@
+let lastReport=null,practice=null;
+function settle(){
+ const g=game;if(!g||g.state==='done')return;g.state='done';
+ const report={id:g.id,mode:g.mode,finish:g.finish,first:g.first,objective:objective(g),name:g.name,date:Date.now(),goal:g.goal,reason:g.reason,seconds:g.finish==='first'?Math.round(g.duration/100)/10:Math.round(g.duration/1000),sides:g.sides.map((p,i)=>({name:matchLabel(i),hero:sideData(i).hero,score:p.score,hits:p.hits,best:p.best,log:p.log}))};
+ stopGame();if(distinctPick()||g.mode==='grid')draftFirst=S.nextFirst;S.history.unshift(report);S.history.length=Math.min(S.history.length,30);save();showResult(report);
+}
+function resultTitle(r){
+ const winner=outcome(r);
+ if(r.mode==='multi')return winner===-1?'并列第一':r.sides[winner].name+' · 第一名';
+ if(winner==='all')return '合力通关';if(winner==='none')return '挑战未完成';
+ return winner===-1?'平局':r.sides[winner].name+'胜利';
+}
+function resultDetail(r){
+ const o=r.objective||{};
+ if(r.finish==='first')return r.first!=null?`先答完获胜 · 完成 ${r.goal} 题`:`按进度排名 · 最多答了 ${Math.max(...r.sides.map(attempts))} 题`;
+ if(r.mode==='multi')return r.sides.length+' 人 · 比总分 · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
+ if(r.mode==='raid')return `合力消耗 ${o.max-o.left} / ${o.max} 点体力 · 合击 ${o.combos||0} 次`;
+ if(r.mode==='tug')return !o.pull?'旗帜居中':`${sideLabel[o.pull>0?0:1]}领先 ${Math.abs(o.pull)} 格`;
+ if(r.mode==='grid')return `棋子 ${o.count[0]} ∶ ${o.count[1]}${o.line?' · 连线 '+o.line.map(n=>n+1).join('–'):''}`;
+ return `${r.sides[0].score} ∶ ${r.sides[1].score}`;
+}
+const fmtDate=n=>new Date(n).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+function allAnswers(r){return r.sides.flatMap((s,i)=>s.log.map((q,n)=>({...q,team:s.name,i,n})).filter(q=>!q.missed))}
+const misses=r=>allAnswers(r).filter(q=>!q.right);
+function showResult(r){
+ lastReport=r;if(r.mode==='multi')return partyResult(r);const winner=outcome(r),bad=misses(r).length;
+ setView('result',`<div class="stage result"><div class="topbar">${mast()}${ornament('对战战报')}${toolsBar(false)}</div><div class="winnerLine">${laurel()}<h1>${esc(resultTitle(r))}</h1>${laurel()}</div><div class="subtitle">${modeInfo(r.mode).name} · ${resultDetail(r)} · ${esc(r.reason)} · ${r.seconds} 秒</div>
+ <div class="results">${r.sides.map((p,i)=>`<section class="c${i} ${winner===i||winner==='all'?'first':''}"><div class="avatar">${podium()}<span class="rig enter">${puppet(heroOf(p,i))}</span></div><div class="cardStats"><h3>${esc(p.name)}</h3><div class="points"><strong>${p.score}</strong>分</div><div class="statLine"><b>答对 ${p.hits} / ${attempts(p)}</b><b>最高 ${p.best} 连对</b><b>${Math.floor(p.hits/3)} 次大招</b></div></div></section>`).join('')}</div>
+ <div class="recap">${btn('review',icon('book')+'逐题回顾')}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${r.mode==='random'?btn('again','原班再战')+btn('nextPair',icon('people')+'再抽两人','primary'):btn('again',icon('play')+'再来一局','primary')}</div></div>`);
+ play(winner===-1||winner==='none'?'draw':'win');if(winner!=='none'&&!lowFX())victoryShower(56);
+}
+act.again=()=>begin();
+act.history=()=>{
+ panel(icon('trophy')+'课堂战报',`<p class="note">本机保留最近 30 场记录。点击一场比赛查看答题细节。</p><div class="records">${S.history.map((r,i)=>`<button data-do="past" data-v="${i}" class="record"><div>${r.mode==='multi'?r.sides.length+' 人同屏 · '+esc(r.name):esc(r.sides[0].name)+' · '+esc(r.sides[1].name)}<small>${modeInfo(r.mode).name} · ${fmtDate(r.date)}　${esc(r.name)} · ${r.seconds} 秒</small></div><div><b>${esc(resultTitle(r))}</b><small>${resultDetail(r)}</small></div>${icon('right')}</button>`).join('')||'<div class="empty">完成一局后，就能在这里看战报和重练错题。</div>'}</div>`,(S.history.length?btn('clearReports','清空记录','subtle'):'')+'<i class="fill"></i>'+btn('close','返回','primary'));
+};
+act.clearReports=()=>confirmBox('清空战报','<p>删除本机的全部比赛记录？已导出的文件仍然保留。</p>','清空',()=>{S.history=[];save();act.history()},act.history,'bad');
+act.past=v=>{lastReport=S.history[+v];review(false)};act.review=()=>review(false);
+function review(only){
+ const r=lastReport,wrong=misses(r),list=only?wrong:allAnswers(r);
+ panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''))}${btn('wrongOnly','错题 '+wrong.length,'sm '+(only?'primary':''))}</div></div>
+ ${r.mode==='multi'?smallRanking(r):''}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} 题 · ${esc(q.tag)}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${esc(q.prompt)}</b><p class="${q.right?'good':'oops'}">${q.right?`✓ ${esc(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+esc(q.chosen):'已跳过'}　<span>正确答案　${esc(q.answer)}</span>`}</p>${q.note?`<p class="note">${esc(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry','全班重练','primary'):''),{size:'wide',close:screen==='result'?dismiss:act.history});
+}
+act.wrongOnly=()=>review(true);
+act.exportCSV=()=>{
+ const r=lastReport,table=[['日期','题库','队名','总分','答对','已答','最长连对','大招次数','用时（秒）','玩法','结果','判胜进度','名次','胜负规则'],...r.sides.map((s,i)=>[new Date(r.date).toLocaleString('zh-CN'),r.name,s.name,s.score,s.hits,attempts(s),s.best,Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,resultTitle(r),resultDetail(r),canRace(r.mode)?rankings(r).find(t=>t.i===i).rank:'',canRace(r.mode)?ruleName(r.finish==='first'):'']),[],['队名','选手','题号','学科','题目','所选答案','正确答案','得分','解析','落子格'],...allAnswers(r).map(q=>[q.team,q.player,q.n+1,q.tag,q.prompt,q.chosen||'跳过',q.answer,q.gain,q.note,q.cell==null?'':q.cell+1])];
+ csv('对战成绩-'+safeName(r.name)+'-'+r.date,table);
+};
+act.retry=()=>{practice={list:shuffle(misses(lastReport)).map(q=>({...q,options:shuffle(q.options)})),n:0,hits:0,chosen:-1};practiceCard()};
+function exitPractice(){practice=null;if(screen==='result')dismiss();else review(true)}
+function practiceCard(){
+ const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+btn('retry','再练一遍','primary'),{size:'small',close:exitPractice});return}
+ const done=p.chosen>=0;
+ panel(icon('bolt')+`全班重练　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${esc(q.prompt)}</h2><div class="practiceGrid">${q.options.map((o,j)=>btn('choosePractice',`<kbd>${'ABCD'[j]}</kbd>${esc(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div><p>${done?`正确答案　<b>${esc(q.answer)}</b>`:'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${esc(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
+}
+act.choosePractice=v=>{const p=practice;if(!p||p.chosen!==-1)return;p.chosen=+v;const q=p.list[p.n];if(q.options[p.chosen]===q.answer){p.hits++;play('right')}else play('wrong');practiceCard()};
+act.nextPractice=()=>{if(!practice||practice.chosen<0)return;practice.n++;practice.chosen=-1;practiceCard()};

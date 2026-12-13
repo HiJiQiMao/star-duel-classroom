@@ -1,0 +1,42 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'..');
+const r=name=>fs.readFileSync(path.join(root,'src',name),'utf8');
+const uri=(type,bytes)=>`data:${type};base64,`+Buffer.from(bytes).toString('base64');
+const asset=(file,type)=>uri(type,fs.readFileSync(path.join(root,'src/art',file)));
+const heroes=JSON.parse(r('nova.json'));
+function portraitStyle({id,focus:[x,y,w]}){
+ const pc=v=>Number(v.toFixed(3))+'%';
+ // Locate each face in a common square mask regardless of the composition of the original art.
+ const zoom=10000/w, horiz=Math.max(0,Math.min(100,(x-w/2)*100/(100-w)));
+ const vert=Math.max(0,Math.min(100,(y-w*301/1012)*100/(100-w*301/506)));
+ return `.${id}{--pic:url("${asset(id+'.webp','image/webp')}");--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
+}
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish'].map(k=>r(k+'.css')).join('\n').replace('@SCENERY@',asset('sky.webp','image/webp')).replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const engine=['visuals','app','modes','draw','decks','heroes','voice','teams','fx','library','pack','lobby','battle','variants','results','party','cover','scene','spells','boot'].map(x=>r(x+'.js')).join('\n').replace('@NOVA@',()=>JSON.stringify(heroes).replace(/</g,'\\u003c')).replace('@DECKS@',()=>r('decks.json')).replace('@QUESTIONS@',()=>r('questions.json')).replace('@AUDIO@',()=>r('clips.json'));
+const sheet=r('xlsx.full.min.js').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,x=>'\\x'+x.charCodeAt(0).toString(16).padStart(2,'0'));
+const license=name=>fs.readFileSync(path.join(root,'licenses',name+'.txt'),'utf8').replace(/--/g,'—');
+const head=`<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a39">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>星穹对决 · NOVA 课堂竞技场</title>
+<link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
+<style>${css}</style>
+<!-- Word pronunciations synthesized offline with Kokoro 82M, af_heart. NOVA illustrations supplied with the project. Classroom effects for Star Duel.
+SheetJS Community Edition 0.20.3, (C) SheetJS. Nonprinting characters escaped for embedding.
+${license('SheetJS')}
+Ma Shan Zheng subset
+${license('MaShanZheng')}
+-->
+</head>`;
+const dom=`<div id="landscape" aria-hidden="true"></div><div id="stars" aria-hidden="true"></div><main id="app"></main><canvas id="effects" aria-hidden="true"></canvas>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<noscript>请在桌面版中运行，或使用支持 JavaScript 的浏览器打开。</noscript>`;
+const html=head+'\n<body>\n'+dom+'\n<script id="pack" type="application/json">null</script>\n<script id="sheet">\n'+sheet+'\n</script>\n<script id="engine">\n(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+engine+'\n})();\n</script>\n</body>\n</html>';
+new Function(engine);new Function(sheet);
+if((html.match(/<\/script/ig)||[]).length!==3)throw Error('Unexpected script tag');
+fs.writeFileSync(path.join(root,'index.html'),html);
+console.log('Built index.html',Buffer.byteLength(html),'bytes');

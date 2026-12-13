@@ -1,0 +1,23 @@
+const instant=new Set(['respond','lock','pick','trySkill','startNow','place','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,#crop'))e.preventDefault()});
+function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
+// Let long imported questions scroll without treating a swipe as an answer.
+const held=new Map();
+document.addEventListener('pointercancel',e=>held.delete(e.pointerId));
+document.addEventListener('pointerup',e=>{
+ const h=held.get(e.pointerId);held.delete(e.pointerId);
+ if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
+ if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans')===h.b)act.respond(h.b.dataset.v);
+});
+document.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;
+ if(b.matches('.reading .ans')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
+ e.preventDefault();act[b.dataset.do]?.(b.dataset.v,b,e);
+});
+document.addEventListener('click',e=>{
+ const b=getButton(e);if(!b)return;const a=b.dataset.do;
+ if(instant.has(a)&&e.detail>0&&window.PointerEvent)return;
+ if(!instant.has(a)&&!['sound','voice','resume','again','retry'].includes(a))play('tap');
+ act[a]?.(b.dataset.v,b,e);
+});
+document.body.classList.toggle('lite',!S.rules.effects);starlight();cover();

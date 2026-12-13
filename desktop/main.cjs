@@ -1,0 +1,37 @@
+'use strict';
+const {app,BrowserWindow,session}=require('electron');
+const path=require('node:path'), fs=require('node:fs');
+const title='星穹对决';
+const selfTest=process.argv.includes('--star-duel-check');
+const testing=!app.isPackaged&&process.env.STAR_TEST==='1';
+app.setName(title);
+const temp=selfTest?path.join(app.getPath('temp'),'StarDuel-StartupCheck'):null;
+app.setPath('userData',temp||testing&&process.env.STAR_PROFILE||path.join(app.getPath('appData'),'StarDuel'));
+if(selfTest){
+  setTimeout(()=>{console.error('Startup check timed out');app.exit(2)},25000).unref();
+  app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
+}
+if(process.platform==='win32')app.setAppUserModelId('StarDuel.Classroom');
+const base=fs.existsSync(path.join(__dirname,'index.html'))?__dirname:path.join(__dirname,'..');
+let main;
+function openGame(){
+  main=new BrowserWindow({title,show:!testing&&!selfTest,width:1366,height:768,useContentSize:true,minWidth:820,minHeight:540,backgroundColor:'#101a39',autoHideMenuBar:true,icon:path.join(__dirname,'icon.png'),webPreferences:{session:selfTest?session.fromPartition('check'):session.defaultSession,nodeIntegration:false,sandbox:true,contextIsolation:true,webviewTag:false,backgroundThrottling:!testing&&!selfTest,devTools:testing}});
+  main.removeMenu();
+  const page=main.webContents;
+  page.setWindowOpenHandler(()=>({action:'deny'}));page.on('will-navigate',event=>event.preventDefault());
+  page.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='F11'&&!input.isAutoRepeat){event.preventDefault();main.setFullScreen(!main.isFullScreen())}});
+  main.loadFile(path.join(base,'index.html')).then(async()=>{
+    if(selfTest){await require('./check.cjs')(main);app.exit(0)}
+  }).catch(error=>{console.error(error);if(selfTest)app.exit(1)});
+  main.on('closed',()=>{main=null});
+}
+app.whenReady().then(()=>{
+ const ses=selfTest?session.fromPartition('check'):session.defaultSession;
+ ses.setPermissionRequestHandler((wc,permission,respond)=>respond(permission==='fullscreen'));
+ ses.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_,respond)=>respond({cancel:true}));
+ ses.on('will-download',(_,item)=>{if(testing&&process.env.STAR_DOWNLOADS)item.setSavePath(path.join(process.env.STAR_DOWNLOADS,path.basename(item.getFilename())));else item.setSaveDialogOptions({title:'保存到本机',defaultPath:path.join(app.getPath('downloads'),item.getFilename())})});
+ // This single-window game quits with its window. A late macOS activation during
+ // shutdown must never start a second page load, especially in the hidden check.
+ openGame();
+});
+if(!selfTest)app.on('window-all-closed',()=>app.quit());
