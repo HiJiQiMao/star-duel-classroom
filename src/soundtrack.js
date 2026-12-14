@@ -1,7 +1,9 @@
-// Skyward — one original instrumental track, bundled locally and decoded once per session.
+// Two original scores. The first visit to each stage decodes its soundtrack once.
 const skyward='@SKYWARD@';
-let ac,effectBus,musicBus,track,source,loadingTrack=false,trackFailed=false;
-let startTime=0,songPosition=0,readingAloud=false,heardGesture=false;
+const musicTracks=[skyward,'@IGNITE@'].map(data=>({data,buf:null,position:0,pending:false,error:false}));
+const viewCombat=view=>view==='arena'||view==='dojo';
+let ac,effectBus,musicBus,track,source,channel;
+let startTime=0,readingAloud=false,heardGesture=false;
 function audioButtons(){
  const note=`<svg class="ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M8 17V6l12-3v11M8 9l12-3"/><g fill="currentColor"><ellipse cx="5.4" cy="17.8" rx="2.7" ry="2.15"/><ellipse cx="17.4" cy="14.7" rx="2.7" ry="2.15"/></g><path class="crossNote" d="M3 3l18 18" stroke-linecap="round"/></svg>`;
  const key=(a,title,glyph,on)=>btn(a,glyph+`<span>${title}</span>`,'toolbar-btn audioBtn '+a+'Switch','',`aria-pressed="${on}" title="${on?'关闭':'开启'}${title}" aria-label="${on?'关闭':'开启'}${title}"`);
@@ -48,23 +50,33 @@ function syncMix(){
  const now=ac.currentTime,hidden=document.hidden;
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
  effectBus.gain.setTargetAtTime(S.sound&&!hidden?.82:0,now,.008);
- if(active&&!track&&!loadingTrack&&!trackFailed){
-  loadingTrack=true;
-  const data=base64Bytes(skyward).buffer;
-  ac.decodeAudioData(data).then(buffer=>{track=buffer;loadingTrack=false;syncMix()}).catch(()=>{
-   loadingTrack=false;trackFailed=true;
-   if(S.music){S.music=false;paintAudioButtons();say('这台设备无法播放配乐，游戏可以继续')}
-  });
+ const requested=musicTracks[viewCombat(screen)?1:0];
+ const next=requested.error?musicTracks[0]:requested;
+ if(active&&!next.buf&&!next.pending&&!next.error){
+  next.pending=true;
+  ac.decodeAudioData(base64Bytes(next.data).buffer).then(buffer=>{
+   next.buf=buffer;
+  }).catch(()=>{
+   next.error=true;
+   if(next===musicTracks[0]&&S.music&&(!viewCombat(screen)||musicTracks[1].error)){
+    S.music=false;paintAudioButtons();say('这台设备无法播放配乐，游戏可以继续');
+   }
+  }).finally(()=>{next.pending=false;syncMix()});
  }
- if(active&&track&&!source){
-  source=ac.createBufferSource();source.buffer=track;source.loop=true;
-  source.connect(musicBus);source.start(now,songPosition);startTime=now;
+ if(source&&(!active||(next.buf&&track!==next))){
+  track.position=(track.position+Math.max(0,now-startTime))%track.buf.duration;
+  const ending=source,tail=channel,fade=active?.19:.042;source=null;
+  tail.gain.cancelScheduledValues(now);tail.gain.setTargetAtTime(0,now,fade*.23);
+  ending.onended=()=>{ending.disconnect();tail.disconnect()};
+  ending.stop(now+fade);
  }
- if(!active&&source){
-  songPosition=(songPosition+Math.max(0,now-startTime))%track.duration;
-  const ending=source;source=null;ending.onended=()=>ending.disconnect();ending.stop(now+.052);
+ if(active&&next.buf&&!source){
+  track=next;source=ac.createBufferSource();source.buffer=track.buf;source.loop=true;
+  channel=ac.createGain();channel.gain.value=0;
+  channel.gain.setTargetAtTime(track===musicTracks[1]?.78:1,now,.058);
+  source.connect(channel);channel.connect(musicBus);source.start(now,track.position);startTime=now;
  }
- musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud):0,now,!active?.009:readingAloud?.026:.15);
+ musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rally.speaking()):0,now,!active?.009:(readingAloud||rally.speaking())?.026:.15);
  document.body.classList.toggle('hasMusic',!!source&&ac.state==='running');
 }
 function beginAudio(){
@@ -82,7 +94,7 @@ document.addEventListener('click',listenForAudio,true);
 document.addEventListener('keydown',listenForAudio,true);
 document.addEventListener('visibilitychange',syncMix);
 function audioSetting(key){
- S[key]=!S[key];if(key==='music'&&S.music)trackFailed=false;
+ S[key]=!S[key];if(key==='sound'&&!S.sound)rally.stop();if(key==='music'&&S.music)musicTracks.forEach(m=>m.error=false);
  heardGesture=true;unlock();syncMix();save();paintAudioButtons();
  if(key==='sound'&&S.sound){fillNoise();primeTones();play('next')}
  say((key==='sound'?'音效':'背景音乐')+(S[key]?'已开启':'已关闭'),1000);

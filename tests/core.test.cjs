@@ -11,7 +11,7 @@ const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
- return {sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,indexOfDeck,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 
@@ -303,6 +303,20 @@ test('Large two-column lessons provide distinct choices and a bounded progress d
  assert.equal(api.questionProgress(15,[]).match(/<i /g).length,15);
 });
 
+test('NOVA keeps a separate vector emblem and spell for each of the thirty heroes',()=>{
+ assert.equal(api.starSigns.length,30);
+ assert.equal(new Set(api.starSigns).size,30);
+ for(const sign of api.starSigns)assert.ok(source.includes("case '"+sign+"'")||['sprout','bloom'].includes(sign));
+});
+test('Every shortcut uses the real question limit without changing settings on preview',()=>{
+ const source=units[0];
+ const previews=api.starts.map(s=>api.planFor({...s,bank:source.id}));
+ assert.deepEqual(json(previews.map(p=>p.actual)),[1,4,4,6]);
+ assert.equal(previews[1].rules.finish,'first');
+ assert.equal(api.planFor({id:'multi',bank:source.id,n:999,size:12}).actual,Math.floor(source.list.length/12));
+ for(const n of [0,1,'1.2','1e3',5001,''])assert.equal(api.planFor({id:'pairs',bank:source.id,n}).actual,0);
+ assert.equal(api.planFor({id:'multi',bank:'removed',n:5}).actual,0);
+});
 test('Incremental scores match an independent history replay after mistakes, misses and undo',()=>{
  const p={log:[],score:0,chain:0,hits:0,best:0};
  for(let n=1;n<=5000;n++){
@@ -330,6 +344,14 @@ test('Sampling never mutates the teacher bank, repeats a question, or keeps an e
  assert.equal(api.pairPool(next)[0][0].answer,'新答案');
  assert.equal(api.pairPool(d)[0][0].answer,'解0');
  assert.equal(drawQuestions(next,5000,'randomOne')[0].find(q=>q.prompt==='新题').answer,'新答案');
+});
+test('Teacher review merges repeated wrong answers without leaking names or including the AI',()=>{
+ const w={prompt:'作者',answer:'甲',chosen:'乙',player:'测试学员',options:['甲','乙','丙','丁']},v={...w,prompt:'新题'};
+ const r={mode:'solo',sides:[{log:[v,w,{...w,chosen:'丙'},{...w,missed:true},{...w,right:true}]},{log:[v]}]};
+ assert.equal(api.reportIndex(r).studentErrors,3);assert.equal(api.reportIndex(r).all.length,5);
+ const data=api.teachingList(r);
+ assert.equal(data.length,2);assert.equal(data[0].count,2);assert.deepEqual(Array.from(data[0].choices),['乙','丙']);
+ assert.doesNotMatch(JSON.stringify(data),/测试学员/);
 });
 test('Save format survives changes, deck replacement, undo and new reports using one key',()=>{
  const s={decks:[],unitChanges:{},history:[],teams:[{},{}],rules:{goal:2},current:'mix',music:false};
@@ -423,19 +445,87 @@ test('Bulk validation handles duplicate prompts, normalised answers and incomple
  assert.equal(api.prepareRows([['甲','Ａ','b'],['乙','a','c']]).list.length,2);
 });
 
-test('A 3.8 report opens, flips pages and filters mistakes without losing export controls',()=>{
- const render=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
-  let rendered;
-  panel=(heading,body,footer)=>{rendered={heading,body,footer}};
-  return (report,only,page)=>{lastReport=report;review(only,page);return rendered};
- })();`,context);
- const log=Array.from({length:65},(_,n)=>({prompt:'问题-'+n+'。',answer:'A',chosen:n===51?'B':'A',right:n!==51,tag:'英语'}));
- const r={mode:'randomOne',name:'复习',goal:65,seconds:60,sides:[{name:'学生',score:850,hits:64,log}]};
- const first=render(r,false,0);
- assert.equal(first.body.match(/class="reviewItem/g).length,32);
- assert.match(first.footer,/data-do="exportCSV"/);
- assert.match(render(r,false,2).body,/问题-64。/);
- const wrong=render(r,true,0);
- assert.equal(wrong.body.match(/class="reviewItem/g).length,1);
- assert.match(wrong.body,/问题-51。/);assert.match(wrong.footer,/data-do="retry"/);
+test('Full-body costumes resolve every real hero and all six uploaded hero types',()=>{
+ const {actors,starters}=api;
+ const cast=starters.map(actors.design);
+ assert.deepEqual(json(cast.map(d=>d.id)),Array.from({length:30},(_,i)=>i));
+ assert.equal(new Set(cast.map(d=>d.gear+d.coat+d.hair)).size,30);
+ for(const d of cast)assert.equal(d.k.name,starters[d.id].spell);
+ for(let kit=0;kit<6;kit++)assert.equal(actors.design({img:'uploaded',kit}).k.name,kits[kit].name);
+});
+
+test('Arm and leg joints respect both bone lengths at rest and beyond reach',()=>{
+ const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-6);
+ for(const [a,b] of [[33,32],[47,48]])for(const bend of [-1,1]){
+  for(const [x,y] of [[0,-80],[100,0],[12,-78],[-35,10],[-90,-111],[0,0]]){
+   const [elbowX,elbowY,tipX,tipY]=api.actors.joint(0,0,x,y,a,b,bend);
+   near(Math.hypot(elbowX,elbowY),a);
+   near(Math.hypot(elbowX-tipX,elbowY-tipY),b);
+   if(Math.hypot(x,y)>2&&Math.hypot(x,y)<a+b-1){near(tipX,x);near(tipY,y)}
+  }
+ }
+});
+
+
+test('The combat cue follows play and practice, with both tracks in the offline file',()=>{
+ for(const v of ['arena','dojo'])assert.equal(api.viewCombat(v),true);
+ for(const v of ['cover','modes','home','party','result'])assert.equal(api.viewCombat(v),false);
+ for(const name of ['skyward','ignite']){
+  const bytes=fs.readFileSync(path.join(root,'src',name+'.mp3'));
+  assert.ok(bytes.length>10000&&html.includes(bytes.toString('base64')));
+ }
+});
+
+test('Offline 3D effects are packaged once with the complete engine and license',()=>{
+ const src=fs.readFileSync(path.join(root,'src/storm.min.js'),'utf8');
+ assert.ok(source.includes(src));assert.equal(source.indexOf(src),source.lastIndexOf(src));
+ assert.ok(html.includes('2010-2025 three.js authors'));
+});
+
+test('Rivergate is the default and all three full-resolution sheets are offline',()=>{
+ assert.equal(api.defaultRules.stageStyle,'ring');
+ assert.equal(typeof api.ringStage.paint,'function');
+ for(const file of ['terrace.png','crimson.png','azure.png']){
+  const data=fs.readFileSync(path.join(root,'src/ring',file));
+  assert.ok(data.readUInt32BE(16)>=1200);
+  const token=data.toString('base64');
+  assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
+ }
+});
+test('Each streak maps to one local call and never indexes the results cue',()=>{
+ assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,11,15].map(api.rally.streak),[0,1,2,3,4,5,6,7,8,9,10,6,10]);
+ const dir=path.join(root,'src/ring/voices');
+ for(let i=0;i<=16;i++){
+  const data=fs.readFileSync(path.join(dir,String(i).padStart(3,'0')+'.mp3'));
+  assert.ok(data.byteLength>4000);
+  assert.ok(source.includes(data.toString('base64')));
+ }
+});
+
+test('Student columns can follow title rows, unrelated columns and leading zero IDs',()=>{
+ const data=[['四年级'],[],['班级','电话','其他','','','','学号（选填）','学生姓名'],['甲','123','','','','','005','清风'],['甲','456','','','','','001','清风'],[],['一','','','','','','3','嘉禾'],['一','','','','','','3','嘉禾']];
+ const cols=api.detectRoster(data),group=api.rosterPreview(data,cols);
+ assert.equal(cols.name,7);assert.equal(cols.num,6);assert.equal(cols.head,2);
+ assert.deepEqual(json(group.people),['清风·005','清风·001','嘉禾']);assert.equal(group.duplicates,1);
+ assert.equal(group.issues.length,0);assert.equal(group.empty,1);
+});
+test('Names without headers, duplicate warnings and one-person or full classes',()=>{
+ const scan=rows=>api.rosterPreview(rows,api.detectRoster(rows));
+ assert.deepEqual(json(scan([['小北']]).people),['小北']);
+ assert.ok(scan([['姓名','学号'],['小北','8'],['小北','']]).issues.length);
+ assert.equal(scan([['名字'],['小北'],['小北']]).duplicates,1);
+ const names=Array.from({length:201},(_,i)=>['同学'+i]);
+ assert.equal(scan(names.slice(0,200)).issues.length,0);
+ assert.ok(scan(names).issues.length);assert.ok(scan([['小北，明月']]).issues.length);
+});
+test('The first-party optional cut-in and the two extended move sets are included offline',()=>{
+ assert.equal(api.defaultRules.cutin,true);
+ assert.ok(source.includes('奥义释放'));
+ const token=fs.readFileSync(path.join(root,'src/ring/momentum.png')).toString('base64');
+ assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
+});
+
+test('Three voiced beats and the final cue fit inside the original unscored countdown',()=>{
+ assert.equal(api.introLength,2550);assert.equal(api.introLength-3*api.beatLength,420);
+ for(let n=1;n<=150;n++)assert.ok(api.rally.streak(n)<=10);
 });

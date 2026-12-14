@@ -102,12 +102,12 @@ act.template=()=>{
  const pairs=mode==='pairs',name='星穹对决-'+(pairs?'消消乐':'通用')+'题库模板';
  exportWorkbook(name,[columns,...examples].map(row=>row.slice(0,pairs?2:6)));
 };
-function exportWorkbook(name,rows){
+function exportWorkbook(name,rows,tab='题库'){
  try{
   const XLSX=sheetAPI();
   const wb=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
   sheet['!cols']=[44,30,20,20,20,48].slice(0,rows[0].length).map(wch=>({wch}));
-  XLSX.utils.book_append_sheet(wb,sheet,'题库');
+  XLSX.utils.book_append_sheet(wb,sheet,tab);
   const file=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   download(name+'.xlsx',file,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
  }catch{csv(name,rows);say('已生成可用 Excel 打开的 CSV 文件')}
@@ -219,7 +219,7 @@ async function loadCourse(e){
   const d=data.deck,r=data.rules;if(!Array.isArray(d.list)||!d.list.every(row=>Array.isArray(row)&&row.every(v=>typeof v==='string'))||!clean(d.name)||!r||!Array.isArray(data.teams)||data.teams.length!==2)throw Error();
   const {list}=prepareRows(d.list);const next={id:uid(),name:clean(d.name).slice(0,32),tag:clean(d.tag||'自选').slice(0,6),list};
   if(Array.isArray(d.subjects)&&d.subjects.length===list.length)next.subjects=d.subjects.map(x=>clean(x).slice(0,6));
-  const rules={...defaultRules};for(const [k,vs] of Object.entries({finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],effects:[true,false],turns:[true,false]}))if(vs.includes(r[k]))rules[k]=r[k];
+  const rules={...defaultRules};for(const [k,vs] of Object.entries({finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],effects:[true,false],illustrated:[true,false],cutin:[true,false],stageStyle:["ring","art","legacy"],turns:[true,false]}))if(vs.includes(r[k]))rules[k]=r[k];
   for(const key of ['goal','singleGoal'])if(validGoal(r[key]))rules[key]=r[key];
   const custom=(data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});

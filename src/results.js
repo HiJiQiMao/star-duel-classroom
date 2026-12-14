@@ -30,24 +30,27 @@ const fmtDate=n=>(reportDate??=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',
 const reportIndexes=new WeakMap();
 function reportIndex(r){
  let cached=reportIndexes.get(r);if(cached)return cached;
- const all=[],wrong=[];
+ const all=[],wrong=[];let studentErrors=0;
  r.sides.forEach((s,i)=>{
   for(let n=0;n<s.log.length;n++){
    const q=s.log[n];if(q.missed)continue;
    const ref={i,n};all.push(ref);
-   if(!q.right)wrong.push(ref);
+   if(!q.right){wrong.push(ref);if(r.mode!=='solo'||i===0)studentErrors++}
   }
  });
- cached={all,wrong};reportIndexes.set(r,cached);return cached;
+ cached={all,wrong,studentErrors};reportIndexes.set(r,cached);return cached;
 }
 function answerRecord(r,{i,n}){const side=r.sides[i];return {...side.log[n],team:side.name,i,n}}
 const misses=r=>reportIndex(r).wrong.map(({i,n})=>r.sides[i].log[n]);
 function showResult(r){
- lastReport=r;if(usesSeats(r.mode)&&r.sides.length>1)return partyResult(r);const winner=outcome(r),bad=reportIndex(r).wrong.length;
+ lastReport=r;act.lecture=()=>openLecture(r,dismiss);if(usesSeats(r.mode)&&r.sides.length>1)return partyResult(r);const winner=outcome(r),bad=reportIndex(r).wrong.length;
  setView('result',`<div class="stage result"><div class="topbar">${mast()}${ornament(r.mode==='randomOne'?'个人战报':'对战战报')}${toolsBar(false)}</div><div class="winnerLine">${laurel()}<h1>${esc(resultTitle(r))}</h1>${laurel()}</div><div class="subtitle">${modeInfo(r.mode).name} · ${resultDetail(r)}${r.mode==='pairs'&&r.first!=null?'':' · '+esc(r.reason)} · ${r.seconds} 秒</div>
  <div class="results${r.sides.length===1?' soloPairResult':''}">${r.sides.map((p,i)=>`<section class="c${i} ${winner===i||winner==='all'?'first':''}"><div class="avatar">${podium()}<span class="rig enter">${puppet(heroOf(p,i))}</span></div><div class="cardStats"><h3>${esc(p.name)}</h3><div class="points"><strong>${p.score}</strong>分</div><div class="statLine"><b>${r.mode==='pairs'?`消除 ${p.hits} 对 · 配错 ${attempts(p)-p.hits} 次`:`答对 ${p.hits} / ${attempts(p)}`}</b><b>最高 ${p.best} ${r.mode==='pairs'?'连消':'连对'}</b><b>${Math.floor(p.hits/3)} 次大招</b></div></div></section>`).join('')}</div>
- <div class="recap">${btn('review',icon('book')+'逐题回顾')}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}${r.mode==='randomOne'?btn('designate',icon('people')+'指定一人'):''}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${r.mode==='randomOne'?btn('again','再练一次')+btn('nextPair',icon('people')+'再抽一人','primary'):r.mode==='random'?btn('again','原班再战')+btn('nextPair',icon('people')+'再抽两人','primary'):btn('again',icon('play')+'再来一局','primary')}</div></div>`);
- play(winner===-1||winner==='none'?'draw':'win');if(winner!=='none'&&!lowFX())victoryShower(56);
+ <div class="recap">${btn('review',icon('book')+'逐题回顾')}${lectureButton(r)}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}${r.mode==='randomOne'?btn('designate',icon('people')+'指定一人'):''}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${r.mode==='randomOne'?btn('again','再练一次')+btn('nextPair',icon('people')+'再抽一人','primary'):r.mode==='random'?btn('again','原班再战')+btn('nextPair',icon('people')+'再抽两人','primary'):btn('again',icon('play')+'再来一局','primary')}</div></div>`);
+ play(winner===-1||winner==='none'?'draw':'win');if(winner!=='none'&&!lowFX())victoryShower(56);if(winner!==-1&&winner!=='none'){
+  const sweep=r.sides.length===2&&r.finish==='score'&&r.sides[winner]?.score>0&&r.sides[1-winner]?.score===0;
+  rally.call(sweep?11:12);
+ }
 }
 act.again=()=>begin();
 act.history=()=>{
@@ -62,8 +65,9 @@ function review(only,page=0){
  const list=refs.slice(page*pageSize,(page+1)*pageSize).map(ref=>answerRecord(r,ref));
  const pageNav=pages>1?`<div class="reviewPages">${btn('flipReview','上一页','sm',-1,page?'':'disabled')}<b>${page+1} / ${pages}</b>${btn('flipReview','下一页','sm',1,page+1<pages?'':'disabled')}</div>`:'';
  act.flipReview=v=>review(only,page+Number(v));
+ act.lecture=()=>openLecture(r,()=>review(only,page));
  panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''))}${btn('wrongOnly','错题 '+wrong.length,'sm '+(only?'primary':''))}</div></div>
- ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${esc(q.prompt)}</b><p class="${q.right?'good':'oops'}">${q.right?`✓ ${esc(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+esc(q.chosen):'已跳过'}　<span>正确答案　${esc(q.answer)}</span>`}</p>${q.note?`<p class="note">${esc(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',r.mode==='randomOne'?'错题重练':'全班重练','primary'):''),{size:'wide',close:screen==='result'?dismiss:act.history});
+ ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${esc(q.prompt)}</b><p class="${q.right?'good':'oops'}">${q.right?`✓ ${esc(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+esc(q.chosen):'已跳过'}　<span>正确答案　${esc(q.answer)}</span>`}</p>${q.note?`<p class="note">${esc(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',r.mode==='randomOne'?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
 }
 act.wrongOnly=()=>review(true);
 // Export directly from the original logs. Avoid cloning answers, hero data and

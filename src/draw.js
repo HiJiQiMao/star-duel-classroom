@@ -68,10 +68,10 @@ function drawRoom(){
  const assign=single?btn('designate',icon('people')+'指定一人',pair?'subtle':'rollAlt'):'';
  const buttons=pair?btn('roll',icon('swap')+'重新抽取','rollAlt','',drawPool(r).length<=(single?1:2)?'disabled':'')+start:assign+btn('roll',icon('spark')+(left.length?single?'随机抽一人':'开始抽人':'新一轮抽人'),'primary rollMain');
  setView('draw',`<div class="stage drawRoom${single?' singleDrawRoom':''}"><header class="topbar">${backBtn()}${ornament('随机 PK')}${toolsBar()}</header>
- <div class="drawStage"><div class="rollHeading">${tabs}<button class="rollSetup" data-do="rollSettings">${icon('people')}<b>${r.type==='id'?`学号 ${r.first} – ${r.last}`:'班级名单'}</b> · ${list.length} 人 ${icon('edit')}</button><span>第 ${r.round} 轮　已上场 ${played} / ${list.length} 人</span></div>
+ <div class="drawStage"><div class="rollHeading">${tabs}<button class="rollSetup" data-do="rollSettings">${icon('people')}<b>${r.type==='id'?`学号 ${r.first} – ${r.last}`:esc(r.classTitle||'班级名单')}</b> · ${list.length} 人 ${icon('edit')}</button><span>第 ${r.round} 轮　已上场 ${played} / ${list.length} 人</span></div>
  <div class="drawCards">${card(0)}${single?'':card(1)+'<div class="cross"><i></i><b>VS</b></div>'}</div>
  <p class="rollNote">${prompt}</p><div class="rollActions">${buttons}</div>
- <div class="rollLinks">${pair?assign:''}${btn('rollSettings',icon('edit')+'设置名单 / 学号','subtle')}${btn('rollProgress',icon('people')+'查看进度','subtle')}${btn('rollReset',icon('swap')+'重置本轮','subtle','',played?'':'disabled')}</div></div>${dock()}</div>`);fitDrawNames();
+ <div class="rollLinks">${pair?assign:''}${rosterEntry('draw')}${btn('rollSettings',icon('edit')+'设置名单 / 学号','subtle')}${btn('rollProgress',icon('people')+'查看进度','subtle')}${btn('rollReset',icon('swap')+'重置本轮','subtle','',played?'':'disabled')}</div></div>${dock()}</div>`);fitDrawNames();
 }
 // Manual selection uses the same attendance filter and round as a random draw.
 act.designate=()=>{
@@ -114,7 +114,7 @@ act.rollReset=()=>confirmBox('重置本轮','<p>所有人重新加入抽签池�
 act.rollSettings=()=>{rollForm={...rollData()};editRoll()};
 function editRoll(){
  const r=rollForm,id=r.type==='id';
- panel(activeMode().name+' · 设置选手',`<div class="choices tabs">${btn('rollType','按学号','pick '+(id?'active':''),'id')}${btn('rollType','按姓名','pick '+(!id?'active':''),'names')}</div>
+ panel(activeMode().name+' · 设置选手',`<div class="choices tabs">${rosterEntry('edit')}${btn('rollType','按学号','pick '+(id?'active':''),'id')}${btn('rollType','按姓名','pick '+(!id?'active':''),'names')}</div>
  ${id?`<div class="rollRange"><label>起始学号<input id="first" type="number" inputmode="numeric" min="1" max="999999" value="${esc(r.first)}"></label><label>结束学号<input id="last" type="number" inputmode="numeric" min="1" max="999999" value="${esc(r.last)}"></label></div>`:`<div class="spread"><label class="fieldTitle" for="rollNames">粘贴全班名单</label>${btn('useTeamList','读取两队名单','sm')}</div><textarea id="rollNames" rows="5" placeholder="每行一人，也可以用逗号分隔。重名请加学号区分。">${esc(r.names)}</textarea>`}
  <label class="fieldTitle" for="absent">本轮不参与的${id?'学号':'同学'}（选填）</label><input id="absent" placeholder="${id?'例如 3、8、12-14':'填写名单中的姓名，用逗号隔开'}" value="${esc(r.absent)}"><p class="infoLine" id="rollCheck" aria-live="polite"></p><p class="note">名单和进度仅保存在本机，不随课件导出。战报和导出的成绩会记录上场选手。修改名单时保留仍在名单内同学的进度。</p>`,btn('eraseRoll','清除名单','subtle')+'<i class="fill"></i>'+btn('close','取消')+btn('saveRoll','保存名单','primary'),{block:true});
  function validate(){
@@ -128,10 +128,13 @@ function editRoll(){
  act.useTeamList=()=>{const names=S.teams.flatMap(t=>t.members.map(m=>m.name)).filter(Boolean);if(!names.length)return say('两队还没有填写姓名，请直接粘贴名单');$('#rollNames').value=names.join('\n');validate()};
  act.saveRoll=()=>{const list=validate();if(!list)return;
   const old=rollData(),keep=r.type===old.type,all=new Set(drawNames({...r,absent:''}).list);
-  S.roll={...r,first:id?Number(r.first):1,last:id?Number(r.last):40,names:id?'':r.names,used:keep?old.used.filter(n=>all.has(n)):[],round:keep?old.round:1};
+  const edited=id||r.names!==old.names;
+  const registered=edited&&S.classes?.find(c=>c.id===old.classId);
+  if(registered)registered.progress={used:old.used,round:old.round,absent:old.absent};
+  S.roll={...r,classTitle:edited?'':r.classTitle,classId:edited?'':r.classId,first:id?Number(r.first):1,last:id?Number(r.last):40,names:id?'':r.names,used:keep?old.used.filter(n=>all.has(n)):[],round:keep?old.round:1};
   if(!keep||pair?.some(n=>!list.includes(n)))pair=null;save();drawRoom();
  };
- act.eraseRoll=()=>confirmBox('清除抽签名单','<p>清除本机的抽签名单和轮次，恢复为 1 至 40 号。普通队伍与历史战报保留。</p>','清除',()=>{S.roll={...defaultRoll(),single:!!r.single};pair=null;save();drawRoom()},editRoll,'bad');
+ act.eraseRoll=()=>confirmBox('清除抽签名单','<p>清除当前抽签名单和轮次，恢复为 1 至 40 号。已保存的班级、普通队伍和战报保留。</p>','清除',()=>{const cls=S.classes?.find(c=>c.id===S.roll?.classId);if(cls)delete cls.progress;S.roll={...defaultRoll(),single:!!r.single};pair=null;save();drawRoom()},editRoll,'bad');
 }
 act.roll=()=>{
  if(screen!=='draw'||rolling||modal.open)return;

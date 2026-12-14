@@ -1,10 +1,11 @@
-let rosters;
-act.teams=v=>{rosters=copy(S.teams);teamScreen();if(v!=='')$('#team'+v).select()};
+let rosters,quickTeams=false;
+act.teams=v=>{quickTeams=false;rosters=copy(S.teams);teamScreen();if(v!=='')$('#team'+v).select()};
 function teamScreen(keep=false){
  const form=rosters.map((t,i)=>`<section class="teamBox c${i}"><div class="teamHead">${icon('heart')}<input class="teamName" id="team${i}" data-roster="${i}" maxlength="8" aria-label="${sideLabel[i]}队名" value="${esc(t.name)}" placeholder="${sideLabel[i]}队名"><small>${t.members.length} 人</small></div>
  <div class="roster">${t.members.map((m,k)=>`<div class="member"><small>${k+1}</small><select aria-label="${sideLabel[i]} ${k+1} 号头像" data-icon="${i}:${k}">${faces.map((f,j)=>`<option value="${j}" ${m.face===j?'selected':''}>${f}</option>`).join('')}</select><input data-roster="${i}:${k}" aria-label="${sideLabel[i]} ${k+1} 号姓名" maxlength="12" value="${esc(m.name)}" placeholder="${k+1} 号选手">${t.members.length>1?ib('delPlayer','minus','移除该选手',i+':'+k,'sm subtle'):''}</div>`).join('')}</div>
  ${t.members.length<60?btn('addPlayer',icon('plus')+'添加队员','subtle sm',i):''}</section>`).join('');
- panel(icon('people')+'队伍与阵容',`<div class="spread rosterHeading"><p class="note">按名单顺序轮换，空白姓名会使用选手编号。</p>${btn('split','粘贴名单分队','sm')}</div><div class="teamColumns">${form}</div>`,btn('shuffleTeams','随机重分','subtle')+'<i class="fill"></i>'+btn('close','取消')+btn('saveTeams','保存阵容','primary'),{size:'wide',keep});
+ panel(icon('people')+'队伍与阵容',`<div class="spread rosterHeading"><p class="note">按名单顺序轮换，空白姓名会使用选手编号。</p>${rosterEntry('teams')}${btn('split','粘贴名单分队','sm')}</div><div class="teamColumns">${form}</div>`,btn('shuffleTeams','随机重分','subtle')+`<label class="turnCheck"><input type="checkbox" id="teamTurns" ${rosters.turns??S.rules.turns?'checked':''}>一人一题</label>`+'<i class="fill"></i>'+btn('close','取消')+btn('saveTeams','保存阵容','primary'),{size:'wide',keep,close:()=>{const fromQuick=quickTeams;quickTeams=false;if(fromQuick)renderLaunch();else dismiss()}});
+ $('#teamTurns').onchange=e=>rosters.turns=e.target.checked;
  $$('[data-roster]').forEach(el=>el.oninput=()=>{const [i,k]=el.dataset.roster.split(':');if(k===undefined)rosters[i].name=el.value;else rosters[i].members[k].name=el.value});
  $$('[data-icon]').forEach(el=>el.onchange=()=>{const [i,k]=el.dataset.icon.split(':');rosters[i].members[k].face=+el.value});
 }
@@ -29,5 +30,7 @@ act.shuffleTeams=()=>spreadTeams(rosters.flatMap(t=>t.members));
 act.saveTeams=()=>{
  const teams=rosters.map((t,i)=>({hero:t.hero,name:clean(t.name)||defaults(i).name,members:t.members.map(m=>({...m,name:clean(m.name)}))}));
  if(teams[0].name===teams[1].name)return say('请为两支队伍设置不同的名字');
- S.teams=teams;save();refreshSetup();
+ S.teams=teams;S.rules.turns=$('#teamTurns').checked;save();
+ if(quickTeams){quickTeams=false;renderLaunch();say('已更新两队阵容');return}
+ refreshSetup();
 };

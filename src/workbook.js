@@ -9,32 +9,34 @@ function sheetAPI(){
  return XLSX;
 }
 // Shared with the worker and with the synchronous fallback on older displays.
-function worksheetRows(api,content){
+function worksheetRows(api,content,roster=false){
  const book=api.read(content,{type:'array',sheets:0,sheetRows:5001,cellFormula:false,cellHTML:false,cellStyles:false,bookVBA:false});
  const ws=book.Sheets[book.SheetNames[0]];
  if(!ws||!ws['!ref'])throw Error('第一张工作表为空');
  const bounds=api.utils.decode_range(ws['!ref']);
  if(bounds.e.r>5000||ws['!fullref']&&api.utils.decode_range(ws['!fullref']).e.r>5000)
   throw Error('单次导入最多 5000 行，请分批导入');
- return api.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:{s:{r:0,c:0},e:{r:bounds.e.r,c:6}}});
+ return api.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:{s:{r:0,c:0},e:{r:bounds.e.r,c:roster?Math.min(bounds.e.c,31):6}}});
 }
 function workerRead(event){
- try{postMessage({rows:worksheetRows(XLSX,event.data)})}
+ try{postMessage({rows:worksheetRows(XLSX,event.data.bytes,event.data.roster)})}
  catch(e){postMessage({problem:e.message||'无法读取工作表'})}
 }
 const workbookFile=name=>/\.xlsx?$/i.test(name);
 // One short-lived parser per import. Send bytes as data, never as script source.
 // A failed file is not retried. Only worker startup failures use the main thread.
-async function importRows(file,signal){
+async function importRows(file,signal,roster=false){
  const content=await file.arrayBuffer();
  if(signal.aborted)return;
- if(!workbookFile(file.name)||typeof Worker==='undefined')return readLocalFile(file,content);
+ if(!workbookFile(file.name))return readLocalFile(file,content);
+ const fallback=bytes=>worksheetRows(sheetAPI(),bytes,roster);
+ if(typeof Worker==='undefined')return fallback(content);
  let worker,url;
  try{
   const code=[document.getElementById('sheet').textContent,'\n;',worksheetRows.toString(),'\nonmessage=',workerRead.toString(),';'];
   url=URL.createObjectURL(new Blob(code,{type:'text/javascript'}));
   worker=new Worker(url);
- }catch{return readLocalFile(file,content)}
+ }catch{return fallback(content)}
  finally{if(url)URL.revokeObjectURL(url)}
  let cancel,timeout;
  try{
@@ -45,10 +47,10 @@ async function importRows(file,signal){
    worker.onmessage=e=>resolve(e.data);
    worker.onerror=e=>{e.preventDefault();resolve(null)};
    worker.onmessageerror=cancel;
-   worker.postMessage(content,[content]);
+   worker.postMessage({bytes:content,roster},[content]);
   });
   if(signal.aborted)return;
-  if(!result)return readLocalFile(file,await file.arrayBuffer());
+  if(!result)return fallback(await file.arrayBuffer());
   if(result.problem)throw Error(result.problem);
   return result.rows;
  }finally{

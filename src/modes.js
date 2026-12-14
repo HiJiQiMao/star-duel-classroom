@@ -21,11 +21,12 @@ const ruleName=first=>first?'先答完获胜':'比总分';
 const SOLO_BOSS='nova23';
 const sideData=i=>usesSeats()?party[i]:mode==='solo'?(i===1?{...S.teams[1],name:'星核守卫',hero:SOLO_BOSS}:S.teams[0]):S.teams[i];
 function refreshSetup(){if(screen==='modes')hall();else if(screen==='draw')drawRoom();else home()}
-function matchLabel(i){if(mode==='randomOne')return pair?.[0]||'答题同学';return usesSeats()?(party[i]?.name||`${i+1} 号选手`):mode==='solo'&&i===1?'星核守卫':mode==='random'&&pair?pair[i]:S.teams[i].name}
-function dock(inHall=false){
+let soloName='';
+function matchLabel(i){if(mode==='solo'&&!i&&soloName)return soloName;if(mode==='randomOne')return pair?.[0]||'答题同学';return usesSeats()?(party[i]?.name||`${i+1} 号选手`):mode==='solo'&&i===1?'星核守卫':mode==='random'&&pair?pair[i]:S.teams[i].name}
+function dock(inHall=false,inSeats=false){
  const r=S.rules;
  const count=inHall?`上限 ${r.goal} 题`:mode==='pairs'?`每人 ${questionCount()} 对`:mode==='rush'||mode==='randomOne'?`共 ${questionCount()} 题`:`每${['random','multi','solo'].includes(mode)?'人':'队'} ${questionCount()} 题`;
- return `<div class="dock"><button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>打包课件</span></button></div>`;
+ return `<div class="dock${inHall?' hallDock':''}">${inHall?launchButton()+rosterEntry('hall'):inSeats&&mode!=='randomOne'?rosterEntry('seats'):''}<button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>打包课件</span></button></div>`;
 }
 function backBtn(what='hall',text='模式大厅'){return btn(what,icon('back')+`<span>${text}</span>`,'toolbar-btn backBtn','',`aria-label="${text}"`)}
 function scene(id){
@@ -42,7 +43,7 @@ function scene(id){
  })[id]}<i class="gleams"></i></span>`;
 }
 function hall(){
- stopGame();stopRolling();mode='classic';pair=null;locked=[false,false];
+ stopGame();stopRolling();soloName='';mode='classic';pair=null;locked=[false,false];
  setView('modes',`<div class="stage hall"><header class="topbar">${backBtn('cover','返回封面')}${ornament('选择模式')}${toolsBar()}</header><div class="portals">${modes.map((m,i)=>`<button class="portal ${m.id}" style="--n:${i}" data-do="mode" data-v="${m.id}" aria-label="${m.name}，${m.short}">${scene(m.id)}<span class="portalText"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span><span class="portalArrow">${icon('right')}</span></button>`).join('')}</div>${dock(true)}</div>`);
 }
 act.hall=hall;

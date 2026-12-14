@@ -12,22 +12,28 @@ function portraitStyle({id,focus:[x,y,w]}){
  return `.${id}{--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
 }
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals'].map(k=>r(k+'.css')).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora'].map(k=>r(k+'.css')).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 if(require('../desktop/package.json').version!==version)throw Error('Desktop and HTML versions must match');
 // Substitute embedded resources before joining the modules. This scans each
 // source once, without repeatedly searching through megabytes of base64.
 const resources={
- VERSION:version,
+ VERSION:version.split('.').slice(0,2).join('.'),
  ARTWORK:JSON.stringify(artwork),
+ MOMENTUM:uri('image/png',fs.readFileSync(path.join(root,'src/ring/momentum.png'))),
+ CRIMSON:uri("image/png",fs.readFileSync(path.join(root,"src/ring/crimson.png"))),
+ AZURE:uri("image/png",fs.readFileSync(path.join(root,"src/ring/azure.png"))),
+ TERRACE:uri('image/png',fs.readFileSync(path.join(root,'src/ring/terrace.png'))),
+ CALLS:JSON.stringify(Array.from({length:17},(_,i)=>fs.readFileSync(path.join(root,'src/ring/voices',String(i).padStart(3,'0')+'.mp3')).toString('base64'))),
  NOVA:JSON.stringify(heroes).replace(/</g,'\\u003c'),
  DECKS:r('decks.json'),QUESTIONS:r('questions.json'),AUDIO:r('clips.json'),
+ IGNITE:fs.readFileSync(path.join(root,'src/ignite.mp3')).toString('base64'),
  SKYWARD:fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64')
 };
 const modules=[
  'resources','visuals','app','modes','draw','decks','heroes','voice','teams','fx',
  'workbook','library','banks','pack','goals','lobby','typography','battle','variants',
- 'results','party','cover','scene','spells','pairs','soundtrack','motion','boot'
+ 'results','party','cover','scene','spells','pairs','soundtrack','motion','classroom','actors','storm.min','cinema','rally','awakening','ring','theatre','roster','boot'
 ];
 const used=new Set();
 const engine=modules.map(name=>r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
@@ -47,9 +53,11 @@ const head=`<!DOCTYPE html>
 <title>星穹对决 · NOVA 课堂竞技场</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
 <style>${css}</style>
-<!-- Word pronunciations synthesized offline with Kokoro 82M, af_heart. NOVA illustrations supplied with the project. Classroom effects for Star Duel.
+<!-- Word pronunciations synthesized offline with Kokoro 82M, af_heart. Arcade announcer: original Kokoro 82M am_fenrir utterances and effects. NOVA illustrations supplied with the project. Classroom effects for Star Duel.
 SheetJS Community Edition 0.20.3, (C) SheetJS. Nonprinting characters escaped for embedding.
 ${license('SheetJS')}
+Three.js r180
+${license('Three')}
 Ma Shan Zheng subset
 ${license('MaShanZheng')}
 -->

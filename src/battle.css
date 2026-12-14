@@ -40,5 +40,3 @@ body:not(.lite) .success .ans.correct:after{content:"";position:absolute;inset:0
 }
 @keyframes readyPulse{from{opacity:.63}to{opacity:1}}
 @keyframes readyLight{from{opacity:0}to{opacity:1}}
-
-.reviewPages{display:flex;justify-content:center;align-items:center;gap:.8em;margin-top:.65em}

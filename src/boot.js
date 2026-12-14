@@ -1,4 +1,4 @@
-const instant=new Set(['respond','pickPair','lock','pick','trySkill','startNow','place','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
+const instant=new Set(['coverCast','trial','respond','pickPair','lock','pick','trySkill','startNow','place','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,#crop'))e.preventDefault()});
 function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
 // Let long imported questions scroll without treating a swipe as an answer.
@@ -22,4 +22,4 @@ document.addEventListener('click',e=>{
  act[a]?.(b.dataset.v,b,e);
 });
 installArtwork();prepareMixer();
-document.body.classList.toggle('lite',!S.rules.effects);starlight();cover();
+document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();cover();

@@ -124,9 +124,9 @@ function cutIn(i,h,a,bounds,demo,life){
  label.style.setProperty('--length',life*.77+'ms');
  if(!demo){
   label.className+=' skillRibbon';
-  const width=Math.min(a.r*1.19,innerWidth*.22),height=width*.237;
+  const width=Math.min(a.r*1.33,innerWidth*.226),height=width*.222;
   label.style.cssText+=`;left:${a.x-width/2}px;top:${Math.min(bounds-height-4,a.y+.23*a.r)}px;width:${width}px;height:${height}px;font-size:${width*.141}px`;
-  label.innerHTML=`<b>${k.name}</b>`;
+  label.innerHTML=`<i class="flare"></i><span class="portraitFlash">${portrait(h)}</span><b>${esc(k.name)}</b>`;
   document.body.appendChild(label);setTimeout(()=>label.remove(),life*.81);return;
  }
  label.innerHTML=`<i class="flare"></i><div class="zoomFace">${portrait(h)}</div><div class="sigil"><small>${esc(h.name)} <i></i> 绝技</small><b>${k.name}</b></div>`;
@@ -148,12 +148,13 @@ function cast(i,ult,demo){
  }
  move(el,[{transform:'none'},{transform:`translateX(${-dir*2.3}%) scale(.976)`,offset:.23},{transform:`translate(${dir*4}%,-2%) scale(1.02)`,offset:.43},{transform:'none'}],life*.75);
  const bounds=(demo?$('.legend'):$('.quizArea')).getBoundingClientRect().top;
-
+ 
  const lower=demo?0:$('.centerMeter').getBoundingClientRect().bottom;
  const marker=demo?null:$('.missionText,.tugMeter');
  const ceiling=marker?marker.getBoundingClientRect().top:bounds;
  if(ult)cutIn(i,h,a,bounds,demo,life);
  queueFX({type:'spell',a,b,kit,i,ult,demo,bounds,lower,ceiling,target,life});
+ if(ult)checkResonance(shots[shots.length-1]);
 }
 const TAU=2*Math.PI;
 function ring(x,y,r,color,w,sy=1,start=0,range=TAU){ctx.save();ctx.translate(x,y);ctx.scale(1,sy);ctx.beginPath();ctx.arc(0,0,Math.max(0,r),start,start+range);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();ctx.restore()}
@@ -181,9 +182,39 @@ function reward(board,i,ultimate){
  const inset=Math.max(4,Math.min(11,b.width*.014));
  const x=i?b.right-inset:b.left+inset;
  const startX=i?a.right:a.left, startY=a.top+Math.min(a.height*.16,15);
- // Follow the gap above the chosen answer, then the board's outer margin.
- queueFX({type:'reward',i,ult:ultimate,kit:heroOf(sideData(i),i).kit,life:ultimate?610:490,
-  points:[[startX,startY],[startX,a.top-4],[x,a.top-4],[x,b.top+18],[x+(i?-10:10),b.top+7]]});
+ // The ring owns a separate world. Keep this small glow out of its canvases.
+ const points=[[startX,startY],[startX,a.top-4],[x,a.top-4],[x,b.top+18],[x+(i?-10:10),b.top+7]];
+ const hero=heroOf(sideData(i),i),life=ultimate?610:490;
+ if(!usesSeats()&&S.rules.stageStyle==='ring'&&button.animate){
+  sparkRoute(board,i,points,life,spellOf(hero),ultimate);return;
+ }
+ queueFX({type:'reward',i,ult:ultimate,kit:hero.kit,life,points});
+}
+// Hardware-compositable dots share one piecewise-linear path. Keep the path
+// inside the board gutter and remove it automatically with the current question.
+function sparkRoute(board,i,points,life,k,ult){
+ const path=points.map(([x,y],j)=>[x,y,j?Math.hypot(x-points[j-1][0],y-points[j-1][1]):0]);
+ const total=path.reduce((sum,v)=>sum+v[2],0);
+ if(total<1)return;
+ let distance=0;
+ const keys=path.map(([x,y,len],j)=>{
+  distance+=len;
+  return {offset:distance/total,transform:`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`,opacity:j===4?0:1}
+ });
+ // Keep the last segment visible until it reaches the portrait.
+ keys[4].offset=1;
+ const host=document.createElement('span');host.className='sparkRoute';
+ host.style.setProperty('--light',k.light);host.style.setProperty('--tint',k.color);
+ host.setAttribute('aria-hidden','true');
+ const count=12;
+ for(let j=count;j>=0;j--){
+  const dot=document.createElement('i');
+  dot.style.setProperty('--d',(j?Math.max(2,(13-j)*.465):ult?31:24)+'px');
+  host.appendChild(dot);
+  const a=dot.animate(keys,{delay:j*life*.012,duration:life*.86,easing:'cubic-bezier(.29,.55,.67,1)'});
+  if(j===count)a.onfinish=()=>host.remove();
+ }
+ board.appendChild(host);
 }
 // Walk the charge trail in order. All sparks in a frame share one cursor.
 function drawReward(o,p,k){

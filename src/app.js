@@ -16,7 +16,7 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,turns:false,pace:1};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",cutin:true,illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
 const storeKey='starDuel.v1.'+(bundle?.id||'local');
 function initData(){
@@ -85,6 +85,9 @@ function say(text,ms=2600){
  msgTimer=setTimeout(()=>toast.classList.remove('show'),ms);
 }
 function setView(view,html){
+ if(view!=='arena')document.body.classList.remove('riverActive');
+ rally.stop();
+ theatre.clear();
  $$('.celebration').forEach(node=>node.remove());
  const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;window.scrollTo(0,0);syncMix();sceneMotion(view,previous);
 }

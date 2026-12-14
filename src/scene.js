@@ -11,15 +11,34 @@ function atmosphere(h,density=8){
 }
 function foilFrame(h){
  const id=h.id.slice(-2),num=String(+id+1).padStart(2,'0');
- return `<span class="foilFrame"><span class="folioNo"><em>${icon('star')}</em> ${num}</span><span class="heroStamp">${h.alias} <em>◆</em> ${h.role}</span></span>`;
+ return `<span class="foilFrame"><span class="folioNo"><em>${icon('star')}</em> ${num}</span><span class="heroStamp">${h.alias||"NOVA "+num} <em>◆</em> ${h.role}</span></span>`;
+}
+// The final 420 ms belong to FIGHT! and never consume question time.
+const introLength=2550,beatLength=710;
+function introBeat(g,n){
+ const digit=$('#count'),box=digit.closest('.launch');
+ digit.textContent=n||'FIGHT!';
+ box.dataset.beat=n;
+ if(!n)g.fightCue=true;
+ rally.call(n?16-n:0);
+ if(n&&n<3)play('tick');
+ if(lowFX())return;
+ move(digit,[{transform:'scale(1.67)',opacity:.18},{transform:'scale(.92)',opacity:1,offset:.32},{transform:'scale(1.04)',offset:.58},{transform:'scale(1)'}],365);
+ move(box.querySelector('.beatWave'),[{transform:'scale(.68)',opacity:1},{transform:'scale(1.36)',opacity:0}],n?610:408);
+ if(!n)move(box.querySelector('.launchLine'),[{transform:'scale(1.036)'},{transform:'scale(.99)',offset:.31},{transform:'scale(1)'}],320);
 }
 function openingScene(g){
  const total=g.sides.length;
  const art=g.sides.map((p,i)=>{
   const h=heroOf(sideData(i),i),k=spellOf(h);
+  const [x,y,span]=h.focus||[50,50,70];
+  if(total===2)return `<div class="arrivalWing player${i}" style="--hue:${k.color};--ink:${k.light};--faceX:${x/100};--faceY:${(y/100)*1012/602};--artSpan:${Math.max(109,Math.min(178,8060/span))}cqw">
+   <div class="wingArt ${h.img?'ownArt':h.id}">${h.img?portrait(h):''}</div>
+   <div class="wingCaption"><strong>${esc(matchLabel(i))}</strong><span>${esc(h.name)}　·　${esc(k.name)}</span></div>
+  </div>`;
   return `<span class="introFighter" style="--ink:${k.light};--order:${i}"><span class="introPortrait">${portrait(h)}</span><b>${esc(matchLabel(i))}</b></span>`;
  });
- const clock=`<div class="launchClock">${celestialDial()}<b id="count">3</b></div>`;
+ const clock=`<div class="launchClock">${celestialDial()}<span class="beatWave"></span>${total===2?'<i class="versus">VS</i>':''}<b id="count" role="timer">3</b></div>`;
  return `<div class="countdown launch ${total===2?'duoLaunch':'groupLaunch'}" style="--players:${total}"><div class="readyLabel">${activeMode().name}</div><div class="readyHint">${modeHint()}</div><div class="launchLine">${total===2?art[0]+clock+art[1]:clock+`<div class="introSet" style="--cols:${total>6?Math.ceil(total/2):total}">${art.join('')}</div>`}</div>${btn('startNow','跳过倒计时 '+icon('next'),'readyGo')}</div>`;
 }
 function laurel(){
@@ -37,4 +56,15 @@ function victoryShower(count){
   const a=dot.animate([{transform:'translate(0,0)',opacity:0},{transform:`translate(${x*.7}vw,${-y*.88}vh) rotate(135deg)`,opacity:.98,offset:.21},{transform:`translate(${x}vw,${-y}vh) rotate(230deg)`,opacity:.85,offset:.37},{transform:`translate(${x*.45}vw,48vh) rotate(610deg)`,opacity:0}],{duration:1400+Math.random()*1400,delay:Math.random()*180,fill:'both'});
   a.onfinish=()=>dot.remove();
  }
+}
+
+// A team never earns points from this ornament. It reflects only the existing charge.
+function battleCrest(i){
+ const h=heroOf(sideData(i),i);
+ return `<span class="wreath" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none">
+ <circle cx="100" cy="100" r="87" stroke="currentColor" stroke-dasharray="2 6" stroke-width="2"/>
+ <path d="M5 100 27 70 17 100 27 130ZM195 100 173 70 183 100 173 130Z" fill="currentColor"/>
+ <path d="M100 6 164 22 192 100 164 178 100 194 36 178 8 100 36 22Z" stroke="currentColor" stroke-width=".8"/>
+ <path d="M21 91Q25 28 95 18M105 18Q175 28 179 91M179 109Q175 172 105 182M95 182Q25 172 21 109" stroke="currentColor" stroke-width="1.5"/>
+ </svg></span><span class="armedName" aria-hidden="true">${icon(kits[h.kit].ico)}${esc(spellOf(h).name)}</span>`;
 }

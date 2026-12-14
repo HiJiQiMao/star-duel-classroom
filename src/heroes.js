@@ -34,16 +34,17 @@ function loadHeroImage(e){
  };reader.readAsDataURL(file);
 }
 function avatarEditor(img,name){
+ const inDojo=screen==='dojo',side=Number($('#heroUpload')?.dataset.side||0);
  const probe=document.createElement('canvas');probe.width=probe.height=36;
  const sampler=probe.getContext('2d');sampler.drawImage(img,0,0,36,36);
  const pix=sampler.getImageData(0,0,36,36).data;
- let photo=!pix.some((n,k)=>k%4===3&&n<190),kit=2,zoom=1,px=0,py=0;
- panel(icon('upload')+'创建新英雄',`<div class="maker"><div><div class="cropBox"><canvas id="crop" width="480" height="480" aria-label="拖动图片调整位置"></canvas></div><div class="row zoom">${icon('minus')}<input id="zoom" type="range" aria-label="缩放" min="0.6" max="3.5" value="1" step="0.01">${icon('plus')}</div></div><div><label class="fieldTitle" for="heroName">英雄名字</label><input id="heroName" value="${esc(name)}" maxlength="7" placeholder="为英雄取个名字"><b class="fieldTitle">出场造型</b><div class="choices">${btn('shape','完整立绘','pick',0)}${btn('shape','圆形头像','pick',1)}</div><b class="fieldTitle">专属大招</b><div class="choices">${kits.map((r,i)=>btn('kit',icon(r.ico)+r.name,'pick',i)).join('')}</div></div></div><p class="note heroNote">拖动图片调整位置，滑动下方横条缩放。透明底图片适合立绘，普通照片可选圆形头像。图片仅在本机处理。</p>`,btn('close','返回')+btn('addHero','加入并选用','primary'),{size:'mid',block:true,close:()=>heroPicker(true)});
+ let photo=!inDojo&&!pix.some((n,k)=>k%4===3&&n<190),kit=2,zoom=1,px=0,py=0;
+ panel(icon('upload')+'创建新英雄',`<div class="maker"><div><div class="cropBox"><canvas id="crop" width="480" height="480" aria-label="拖动图片调整位置"></canvas></div><div class="row zoom">${icon('minus')}<input id="zoom" type="range" aria-label="缩放" min="0.6" max="3.5" value="1" step="0.01">${icon('plus')}</div></div><div><label class="fieldTitle" for="heroName">英雄名字</label><input id="heroName" value="${esc(name)}" maxlength="7" placeholder="为英雄取个名字"><b class="fieldTitle">出场造型</b><div class="choices">${btn('shape','完整立绘','pick',0)}${btn('shape','圆形头像','pick',1)}</div><b class="fieldTitle">专属大招</b><div class="choices">${kits.map((r,i)=>btn('kit',icon(r.ico)+r.name,'pick',i)).join('')}</div></div></div><p class="note heroNote">拖动图片调整位置，滑动下方横条缩放。透明底图片适合立绘，普通照片可选圆形头像。图片仅在本机处理。</p>`,btn('close','返回')+btn('addHero','加入并选用','primary'),{size:'mid',block:true,close:()=>inDojo?act.actorList(side):heroPicker(true)});
  const c=$('#crop'),ctx=c.getContext('2d'),z=$('#zoom');let drag;
- function paint(){
+ function paint(target=ctx){
   const scale=480*zoom/(photo?Math.min:Math.max)(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
   px=clamp(px,-(photo?Math.max(0,w/2-240):w/2+155),photo?Math.max(0,w/2-240):w/2+155);py=clamp(py,-(photo?Math.max(0,h/2-240):h/2+155),photo?Math.max(0,h/2-240):h/2+155);
-  ctx.clearRect(0,0,480,480);ctx.imageSmoothingQuality='high';ctx.drawImage(img,240+px-w/2,240+py-h/2,w,h);
+  target.clearRect(0,0,480,480);target.imageSmoothingQuality='high';target.drawImage(img,240+px-w/2,240+py-h/2,w,h);
  }
  function sync(){
   c.classList.toggle('round',photo);z.min=photo?'1':'0.6';z.value=zoom;zoom=+z.value;
@@ -56,8 +57,18 @@ function avatarEditor(img,name){
  act.addHero=()=>{
   const name=clean($('#heroName').value);if(!name)return say('先给英雄起个名字');
   if(!ctx.getImageData(0,0,480,480).data.some((n,i)=>i%4===3&&n>30))return say('画面没有可见内容，请调整位置');
-  const h={name,id:'custom'+uid(),img:c.toDataURL('image/webp',.9),kit,photo};gallery.push(h);
-  const ok=storeGallery();dismiss();choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请打包课件',ok?1900:4800);
+  // Re-render from the source for HD displays; the drag preview stays inexpensive.
+  const art=document.createElement('canvas');
+  art.width=art.height=Math.max(480,Math.min(1024,Math.max(img.naturalWidth,img.naturalHeight)));
+  const out=art.getContext('2d');out.scale(art.width/480,art.height/480);paint(out);
+  const h={name,id:'custom'+uid(),img:art.toDataURL('image/webp',.93),kit,photo};gallery.push(h);
+  const ok=storeGallery();dismiss();
+  if(inDojo){
+   act.selectActor(side+':'+(starters.length+gallery.length-1));
+   if(!ok)say('本次可用。存储空间不足，请打包课件',4800);
+   return;
+  }
+  choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请打包课件',ok?1900:4800);
  };
 }
 function portrait(h){return h.img?`<img class="${h.photo?'photo':''}" src="${h.img}" alt="" draggable="false">`:`<i class="art novaFace ${h.id}" aria-hidden="true"></i>`}

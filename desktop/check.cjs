@@ -10,6 +10,15 @@ module.exports = async function check(win) {
       pick(toggle);if(button().getAttribute('aria-pressed')!=='false')throw Error(toggle+' off');
       pick(toggle);
     }
+    pick('dojo');pick('actorList',0);
+    if(document.querySelectorAll('.actorShelf .illustratedPick').length!==30)throw Error('practice roster');
+    pick('selectActor','0:4');pick('trial','4');
+    if(!document.querySelector('#dojoLive')?.clientWidth || !document.querySelector('#shout0').textContent)throw Error('practice stage');
+    pick('cover');
+    if(document.querySelector('#dojoLive'))throw Error('practice cleanup');
+    pick('launch'); pick('preset',1);
+    if(document.querySelector('#fastMode').value!=='multi'||document.querySelector('#fastN').value!=='4')throw Error('teacher preset');
+    pick('close');
     pick('coverCast',0);pick('coverCast',1);
     if (document.querySelectorAll('.coverHero.casting').length!==2 || document.querySelectorAll('.coverSide.previewing').length!==2)
       throw Error('cover skill preview');
@@ -29,6 +38,7 @@ module.exports = async function check(win) {
     if (names.length !== 2 || document.querySelectorAll('.slot').length !== 20) throw Error('hero selection');
     pick('realm','0:1');pick('pick','0:nova10');pick('realm','1:-1');pick('pick','1:nova21');pick('lock',0);pick('lock',1);pick('startNow');
     const q = [...document.querySelectorAll('.questionText')].map(el=>el.textContent);
+    if (!document.querySelector('.kinetic #dojoLive')?.width) throw Error('classroom actors');
     if (q.length !== 2 || !q[0] || !q[1] || q[0] === q[1]) throw Error('separate decks');
     for (const b of document.querySelectorAll('.board')) b.querySelector('.ans').click();
     if (document.querySelectorAll('.board .correct').length !== 2) throw Error('parallel answers');
@@ -60,7 +70,7 @@ module.exports = async function check(win) {
     if(document.querySelector('.ans:enabled') || !document.querySelector('#board2.firstFinish')) throw Error('finish lock');
     for(let i=0;i<60&&!document.querySelector('.rankRow');i++)await new Promise(resolve=>setTimeout(resolve,50));
     if(document.querySelector('.rankRow.champ')?.dataset.seat!=='2') throw Error('winner');
-    return {customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
+    return {actors:30,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
   })()`);
   console.log('STAR_DUEL_OK', JSON.stringify(state));
 };

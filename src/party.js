@@ -43,7 +43,7 @@ function refreshPartyBar(){
 function partyLobby(){
  stopRolling();const n=seatCount();
  party.forEach((t,i)=>{t.locked=t.open=false;t.page=heroOf(t,i).group??0;t.preview=-Infinity});
- setView('party',`<div class="stage partyLobby${mode==='randomOne'?' singleRollLobby':mode==='pairs'?' pairsLobby count'+n:''}"><header class="topbar">${mode==='randomOne'?backBtn('rollBack','返回抽人'):backBtn()}${ornament(activeMode().name)}${toolsBar()}</header><div class="partyBar"></div><div class="partyGrid">${idxList(n).map(i=>`<section class="partySlot c${i}" id="seat${i}">${partyTile(i)}</section>`).join('')}</div>${dock()}</div>`);
+ setView('party',`<div class="stage partyLobby${mode==='randomOne'?' singleRollLobby':mode==='pairs'?' pairsLobby count'+n:''}"><header class="topbar">${mode==='randomOne'?backBtn('rollBack','返回抽人'):backBtn()}${ornament(activeMode().name)}${toolsBar()}</header><div class="partyBar"></div><div class="partyGrid">${idxList(n).map(i=>`<section class="partySlot c${i}" id="seat${i}">${partyTile(i)}</section>`).join('')}</div>${dock(false,true)}</div>`);
  refreshPartyBar();
 }
 act.partySize=v=>{if(mode!=='multi'||screen!=='party'||!Number.isInteger(+v)||+v<3||+v>12||+v===seatCount())return;S.rules.partySize=+v;save();partyLobby()};
@@ -65,10 +65,10 @@ function redrawSeat(i){
 function availableSeat(i){return screen==='party'&&i>=0&&i<seatCount()&&!party[i].locked}
 act.partyName=v=>{
  const i=+v;if(screen!=='party')return;
- panel(icon('edit')+`${i+1}P · 选手姓名`,`<input id="seatInput" aria-label="选手姓名" maxlength="10" placeholder="${i+1} 号选手" value="${esc(party[i].name)}"><p class="note">留空使用座位号。姓名会显示在本场战报中。</p>`,btn('close','取消')+btn('saveSeat','确定','primary',i),{size:'small'});
+ panel(icon('edit')+`${i+1}P · 选手姓名`,`<input id="seatInput" aria-label="选手姓名" maxlength="12" placeholder="${i+1} 号选手" value="${esc(party[i].name)}"><p class="note">留空使用座位号。姓名会显示在本场战报中。</p>`,rosterEntry('seats')+btn('close','取消')+btn('saveSeat','确定','primary',i),{size:'small'});
  const input=$('#seatInput');input.focus();input.select();input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();act.saveSeat(v)}};
 };
-act.saveSeat=v=>{party[+v].name=clean($('#seatInput').value).slice(0,10);dismiss();redrawSeat(+v)};
+act.saveSeat=v=>{party[+v].name=clean($('#seatInput').value).slice(0,12);dismiss();redrawSeat(+v)};
 act.partyList=v=>{const i=+v;if(!availableSeat(i))return;const p=party[i];p.open=!p.open;p.page=heroOf(p,i).group??p.page;redrawSeat(i);play('tap')};
 act.partyPage=v=>{const [i,d]=v.split(':').map(Number);if(!availableSeat(i))return;party[i].page=(party[i].page+d+realms.length)%realms.length;redrawSeat(i);play('tap')};
 act.partyArrow=v=>{const [i,d]=v.split(':').map(Number);if(!availableSeat(i))return;const at=starters.findIndex(h=>h.id===party[i].hero);partyChoose(i,starters[(Math.max(0,at)+d+starters.length)%starters.length].id)};
@@ -117,10 +117,22 @@ function spellPosition(i,demo){
  const a=demo?{x:r.x+r.width*.14,y:r.y+r.height*.56,r:Math.min(r.width*.49,r.height*.42)}:xy(face);
  return {box,r,face,a};
 }
+// In a shared classroom only occupy the caster's scoreboard. Never cover a neighbour's answers.
+function lanePortrait(box,h,k){
+ box.querySelector('.laneCinema')?.remove();
+ const strip=document.createElement('div');strip.className='laneCinema simpleFX';
+ strip.setAttribute('aria-hidden','true');
+ strip.style.setProperty('--light',k.light);strip.style.setProperty('--tint',k.color);
+ strip.innerHTML=`<div>${portrait(h)}</div><b>${esc(k.name)}</b>`;
+ box.appendChild(strip);
+ const play=move(strip,[{transform:'translateX(-45%)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.16},{transform:'translateX(0)',opacity:1,offset:.75},{transform:'translateX(26%)',opacity:0}],820);
+ if(play)play.onfinish=()=>strip.remove();else strip.remove();
+}
 function partySpell(i,ult,demo=false,position=spellPosition(i,demo)){
  if(!position)return;
  const {box,r,face,a}=position,h=heroOf(party[i],i),k=spellOf(h);
  if(ult){
+  if(!demo&&!lowFX()&&S.rules.cutin)lanePortrait(box,h,k);
   specialAudio(h.kit);const banner=document.createElement('span');banner.className=demo?'seatCast simpleFX':'skillLabel simpleFX';banner.textContent=k.name;
   banner.style.setProperty('--accent',k.light);banner.style.setProperty('--spell',k.color);const host=demo?box:box.querySelector('.laneInfo');host.querySelector('.simpleFX')?.remove();host.append(banner);
   setTimeout(()=>banner.remove(),1050);
@@ -149,6 +161,6 @@ function partyResult(r){
   const p=r.sides[i];return `<div data-seat="${i}" class="rankRow c${i} ${rank===1?'champ':''}" style="--order:${pos}"><em>${rank}</em><span class="rankFace">${portrait(heroOf(p,i))}</span><b>${esc(p.name)}</b><span>${done} / ${r.goal}</span><span>${matching?attempts(p)-p.hits:p.hits}</span><span>${Math.floor(p.hits/3)}</span><strong>${p.score}</strong></div>`;
  }).join('');
  setView('result',`<div class="stage result partyResults"><div class="topbar">${mast()}${ornament('对战战报')}${toolsBar(false)}</div><div class="winnerLine">${laurel()}<h1>${esc(resultTitle(r))}</h1>${laurel()}</div><div class="subtitle">${label}${matching&&r.first!=null?'':' · '+esc(r.reason)}${r.finish==='first'&&r.first==null?'，按进度排名':''} · ${r.seconds} 秒</div><div class="ranking" style="--size:${order.length}"><div class="rankHead"><span>名次</span><span></span><span>选手</span><span>${matching?'消除':'已答'}</span><span>${matching?'配错':'答对'}</span><span>大招</span><span>得分</span></div>${rows}</div>
- <div class="recap">${btn('review',icon('book')+'逐题回顾')}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${btn('again',icon('play')+'再来一局','primary')}</div></div>`);
+ <div class="recap">${btn('review',icon('book')+'逐题回顾')}${lectureButton(r)}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${btn('again',icon('play')+'再来一局','primary')}</div></div>`);
  play(order[1].rank===1?'draw':'win');if(!lowFX())victoryShower(56);
 }
