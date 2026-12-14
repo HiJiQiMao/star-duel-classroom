@@ -134,13 +134,16 @@ function partySpell(i,ult,demo=false,position=spellPosition(i,demo)){
 // Rankings use the same comparator for the podium, classroom history and CSV export.
 function rankings(r){
  const pairs=r.mode==='pairs',race=r.finish==='first';
- const rows=r.sides.map((s,i)=>({i,done:pairs?s.hits:attempts(s),errors:attempts(s)-s.hits,score:s.score,first:race&&r.first===i}));
+ const rows=r.sides.map((s,i)=>{
+  const count=attempts(s);
+  return {i,done:pairs?s.hits:count,errors:count-s.hits,score:s.score,first:race&&r.first===i};
+ });
  const compare=(a,b)=>pairs?(b.done-a.done||a.errors-b.errors):(race&&(Number(b.first)-Number(a.first)||b.done-a.done))||b.score-a.score;
  rows.sort(compare);rows.forEach((x,j)=>{x.rank=j&&compare(x,rows[j-1])===0?rows[j-1].rank:j+1});return rows;
 }
 function smallRanking(r){return `<div class="shortRanks">${rankings(r).map(t=>`<span class="c${t.i}"><strong>${t.rank}</strong> ${esc(r.sides[t.i].name)} · ${t.done} ${r.mode==='pairs'?'对':'题'} · ${t.score} 分</span>`).join('')}</div>`}
 function partyResult(r){
- const order=rankings(r),bad=misses(r).length,matching=r.mode==='pairs';
+ const order=rankings(r),bad=reportIndex(r).wrong.length,matching=r.mode==='pairs';
  const label=matching?`知识消消乐 · ${resultDetail(r)}`:`${r.sides.length} 人 PK · ${ruleName(r.finish==='first')}`;
  const rows=order.map(({i,rank,done},pos)=>{
   const p=r.sides[i];return `<div data-seat="${i}" class="rankRow c${i} ${rank===1?'champ':''}" style="--order:${pos}"><em>${rank}</em><span class="rankFace">${portrait(heroOf(p,i))}</span><b>${esc(p.name)}</b><span>${done} / ${r.goal}</span><span>${matching?attempts(p)-p.hits:p.hits}</span><span>${Math.floor(p.hits/3)}</span><strong>${p.score}</strong></div>`;

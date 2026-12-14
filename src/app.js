@@ -36,8 +36,18 @@ function availableDecks(state){
  const changes=state.unitChanges||{};
  return [...state.decks,...units.map(d=>Object.hasOwn(changes,d.id)?changes[d.id]:d).filter(Boolean)];
 }
-const decks=()=>availableDecks(S);
-function deck(){const list=decks();return list.find(d=>d.id===S.current)||list[0]||emptyDeck}
+// Edits and undo replace the affected collection. Selection changes need
+// only an ID lookup and never invalidate the bank catalogue.
+let catalogue;
+function decks(){
+ if(catalogue?.custom!==S.decks||catalogue?.changes!==S.unitChanges){
+  const list=availableDecks(S);
+  catalogue={custom:S.decks,changes:S.unitChanges,list,byID:new Map(list.map(d=>[d.id,d]))};
+ }
+ return catalogue.list;
+}
+function deckById(id){decks();return catalogue.byID.get(id)}
+function deck(){return deckById(S.current)||catalogue.list[0]||emptyDeck}
 const nameOf=(team,i)=>team.members[i].name||((i+1)+' 号选手');
 const act=Object.create(null);
 // Coalesce successive avatar changes, especially with large lesson banks. Other settings still save immediately.
@@ -48,9 +58,24 @@ function saveSelection(){
 function flushSelection(){if(selectionSave)save()}
 window.addEventListener('pagehide',flushSelection);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushSelection()});
+// Keep the legacy single-key JSON format and its atomic write. Only immutable
+// deck and report snapshots can reuse their serialized text across saves.
+const savedBlocks=new WeakMap();
+function blockJSON(value){
+ if(value===null||typeof value!=='object')return JSON.stringify(value);
+ let text=savedBlocks.get(value);
+ if(text===undefined){text=JSON.stringify(value);savedBlocks.set(value,text)}
+ return text;
+}
+function classroomJSON(state){
+ const {decks,unitChanges,history,...settings}=state;
+ const head=JSON.stringify(settings);
+ const rows=list=>list.map(blockJSON).join(',');
+ return head.slice(0,-1)+(head.length>2?',':'')+'"decks":['+rows(decks)+'],"unitChanges":'+blockJSON(unitChanges)+',"history":['+rows(history)+']}';
+}
 function save(){
  clearTimeout(selectionSave);selectionSave=0;
- try{localStorage.setItem(storeKey,JSON.stringify(S));return true}
+ try{localStorage.setItem(storeKey,classroomJSON(S));return true}
  catch{queueMicrotask(()=>say('本机空间不足，保存失败，当前页面仍可使用。换电脑或关闭前请打包课件',4200));return false}
 }
 function say(text,ms=2600){

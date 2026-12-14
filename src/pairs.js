@@ -18,6 +18,8 @@ function pairedDeck(d){
  return {...d,list:d.list.map(row=>pairClues.has(row[0])&&original.list.some(r=>r[0]===row[0]&&r[1]===row[1])?[pairClues.get(row[0]),...row.slice(1)]:row)};
 }
 function pairPool(d){
+ const cache=indexOfDeck(d);
+ if(cache.pairs)return cache.pairs;
  const seen=new Set(),groups=new Map();
  pairedDeck(d).list.forEach(([prompt,answer,,,,note],i)=>{
   const key=norm(prompt),answerKey=norm(answer);
@@ -26,16 +28,23 @@ function pairPool(d){
   if(!groups.has(answerKey))groups.set(answerKey,[]);
   groups.get(answerKey).push({prompt,answer,note:note||'',tag:d.subjects?.[i]||d.tag||'自选'});
  });
- return [...groups.values()];
+ return cache.pairs=Array.from(groups.values());
 }
 function drawPairs(d,goal,count){
- const bank=shuffle(pairPool(d)).map(group=>shuffle(group));
+ // Shuffle a private working array. Dealing 4 pairs must not copy or shuffle
+ // a 5000-answer bank on every rematch. The public pool always keeps its order.
+ const cache=indexOfDeck(d),bank=cache.deal??=pairPool(d).slice();
  if(goal<2||goal>bank.length)throw Error(pairWarning);
- // Spread seats around a ring. A short deck can be shared, but never repeats within a hand.
+ const picks=new Map(),required=goal*count,limit=Math.min(required,bank.length);
+ for(let j=0;j<limit;j++)drawAt(bank,j);
+ // Disjoint hands whenever possible. For small decks space the seats evenly on a ring.
  return idxList(count).map(i=>{
-  const start=Math.floor(i*bank.length/count);
+  const start=required<=bank.length?i*goal:Math.floor(i*bank.length/count);
   return idxList(goal).map(j=>{
-   const choices=bank[(start+j)%bank.length];
+   const group=bank[(start+j)%bank.length];
+   if(group.length===1)return group[0];
+   if(!picks.has(group))picks.set(group,shuffle(group));
+   const choices=picks.get(group);
    return choices[i%choices.length];
   });
  });
@@ -67,7 +76,7 @@ function dealPairs(p){
  const wave=shuffle(p.questions.slice(p.hits,p.hits+size)),serial=++p.stamp;
  const answers=shuffle(wave);
  if(size>=3&&answers.every((q,j)=>q===wave[j]))answers.push(answers.shift());
- p.hand=[wave,answers];p.selected=null;p.retryAt=0;p.removed=new Set();
+ p.hand=[wave,answers];p.waveOptions=answers.map(q=>q.answer);p.selected=null;p.retryAt=0;p.removed=new Set();
  function column(side){
   const key=side?'answer':'prompt';
   return `<div class="pairStack ${key}Stack"><div class="stackTitle">${icon(side?'gem':'book')}${side?'答案':'题目'}</div>${p.hand[side].map((q,j)=>`<div class="pairSocket" style="--row:${j}"><button class="pairTile" data-do="pickPair" data-v="${p.i}:${side}:${j}:${serial}" aria-pressed="false"><span>${esc(q[key])}</span></button></div>`).join('')}</div>`;
@@ -77,29 +86,20 @@ function dealPairs(p){
  <div class="pairArea" style="--cards:${size}">${column(0)}${column(1)}</div>`;
  return root;
 }
-function fitPairText(boards){
- const tiles=boards.flatMap(root=>[...root.querySelectorAll('.pairTile')]);
- for(const tile of tiles){tile.style.fontSize='';tile.classList.remove('scrollText')}
- const sizes=tiles.map(t=>parseFloat(getComputedStyle(t).fontSize));
- const overflow=t=>t.scrollHeight>t.clientHeight+1||t.scrollWidth>t.clientWidth+1;
- for(let pass=0;pass<12;pass++){
-  const shrink=tiles.map((t,i)=>sizes[i]>14&&overflow(t));if(!shrink.some(Boolean))break;
-  shrink.forEach((yes,i)=>{if(yes){sizes[i]=Math.max(14,Math.floor(sizes[i]*.87));tiles[i].style.fontSize=sizes[i]+'px'}});
- }
- tiles.filter(overflow).forEach(t=>t.classList.add('scrollText'));
-}
 function pairMessage(board,text,type=''){
  const hint=board.querySelector('.pairHint');hint.textContent=text;hint.className='pairHint '+type;
 }
 function pairBurst(board,a,b,ult,p){
  if(lowFX())return;
  const l=xy(a),r=xy(b),root=board.getBoundingClientRect();
+ const field=board.parentElement;
+ const box=field.getBoundingClientRect(),aim=xy(field.querySelector('.rig'));
  const line=document.createElement('i');
  line.className='pairRay lightFX'+(ult?' powerRay':'');
  line.style.cssText=`left:${l.x-root.left}px;top:${l.y-root.top}px;width:${Math.hypot(r.x-l.x,r.y-l.y)}px;--angle:${Math.atan2(r.y-l.y,r.x-l.x)}rad`;
- board.append(line);chargeTrail(board,p,l,r,ult);
+ board.append(line);chargeTrail(field,p,l,r,ult,box,aim);
  setTimeout(()=>line.remove(),550);
- burst(a,2,ult?14:7);burst(b,2,ult?14:7);
+ burst(a,2,ult?14:7,false,l);burst(b,2,ult?14:7,false,r);
 }
 act.pickPair=(v,tile)=>{
  const [i,side,pos,stamp]=v.split(':').map(Number),g=game;
@@ -120,8 +120,8 @@ act.pickPair=(v,tile)=>{
  }
  const left=side?prev:{item,tile},right=side?{item,tile}:prev;
  const q=left.item,correct=q===right.item,gain=correct?scoreFor(p.hits+1):0,ultimate=gain===20;
- p.log.push({...q,options:p.hand[1].map(x=>x.answer),chosen:right.item.answer,right:correct,gain,player:matchLabel(i)});
- getScores(p);scoreView(p,gain,ultimate);
+ recordAnswer(p,{...q,options:p.waveOptions,chosen:right.item.answer,right:correct,gain,player:matchLabel(i)});
+ scoreView(p,gain,ultimate);
  if(!correct){
   p.retryAt=g.elapsed+310;prev.tile.classList.add('pairMiss');tile.classList.add('pairMiss');
   pairMessage(board,'配错了，再试试','oops');play('wrong');return;
@@ -139,7 +139,7 @@ act.pickPair=(v,tile)=>{
  partySpell(i,ultimate);if(!ultimate)play('match',p.chain);
  if(p.hits===g.goal){g.first=i;return closeRound('全部消除')}
  if(p.removed.size===p.hand[0].length){
-  p.until=g.elapsed+440;play('wave');
+  p.until=g.elapsed+440;wakeClock(g);play('wave');
   if(!ultimate)pairMessage(board,'清空！下一组','good');
  }
 };

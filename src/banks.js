@@ -39,14 +39,14 @@ function leaveLibrary(){
 }
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
 act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
-act.topic=id=>{const d=decks().find(item=>item.id===id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
+act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
 function commitDeck(next,message,{reset=false,restore=false}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
  const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
  applyDeckChange(id,restore?undefined:next);
  undoBank={before,oldView};
- viewed=decks().find(d=>d.id===id)||deck();
+ viewed=deckById(id)||deck();
  checkedRows=null;
  if(reset||restore||!next)resetPage();
  save();library();say(message);
@@ -55,7 +55,7 @@ act.undoBank=()=>{
  if(!undoBank)return;
  const {before,oldView}=undoBank;
  Object.assign(S,before);undoBank=checkedRows=null;
- viewed=decks().find(d=>d.id===oldView.id)||deck();
+ viewed=deckById(oldView.id)||deck();
  ({search,pageNo,tableScroll,bankScroll}=oldView);
  save();library();say('已撤销上次修改');
 };
@@ -110,17 +110,38 @@ function library(){
  $('#wSearch').oninput=e=>{search=e.target.value;pageNo=0;displayRows()};
  displayRows(tableScroll);
 }
+// Keep at most one search result per immutable deck. A page turn is a slice,
+// a refined query checks only previous matches, and an empty search indexes nothing.
+function matchingRows(d,needle){
+ if(!needle)return null;
+ const cache=indexOfDeck(d),previous=cache.search;
+ if(previous?.needle===needle)return previous.matches;
+ const keys=cache.keys??=d.list.map(([q,a])=>norm(q+' '+a));
+ const matches=[];
+ if(previous&&needle.startsWith(previous.needle)){
+  for(const i of previous.matches)if(keys[i].includes(needle))matches.push(i);
+ }else{
+  for(let i=0;i<keys.length;i++)if(keys[i].includes(needle))matches.push(i);
+ }
+ cache.search={needle,matches};
+ return matches;
+}
 function displayRows(top=0){
- const needle=norm(search);
- const list=viewed.list.map((r,i)=>[r,i]).filter(([[q,a]])=>!needle||norm(q+' '+a).includes(needle));
- const size=pageSize,total=Math.max(1,Math.ceil(list.length/size));pageNo=clamp(pageNo,0,total-1);
- $('#vList').innerHTML=list.slice(pageNo*size,(pageNo+1)*size).map(([[w,m,b,c,d,n],i])=>`<tr>
+ const needle=norm(search),matches=matchingRows(viewed,needle),count=matches?.length??viewed.list.length;
+ const total=Math.max(1,Math.ceil(count/pageSize));
+ pageNo=clamp(pageNo,0,total-1);
+ const start=pageNo*pageSize,end=Math.min(count,start+pageSize);
+ const page=matches?matches.slice(start,end):Array.from({length:end-start},(_,i)=>i+start);
+ $('#vList').innerHTML=page.map(i=>{
+  const [w,m,b,c,d,n]=viewed.list[i];
+  return `<tr>
  <td>${i+1}</td><td>${esc(w)}${clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
  <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td>${esc([b,c,d].filter(Boolean).join(' / ')||'自动生成')}</td>
- <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${btn('editQuestion','编辑','sm',i,`aria-label="编辑第 ${i+1} 题"`)}${btn('removeQuestion','删除','sm dangerLink',i,`aria-label="删除第 ${i+1} 题"`)}</div>`}</td></tr>`).join('')||'<tr><td colspan="5" class="centerText">没有匹配的题目</td></tr>';
+ <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${btn('editQuestion','编辑','sm',i,`aria-label="编辑第 ${i+1} 题"`)}${btn('removeQuestion','删除','sm dangerLink',i,`aria-label="删除第 ${i+1} 题"`)}</div>`}</td></tr>`;
+ }).join('')||'<tr><td colspan="5" class="centerText">没有匹配的题目</td></tr>';
  if(checkedRows)bindRowSelection();
  const scroll=$('.tableScroll');scroll.scrollTop=top;tableScroll=scroll.scrollTop;scroll.onscroll=()=>{tableScroll=scroll.scrollTop};
- $('#countWords').textContent=(needle?'找到 '+list.length+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 / 同题共 '+questionCount(viewed,S.rules,'classic')+' / '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
+ $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 / 同题共 '+questionCount(viewed,S.rules,'classic')+' / '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
  $('#pageText').textContent=(pageNo+1)+' / '+total;$$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
 }
 act.page=v=>{pageNo+=+v;displayRows()};act.sayWord=v=>speak(viewed.list[v][0]);

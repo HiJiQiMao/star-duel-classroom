@@ -1,18 +1,20 @@
 function starlight(){
  document.getElementById('stars').innerHTML=Array.from({length:26},(_,i)=>`<i class="${i%4?'mote':'twinkle'}" style="left:${Math.random()*99}%;top:${Math.random()*96}%;--d:${(Math.random()*4+3).toFixed(2)}s;--l:${-(Math.random()*7).toFixed(2)}s;--a:${.35+Math.random()*.6}">${i%4?'':icon('star')}</i>`).join('')+'<b class="meteor"></b>';
 }
-function burst(el,side,count=20,big=false){
+function burst(el,side,count=20,big=false,center=null){
  if(!el||!el.animate||lowFX())return;
- const rect=el.getBoundingClientRect(),ox=rect.left+rect.width/2,oy=rect.top+rect.height/2;
+ const rect=center?null:el.getBoundingClientRect(),ox=center?center.x:rect.left+rect.width/2,oy=center?center.y:rect.top+rect.height/2;
+ const group=document.createDocumentFragment();
  const colors=side===0?['#ff7466','#fffac8','#ffb835']:side===1?['#85ccff','#cdf','#39fffa']:['#ffe255','#ff706d','#6fffea','#fff','#8195ff'];
  for(let i=0;i<count;i++){
   const dot=document.createElement('b'),a=Math.random()*2*Math.PI,range=(.45+Math.random())*(big?innerWidth*.48:105);
   dot.className='fx'; dot.style.cssText=`left:${ox}px;top:${oy}px;background:${colors[i%colors.length]};width:${big?9:6}px;height:${big?13:6}px;`;
-  document.body.appendChild(dot);
+  group.appendChild(dot);
   const x=range*Math.cos(a),y=big?-(20+Math.random()*innerHeight*.32):range*Math.sin(a);
   const anim=dot.animate([{transform:'translate(0,0)'},{transform:`translate(${x*.85}px,${y}px) rotate(180deg)`,offset:.47,opacity:.95},{transform:`translate(${x}px,${big?innerHeight:y+80}px) rotate(450deg)`,opacity:0}],{duration:(big?1300:430)*(1+Math.random()),easing:'ease-out'});
   anim.onfinish=()=>dot.remove();
  }
+ document.body.appendChild(group);
 }
 const paths={
  copy:'M9 9h12v12H9zM15 6V3H3v12h3',find:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',

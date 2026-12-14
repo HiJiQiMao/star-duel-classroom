@@ -37,25 +37,52 @@ function questionCount(d=deck(),r=S.rules,id=mode){
  const n=Math.min(requestedGoal(r,id),capacity(d,r,id));
  return n<goalMinimum(id)?0:n;
 }
-function drawQuestions(d,goal,id='classic',size=partyCount()){
- const count=id==='randomOne'?1:id==='multi'?size:2,indices=idxList(count),buckets=new Map(),q=indices.map(()=>[]);
+// Index once per immutable deck. A saved edit creates a different object, so old
+// answer pools are never reused after an edit, undo, lesson import or deletion.
+const deckCaches=new WeakMap();
+function indexOfDeck(d){
+ let cache=deckCaches.get(d);
+ if(!cache||cache.list!==d.list||cache.size!==d.list.length||cache.subjects!==d.subjects||cache.tag!==d.tag){
+  cache={list:d.list,size:d.list.length,subjects:d.subjects,tag:d.tag};
+  deckCaches.set(d,cache);
+ }
+ return cache;
+}
+function groupRows(d){
+ const cache=indexOfDeck(d);
+ if(cache.groups)return cache.groups;
+ const buckets=new Map();
  d.list.forEach((row,i)=>{
-  const tag=d.subjects?.[i]||d.tag||'自选';if(!buckets.has(tag))buckets.set(tag,[]);
+  const tag=d.subjects?.[i]||d.tag||'自选';
+  if(!buckets.has(tag))buckets.set(tag,[]);
   buckets.get(tag).push(row);
  });
- const packs=[...buckets].map(([tag,list])=>({tag,list,bag:shuffle(list)}));
- // Build each answer pool once, then sample at most four candidates per question.
- const pools=new Map();
- function otherAnswers(rows,answer){
-  if(!pools.has(rows))pools.set(rows,[...new Map(rows.map(r=>[norm(r[1]),r[1]]))]);
-  const pool=pools.get(rows),key=norm(answer),out=[];
-  for(let i=0;i<pool.length&&out.length<3;i++){
-   const j=i+Math.floor(Math.random()*(pool.length-i));
-   [pool[i],pool[j]]=[pool[j],pool[i]];
-   if(pool[i][0]!==key)out.push(pool[i][1]);
-  }
-  return out;
+ return cache.groups=Array.from(buckets,([tag,list])=>({tag,list}));
+}
+// Partial Fisher-Yates. Short rounds don't shuffle thousands of unused questions.
+// The index owns these arrays, and the original bank order is never changed.
+function drawAt(list,i){
+ const j=i+Math.floor(Math.random()*(list.length-i));
+ const row=list[j];list[j]=list[i];list[i]=row;return row;
+}
+const answerPools=new WeakMap();
+function otherAnswers(rows,answer){
+ let pool=answerPools.get(rows);
+ if(!pool){
+  const distinct=new Map();
+  for(const row of rows)distinct.set(norm(row[1]),row[1]);
+  pool=Array.from(distinct);answerPools.set(rows,pool);
  }
+ const key=norm(answer),out=[];
+ for(let i=0;i<pool.length&&out.length<3;i++){
+  const [id,value]=drawAt(pool,i);
+  if(id!==key)out.push(value);
+ }
+ return out;
+}
+function drawQuestions(d,goal,id='classic',size=partyCount()){
+ const count=id==='randomOne'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
+ const packs=groupRows(d).map(({tag,list})=>({tag,list,used:0}));
  function make(row,tag,list){
   const [prompt,answer,b,c,e,note]=row;
   let wrong=[b,c,e].filter(Boolean);
@@ -64,23 +91,39 @@ function drawQuestions(d,goal,id='classic',size=partyCount()){
   }
   return {prompt,answer,note:note||'',tag,options:shuffle([answer,...wrong]),english:tag==='英语'||clipIndex.has(norm(prompt))};
  }
+ // Most teacher spreadsheets have one subject. No per-question bucket scans
+ // or one-element shuffle allocations in full-bank sessions.
+ if(packs.length===1){
+  const {tag,list}=packs[0];
+  const rounds=Math.min(goal,Math.floor(list.length/(id==='rush'?1:count)));
+  let at=0;
+  for(let round=0;round<rounds;round++){
+   if(id==='rush'){
+    const item=make(drawAt(list,at++),tag,list);
+    q[0].push(item);q[1].push({...item,options:[...item.options]});
+   }else{
+    for(let side=0;side<count;side++)q[side].push(make(drawAt(list,at++),tag,list));
+   }
+  }
+  return q;
+ }
  if(id==='rush'){
   while(q[0].length<goal){
-   const candidates=shuffle(packs.filter(p=>p.bag.length));if(!candidates.length)break;
+   const candidates=shuffle(packs.filter(p=>p.used<p.list.length));if(!candidates.length)break;
    for(const p of candidates){
-    const item=make(p.bag.pop(),p.tag,p.list);q[0].push(item);q[1].push({...item,options:[...item.options]});
+    const item=make(drawAt(p.list,p.used++),p.tag,p.list);q[0].push(item);q[1].push({...item,options:[...item.options]});
     if(q[0].length===goal)break;
    }
   }
   return q;
  }
  while(q[0].length<goal){
-  const usable=shuffle(packs.filter(p=>p.bag.length>=count));if(!usable.length)break;
-  for(const p of usable){for(const side of shuffle(indices))q[side].push(make(p.bag.pop(),p.tag,p.list));if(q[0].length===goal)break}
+  const usable=shuffle(packs.filter(p=>p.list.length-p.used>=count));if(!usable.length)break;
+  for(const p of usable){for(const side of shuffle(indices))q[side].push(make(drawAt(p.list,p.used++),p.tag,p.list));if(q[0].length===goal)break}
  }
  // Never generate thousands of unused distractor sets once every seat has a full deck.
  if(q[0].length===goal)return q;
- const leftovers=shuffle(packs.flatMap(p=>p.bag.map(row=>({row,p}))));
+ const leftovers=shuffle(packs.flatMap(p=>p.list.slice(p.used).map(row=>({row,p}))));
  while(q[0].length<goal&&leftovers.length>=count){
   for(const i of shuffle(indices)){const {row,p}=leftovers.pop();q[i].push(make(row,p.tag,p.list))}
  }

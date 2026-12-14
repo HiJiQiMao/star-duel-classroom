@@ -15,7 +15,10 @@ function packDialog(fromLibrary){
   const json=JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
   if(format==='json'){download('星穹对决-'+viewed.name+'.json',json,'application/json');return back()}
   const end='</scr'+'ipt>';
-  const html='<!doctype html>\n<html lang="zh-CN">\n'+document.head.outerHTML+'\n<body>\n'+shell+'\n<script id="pack" type="application/json">'+json+end+'\n'+$('#sheet').outerHTML+'\n'+$('#engine').outerHTML+'\n</body></html>';
+  // Let Blob append the large scripts directly, instead of flattening a 10 MB
+  // string together with the teacher's lesson on every export.
+  const html=['<!doctype html>\n<html lang="zh-CN">\n',document.head.outerHTML,'\n<body>\n',shell,
+   '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
   download('星穹对决-'+viewed.name+'.html',html,'text/html;charset=utf-8');back();say('请保存离线课件');
  };
 }

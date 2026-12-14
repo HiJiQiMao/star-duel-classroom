@@ -40,8 +40,7 @@ function selectRipple(tile){
  const socket=tile.parentElement;socket.querySelector('.selectWave')?.remove();
  shortLight(socket,'selectWave',480);
 }
-function chargeTrail(board,p,l,r,ultimate){
- const field=board.parentElement,box=field.getBoundingClientRect(),avatar=field.querySelector('.rig'),aim=xy(avatar);
+function chargeTrail(field,p,l,r,ultimate,box,aim){
  const cx=(l.x+r.x)/2,cy=(l.y+r.y)/2;
  const size=clamp(Math.min(box.width,box.height)*.04,13,38);
  const ring=shortLight(field,'chargeRing'+(ultimate?' novaCharge':''),570);

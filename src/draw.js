@@ -30,10 +30,17 @@ function rollStatus(r){
  const {list}=drawNames(r),used=new Set(r.used),left=list.filter(n=>!used.has(n));
  return {list,left,played:list.length-left.length,guest:!r.single&&left.length===1};
 }
+// Single and double draws need at most two random indices, even during the animation.
+const anyName=list=>list[Math.floor(Math.random()*list.length)];
+function sampleNames(list,n){
+ if(n===1||list.length<2)return [anyName(list)];
+ const first=Math.floor(Math.random()*list.length),second=Math.floor(Math.random()*(list.length-1));
+ return [list[first],list[second>=first?second+1:second]];
+}
 function nextPair(r){
  const {list,left,guest}=rollStatus(r);
  if(!left.length)return null;
- return guest?shuffle([left[0],shuffle(list.filter(n=>n!==left[0]))[0]]):shuffle(left).slice(0,r.single?1:2);
+ return guest?shuffle([left[0],anyName(list.filter(n=>n!==left[0]))]):sampleNames(left,r.single?1:2);
 }
 function drawPool(r){const {list,left,guest}=rollStatus(r);return guest||!left.length?list:left}
 function countPair(){
@@ -131,9 +138,9 @@ act.roll=()=>{
  const r=rollData();if(!rollStatus(r).left.length){r.used=[];r.round++;save()}
  const pool=drawPool(r),old=pair;
  let result=nextPair(r);
- if(r.single&&old&&pool.length>1&&old[0]===result[0])result=[shuffle(pool.filter(n=>n!==old[0]))[0]];
+ if(r.single&&old&&pool.length>1&&old[0]===result[0])result=[anyName(pool.filter(n=>n!==old[0]))];
  else if(!r.single&&old&&pool.length>2&&result.every(n=>old.includes(n))){
-  const {guest,left}=rollStatus(r);const keep=guest?left[0]:result[0];result=shuffle([keep,shuffle(pool.filter(n=>!old.includes(n)))[0]]);
+  const {guest,left}=rollStatus(r);const keep=guest?left[0]:result[0];result=shuffle([keep,anyName(pool.filter(n=>!old.includes(n)))]);
  }
  pairCounted=false;
  const cards=$$('.drawCard'),names=cards.map(card=>card.querySelector('strong'));
@@ -143,7 +150,7 @@ act.roll=()=>{
  cards.forEach(el=>el.classList.add('rolling'));
  $$('.drawRoom button:not([data-do="hall"])').forEach(b=>b.disabled=true);
  $('.rollNote').textContent=r.single?'正在抽取一位同学…':'正在抽取两位选手…';let n=0;
- rolling=setInterval(()=>{if(++n>17)return reveal();paint(shuffle(pool).slice(0,names.length));fitDrawNames();if(n%3===1)play('tick')},72);
+ rolling=setInterval(()=>{if(++n>17)return reveal();paint(sampleNames(pool,names.length));fitDrawNames();if(n%3===1)play('tick')},72);
 };
 act.enterPick=()=>{if(pair&&!rolling)home()};
 act.nextPair=()=>{pair=null;pairCounted=false;draftFirst=S.nextFirst===1?1:0;drawRoom();act.roll()};

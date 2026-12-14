@@ -19,7 +19,7 @@ let mixerPrimed=false;
 function prepareMixer(){
  if(!S.sound&&!S.music)return;
  try{
-  createMixer();fillNoise();
+  createMixer();fillNoise();primeTones();
   if(ac?.state==='running'){mixerPrimed=true;ac.suspend().catch(()=>{})}
  }catch{}
 }
@@ -84,7 +84,7 @@ document.addEventListener('visibilitychange',syncMix);
 function audioSetting(key){
  S[key]=!S[key];if(key==='music'&&S.music)trackFailed=false;
  heardGesture=true;unlock();syncMix();save();paintAudioButtons();
- if(key==='sound'&&S.sound)play('next');
+ if(key==='sound'&&S.sound){fillNoise();primeTones();play('next')}
  say((key==='sound'?'音效':'背景音乐')+(S[key]?'已开启':'已关闭'),1000);
 }
 act.music=()=>audioSetting('music');

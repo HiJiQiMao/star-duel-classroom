@@ -3,11 +3,12 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,#
 function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
 // Let long imported questions scroll without treating a swipe as an answer.
 const held=new Map();
+window.addEventListener('blur',()=>held.clear());
 document.addEventListener('pointercancel',e=>held.delete(e.pointerId));
 document.addEventListener('pointerup',e=>{
  const h=held.get(e.pointerId);held.delete(e.pointerId);
  if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
- if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile')===h.b)act[h.b.dataset.do](h.b.dataset.v);
+ if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
 });
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;

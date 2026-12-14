@@ -11,7 +11,7 @@ const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
- return {parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,indexOfDeck,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 
@@ -301,4 +301,141 @@ test('Large two-column lessons provide distinct choices and a bounded progress d
  const long=api.questionProgress(5000,Array(4999));
  assert.equal(long.match(/<i /g).length,3);assert.match(long,/now/);
  assert.equal(api.questionProgress(15,[]).match(/<i /g).length,15);
+});
+
+test('Incremental scores match an independent history replay after mistakes, misses and undo',()=>{
+ const p={log:[],score:0,chain:0,hits:0,best:0};
+ for(let n=1;n<=5000;n++){
+  const right=n%8!==1,missed=n%18===5;
+  api.recordAnswer(p,{right,missed,gain:right?api.scoreFor(p.hits+1):0});
+  if(n%113===0){p.log.pop();api.getScores(p)}
+  if(n%97===0||n===5000){
+   let hits=0,chain=0,best=0;
+   for(const event of p.log)if(!event.missed){if(event.right){hits++;chain++;best=Math.max(best,chain)}else chain=0}
+   assert.equal(p.hits,hits);assert.equal(p.chain,chain);assert.equal(p.best,best);
+   assert.equal(p.score,(hits+Math.floor(hits/3))*10);
+  }
+ }
+});
+test('Sampling never mutates the teacher bank, repeats a question, or keeps an edited card',()=>{
+ const list=Array.from({length:5000},(_,i)=>['题'+i,'解'+i]),d={list,tag:'自选'};
+ const before=JSON.stringify(list);
+ for(const n of [3,6,12,4,7,3]){
+  const hands=drawQuestions(d,Math.floor(5000/n),'multi',n),all=hands.flat();
+  assert.equal(new Set(all.map(q=>q.prompt)).size,all.length);
+  for(const q of all)assert.equal(new Set(q.options).size,4);
+ }
+ assert.equal(before,JSON.stringify(list));assert.equal(api.pairPool(d),api.pairPool(d));
+ const next=api.changeQuestion(d,0,['新题','新答案','','','',''],'自选');
+ assert.equal(api.pairPool(next)[0][0].answer,'新答案');
+ assert.equal(api.pairPool(d)[0][0].answer,'解0');
+ assert.equal(drawQuestions(next,5000,'randomOne')[0].find(q=>q.prompt==='新题').answer,'新答案');
+});
+test('Save format survives changes, deck replacement, undo and new reports using one key',()=>{
+ const s={decks:[],unitChanges:{},history:[],teams:[{},{}],rules:{goal:2},current:'mix',music:false};
+ const check=()=>assert.deepEqual(JSON.parse(api.classroomJSON(s)),json(s));
+ check();
+ s.decks.unshift({id:'local',name:'多行"题库',list:[['题一','答案'],['题二','答案二']]});
+ s.history.unshift({log:[{prompt:'题一'}]});check();
+ s.rules.goal=15;s.teams[0].hero='nova03';s.history.unshift({log:[{prompt:'题二'}]});check();
+ const d=s.decks[0];api.applyDeckChange('local',{...d,name:'新版'},s);check();
+ api.applyDeckChange('local',d,s);api.applyDeckChange('mix',null,s);check();
+ api.applyDeckChange('mix',undefined,s);s.history=[];check();
+});
+
+test('Workbook code is inert at startup and supports only Excel filename suffixes',()=>{
+ assert.match(html,/<script id="sheet" type="text\/plain">/);
+ assert.match(html,/worker-src blob:/);
+ assert.match(html,/connect-src 'none'/);
+ for(const ext of ['.xls','.XLSX','.Xls'])assert(api.workbookFile('练习题'+ext));
+ for(const name of ['x.csv','xlsx.csv','xxlsx','x.xlsx.json'])assert(!api.workbookFile(name));
+});
+
+test('Refined searches retain row numbers across pagination, reset and bank replacement',()=>{
+ const list=Array.from({length:5000},(_,i)=>['复习第'+i+'题','知识点 '+i]);
+ const d={list},subset=api.matchingRows(d,'复习第49');
+ assert.equal(subset.length,111);
+ assert.equal(api.matchingRows(d,'复习第49'),subset);
+ assert.deepEqual(json(api.matchingRows(d,'复习第4999')),[4999]);
+ assert.equal(api.matchingRows(d,'复习第49').length,111);
+ assert.equal(api.matchingRows(d,''),null);
+ assert.deepEqual(json(api.matchingRows(d,'知识点 4960')),[4960]);
+ const changed={list:d.list.slice()};changed.list[4960]=['复习第4960题','新答案'];
+ assert.deepEqual(json(api.matchingRows(changed,'知识点 4960')),[]);
+ assert.deepEqual(json(api.matchingRows(changed,'新答案')),[4960]);
+});
+
+test('Matching only samples the required prefix and never mutates original cards',()=>{
+ const d={list:Array.from({length:5000},(_,i)=>['问题'+i,'答案'+i])};
+ const pool=api.pairPool(d),saved=pool.slice();
+ for(const n of [1,2,3,4]){
+  const all=api.drawPairs(d,6,n).flat();
+  assert.equal(new Set(all.map(q=>q.answer)).size,n*6);
+ }
+ assert(pool.every((group,i)=>group===saved[i]));
+ const small={list:d.list.slice(0,5)};
+ for(const hand of api.drawPairs(small,4,4))assert.equal(new Set(hand.map(q=>q.answer)).size,4);
+ const changed={list:[['甲','A'],['乙','B']]};
+ assert.deepEqual(api.drawPairs(changed,2,1)[0].map(q=>q.answer).sort().join(','),'A,B');
+});
+
+test('Rapid roll animation samples one or two different names without altering attendance',()=>{
+ const names=Object.freeze(['甲','乙','丙','丁']);
+ for(let i=0;i<90;i++){
+  const pair=api.sampleNames(names,2);
+  assert.equal(pair.length,2);assert.notEqual(pair[0],pair[1]);
+  assert(pair.every(x=>names.includes(x)));
+  assert.equal(api.sampleNames(names,1).length,1);
+ }
+});
+
+test('Rush attempt counter survives undo and agrees with legacy logs',()=>{
+ const p={log:[],unclaimed:0,hits:0,score:0,chain:0,best:0};
+ for(const q of [{right:true,gain:10},{missed:true},{right:false,gain:0},{missed:true}]){
+  api.recordAnswer(p,q);
+  assert.equal(api.attempts(p),api.attempts({log:p.log}));
+ }
+ p.log.pop();api.getScores(p);assert.equal(p.unclaimed,1);assert.equal(api.attempts(p),2);
+ p.log.splice(1);api.getScores(p);assert.equal(p.unclaimed,0);assert.equal(api.attempts(p),1);
+});
+
+test('Export includes every page, skips lost races and retains student and team columns',()=>{
+ const log=Array.from({length:600},(_,i)=>({right:true,prompt:'题'+i,chosen:'正确',answer:'正确',gain:10,player:'同学甲',missed:i===14}));
+ const side={log,name:'甲队',hits:599,best:598,score:5990};
+ const r={mode:'randomOne',name:'课堂',seconds:12,date:1,goal:600,sides:[side],objective:{}};
+ const rows=Array.from(api.reportRows(r));
+ assert.equal(rows[0].length,12);assert.equal(rows[1].length,12);
+ assert.equal(rows[3].length,9);assert.equal(rows.length,603);assert.equal(rows.at(-1)[3],'题599');
+ assert.equal(rows[4][0],'同学甲');assert(!rows.some(row=>row.includes('题14')));
+ r.mode='pairs';r.sides.push({...side,name:'乙队'});r.first=1;r.finish='pairs';
+ const multi=Array.from(api.reportRows(r));
+ assert.equal(multi[0].at(-1),'配错次数');assert.equal(multi[1].at(-1),0);
+ assert.equal(multi[1].length,15);assert.equal(multi.at(-1)[0],'乙队');
+ assert.equal(multi.length,5+599*2);
+});
+
+test('Bulk validation handles duplicate prompts, normalised answers and incomplete choices',()=>{
+ const {list,skipped}=api.prepareRows([['Ａ','一'],['a','一'],['B','二']]);
+ assert.equal(list.length,2);assert.equal(skipped,1);
+ assert.throws(()=>api.prepareRows([['Ａ','一'],['a','二']]),/同名题/);
+ assert.throws(()=>api.prepareRows([['甲','B','Ｂ'],['乙','A']]),/重复选项/);
+ assert.throws(()=>api.prepareRows([['甲','Ａ'],['乙','a','b']]),/答案全部相同/);
+ assert.equal(api.prepareRows([['甲','Ａ','b'],['乙','a','c']]).list.length,2);
+});
+
+test('A 3.8 report opens, flips pages and filters mistakes without losing export controls',()=>{
+ const render=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
+  let rendered;
+  panel=(heading,body,footer)=>{rendered={heading,body,footer}};
+  return (report,only,page)=>{lastReport=report;review(only,page);return rendered};
+ })();`,context);
+ const log=Array.from({length:65},(_,n)=>({prompt:'问题-'+n+'。',answer:'A',chosen:n===51?'B':'A',right:n!==51,tag:'英语'}));
+ const r={mode:'randomOne',name:'复习',goal:65,seconds:60,sides:[{name:'学生',score:850,hits:64,log}]};
+ const first=render(r,false,0);
+ assert.equal(first.body.match(/class="reviewItem/g).length,32);
+ assert.match(first.footer,/data-do="exportCSV"/);
+ assert.match(render(r,false,2).body,/问题-64。/);
+ const wrong=render(r,true,0);
+ assert.equal(wrong.body.match(/class="reviewItem/g).length,1);
+ assert.match(wrong.body,/问题-51。/);assert.match(wrong.footer,/data-do="retry"/);
 });

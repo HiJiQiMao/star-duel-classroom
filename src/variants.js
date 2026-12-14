@@ -1,4 +1,8 @@
-const attempts=p=>p.log.filter(q=>!q.missed).length;
+function attempts(p){
+ // Old reports did not store the number of questions lost to a faster opponent.
+ if(Number.isInteger(p.unclaimed))return p.log.length-p.unclaimed;
+ let n=0;for(const q of p.log)if(!q.missed)n++;return n;
+}
 const queuesDone=g=>g.sides.every(p=>p.log.length===p.questions.length);
 const completedLabel=g=>g.mode==='randomOne'?'答题结束':g.mode==='multi'?'全员完成':'双方完成';
 function canAnswer(g,p){
@@ -51,7 +55,7 @@ function afterAnswer(g,p,right,delay){
 }
 function appendSkip(p,missed=false){
  const n=p.log.length,q=p.questions[n];
- p.log.push({...q,chosen:'',right:false,gain:0,missed,player:player(p.i,n)});getScores(p);scoreView(p);
+ recordAnswer(p,{...q,chosen:'',right:false,gain:0,missed,player:player(p.i,n)});scoreView(p);
 }
 // A wrong first tap locks only that side. Reveal the key when the race has ended.
 function resolveRush(g,p,right,delay){
@@ -78,7 +82,7 @@ function drawGrid(g){
 act.place=v=>{
  const g=game,j=Number(v);if(!g||g.state!=='play'||modal.open||g.mode!=='grid'||g.phase!=='place'||!Number.isInteger(j)||j<0||j>8||objective(g).cells[j]!=null)return;
  g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
- const item=g.sides[g.turn].log.at(-1);item.cell=j;g.phase='wait';g.advanceAt=g.elapsed+560*S.rules.pace;play('join');
+ const item=g.sides[g.turn].log.at(-1);item.cell=j;g.phase='wait';g.advanceAt=g.elapsed+560*S.rules.pace;wakeClock(g);play('join');
  $('#board'+g.turn+' .status').textContent='已落子';drawGrid(g);const o=updateMission(g);bump($$('.squareCell')[j],1.22);
  if(o.line&&!lowFX())burst($$('.squareCell')[o.line[1]],g.turn,24);
  if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));

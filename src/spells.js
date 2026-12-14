@@ -74,23 +74,40 @@ function glyph(sig,x,y,r,k,dir,t,turn=0){
  }
  ctx.restore();
 }
-function haloDial(x,y,r,t,k){
- ctx.save();ctx.translate(x,y);ctx.rotate(t*2.1);ring(0,0,r,k.light,1.45);ring(0,0,r*.94,k.light+'99',1.2);ring(0,0,r*1.1,'#fff6d7',1.2,1,0,2.25);ring(0,0,r*1.1,k.light,1.35,1,Math.PI,2.25);
+// The twelve needles share two filled paths. Keep all edges in vector space at display scale.
+let dialNeedles;
+function needles(){
+ if(dialNeedles)return dialNeedles;
+ const paths=[new Path2D(),new Path2D()];
  for(let j=0;j<12;j++){
-  ctx.rotate(TAU/12);const z=j%3===0;polygon([[0,-r*1.13],[-r*.027,-r],[0,-r*(z?.8:.95)],[r*.027,-r]],z?'#fffbe0':k.light);
-  if(z)starShape(0,-r,r*.109,t*4,'#fff9c5');
- }ctx.restore();
+  const m=j%3===0,a=j*TAU/12,x=Math.sin(a),y=-Math.cos(a);
+  const path=paths[+m],d=m?.8:.95;
+  path.moveTo(x*1.13,y*1.13);path.lineTo(x+y*.027,y-x*.027);path.lineTo(x*d,y*d);path.lineTo(x-y*.027,y+x*.027);path.closePath();
+ }
+ return dialNeedles=paths;
 }
+function haloDial(x,y,r,t,k){
+ ctx.save();ctx.translate(x,y);ctx.rotate(t*2.1);
+ ring(0,0,r,k.light,1.45);ring(0,0,r*.94,k.light+'99',1.2);
+ ring(0,0,r*1.1,'#fff6d7',1.2,1,0,2.25);ring(0,0,r*1.1,k.light,1.35,1,Math.PI,2.25);
+ const paths=needles();ctx.scale(r,r);ctx.fillStyle=k.light;ctx.fill(paths[0]);ctx.fillStyle='#fffbe0';ctx.fill(paths[1]);
+ for(let j=0;j<4;j++){starShape(0,-1,.109,t*4,'#fff9c5');ctx.rotate(Math.PI/2)}
+ ctx.restore();
+}
+const shards=idxList(27).map(j=>({x:Math.cos(j*2.4),y:Math.sin(j*2.4),ray:.5+j*13%9*.11,size:.033+j%5*.015}));
 function novaHit(x,y,r,p,k,sig,dir=1,arrival=false){
  const expand=1-(1-p)**3,count=arrival?16:27;
  ctx.save();ctx.translate(x,y);ctx.globalAlpha*=Math.min(1,(1-p)*2);
  if(p<.52)glow(0,0,r*(.2+p*1.75),k.color,.92-p);
  ring(0,0,r*expand,k.light,Math.max(.6,(1-p)*r*.034),.87,4*p,4.9);
  ring(0,0,r*(expand+.1),'#fff6ce',1,.87,3.7*p+Math.PI,2.76);
+ const cs=Math.cos(p*.3),sn=Math.sin(p*.3);
  for(let j=0;j<count;j++){
-  const a=j*2.4+p*.3,dx=Math.cos(a),dy=Math.sin(a)*.84,d=r*(expand*(.5+(j*13%9)*.11)+p*.26);
-  if(j%3===0){const m=Math.max(0,d-r*.4*(1-p)),h=1+r*.021*(1-p);polygon([[dx*m,dy*m],[dx*d-dy*h,dy*d+dx*h],[dx*d*1.12,dy*d*1.12],[dx*d+dy*h,dy*d-dx*h]],j%2?k.light:'#fff8d4')}
-  else starShape(dx*d,dy*d,r*(.033+j%5*.015)*(1-p*.7),a+p*3,j%2?k.light:'#fffef6');
+  const part=shards[j],a=j*2.4+p*.3,dx=part.x*cs-part.y*sn,dy=(part.y*cs+part.x*sn)*.84,d=r*(expand*part.ray+p*.26);
+  if(j%3===0){const m=Math.max(0,d-r*.4*(1-p)),h=1+r*.021*(1-p);ctx.beginPath();ctx.moveTo(dx*m,dy*m);ctx.lineTo(dx*d-dy*h,dy*d+dx*h);
+   ctx.lineTo(dx*d*1.12,dy*d*1.12);ctx.lineTo(dx*d+dy*h,dy*d-dx*h);
+   ctx.closePath();ctx.fillStyle=j%2?k.light:'#fff8d4';ctx.fill()}
+  else starShape(dx*d,dy*d,r*part.size*(1-p*.7),a+p*3,j%2?k.light:'#fffef6');
  }
  if(sig){haloDial(0,0,r*(.32+.49*expand),p,k);glyph(sig,0,0,r*(.42+.31*expand),k,dir,p)}
  ctx.restore();
@@ -103,14 +120,16 @@ function trailSteps(count){
   const f=n/count;return {f,fade:(1-f)**.71,width:Math.sin(Math.PI*f*.925)};
  });
 }
+// Reuse a scratch point while sampling a path. No coordinate array per trail segment.
+const pointBuffer=new Float64Array(2);
+function pathPoint(x,y){pointBuffer[0]=x;pointBuffer[1]=y;return pointBuffer}
 const smallTrail=trailSteps(14),bigTrail=trailSteps(24);
 function stream(at,u,r,t,k,kit,ult){
  const count=ult?24:14, span=ult?.67:.44,steps=ult?bigTrail:smallTrail;
  for(let n=0;n<=count;n++){
   const point=at(Math.max(0,u-(1-steps[n].f)*span));trailX[n]=point[0];trailY[n]=point[1];
  }
- const base=at(Math.max(0,u-span)),end=at(u);
- const g=ctx.createLinearGradient(...base,...end);g.addColorStop(0,k.color+'00');g.addColorStop(.48,k.color+'d2');g.addColorStop(.9,k.light);g.addColorStop(1,'#fff');
+ const g=ctx.createLinearGradient(trailX[0],trailY[0],trailX[count],trailY[count]);g.addColorStop(0,k.color+'00');g.addColorStop(.48,k.color+'d2');g.addColorStop(.9,k.light);g.addColorStop(1,'#fff');
  for(let j=0;j<(ult?3:1);j++){
   ctx.beginPath();
   for(let n=0;n<=count;n++){
@@ -125,7 +144,7 @@ function stream(at,u,r,t,k,kit,ult){
  }
  for(let n=1;n<=(ult?19:7);n++){
   const v=u-n*.035;if(v<0)break;
-  const [x,y]=at(v),size=r*(.02+.021*(n%5)),dy=Math.sin(n*2.4+t*2)*r*(n%6)*.24;
+  at(v);const x=pointBuffer[0],y=pointBuffer[1],size=r*(.02+.021*(n%5)),dy=Math.sin(n*2.4+t*2)*r*(n%6)*.24;
   starShape(x,y+dy,size,t*6+n,n%3?k.light:'#fff');
  }
 }
@@ -133,7 +152,7 @@ function lanePulse(o,p){
  const {a,k,ult,sig,zone:[x,y,w,h]}=o;
  const r=a.r*.48,u=clamp((p-.11)/.68,0,1),v=1-(1-u)**2;
  ctx.save();ctx.globalAlpha=Math.min(1,(1-p)*4);
- const width=w-a.r*.7,at=t=>[a.x+width*t,y+h-3-1.5*Math.sin(t*9)];
+ const width=w-a.r*.7,at=t=>pathPoint(a.x+width*t,y+h-3-1.5*Math.sin(t*9));
  if(p<.89){stream(at,v,Math.min(10,h*.07),p,k,o.kit,ult);const q=at(v);glow(...q,Math.min(20,h*.17),k.light);starShape(...q,h*.087,0,'#fff')}
  if(p<.8){ctx.globalAlpha*=Math.min(1,(.8-p)*3);haloDial(a.x,a.y,r,p,k);if(ult){glow(a.x,a.y,r*1.12,k.color,.84);glyph(sig,a.x,a.y,r*.92,k,1,p)}}
  ctx.restore();
@@ -149,7 +168,7 @@ function paintCast(o,p){
  const at=v=>{
   const h=a.y+(b.y-a.y)*v,arc=demo?Math.sin(v*Math.PI):Math.min(1,Math.sin(v*Math.PI)*1.46);
   const curl=sig==='koi'||sig==='dragon'?Math.sin(v*TAU)*.26:sig==='bird'||sig==='wings'?.11*Math.sin(v*TAU*2):0;
-  return [a.x+(b.x-a.x)*v,h+(mid-h)*arc+curl*arc*r+(i&&!zone?1:-1)*arc*r*.14];
+  return pathPoint(a.x+(b.x-a.x)*v,h+(mid-h)*arc+curl*arc*r+(i&&!zone?1:-1)*arc*r*.14);
  };
  if(p<charge+.24){
   const s=Math.min(1,p/charge);ctx.save();ctx.globalAlpha=Math.min(1,(charge+.24-p)/.24);
@@ -159,7 +178,7 @@ function paintCast(o,p){
  }
  if(p>=charge&&p<impact+.07){
   ctx.save();ctx.globalAlpha=Math.min(1,(impact+.07-p)/.07);
-  const [x,y]=at(u);stream(at,u,r,p,k,kit,ult);glow(x,y,r*1.32,k.color,ult?.76:1);
+  at(u);const x=pointBuffer[0],y=pointBuffer[1];stream(at,u,r,p,k,kit,ult);glow(x,y,r*1.32,k.color,ult?.76:1);
   if(ult)glyph(sig,x,y,r,k,dir,p,Math.sin(p*7)*.09);
   else{starShape(x,y,r*.83,p*4,k.light);starShape(x,y,r*.59,-p*3,'#fff');ring(x,y,r*.68,k.light,1.5,.65,p*9,4.5)}
   ctx.restore();
@@ -171,9 +190,13 @@ function paintCast(o,p){
 }
 function renderFX(t){
  if(laneHits.length)flushLaneHits();
- ctx.clearRect(0,0,fxCanvas.width,fxCanvas.height);ctx.lineCap='round';shots=shots.filter(o=>t-o.t<o.life);
+ clearPaint();ctx.lineCap='round';
+ let active=0;
+ for(const shot of shots)if(t-shot.t<shot.life)shots[active++]=shot;
+ shots.length=active;
  for(const o of shots){
   const p=clamp((t-o.t)/o.life,0,1),{a,b,k}=o;ctx.save();
+  if(o.type!=='reward')markPaint(o);
   if(o.type==='reward')drawReward(o,p,k);
   else if(o.type==='arrival')novaHit(a.x,a.y,a.r*.54,p,k,null,1,true);
   else{
