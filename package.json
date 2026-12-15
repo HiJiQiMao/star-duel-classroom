@@ -12,6 +12,7 @@
     "desktop": "electron desktop",
     "desktop:check": "electron desktop --star-duel-check",
     "windows": "npm run check && python3 scripts/desktop.py windows",
+    "win7": "npm run dev && python scripts/desktop.py win7 --preview",
     "mac": "npm run check && python3 scripts/desktop.py mac"
   },
   "engines": {"node": ">=20"}

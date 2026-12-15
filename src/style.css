@@ -33,7 +33,7 @@ body:not([data-view="home"]) #landscape:after{background-color:#0909326e}
 .btn.primary,.btn.start{color:#341c36;background:linear-gradient(#ffe874 0%,#ffd344 54%,#ffbd20 55%,#ffc42a 100%);box-shadow:0 3px 0 #af5820,0 5px 0 #0d0a32,inset 0 3px 0 #fffaaf;border-color:#ffd448;text-shadow:0 1px #fff19d}
 .btn.bad{background:#c72b50;border-color:#ff6984}.btn.subtle{border-color:transparent;background:transparent;color:var(--dim);box-shadow:none}
 .btn.sm{min-height:33px;font-size:13px;padding:.52em .9em}.btn.xs{min-height:30px;font-size:12px;padding:.35em .6em}
-@media(prefers-reduced-motion:reduce){*,*:after,*:before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+body.lite,body.lite:before,body.lite:after,body.lite *,body.lite *:before,body.lite *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 
 
 /* Shared windows */

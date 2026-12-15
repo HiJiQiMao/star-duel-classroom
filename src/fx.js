@@ -90,8 +90,15 @@ function clearPaint(){
  ctx.setTransform(fxScale,0,0,fxScale,0,0);
  regionCount=coveredArea=0;
 }
-let reducedMotion;
-const lowFX=()=>!S.rules.effects||(reducedMotion??=matchMedia('(prefers-reduced-motion: reduce)')).matches;
+// Motion belongs to this device. Older profiles only stored rules.effects.
+// A former automatic setting now resolves to full, regardless of the OS.
+const lowFX=()=>S.motion==='lite';
+function syncMotion(mode=S.motion){
+ const lite=mode==='lite'||(mode==null&&S.rules.effects===false);
+ S.motion=lite?'lite':'full';
+ S.rules.effects=!lite;
+ document.body.classList.toggle('lite',lite);
+}
 function clearShow(){$$('.cutIn,.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;clearPaint();fxCanvas.style.display='none'}
 function move(el,frames,ms,easing='ease-out'){
  if(el?.animate&&!lowFX())return el.animate(frames,{duration:ms,easing});

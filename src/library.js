@@ -278,7 +278,7 @@ async function loadCourse(e){
    Object.assign(S,incoming);S.teams=teams;
    if(roster){Object.assign(S,roster);if(S.roll?.classId)S.roll=defaultRoll()}
    if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
-   S.rules=rules;const saved=save();document.body.classList.toggle('lite',!rules.effects);
+   S.rules=rules;syncMotion();const saved=save();
    if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
    if(!offerHTMLSave(roster?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
   },library,data.library||roster?'bad':'primary');

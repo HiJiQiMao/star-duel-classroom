@@ -10,7 +10,20 @@ module.exports = async function check(win) {
       pick(toggle);if(button().getAttribute('aria-pressed')!=='false')throw Error(toggle+' off');
       pick(toggle);
     }
-    pick('dojo');pick('actorList',0);
+    // Verify both choices in the settings panel and their effect on practice.
+    pick('enterGame');pick('rules');
+    const motions = () => [...document.querySelectorAll('[data-do="setRule"][data-v^="motion:"]')];
+    const motion = value => motions().find(b=>b.dataset.v==='motion:'+JSON.stringify(value));
+    if(motions().length!==2||motion('full')?.getAttribute('aria-pressed')!=='true'||document.body.classList.contains('lite'))throw Error('motion default');
+    motion('lite').click();pick('saveRules');pick('cover');
+    if(!document.body.classList.contains('lite'))throw Error('motion lite');
+    pick('dojo');pick('trial','4');
+    if(document.querySelector('.ascension')||!document.querySelector('#shout0').textContent)throw Error('lightweight feedback');
+    pick('cover');pick('enterGame');pick('rules');
+    if(motion('lite')?.getAttribute('aria-pressed')!=='true')throw Error('motion preference');
+    motion('full').click();pick('saveRules');pick('cover');pick('dojo');
+    if(document.body.classList.contains('lite')||!document.querySelector('.ascension')||!document.querySelector('.ashCloud'))throw Error('motion restore');
+    pick('actorList',0);
     if(document.querySelectorAll('.actorShelf .illustratedPick').length!==30)throw Error('practice roster');
     pick('selectActor','0:4');pick('trial','4');
     if(!document.querySelector('#dojoLive')?.clientWidth || !document.querySelector('#shout0').textContent)throw Error('practice stage');
@@ -70,7 +83,7 @@ module.exports = async function check(win) {
     if(document.querySelector('.ans:enabled') || !document.querySelector('#board2.firstFinish')) throw Error('finish lock');
     for(let i=0;i<60&&!document.querySelector('.rankRow');i++)await new Promise(resolve=>setTimeout(resolve,50));
     if(document.querySelector('.rankRow.champ')?.dataset.seat!=='2') throw Error('winner');
-    return {actors:30,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
+    return {actors:30,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
   })()`);
   console.log('STAR_DUEL_OK', JSON.stringify(state));
 };

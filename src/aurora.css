@@ -194,7 +194,6 @@ body.riverActive :is(#stars,#landscape){display:none}
 .ringZone .ashCloud i+i{animation-delay:-3.5s}
 @keyframes riverSparks{0%{transform:translate(-1cqw,8cqh);opacity:0}45%{opacity:.87}100%{transform:translate(2.2cqw,-10cqh);opacity:0}}
 .ringZone.cutActive .ashCloud,body.lite .ringZone .ashCloud{display:none}
-@media(prefers-reduced-motion:reduce){.ringZone .ashCloud{display:none}}
 
 
 /* Two touches turn the existing dial into a split corona under the title. */
@@ -241,10 +240,8 @@ body.riverActive :is(#stars,#landscape){display:none}
  .wingCaption{width:75%}
  .wingCaption span{font-size:min(3.1vw,16px);letter-spacing:0}
 }
-@media(prefers-reduced-motion:no-preference){
- body:not(.lite) .arrivalWing{animation:wingRush .51s cubic-bezier(.16,.8,.15,1) both}
- body:not(.lite) .wingArt{animation:closer 2.55s cubic-bezier(.2,.7,.45,1) both}
- body:not(.lite) .wingCaption{animation:ingress .34s .12s ease-out both}
-}
+body:not(.lite) .arrivalWing{animation:wingRush .51s cubic-bezier(.16,.8,.15,1) both}
+body:not(.lite) .wingArt{animation:closer 2.55s cubic-bezier(.2,.7,.45,1) both}
+body:not(.lite) .wingCaption{animation:ingress .34s .12s ease-out both}
 @keyframes wingRush{from{translate:var(--travel) 0;opacity:0}to{translate:0 0;opacity:1}}
 @keyframes closer{from{transform:scale(1)}to{transform:scale(1.095)}}

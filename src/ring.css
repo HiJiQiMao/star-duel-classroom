@@ -89,5 +89,4 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .arena.ringMatch .arenaBar{min-height:26px}
  .arena.ringMatch .arenaBar button{height:24px;min-width:24px}
 }
-@media(prefers-reduced-motion:reduce){.forceTrack i,.hypeButton i:after{transition:none}}
 .ringZone #streak1:before{background:linear-gradient(90deg,transparent,#142757bf 24%,#143377cd 77%,transparent);border-color:#9be9ff9c}

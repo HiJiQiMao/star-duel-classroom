@@ -26,7 +26,7 @@ const sourceID=!sourceFile&&sourceMarker;
 const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
  const full=bundle?.library;
- const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
    return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};

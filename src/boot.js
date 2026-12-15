@@ -22,7 +22,7 @@ document.addEventListener('click',e=>{
  act[a]?.(b.dataset.v,b,e);
 });
 installArtwork();prepareMixer();
-document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();
+syncMotion();starlight();rally.apply();
 if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
 else{
  cover();

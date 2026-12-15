@@ -20,7 +20,10 @@ function read(file,validate){
 function replace(file,raw){
  const tmp=file+'.'+randomUUID()+'.tmp';
  try{
-  fs.writeFileSync(tmp,raw,{encoding:'utf8',flag:'wx',flush:true});
+  // Electron 22 on Windows 7 uses Node 16, which ignores writeFileSync's
+  // flush option. Flush the temporary file before replacing the USB copy.
+  const fd=fs.openSync(tmp,'wx');
+  try{fs.writeFileSync(fd,raw,'utf8');fs.fsyncSync(fd)}finally{fs.closeSync(fd)}
   fs.renameSync(tmp,file);
  }finally{try{fs.unlinkSync(tmp)}catch{}}
 }

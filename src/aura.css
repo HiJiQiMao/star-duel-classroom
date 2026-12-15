@@ -25,7 +25,7 @@
 .stand .novaCard .foilFrame:after,.stand .novaCard .foilFrame:before{content:"";position:absolute;inset:0;pointer-events:none}
 .stand .novaCard .foilFrame:after{clip-path:polygon(0 6%,6% 0,27% 0,26% 1%,7% 1%,1% 7%,1% 24%,0 26%,0 74%,1% 76%,1% 93%,7% 99%,25% 99%,27% 100%,6% 100%,0 94%,0 6%,100% 6%,94% 0,75% 0,76% 1%,93% 1%,99% 7%,99% 24%,100% 26%,100% 74%,99% 76%,99% 93%,93% 99%,75% 99%,73% 100%,94% 100%,100% 94%,100% 6%);background:linear-gradient(125deg,#fff0b4,var(--glint) 50%,#fff6cf)}
 .stand .heroStamp{padding:.37em .6em;border-right:2px solid var(--glint);background:linear-gradient(90deg,transparent,#060e2d96 20%,#070b2399);text-shadow:0 1px 5px #020511}
-@media(min-width:690px) and (min-height:440px) and (prefers-reduced-motion:no-preference){
+@media(min-width:690px) and (min-height:440px){
  body:not(.lite) .chargedHero .wreath svg{animation:sigilSpin 9s linear infinite}
  body:not(.lite) .chargedHero .novaCard .foil{animation:cardPolish 2.6s ease-in-out infinite}
  body:not(.lite) .chargedHero .armedName{animation:readyLift .32s ease-out}

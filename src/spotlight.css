@@ -46,18 +46,16 @@
 .cover>.dial{transition:opacity .32s,color .32s}
 .cover.gateReady>.dial{opacity:.81;color:#ffe9af}
 .cover.gateReady .openerMedal{color:#fff9ea}
-@media(prefers-reduced-motion:no-preference){
- body:not(.lite) .coverSide.previewing>i{scale:1.052}
- body:not(.lite) .coverSide.previewing .heroRim:after{animation:heroSweep .82s ease-out}
- body:not(.lite) .coverHero.previewing .skillEmblem:before{animation:sidereal 2.55s linear infinite}
- body:not(.lite) .coverHero.previewing .skillEmblem:after{animation:spellPing 1.35s ease-out infinite}
- body:not(.lite) .coverHero.casting .spellPreview{animation:spellCall .6s cubic-bezier(.26,.7,.27,1)}
- body:not(.lite) .gateReady .gateWings em:before{animation:gateCharge .93s ease-in infinite}
- body:not(.lite) .gateReady .gateWings em:after{animation:gateCharge .93s -.46s ease-in infinite}
- body:not(.lite) .gateReady .enterGame i{animation:gemTurn 1.05s ease-out infinite}
- body:not(.lite) .gateReady .coverSide .heroRim:after{animation:heroSweep 1.18s ease-in-out}
- body:not(.lite) .gateReady .enterGame:after{animation:polish 1.65s -1s infinite}
-}
+body:not(.lite) .coverSide.previewing>i{scale:1.052}
+body:not(.lite) .coverSide.previewing .heroRim:after{animation:heroSweep .82s ease-out}
+body:not(.lite) .coverHero.previewing .skillEmblem:before{animation:sidereal 2.55s linear infinite}
+body:not(.lite) .coverHero.previewing .skillEmblem:after{animation:spellPing 1.35s ease-out infinite}
+body:not(.lite) .coverHero.casting .spellPreview{animation:spellCall .6s cubic-bezier(.26,.7,.27,1)}
+body:not(.lite) .gateReady .gateWings em:before{animation:gateCharge .93s ease-in infinite}
+body:not(.lite) .gateReady .gateWings em:after{animation:gateCharge .93s -.46s ease-in infinite}
+body:not(.lite) .gateReady .enterGame i{animation:gemTurn 1.05s ease-out infinite}
+body:not(.lite) .gateReady .coverSide .heroRim:after{animation:heroSweep 1.18s ease-in-out}
+body:not(.lite) .gateReady .enterGame:after{animation:polish 1.65s -1s infinite}
 @keyframes spellPing{0%{opacity:0;transform:scale(.71)}32%{opacity:.95}to{opacity:0;transform:scale(1.63)}}
 @keyframes heroSweep{0%{opacity:0;transform:translateX(-71%)}25%{opacity:.36}to{opacity:0;transform:translateX(72%)}}
 @keyframes spellCall{0%{transform:scale(.98)}35%{transform:scale(1.15)}100%{transform:none}}
@@ -78,7 +76,4 @@
  .draft .portraits .slot:enabled:hover,.seatFaces button:enabled:hover,.albumSlot:hover{z-index:3;border-color:#ffe8a6;box-shadow:0 0 0 1.5px #ffe8a6,0 0 12px #ffcb665c}
 }
 .draft .portraits .slot:enabled:active,.seatFaces button:enabled:active,.albumSlot:active{filter:brightness(1.18) saturate(1.3)}
-@media(prefers-reduced-motion:reduce){
- .cover .coverSide>i,.cover .heroRim,.cover .gateWings,.skillEmblem,.cover .enterGame{transition:none}
- .cover .pointerGlow{display:none}
-}
+body.lite .cover .pointerGlow{display:none}

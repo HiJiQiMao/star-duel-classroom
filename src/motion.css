@@ -33,19 +33,17 @@
  .stage .topbar .tools .btn{min-width:27px;min-height:27px;font-size:10px}
  .arena-multi .partyTop .clock{left:41%;font-size:17px}
 }
-@media(prefers-reduced-motion:no-preference){
- body.hasMusic:not(.lite) .levels b{animation:levels .6s infinite alternate ease-in-out}
- body.hasMusic .levels b:nth-child(2){animation-delay:-.43s}
- body.hasMusic .levels b:nth-child(3){animation-delay:-.22s}
- body.hasMusic .levels b:nth-child(4){animation-delay:-.55s}
- body:not(.lite) .cover .coverSide{animation:coverReveal 1.15s cubic-bezier(.15,.65,.24,1) both}
- body:not(.lite) .cover .coverSide.side1{animation-delay:.11s;--flow:1}
- body:not(.lite) .cover>.dial{animation:rollOrbit 48s linear infinite;opacity:.52}
- body:not(.lite) .cover .openerMedal svg{animation:sigilRise 3.4s ease-in-out infinite}
- body:not(.lite) .portal .gleams{animation:sceneGleam 4.8s calc(var(--n)*-.48s) ease-in-out infinite}
- body:not(.lite) .pairsLobby .seatLock[aria-pressed=true]{animation:litSeat 1.2s ease-in-out infinite alternate}
- body:not(.lite) .pairTile[aria-pressed=true]{animation:litSeat .78s ease-out infinite alternate}
-}
+body.hasMusic:not(.lite) .levels b{animation:levels .6s infinite alternate ease-in-out}
+body.hasMusic:not(.lite) .levels b:nth-child(2){animation-delay:-.43s}
+body.hasMusic:not(.lite) .levels b:nth-child(3){animation-delay:-.22s}
+body.hasMusic:not(.lite) .levels b:nth-child(4){animation-delay:-.55s}
+body:not(.lite) .cover .coverSide{animation:coverReveal 1.15s cubic-bezier(.15,.65,.24,1) both}
+body:not(.lite) .cover .coverSide.side1{animation-delay:.11s;--flow:1}
+body:not(.lite) .cover>.dial{animation:rollOrbit 48s linear infinite;opacity:.52}
+body:not(.lite) .cover .openerMedal svg{animation:sigilRise 3.4s ease-in-out infinite}
+body:not(.lite) .portal .gleams{animation:sceneGleam 4.8s calc(var(--n)*-.48s) ease-in-out infinite}
+body:not(.lite) .pairsLobby .seatLock[aria-pressed=true]{animation:litSeat 1.2s ease-in-out infinite alternate}
+body:not(.lite) .pairTile[aria-pressed=true]{animation:litSeat .78s ease-out infinite alternate}
 @keyframes levels{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
 @keyframes coverReveal{from{translate:calc(var(--flow,-1)*12%) 0;opacity:0}to{translate:0;opacity:1}}
 @keyframes sigilRise{0%,100%{transform:translateY(3%)}50%{transform:translateY(-10%) scale(1.11)}}

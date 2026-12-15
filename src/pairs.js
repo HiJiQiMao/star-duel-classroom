@@ -67,8 +67,8 @@ function pairRules(row){
  panel(icon('gear')+'消消乐设置',[
   goalControl('每人目标'),
   row('timer','整场时间','不限时从零计时。先消完立即获胜，超时比消除数，相同则配错少的赢。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
-  row('effects','动画特效','每消除 3 对释放一次大招。旧电脑可选择轻量。',[[true,'完整'],[false,'轻量']])
- ].join('')+'<p class="note">题库只取题目和正确答案。两栏各选一张，选错可重试。目标、时间和特效设置与其他模式共用。</p>',
+  motionRow(row)
+ ].join('')+'<p class="note">题库只取题目和正确答案。两栏各选一张，选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
  btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
 }
 function dealPairs(p){

@@ -75,7 +75,6 @@ body[data-view=arena] #landscape:after{background:linear-gradient(#040a22b3,#101
 .winnerLine h1{max-width:76vw;overflow-wrap:anywhere}.result .winnerLine{gap:1.3vw}.partyResults .rankRow.champ{background:linear-gradient(105deg,#ab542460,#cc893a38 46%,#927c451c);border-block:1px solid #f7c07b61}
 .result .ranking{box-shadow:0 9px 29px #02091d5e}.result .rankRow.champ .rankFace{border-color:#ffda88;box-shadow:0 0 12px #f5b84e63}
 body.lite :is(.introFighter,.launchClock .dial,.laurel,.artIncantation,.laneInfo .skillLabel.simpleFX),body.lite .stand.hasArt .rig:after{animation:none!important}.lite .glimmers{display:none}
-@media(prefers-reduced-motion:reduce){.glimmers{display:none}.introFighter,.launchClock .dial,.laurel,.stand.hasArt .rig:after,.artIncantation,.laneInfo .skillLabel.simpleFX{animation:none!important}}
 .seatArt:not(.photoSeat){background-position:var(--cx) calc(var(--cy)*.42)}
 @container (aspect-ratio > 1.25){.seatArt:not(.photoSeat){background-position:var(--cx) calc(var(--cy)*.66)}}
 body[data-view=arena] #landscape{background-size:100% 65%}.skyline .centerMeter,.skyline .tugMeter,.skyline .missionText{z-index:2}

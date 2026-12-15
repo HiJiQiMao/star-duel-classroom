@@ -78,7 +78,8 @@ const cinema=(()=>{
     mask=fade('90deg',left,right)+','+fade('180deg',top,bottom);
     bounds.set(hero,mask);
    }
-   node.style.maskImage=mask;
+   if('maskImage' in node.style)node.style.maskImage=mask;
+   else node.style.webkitMaskImage=mask;
   }
   if(img.complete&&img.naturalWidth)apply();else img.addEventListener('load',apply,{once:true});
  }

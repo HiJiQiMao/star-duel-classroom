@@ -5,8 +5,12 @@ const title='星穹对决';
 const selfTest=process.argv.includes('--star-duel-check');
 const testing=!app.isPackaged&&process.env.STAR_TEST==='1';
 app.setName(title);
-const temp=selfTest?path.join(app.getPath('temp'),'StarDuel-StartupCheck'):null;
-app.setPath('userData',temp||testing&&process.env.STAR_PROFILE||path.join(app.getPath('appData'),'StarDuel'));
+// The legacy Chromium runtime must not open a newer version's local profile.
+// Question banks and rosters are still portable in the same folder format.
+const win7Build=process.platform==='win32'&&process.versions.electron.startsWith('22.');
+const profileName=win7Build?'StarDuel-Win7':'StarDuel';
+const temp=selfTest?path.join(app.getPath('temp'),profileName+'-StartupCheck'):null;
+app.setPath('userData',temp||testing&&process.env.STAR_PROFILE||path.join(app.getPath('appData'),profileName));
 if(selfTest){
   setTimeout(()=>{console.error('Startup check timed out');app.exit(2)},25000).unref();
   app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
@@ -14,7 +18,8 @@ if(selfTest){
 if(process.platform==='win32')app.setAppUserModelId('StarDuel.Classroom');
 const base=fs.existsSync(path.join(__dirname,'index.html'))?__dirname:path.join(__dirname,'..');
 const portable=['win32','darwin'].includes(process.platform)&&app.isPackaged&&!selfTest;
-const index=path.join(base,'index.html');
+const preview=path.join(base,'dist','index.html');
+const index=!app.isPackaged&&fs.existsSync(preview)?preview:path.join(base,'index.html');
 const localURL=require('node:url').pathToFileURL(index).href;
 let main;
 if(portable){

@@ -46,7 +46,6 @@
 @keyframes pairWrong{22%,66%{transform:translateX(-2.7%)}44%,86%{transform:translateX(2.7%)}}
 @keyframes pairBeam{from{transform:rotate(var(--angle)) scaleX(0)}50%{transform:rotate(var(--angle));opacity:1}to{transform:rotate(var(--angle)) scaleY(.18);opacity:0}}
 .lite .pairSocket.cleared .pairTile{visibility:hidden}
-@media(prefers-reduced-motion:reduce){.pairSocket.cleared .pairTile{visibility:hidden}.pairTile{animation:none!important;transition:none}}
 @container (max-height:410px){
  .arena-pairs .laneTop{padding-block:4px;height:46px}
  .arena-pairs .partyLane .board{padding:4px 2.2cqw 8px;gap:3px}

@@ -14,21 +14,22 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '45.4.1'
 RUNTIMES = {
-    'windows': ('win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
-    'mac': ('darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
+    'windows': ('45.4.1', 'win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
+    'mac': ('45.4.1', 'darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
+    # Last Electron line for Windows 7 SP1. Keep it separate from the current desktop builds.
+    'win7': ('22.3.27', 'win32-ia32', '1119ac7112590cb9c10a8c9b0bb5be65c0e11648a4f1311e6b7a5a00e497c2ce'),
 }
 FILES = [ROOT / 'index.html', *(ROOT / 'desktop' / f for f in ('package.json', 'main.cjs', 'preload.cjs', 'portable.cjs', 'classroom-format.cjs', 'check.cjs', 'icon.png'))]
 LICENSES = sorted((ROOT / 'licenses').glob('*.txt'))
 
 
 def get_runtime(target, local, tmp):
-    platform, expected = RUNTIMES[target]
+    version, platform, expected = RUNTIMES[target]
     runtime = local or tmp / 'runtime.zip'
     if not local:
-        name = f'electron-v{VERSION}-{platform}.zip'
-        url = f'https://github.com/electron/electron/releases/download/v{VERSION}/{name}'
+        name = f'electron-v{version}-{platform}.zip'
+        url = f'https://github.com/electron/electron/releases/download/v{version}/{name}'
         print('Downloading', name, flush=True)
         with urllib.request.urlopen(url, timeout=120) as src, runtime.open('wb') as dst:
             shutil.copyfileobj(src, dst)
@@ -48,16 +49,35 @@ LAUNCHER = '启动星穹对决.exe'
 TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json')
 
 
-def launcher(tmp):
+def win7_launcher(tmp):
+    # Only the build machine needs MSVC and the Windows SDK. No .NET or VC runtime on the teacher's PC.
+    vswhere = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+    vcvars = subprocess.check_output([str(vswhere), '-utf8', '-latest', '-products', '*', '-requires',
+                                     'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-find',
+                                     r'VC\Auxiliary\Build\vcvars32.bat'], encoding='utf-8').strip() if vswhere.is_file() else ''
+    if not vcvars or not Path(vcvars).is_file():
+        raise SystemExit('Build win7 on Windows with Visual Studio C++ x86 Build Tools and the Windows SDK.')
+    shutil.copyfile(ROOT / 'desktop/LauncherWin7.c', tmp / 'LauncherWin7.c')
+    (tmp / 'LauncherWin7.rc').write_text('1 ICON "StarDuel.ico"\n', encoding='ascii')
+    subprocess.run(f'call "{vcvars}" >nul && rc.exe /nologo LauncherWin7.rc && '
+                   'cl.exe /nologo /utf-8 /O1 /Zl /W4 /WX LauncherWin7.c LauncherWin7.res '
+                   '/link /NODEFAULTLIB /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS,6.01 /MACHINE:X86 '
+                   'kernel32.lib user32.lib shell32.lib shlwapi.lib', cwd=tmp, shell=True, check=True)
+    return tmp / 'LauncherWin7.exe'
+
+
+def launcher(tmp, win7):
     # A relative launcher is portable across drives and needs no installation.
-    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    if not csc.is_file():
-        raise SystemExit('Build the Windows launcher with the .NET Framework 4 compiler on Windows.')
     png = (ROOT / 'desktop/icon.png').read_bytes()
     width, height = struct.unpack('>II', png[16:24])
     icon = tmp / 'StarDuel.ico'
     icon.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, width % 256, height % 256,
                                 0, 0, 1, 32, len(png), 22) + png)
+    if win7:
+        return win7_launcher(tmp)
+    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    if not csc.is_file():
+        raise SystemExit('Build the Windows launcher with the .NET Framework 4 compiler on Windows.')
     exe = tmp / LAUNCHER
     subprocess.run([str(csc), '/nologo', '/codepage:65001', '/target:winexe', '/optimize+',
                     '/platform:x64', '/reference:System.Windows.Forms.dll',
@@ -73,11 +93,11 @@ def materials(bundle):
         bundle.write(ROOT / name, folder + name)
 
 
-def windows(runtime, dest, tmp):
+def windows(runtime, dest, tmp, files, win7):
     prefix = RUNTIME_DIR
-    out = tmp / 'StarDuel-Windows-x64.zip'
+    out = tmp / 'bundle.zip'
     with ZipFile(runtime) as raw, ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=6) as bundle:
-        bundle.write(launcher(tmp), APP_DIR + LAUNCHER)
+        bundle.write(launcher(tmp, win7), APP_DIR + LAUNCHER)
         materials(bundle)
         for item in raw.infolist():
             if item.is_dir() or item.filename == 'resources/default_app.asar':
@@ -85,7 +105,7 @@ def windows(runtime, dest, tmp):
             name = 'StarDuel.exe' if item.filename == 'electron.exe' else item.filename
             with raw.open(item) as src, bundle.open(prefix + name, 'w') as dst:
                 shutil.copyfileobj(src, dst, 1024*1024)
-        for path in FILES:
+        for path in files:
             bundle.write(path, prefix + 'resources/app/' + path.name)
         for path in LICENSES:
             bundle.write(path, prefix + 'resources/app/licenses/' + path.name)
@@ -95,7 +115,7 @@ def windows(runtime, dest, tmp):
         assert prefix + 'resources/default_app.asar' not in names
         with check.open(prefix + 'StarDuel.exe') as exe:
             assert exe.read(2) == b'MZ'
-        for f in FILES:
+        for f in files:
             assert check.read(prefix + 'resources/app/' + f.name) == f.read_bytes()
         broken = check.testzip()
         if broken:
@@ -150,14 +170,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', choices=RUNTIMES)
     parser.add_argument('--runtime', type=Path, help='Path to the matching official Electron ZIP')
+    parser.add_argument('--preview', action='store_true', help='Use dist/index.html from npm run dev (win7 only)')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
-    filename = 'StarDuel-Windows-x64.zip' if args.target == 'windows' else '星穹对决/启动星穹对决.app'
+    win7 = args.target == 'win7'
+    if args.preview and not win7:
+        parser.error('--preview is only supported for win7')
+    filename = {'windows': 'StarDuel-Windows-x64.zip', 'win7': 'StarDuel-Windows7-x86.zip',
+                'mac': '星穹对决/启动星穹对决.app'}[args.target]
     dest = (args.out or ROOT / 'release' / filename).resolve()
+    files = [ROOT / 'dist/index.html', *FILES[1:]] if args.preview else FILES
+    if win7:
+        if dest.exists():
+            parser.error('The output already exists. Choose another --out path.')
+        if not files[0].is_file():
+            parser.error('Build the game first with npm run dev, then use win7 --preview.')
+        html = files[0].read_bytes()
+        if (b'<body data-classroom=' in html or b'<script id="pack" type="application/json">null</script>' not in html
+                or b"function syncMotion(" not in html):
+            parser.error('Build a clean standalone page with npm run dev and use --preview.')
     with tempfile.TemporaryDirectory(prefix='star-duel-build-') as tmpdir:
         tmp = Path(tmpdir)
         runtime = get_runtime(args.target, args.runtime, tmp)
-        (windows if args.target == 'windows' else mac)(runtime, dest, tmp)
+        if args.target == 'mac':
+            mac(runtime, dest, tmp)
+        else:
+            windows(runtime, dest, tmp, files, win7)
     print(dest)
 
 

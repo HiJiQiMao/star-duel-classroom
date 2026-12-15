@@ -106,13 +106,26 @@ act.help=explain;
 function finishTabs(){return `<div class="draftOptions finishTabs" aria-label="胜负规则">${['score','first'].map(v=>btn('finishMode',ruleName(v==='first'),v===S.rules.finish?'selected':'',v,`aria-pressed="${v===S.rules.finish}"`)).join('')}</div>`}
 act.finishMode=v=>{if(!canRace(mode)||!['first','score'].includes(v)||S.rules.finish===v)return;S.rules.finish=v;save();if(mode==='multi'){refreshPartyBar();return}const tab=$('.draftBar .finishTabs');if(tab){tab.outerHTML=finishTabs();$('.draftBar>span').textContent=modeHint()}};
 let options;
-act.rules=()=>{options={...S.rules};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
+act.rules=()=>{options={...S.rules,motion:S.motion};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
+function motionRow(row){
+ const hint=options.motion==='lite'?'减少人物动作和特效，适合运行较慢的电脑。':'播放完整的人物动作和技能特效。';
+ return row('motion','动画特效',hint,[['full','完整'],['lite','轻量']]);
+}
 function rulesForm(){
  const row=(key,title,hint,values)=>`<div class="fieldrow"><div><b>${title}</b><p>${hint}</p></div><div class="choices">${values.map(([v,t])=>btn('setRule',t,'pick '+(v===options[key]?'active':''),key+':'+JSON.stringify(v),`aria-pressed="${v===options[key]}"`)).join('')}</div></div>`;
  if(mode==='pairs'){pairRules(row);bindGoal();return}
  const single=mode==='randomOne',peopleMode=single||['random','multi','solo'].includes(mode);
  const goalTitle=single?'单人题数':screen==='modes'?'题数上限':mode==='rush'?'抢答题数':peopleMode?'每人题数':'每队题数';
- panel(icon('gear')+'对局设置',`${screen==='modes'||canRace(mode)?row('finish','胜负规则','适用于经典对决、多人 PK 和随机双人 PK。先答完即结束，答错也计进度，不能跳题。',[['score','比总分'],['first','先答完获胜']]):''}${goalControl(goalTitle)}${row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']])}${row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']])}${peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']])}${screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。', [['ring','格斗场'],['art','原画'],['legacy','全身']]):''}${screen==='modes'||usesSeats()||options.stageStyle==='ring'?row('cutin','大招特写','双人对战覆盖擂台，多人模式只占用个人计分栏。',[[true,'开启'],[false,'关闭']]):''}${row('effects','动画特效','老旧教学电脑可选择轻量。',[[true,'完整'],[false,'轻量']])}`,btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ panel(icon('gear')+'对局设置',[
+  screen==='modes'||canRace(mode)?row('finish','胜负规则','适用于经典对决、多人 PK 和随机双人 PK。先答完即结束，答错也计进度，不能跳题。',[['score','比总分'],['first','先答完获胜']]):'',
+  goalControl(goalTitle),
+  row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
+  row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
+  peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
+  screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['art','原画'],['legacy','全身']]):'',
+  screen==='modes'||usesSeats()||options.stageStyle==='ring'?row('cutin','大招特写','双人对战覆盖擂台，多人模式只占用个人计分栏。',[[true,'开启'],[false,'关闭']]):'',
+  motionRow(row)
+ ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
  bindGoal();
 }
 act.setRule=v=>{
@@ -124,4 +137,5 @@ act.saveRules=()=>{
  const value=parseGoal($('#customGoal').value,mode);if(value===null)return;
  // Opening matching with a one-question quiz should not silently change the quiz.
  if(mode!=='pairs'||value!==2||options.goal!==1||goalTouched)options[goalKey(mode)]=value;
- S.rules=options;document.body.classList.toggle('lite',!S.rules.effects);save();refreshSetup()};
+ const {motion,...rules}=options;
+ S.rules=rules;syncMotion(motion);save();refreshSetup()};

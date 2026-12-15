@@ -11,8 +11,31 @@ function portraitStyle({id,focus:[x,y,w]}){
  const vert=Math.max(0,Math.min(100,(y-w*301/1012)*100/(100-w*301/506)));
  return `.${id}{--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
 }
+// Chromium 108 (Windows 7) needs prefixed masks and gradient text. Keep each
+// fallback in its own rule so later overrides, including mask:none, still win.
+function stylesheet(name){
+ const composite={intersect:'source-in',exclude:'xor'};
+ return r(name+'.css').replace(/\{[^{}]*\}/g,block=>block.replace(
+  /([{;]\s*)(mask(?:-image|-composite)?|background-clip):([^;}]+)/g,
+  (declaration,lead,property,value)=>{
+   if(block.includes('-webkit-'+property+':'))return declaration;
+   const fallback=property==='mask-composite'?composite[value.trim()]:value;
+   return fallback?`${lead}-webkit-${property}:${fallback};${property}:${value}`:declaration;
+  }));
+}
+// A color-mix() containing var() only fails at computed-value time on 108,
+// so a preceding border or shadow declaration would also be discarded.
+const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
+ .teamBox{border:2px solid var(--trim)}
+ .draft .legend .skillChip,.seatLegend>button{border-color:var(--kit,var(--accent))}
+ .atlas{background:radial-gradient(ellipse at 0 50%,#7e8de840,transparent 65%)}
+ .puppet.novaCard{box-shadow:0 8px 23px #070f2ea3,0 0 0 1px #522f29,0 0 24px #e6bb7099}
+ .avatar .novaCard{box-shadow:0 4px 12px #070f2ea3,0 0 14px #e6bb7099}
+ .introPortrait{box-shadow:0 0 42px #ffe9a84a,0 8px 10px #060b1f66}
+ @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
+}`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs'].map(k=>r(k+'.css')).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));

@@ -80,7 +80,7 @@
 .multi .scene .gleams{display:none}
 @container (min-aspect-ratio:3/2){.teamSlice span{width:48cqw;top:-1.5cqh}.teamSlice.nova08 span{width:51cqw}}
 @media(max-width:640px) and (orientation:portrait){.solo .partyBadge{display:none}.multi .scene{top:38%}}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
+@media(hover:hover){
  body:not(.lite) .teamSlice span{transition:scale .36s ease}
  body:not(.lite) .multi:hover .teamSlice span{scale:1.06}
 }

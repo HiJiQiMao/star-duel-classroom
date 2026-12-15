@@ -31,12 +31,10 @@ body:not(.lite) .success .ans.correct:after{content:"";position:absolute;inset:0
 .power small.ready{color:#fff1a5;text-shadow:0 1px 2px #3d132e,0 0 7px #66391f}
 .arena-solo .fighters{inset-inline:5.2%}.arena-solo .centerMeter span{color:#ffe4a4}.aiBoard{border-color:#8798dc;background:linear-gradient(155deg,#1c2856,#111a3a 59%,#0b1330)}.aiBoard .status{color:#b9c8ff}.aiBoard .ans:disabled:not(.correct,.incorrect){opacity:.62;filter:saturate(.72)}.aiBoard .turn{color:#b9c8ff}.aiBoard .topic{background:linear-gradient(110deg,#3d4d8b,#27366a);border-color:#9aaeff}
 .gems.ready i:last-child{border-color:#ffe394;background:#674429;box-shadow:0 0 8px #ffb928a8}
-@media(prefers-reduced-motion:no-preference){
- body:not(.lite) .gems.ready i:last-child{animation:readyPulse 1s ease-in-out infinite alternate}
- body:not(.lite) .gems.ready i:last-child::before{
-  box-shadow:0 0 13px #ffce49,inset 0 0 6px #ffb350;
-  animation:readyLight 1s ease-in-out infinite alternate
- }
+body:not(.lite) .gems.ready i:last-child{animation:readyPulse 1s ease-in-out infinite alternate}
+body:not(.lite) .gems.ready i:last-child::before{
+ box-shadow:0 0 13px #ffce49,inset 0 0 6px #ffb350;
+ animation:readyLight 1s ease-in-out infinite alternate
 }
 @keyframes readyPulse{from{opacity:.63}to{opacity:1}}
 @keyframes readyLight{from{opacity:0}to{opacity:1}}

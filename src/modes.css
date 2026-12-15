@@ -22,7 +22,6 @@
 @media(max-width:640px) and (orientation:portrait){.drawRoom .topbar{height:11%}.drawStage{gap:2.65vh}.drawCards{max-height:49vw}.drawCard,.drawCard:before{border-radius:14px}.drawCard:before{inset:4px}.drawCard small{font-size:3.4vw;padding:.3em;letter-spacing:.03em}.rollHeading{flex-direction:column}.rollNote{max-width:95%;text-align:center;font-size:clamp(12px,3.45vw,17px)}.rollActions .btn{font-size:clamp(15px,4.28vw,24px);padding:.67em 1em}.rollLinks{gap:.33vw}.rollLinks .btn{font-size:clamp(11px,3.2vw,16px);padding:.58em .55em;gap:.34em}.drawRoom .dock{margin-top:0}}
 @media(max-height:560px) and (orientation:landscape){.drawStage{gap:1.25vh}.drawCards{margin:.4vh auto;max-height:none}.drawCard small,.rollNote,.rollHeading{font-size:12px}.drawCard strong{font-size:min(var(--nameSize,10vh),10vh)}.drawCard{gap:1vh}.rollActions .btn,.rollLinks .btn{font-size:14px;padding:.42em 1em;min-height:2em}.rollLinks .btn{font-size:11px}.rollSetup{padding:.28em .85em}}
 .lite .stage :is(.drawHalo,.rollMain,.gleams,.portal,.drawCard strong),.lite .rollMain:after,.lite .portal:after{animation:none}.lite .rollMain:after{display:none}
-@media(prefers-reduced-motion:reduce){.stage *,.stage *:before,.stage *:after{animation:none!important;transition:none!important}.rollMain:after{display:none}}
 
 /* Teacher draw controls. Keep the roster and round visible in both formats. */
 .rollTabs{display:flex;gap:.2em;padding:.2em;border:1px solid #a6d4ff69;border-radius:3em;background:#080f32cf}

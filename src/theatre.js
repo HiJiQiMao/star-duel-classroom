@@ -532,8 +532,7 @@ act.dojo=()=>{
   <div class="dojoStage">${theatre.markup()}<button class="switchRing" data-do="swapArena">切换原画</button></div>
   <footer class="demoBar">${demoConsole(0)}<div class="duet"><button data-do="trial" data-v="4">${icon('bolt')}双人大招</button><span>自由试招 · 不计分</span></div>${demoConsole(1)}</footer></main>`);
  theatre.mount(dojoPair.map(i=>fightersForDemo()[i]),true);
- if(lowFX())say('当前为轻量效果，完整动作请在对局设置中开启动画，并关闭系统减少动态效果。',4500);
- else act.trial('4');
+ if(!lowFX())act.trial('4');
 };
 act.swapArena=()=>{
  dojoRing=!dojoRing;

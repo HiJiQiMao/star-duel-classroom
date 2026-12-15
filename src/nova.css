@@ -118,4 +118,3 @@ body[data-view=cover] #stars{z-index:3}
  .draft{--rail:clamp(108px,17vw,156px);--rail-gap:.68vh}.draft .camp{padding-inline:calc(var(--rail) + 1vw) 0}.draft .camp.c1{padding-inline:0 calc(var(--rail) + 1vw)}.draft .rosterBar,.draft .c1 .rosterBar{font-size:clamp(9px,2.4vh,13px);padding:.8vh .64vw}.draft .portraits .slot small{font-size:.92em;padding-bottom:.07em}.realmDots{display:none}.draft .lock{width:min(26vw,40vh)}.draft .realmNav button,.draft .rosterTools button{height:2.1em}.draft .legend{gap:.55em}.draft .skillChip{font-size:10px}.draft .heroTitle{font-size:18px}
 }
 .lite .stand .novaCard .foil,.lite .stand.hasArt .rig.enter,.lite .coverSide,.lite .coverSide i,.lite .cover .dial,.lite .cover .dial:after,.lite .enterGame:after{animation:none}
-@media(prefers-reduced-motion:reduce){.stand .novaCard .foil,.stand.hasArt .rig.enter,.coverSide,.coverSide i,.cover .dial,.cover .dial:after,.enterGame:after{animation:none}}
