@@ -35,12 +35,13 @@ let openedDeck,undoBank=null,bankScroll=0,tableScroll=0,checkedRows=null;
 function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=''}
 function leaveLibrary(){
  stopVoice();undoBank=null;
+ if(!deck().id)return hall();
  if(openedDeck!==deck())refreshSetup();else dismiss();
 }
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
 act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
-function commitDeck(next,message,{reset=false,restore=false}={}){
+function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
  const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
@@ -49,7 +50,9 @@ function commitDeck(next,message,{reset=false,restore=false}={}){
  viewed=deckById(id)||deck();
  checkedRows=null;
  if(reset||restore||!next)resetPage();
- save();library();say(message);
+ const saved=save();
+ if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',library,saved))return;
+ library();say(message);
 }
 act.undoBank=()=>{
  if(!undoBank)return;
@@ -67,8 +70,9 @@ act.removeDeck=()=>{
  confirmBox('删除题库',`<p>确定删除「${esc(d.name)}」的全部 ${d.list.length} 道题吗？</p><p class="note">${switchInfo}${recover}已生成的战报会保留。</p>`,'确认删除',()=>commitDeck(null,'题库已删除'),library,'bad');
 };
 act.restoreBanks=()=>{
- const changed=units.filter(d=>Object.hasOwn(S.unitChanges,d.id));stopVoice();
+ const changed=units.filter(d=>Object.prototype.hasOwnProperty.call(S.unitChanges,d.id));stopVoice();
  panel(icon('restore')+'恢复内置题库',`<p class="note">选择要恢复的题库。其他题库和历史战报不受影响。</p><div class="restoreList">${changed.map(d=>`<div><div><b>${esc(d.name)}</b><p class="note">${S.unitChanges[d.id]?'已修改':'已删除'} · 原版 ${d.list.length} 题</p></div>${btn('restoreBank','恢复原版','sm',d.id)}</div>`).join('')||'<p class="note">所有内置题库都是原版。</p>'}</div>`,btn('close','返回','primary'),{close:library});
+ if(changed.length>1)$('#modal .dialogFoot').insertAdjacentHTML('afterbegin',btn('restoreAllUnits','恢复全部内置','sm'));
 };
 act.restoreBank=id=>{
  const original=baseDeck(id);if(!original)return;
@@ -77,26 +81,32 @@ act.restoreBank=id=>{
  confirmBox('恢复原版',`<p>将「${esc(S.unitChanges[id].name)}」恢复为「${esc(original.name)}」？当前对这份题库的修改会被替换。</p>`,'确认恢复',restore,act.restoreBanks);
 };
 
+function subjectIcon(d){
+ if(!baseDeck(d.id))return 'folder';
+ if(d.id.startsWith('en'))return 'letter';
+ return {mix:'layers',math:'math',sub0:'book',sub1:'flask',sub2:'globe',sub3:'temple'}[d.id]||'book';
+}
 function library(){
  const list=decks(),empty=!viewed.id;
- const labels=d=>baseDeck(d.id)?isBuilt(d)?'内置':'内置 · 已修改':'自建';
+ const labels=d=>baseDeck(d.id)?isBuilt(d)?'内置':'已修改':'自建';
  const options=list.map(d=>`<option value="${esc(d.id)}" ${d.id===viewed.id?'selected':''}>${d.id===S.current?'✓ ':''}${esc(d.name)}（${d.list.length} 题）</option>`).join('');
  const menu=list.map(d=>`<button type="button" class="bankLink" data-do="topic" data-v="${esc(d.id)}" aria-pressed="${viewed.id===d.id}">
- <span>${esc(d.name)}</span><small>${labels(d)} · ${d.list.length} 题${d.id===S.current?'<b>使用中</b>':''}</small></button>`).join('');
+ ${icon(subjectIcon(d))}<span><strong>${esc(d.name)}</strong><small>${labels(d)} · ${d.list.length} 题${d.id===S.current?'<b>'+icon('check')+'使用中</b>':''}</small></span></button>`).join('');
  const shelf=`<aside class="shelf"><div class="shelfHeading">全部题库 <span>${list.length}</span></div><div class="bankList">${menu}</div>
  ${empty?'':`<select id="decks" aria-label="选择题库">${options}</select>`}
- ${btn('restoreBanks',icon('restore')+'恢复内置','sm restoreBtn','',Object.keys(S.unitChanges).length?'':'disabled')}</aside>`;
+ <div class="shelfActions">${btn('restoreBanks',icon('restore')+'恢复内置','sm subtle','',Object.keys(S.unitChanges).length?'':'disabled')}
+ ${empty?'':btn('manageBanks',icon('selectList')+'批量删题库','sm subtle','','aria-label="批量删除题库" title="批量删除题库"')}</div></aside>`;
  const tools=`<div class="bankHead"><h3 title="${esc(viewed.name)}">${esc(viewed.name)}</h3><div class="bankTools">
- ${checkedRows?`<b id="selectionCount" aria-live="polite"></b>${btn('batch','取消选择','sm')+btn('deleteBatch','删除所选','sm bad')}`:btn('editDeck',icon('edit')+'编辑题库','sm')+btn('copyDeck',icon('copy')+'复制题库','sm')+btn('removeDeck',icon('trash')+'删除题库','sm dangerLink')}</div></div>
+ ${checkedRows?`<b id="selectionCount" aria-live="polite"></b>${btn('batch','取消选择','sm')+btn('deleteBatch','删除所选','sm bad')}`:btn('editDeck',icon('edit')+'编辑题库','sm subtle')+btn('copyDeck',icon('copy')+'复制题库','sm subtle')+btn('removeDeck',icon('trash')+'删除题库','sm subtle dangerLink')}</div></div>
  <div class="searchRow"><label>${icon('find')}<input id="wSearch" type="search" aria-label="搜索题目" placeholder="搜索题目或答案" value="${esc(search)}"></label>
- ${checkedRows?'':btn('batch','批量删除','sm')+btn('addQuestion',icon('plus')+'添加题目','sm addRow')}</div>`;
- const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>#</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
- <div class="spread pager"><span id="countWords"></span><div class="row">${ib('page','back','上一页','-1','sm')}<span id="pageText"></span>${ib('page','right','下一页','1','sm')}</div></div>`;
+ ${checkedRows?'':btn('batch',icon('selectList')+'批量删题目','sm','','aria-label="批量删除题目"')+btn('addQuestion',icon('plus')+'添加题目','sm addRow')}</div>`;
+ const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>序号</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
+ <div class="spread pager"><span id="countWords" aria-live="polite"></span><nav aria-label="题目分页">${ib('page','back','上一页','-1','sm subtle')}<span id="pageText"></span>${ib('page','right','下一页','1','sm subtle')}</nav></div>`;
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
- const imports=`<div class="bankImports">${btn('newDeck',icon('plus')+'新建 / 导入','sm primary')+btn('loadPack','导入课件','sm')}<input type="file" id="course" hidden accept=".json"></div>`;
- const foot=(empty?'':btn('packDeck',icon('download')+'打包课件','subtle')+btn('deckCSV','导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank','撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck','使用题库','primary'));
- panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',close:leaveLibrary});
- $('#modal .dialogTop h2').insertAdjacentHTML('afterend',imports);
+ const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json"></div>`;
+ const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
+ panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
+ $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());
  $('#course').onchange=loadCourse;
  if(empty)return;
  const menuEl=$('.bankList');menuEl.scrollTop=bankScroll;
@@ -134,16 +144,33 @@ function displayRows(top=0){
  const page=matches?matches.slice(start,end):Array.from({length:end-start},(_,i)=>i+start);
  $('#vList').innerHTML=page.map(i=>{
   const [w,m,b,c,d,n]=viewed.list[i];
+  const options=[b,c,d].filter(Boolean).map(value=>`<span>${esc(value)}</span>`);
   return `<tr>
  <td>${i+1}</td><td>${esc(w)}${clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td>${esc([b,c,d].filter(Boolean).join(' / ')||'自动生成')}</td>
- <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${btn('editQuestion','编辑','sm',i,`aria-label="编辑第 ${i+1} 题"`)}${btn('removeQuestion','删除','sm dangerLink',i,`aria-label="删除第 ${i+1} 题"`)}</div>`}</td></tr>`;
- }).join('')||'<tr><td colspan="5" class="centerText">没有匹配的题目</td></tr>';
+ <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||'<em>自动生成</em>'}</td>
+ <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
+ }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
  const scroll=$('.tableScroll');scroll.scrollTop=top;tableScroll=scroll.scrollTop;scroll.onscroll=()=>{tableScroll=scroll.scrollTop};
- $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 / 同题共 '+questionCount(viewed,S.rules,'classic')+' / '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
- $('#pageText').textContent=(pageNo+1)+' / '+total;$$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
+ $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
+ $('#pageText').innerHTML=pageLinks(pageNo,total);
+ $$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
 }
+function pageLinks(current,total){
+ const links=[`<span class="pageFraction">${current+1} / ${total}</span>`];
+ // Bound the number of buttons even for large imported banks.
+ const first=clamp(current-1,1,Math.max(1,total-4));
+ const last=Math.min(first+2,total-2);
+ const add=i=>links.push(btn('goPage',i+1,'sm subtle',i,`aria-label="第 ${i+1} 页"${i===current?' aria-current="page"':''}`));
+ add(0);
+ if(first>1)links.push('<i>…</i>');
+ for(let i=first;i<=last;i++)add(i);
+ if(last<total-2)links.push('<i>…</i>');
+ if(total>1)add(total-1);
+ return links.join('');
+}
+act.clearSearch=()=>{search='';pageNo=0;$('#wSearch').value='';displayRows();$('#wSearch').focus()};
+act.goPage=v=>{pageNo=+v;displayRows();$('#pageText [aria-current]')?.focus({preventScroll:true})};
 act.page=v=>{pageNo+=+v;displayRows()};act.sayWord=v=>speak(viewed.list[v][0]);
 
 act.batch=()=>{checkedRows=checkedRows?null:new Set();stopVoice();library()};

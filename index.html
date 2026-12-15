@@ -886,63 +886,89 @@ body[data-view=arena] #landscape{background-size:100% 65%}.skyline .centerMeter,
  .cover .pointerGlow{display:none}
 }
 
-/* The teacher's workspace keeps the bank list and question table independently scrollable. */
-dialog.bankDialog{width:min(96vw,1190px);height:min(92dvh,890px);--pad:clamp(16px,1.8vw,28px);background:linear-gradient(140deg,#19294c,#111e3f 75%);border-color:#6e89ba}
-.bankDialog .dialogTop,.bankDialog .dialogFoot{padding-block:14px;gap:14px;border-color:#405784;border-width:1px}
-.bankDialog .body{display:grid;grid-template-columns:clamp(207px,21%,274px) minmax(0,1fr);overflow:hidden;padding:0;flex:1;min-height:0}
-.bankImports,.bankTools,.bankHead,.searchRow,.shelfHeading,.bankLink small,.restoreList>div,.questionLinks{display:flex;align-items:center;gap:10px}
-.bankImports{margin-left:auto;gap:12px}
-.bankDialog .btn:not(.primary){border-width:1px;box-shadow:none}
-.bankDialog .btn.sm:not(.square){min-height:38px;font-size:14px}
-.bankDialog .btn:not(.primary,.dangerLink,.subtle,.addRow,.bad){background:#233961;border-color:#47638f;color:#deecff}
-.bankDialog .dangerLink{color:#ffb6bb;border-color:#8e5069;background:#49293f}
-.bankDialog .addRow{background:#1b493f;border-color:#368f84;color:#9effdc}
+/* Keep the shelf and the question list scrollable independently. */
+dialog.bankDialog{width:min(94vw,1280px);height:min(94dvh,900px);max-height:96dvh;--pad:clamp(16px,1.7vw,28px)}
+.bankDialog .body{display:grid;grid-template-columns:clamp(224px,21%,270px) minmax(0,1fr);overflow:hidden;padding:0;flex:1;min-height:0}
+.bankImports,.bankTools,.bankHead,.searchRow,.shelfHeading,.bankLink small,.restoreList>div,.questionLinks,.shelfActions,.bankLink,.bankLink b,.pager nav,#pageText{display:flex;align-items:center;gap:10px}
+.bankImports{margin-left:auto}
+.bankStorage{display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;padding:7px var(--pad);font-size:14px;line-height:1.4;border-bottom:1px solid #395477;background:#1b3150;color:#d6e6ff}
+.bankStorage.warning{border-color:#946649;background:#472c28;color:#ffe0ab}
+.bankStorage span,.classStorage span{overflow-wrap:anywhere}
+.bankStorage .btn{flex:none}
 .shelf,.bankView{display:flex;flex-direction:column;min-height:0;min-width:0}
-.shelf{padding:17px 11px 13px;background:#0e1934b3;border-right:1px solid #405784}
-.shelfHeading{font-size:15px;color:#d7e5ff;font-weight:700;margin:1px 11px 13px}
-.shelfHeading span{font-size:13px;background:#253658;border-radius:7px;padding:0 8px;color:#c8dbff}
-.bankList{flex:1;overflow:auto;overscroll-behavior:contain;padding-right:3px}
-.bankLink{display:block;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:10px;color:#ebf1ff;text-align:left}
-.bankLink+.bankLink{margin-top:3px}
-.bankLink span{font-weight:700;line-height:1.42;font-size:15px;display:block;overflow-wrap:anywhere}
-.bankLink small{font-size:12px;color:#a9bbdb;gap:6px;justify-content:space-between;margin-top:4px}
-.bankLink small b{font-size:11px;color:#9af3d4}
-.bankLink[aria-pressed=true]{background:linear-gradient(100deg,#394461,#213862);border-color:#efc68b9c;box-shadow:inset 3px 0 #fbd895}
-.bankLink[aria-pressed=true] span{color:#ffe3a7}
-.shelf .restoreBtn{margin-top:12px}.shelf #decks{display:none}
-.bankView{padding:20px var(--pad) 12px;gap:16px}
+.shelf{padding:0 11px;background:#0e182d;border-right:1px solid var(--divider)}
+.shelfHeading{font-size:14px;color:#becde5;font-weight:650;padding:19px 11px 12px;gap:9px}
+.shelfHeading span{font-size:12px;background:#223451;border-radius:7px;padding:0 7px;color:#c3d5f5}
+.bankList{flex:1;overflow:auto;overscroll-behavior:contain;padding:1px}
+.bankLink{width:100%;padding:clamp(5px,calc(4vh - 29px),10px) 11px;gap:12px;border-radius:10px;color:#edf2ff;text-align:left}
+.bankLink+.bankLink{margin-top:2px}
+.bankLink>span{flex:1;min-width:0}
+.bankLink strong{font-weight:650;line-height:1.5;font-size:15px;display:block;overflow-wrap:anywhere}
+.bankLink small{font-size:12px;color:var(--muted);gap:2px;justify-content:space-between;line-height:1.5;margin-top:2px}
+.bankLink small b{font-size:12px;font-weight:600;gap:3px;color:#85e9c9;white-space:nowrap}
+.bankLink b .ico{stroke-width:2.6}
+.bankLink>.ico{width:34px;height:34px;padding:7px;border-radius:10px;color:#a8bfff;background:#849fff1c;stroke-width:1.85}
+.bankLink>.i-layers{color:#ffda8b;background:#ffd4781f}
+.bankLink>.i-letter{color:#92d6ff;background:#61c3ff1c}
+.bankLink>.i-math,.bankLink>.i-temple{color:#cbafff;background:#ba90ff21}
+.bankLink>.i-flask,.bankLink>.i-folder{color:#82e1c3;background:#68dbbd1a}
+.bankLink>.i-book{color:#ffb6a0;background:#ff966c1a}
+.bankLink[aria-pressed=true]{background:linear-gradient(100deg,#333748,#223457);box-shadow:inset 3px 0 #ffda86}
+.bankLink[aria-pressed=true] strong{color:#ffe3a5}
+.bankLink[aria-pressed=true] small{color:#ccd8f0}
+.shelfActions{justify-content:space-around;margin-top:8px;padding:10px 0;gap:0;border-top:1px solid var(--divider)}
+.shelfActions .btn.sm{padding:4px;font-size:13px;gap:6px}
+.shelf #decks{display:none}
+.bankView{padding:18px var(--pad) 12px;gap:15px}
 .bankHead{justify-content:space-between}
-.bankHead h3{font-size:clamp(19px,1.6vw,24px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.4;color:#fff1cd}
-.bankTools{flex:none;gap:8px}
+.bankHead h3{font-size:clamp(20px,1.65vw,25px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.45;color:#f6f8ff}
+.bankTools{flex:none;gap:4px}
+.bankDialog .btn.sm:not(.square){min-height:38px;font-size:14px}
+.bankTools .btn.sm{padding-inline:10px}
+.bankTools #selectionCount{font-size:15px;color:#ffe2a0;margin-right:8px}
+.dangerLink.btn.subtle{color:#efa9b2}
 .searchRow label{flex:1;position:relative;min-width:0}
-.searchRow .i-find{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;color:#b5c5e6}
-.searchRow #wSearch{background:#0b1935ac;padding:8px 13px 8px 42px;border:1px solid #47638f;min-height:40px;font-size:15px}
-.bankDialog .tableScroll{flex:1;min-height:0;max-height:none;background:#0d1a35a6;overscroll-behavior:contain;border-color:#394f77}
+.searchRow .i-find{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none;color:#9fb3d6}
+.searchRow #wSearch{padding:8px 13px 8px 42px;min-height:41px;font-size:15px}
+.bankDialog .searchRow .btn.sm{min-height:41px;padding-inline:16px}
+.bankDialog .searchRow .btn.addRow{background:#304f88;border-color:#5074b4;color:#f0f5ff}
+.bankDialog .tableScroll{flex:1;min-height:0;max-height:none;background:#101d35;overscroll-behavior:contain;border-color:var(--divider);border-radius:12px}
 .bankTable{table-layout:fixed}
-.bankTable th{background:#22395e;color:#cedfff;border-bottom:1px solid #415b88;font-size:14px}
-.bankTable th,.bankTable.vocab td{padding:10px}
-.bankTable th:first-child{width:54px}
-.bankTable th:nth-child(3){width:20%}
-.bankTable th:nth-child(4){width:22%}
-.bankTable th:last-child{width:140px;text-align:center}
-.bankTable.vocab td{font-size:15px;border-color:#2c4164;line-height:1.52}
-.bankTable.vocab td:first-child,.bankTable.vocab th:first-child{text-align:center;color:#94acd4;font-size:13px}
-.bankTable.vocab td:nth-child(2){font-size:15px;color:#f0f4ff}
-.bankTable.vocab td:nth-child(3){color:#9af1d4}
-.bankTable.vocab td:nth-child(4){color:#c4d3eb;font-size:14px}
-.bankTable.vocab td small{font-size:12px;color:#a6bcdb}
-.bankTable.vocab td.centerText{display:table-cell;color:#b1bfdf;text-align:center;padding:35px 0}
+.bankTable th{background:#203252;color:#c3d2ed;font-size:14px;font-weight:600;border-bottom:1px solid var(--divider)}
+.bankTable th,.bankTable.vocab td{padding:9px 12px}
+.bankTable th:first-child{width:60px}
+.bankTable th:nth-child(3){width:21%}
+.bankTable th:nth-child(4){width:30%}
+.bankTable th:last-child{width:110px;text-align:center}
+.bankTable.vocab td{font-size:15px;border-color:#263752;line-height:1.55;overflow-wrap:anywhere}
+.bankTable.vocab td:first-child,.bankTable.vocab th:first-child{text-align:center;color:#9aaccc;font-size:13px;font-variant-numeric:tabular-nums}
+.bankTable.vocab td:nth-child(2){font:inherit;font-weight:600;color:#f2f5fe}
+.bankTable.vocab td:nth-child(3){color:#8de7cb;font-weight:600}
+.bankTable.vocab td:nth-child(4){color:#c1cee5;font-size:14px}
+.bankTable .distractors span{display:inline-block;max-width:100%;vertical-align:top}
+.bankTable .distractors :is(i,em){font-style:normal;color:#93a6c6}
+.bankTable .distractors i{font-size:12px}
+.bankTable.vocab td small{color:#a6b7d4;font-size:13px;font-weight:400;margin-top:1px}
+.bankTable.vocab td.centerText{display:table-cell;font-size:15px;color:#bdcdea;text-align:center;padding:6vh 0}
+.bankTable td.centerText>.ico,.noDeck>.ico{margin:0 auto 12px;font-size:32px;color:#8faee9}
+.bankTable td.centerText .btn,.noDeck .btn{margin:10px auto 0}
 .bankTable .justEdited{background:#1d4a5277}
-.questionLinks{justify-content:center;gap:7px}
-.bankDialog .questionLinks .btn.sm{font-size:14px;padding:6px 10px;min-height:36px;border-radius:7px}
-.bankDialog .questionLinks .dangerLink{background:#43263d85;border-color:#77445e}
-.bankDialog .pager{margin:0;gap:6px;font-variant-numeric:tabular-nums}
-.bankDialog .pager .row{gap:9px}
-.bankDialog #pageText{min-width:44px;text-align:center}
-.bankDialog .dialogFoot .subtle{padding-inline:4px}
+.questionLinks{justify-content:center;gap:5px}
+.bankDialog .questionLinks .btn.square{width:38px;min-height:38px;padding:0;color:#b2c7eb}
+.bankDialog .questionLinks .dangerLink.btn{color:#cd9ea9}
+.bankTable .checkRow{display:flex;justify-content:center;align-items:center;gap:6px;cursor:pointer;font-size:14px;min-height:36px}
+.bankTable .checkRow input{margin:0;width:20px;height:20px}
+.bankTable tbody tr:has(input:checked){background:#3f4e71aa}
+.bankDialog .pager{margin:0;gap:6px;flex-wrap:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bankDialog .pager nav,.bankDialog #pageText{gap:4px}
+.bankDialog .pager .btn.sm{min-width:34px;min-height:34px;width:auto;padding:4px 8px;font-size:14px;border-radius:8px}
+.bankDialog .pager .btn[aria-current]{color:#fff4cb;background:#ffda8615;border-color:#ffda8673}
+.bankDialog .pager i{padding:0 5px;font-style:normal}
+.pageFraction{display:none}
+.bankDialog .dialogFoot .subtle{padding-inline:8px}
 .bankDialog .dialogFoot .undoBtn{color:#ffe69e}
+.bankDialog .dialogFoot .primary{padding-inline:24px}
 .noDeck{margin:auto;text-align:center}
-.noDeck>.ico{font-size:40px;color:var(--gold)}
 .noDeck p{margin:.7em 0 1.4em}
 .restoreList>div{justify-content:space-between;padding-block:13px;border-bottom:1px solid #50638d66}
 .restoreList>div:last-child{border:0}
@@ -958,84 +984,111 @@ dialog.bankDialog{width:min(96vw,1190px);height:min(92dvh,890px);--pad:clamp(16p
 .qField1 input{border-color:#418e82}
 .optionNote{color:#b7cced;font-size:14px}
 #rowError:not(:empty){margin-top:12px;font-size:15px}
+.deletePreview{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.deletePreview li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe5ad}
 @media(hover:hover){
- .bankLink:hover{background-color:#32496c80}
- .bankDialog .btn:hover:not(:disabled){filter:brightness(1.27)}
+ .bankLink:hover:not([aria-pressed=true]){background:#1b2b48}
+ .bankTable tbody tr:hover{background-color:#203250}
+ .btn.subtle.dangerLink:hover:not(:disabled){color:#ffabb7;background:#ff84971a}
 }
-@media(max-width:1080px){
- .bankDialog .bankTools .btn{padding-inline:10px}
- .bankTools .ico{display:none}
- .bankDialog .bankView{gap:12px;padding:15px 14px 11px}
- .bankTable th:nth-child(4){width:19%}
- .bankTable th:first-child{width:46px}
- .bankTable th:last-child{width:126px}
- .bankTable th,.bankTable.vocab td{padding:8px}
+@media(max-height:840px),(max-width:1160px){
+ .bankDialog .bankView{gap:12px;padding-block:12px 9px}
+ .bankLink{padding-block:6px}
+ .bankTable th,.bankTable.vocab td{padding-block:8px}
+ .bankDialog .shelfHeading{padding-block:13px 9px}
+ .bankDialog .shelfActions{padding-block:7px}
+}
+@media(max-width:1160px){
+ dialog.bankDialog{width:96vw}
+ .bankLink{padding-inline:8px;gap:8px}
+ .bankLink strong{font-size:14px}
+ .bankLink>.ico{width:30px;height:30px;padding:6px}
+ .bankTable th,.bankTable.vocab td{padding-inline:7px}
+ .bankTable th:nth-child(4){width:28%}
+ .bankTable th:first-child{width:48px}
+ .bankTable th:last-child{width:100px}
+ .bankDialog .bankTools .btn{padding-inline:7px}
+ .bankDialog .pager,.bankDialog .pager #pageText{gap:2px}
 }
 @media(max-width:920px),(max-height:550px){
  .bankDialog .body{display:flex;flex-direction:column;overflow:auto}
- .bankDialog .shelf{flex-direction:row;align-items:center;gap:8px;border-right:0;padding:10px 14px 0;background:none;flex:none}
- .shelf #decks{display:block;flex:1;max-width:100%;font-size:15px;border-width:1px;min-height:39px}
- .shelf .restoreBtn{margin:0}
- .shelf .bankList,.shelfHeading{display:none}
- .bankDialog .bankView{flex:1;min-height:330px}
- .bankHead h3{display:none}
- .bankTools{flex-wrap:wrap}
- .bankTools .ico{display:inline-block}
- .bankDialog .dialogTop,.bankDialog .dialogFoot{padding:10px 14px;gap:9px}
+ .bankDialog .shelf{flex-direction:row;align-items:center;gap:8px;border-right:0;padding:10px var(--pad) 0;background:none;flex:none}
+ .shelf #decks{display:block;flex:1;max-width:100%;font-size:15px;min-height:39px}
+ .bankDialog .shelfActions{margin:0;padding:0;gap:8px;border:0}
+ .shelf .bankList,.shelfHeading,.bankHead h3{display:none}
+ .bankDialog .bankView{flex:1;min-height:304px;gap:8px;padding-block:6px}
+ .bankTools{justify-content:space-between;flex:1}
+}
+@media(max-width:760px){
+ .bankDialog #pageText>:not(.pageFraction){display:none}
+ .pageFraction{display:block;white-space:nowrap}
 }
 @media(max-width:680px){
- dialog.bankDialog{width:97vw;height:96dvh}
- .bankDialog .dialogTop,.bankDialog .dialogFoot{padding:10px;gap:6px}
+ dialog.bankDialog{width:97vw;height:96dvh;--pad:10px}
+ .bankDialog .dialogTop,.bankDialog .dialogFoot{gap:5px;flex-wrap:wrap}
  .bankDialog .dialogTop h2{font-size:17px;letter-spacing:0}
- .bankDialog .dialogTop .square{font-size:11px}
- .bankDialog .dialogTop .i-book,.bankDialog .dialogFoot .ico,.bankImports .ico,.bankTools .ico{display:none}
- .bankDialog .dialogFoot .btn,.bankDialog .dialogFoot .btn.sm{font-size:12px;padding:6px 7px;min-height:36px}
- .bankDialog .dialogFoot .subtle{padding-inline:2px}
- .bankDialog .btn.sm:not(.square){font-size:13px;padding:6px 9px}
- .bankDialog .bankImports{gap:6px}
- .bankDialog .bankView{padding:9px;gap:9px;min-height:320px}
- .bankDialog .shelf{padding:9px 9px 0}
- .bankTools{width:100%;gap:7px}
+ .bankDialog .dialogTop .i-book,.bankDialog .dialogFoot .ico,.bankImports .ico,.bankTools .ico,.bankDialog .shelfActions .ico,.searchRow .btn .ico{display:none}
+ .bankDialog .dialogFoot .btn,.bankDialog .dialogFoot .btn.sm{font-size:12px;padding:6px 8px;min-height:36px}
+ .bankDialog .dialogFoot .subtle{padding-inline:3px}
+ .bankDialog .btn.sm:not(.square),.bankDialog .searchRow .btn.sm{font-size:13px;padding:6px 8px}
+ .bankDialog .bankImports,.bankDialog .shelfActions{gap:0}
+ .bankDialog .shelf,.bankDialog .searchRow,.bankTools{gap:5px}
+ .bankDialog .shelfActions .btn.sm,.bankDialog .bankImports .btn.sm{font-size:12px;padding-inline:6px}
  .bankTools .btn{flex:1}
  .bankTable tr>:nth-child(4),.bankTable tr>:first-child:not([colspan]){display:none}
- .bankTable th:nth-child(3){width:27%}
- .bankTable th:last-child{width:111px}
- .bankTable th,.bankTable.vocab td,.bankTable.vocab td:nth-child(2){font-size:13px;padding:8px 6px}
- .bankDialog .questionLinks .btn.sm{padding:6px 8px}
+ .bankTable th:nth-child(3){width:29%}
+ .bankTable th:last-child{width:92px}
+ .bankTable th,.bankTable.vocab td,.bankTable.vocab td:nth-child(2){font-size:13px;padding:8px 4px}
+ .bankDialog .questionLinks{gap:2px}
  .bankDialog .pager{font-size:12px}
- .bankDialog .pager .row{gap:6px}
- .bankDialog .pager .square{width:32px;min-height:32px}
+ .bankDialog .pager .btn.sm{min-width:30px;padding:4px}
  .bankDialog #countWords{flex:1}
+ .bankDialog .searchRow #wSearch{font-size:13px;padding:7px 6px 7px 10px}
+ .bankDialog .searchRow .i-find{display:none}
+ .bankTable .checkRow{font-size:12px;gap:4px}
+ .bankTools #selectionCount{font-size:13px}
  .questionFields{gap:11px}
  .qField,.qField1:has(+.qField6){grid-column:1/-1}
  .qField2,.qField3,.qField4{display:flex;align-items:center;gap:12px}
  .qField2 span,.qField3 span,.qField4 span{flex:none;margin:0;font-size:14px}
  .qField textarea{min-height:66px}
 }
-@media(max-width:355px){
- .bankDialog .dialogFoot,.bankDialog .dialogTop{flex-wrap:wrap}
- .bankDialog .dialogTop h2{font-size:15px}
- .bankDialog .dialogFoot .fill,.bankDialog .dialogTop .square{display:none}
- .bankDialog .dialogFoot{justify-content:space-between;gap:3px}
- .bankDialog .dialogFoot .btn,.bankDialog .dialogFoot .btn.undoBtn{padding:5px 4px;font-size:11px}
+@media(max-height:650px){
+ .bankDialog .bankView{padding-block:5px;gap:6px}
+ .bankDialog .shelf{padding-top:5px}
+ .bankDialog .bankHead .btn.sm{min-height:33px}
+ .bankTable th,.bankTable.vocab td{padding-block:6px}
 }
-@media(max-height:680px) and (min-width:921px){
- .bankDialog .dialogTop,.bankDialog .dialogFoot{padding-block:9px}
- .bankDialog .bankView{gap:10px;padding-block:12px}
-}
-.bankDialog .btn.bad{background:#a92f4e;border-color:#f77891;color:white}
-.bankTools #selectionCount{font-size:15px;color:#ffe2a0}
-.bankTable .checkRow{display:flex;justify-content:center;align-items:center;gap:7px;cursor:pointer;font-size:14px;min-height:36px}
-.bankTable .checkRow input{margin:0;width:20px;height:20px}
-.bankTable tbody tr:has(input:checked){background:#4951716b}
-.deletePreview{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
-.deletePreview li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe5ad}
+
+/* Collection management and the shared course export dialog */
+.collectDialog .body,.exportDialog .body{padding-top:16px;padding-bottom:18px}
+.removeToolbar,.removeToolbar label,.removeItem,.classStorage{display:flex;align-items:center;gap:12px}
+.removeToolbar{margin-bottom:14px;flex-wrap:wrap}
+.removeToolbar label,.removeItem,.exportForm .agree{cursor:pointer}
+.removeToolbar strong{margin-left:auto;color:#ffe5a3;font-size:16px}
+.removeItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:clamp(140px,calc(92dvh - 276px),54vh);overflow:auto;padding:2px 6px 4px 1px;margin-bottom:12px}
+.removeItem{padding:11px 13px;background:#1a2c4b;border:1px solid #364c70;border-radius:10px;min-width:0}
+.removeItem:hover{border-color:#91baff}
+.removeItem:has(input:checked){background:#373849;border-color:#edca85}
+.removeItem input,.removeToolbar input,.exportForm .agree input,.classPanel .agree input{accent-color:#f7c25f;flex:none;width:21px;height:21px;margin:0}
+.removeItem b,.removeItem small{display:block;overflow-wrap:anywhere;line-height:1.42}
+.removeItem b{font-size:16px}
+.removeItem small{color:#aabedc;margin-top:3px;font-size:13px}
+.classStorage{margin-top:12px;color:#a7f4e0;background:#153239;border:1px solid #29585e;padding:9px 12px;border-radius:10px;flex-wrap:wrap}
+.classStorage span{flex:1 1 200px;font-size:14px;line-height:1.45}
+.classStorage.warning{color:#ffe1a6;background:#412e2e;border-color:#946649}
+.classPanel .classPicker{flex-wrap:wrap}
+.classPanel #classHint:empty{display:none}
+.classPanel .classPicker select{min-width:148px}
+.exportDialog{width:min(95vw,615px)}
+.exportForm>label:not(.agree){display:block;color:#c6dbff;font-weight:700;font-size:15px;margin-bottom:16px}
+.exportForm select{display:block;width:100%;margin-top:7px;border-radius:10px;background:#142343;border:1px solid #637fac;padding:9px 12px;color:white;font-size:17px}
+.exportForm .agree{display:flex;gap:12px;align-items:center;font-size:16px}
+.exportForm #shareNote{font-size:14px;line-height:1.65;background:#172444;padding:12px 14px;border-radius:10px;color:#c6dafe;margin-top:18px}
+.exportForm #shareNote.sensitive{background:#412e2e;color:#ffdda6}
 @media(max-width:680px){
- .bankDialog .searchRow{gap:6px}
- .bankDialog .searchRow #wSearch{font-size:13px;padding:7px 6px 7px 10px}
- .bankDialog .searchRow .i-find{display:none}
- .bankTable .checkRow{font-size:13px;gap:4px}
- .bankTools #selectionCount{font-size:13px}
+ .removeItems{grid-template-columns:1fr}.removeItem{padding:9px}
+ .bankStorage,.classStorage span{font-size:12px}
 }
 
 /* Numeric input and large touch targets for a classroom display. */
@@ -1551,15 +1604,9 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  [data-angle=duo] .titleRune>div{display:none}
 }
 /* Roster workspace */
-.classPanel .classDrop,.classPanel .classPicker,.classPanel .classEmpty{display:flex;align-items:center;gap:.65em}
-.classPanel .classDrop{background:linear-gradient(100deg,#18355a,#22264b);padding:1.1em 1.2em;border:1px solid #69daff65;border-radius:1em;flex-wrap:wrap}
-.classPanel .classDrop>div{flex:1 1 225px}
-.classPanel .classDrop b{font-size:1.18em;color:#f9e3aa}
-.classPanel .classDrop small{display:block;font-weight:600;color:#cae5ff;margin-top:.4em}
-.classPanel .classPicker{margin:1em 0}
+.classPanel .classPicker,.classPanel .classEmpty,.classImports,.classDeletes{display:flex;align-items:center;gap:.65em}
 .classPicker select{flex:1;min-width:0}
 .classEmpty{flex-direction:column;justify-content:center;padding:2em 0}
-.classEmpty .ico{font-size:2.4em;color:#ffce81}
 .classEmpty p{margin:0;text-align:center;color:#c5d6f6}
 .rosterForm{display:grid;grid-template-columns:2fr 1.5fr 1.5fr 1.05fr;gap:.75em}
 .rosterForm label{min-width:0;color:#cce4ff;font-weight:700}
@@ -1568,7 +1615,6 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .classGrid>span,.classGrid button{display:flex;justify-content:center;align-items:center;text-align:center;min-height:2.6em;color:#edeeff;border:1px solid #8398df60;background:#19274a;border-radius:.52em;overflow-wrap:anywhere;font-weight:700;padding:.48em .5em;white-space:normal}
 .classGrid button[aria-pressed=true]{color:#131027;background:linear-gradient(#ffecae,#ffb753);border-color:#fdde85}
 #rosterInfo{color:#ffda95;margin:.92em 0;font-weight:700}
-.classDrop #classFile{display:none}
 .classPanel .dialogFoot{flex-wrap:wrap}
 .turnCheck{display:inline-flex;align-items:center;gap:.45em;margin-left:.5em;font-weight:700;color:#ffd897;cursor:pointer;white-space:nowrap}
 .turnCheck input[type=checkbox]{width:1.2em;height:1.2em;accent-color:#e9a74f}
@@ -1670,8 +1716,6 @@ body.riverActive :is(#stars,#landscape){display:none}
  .rosterHeading .btn{font-size:11px}
 }
 @media(max-height:560px) and (orientation:landscape){
- .classPanel .classDrop{padding:.5em .8em;gap:.4em}
- .classPanel .classDrop small{display:none}
  .classPanel .classPicker{margin:.45em 0}
  .classPanel .classGrid{font-size:13px}
  .classPanel .classPicker select,.classPanel .btn{font-size:13px}
@@ -1745,6 +1789,210 @@ body.riverActive :is(#stars,#landscape){display:none}
 }
 @keyframes wingRush{from{translate:var(--travel) 0;opacity:0}to{translate:0 0;opacity:1}}
 @keyframes closer{from{transform:scale(1)}to{transform:scale(1.095)}}
+
+/* Shared dialog frame and teacher controls. */
+#modal{
+ --muted:#a8bad8;--dim:#b9c9e3;--divider:#324463;--gold:#ffda89;
+ border:1px solid #526686;border-radius:20px;background:#14223d;
+ box-shadow:0 26px 80px #02081cc2,inset 0 1px #fff1;
+}
+#modal *{scrollbar-color:#50688d transparent}
+#modal::backdrop{background:#050a1bba;backdrop-filter:blur(5px)}
+#modal .dialogTop{
+ --starMap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='680' height='84' viewBox='0 0 680 84'%3E%3Cg stroke='%2396beff' stroke-width='.8' fill='none'%3E%3Cpath opacity='.17' d='M5 97Q240 -30 487 15T718 1M74 103Q418 -44 670 68'/%3E%3Cpath opacity='.4' d='M132 58l75-30 55 20 62-32 58 44 94-35 60 13'/%3E%3C/g%3E%3Cg fill='%23c2ddff' opacity='.8'%3E%3Ccircle cx='132' cy='58' r='2'/%3E%3Ccircle cx='262' cy='48' r='2.1'/%3E%3Ccircle cx='324' cy='16' r='1.9'/%3E%3Ccircle cx='382' cy='60' r='2'/%3E%3Ccircle cx='536' cy='38' r='1.8'/%3E%3Cpath d='M57 32h2v2h-2zM89 16h1v1h-1zM171 65h2v2h-2zM249 12h1v1h-1zM295 68h1v1h-1zM391 20h2v2h-2zM499 59h1v1h-1zM562 17h2v2h-2zM603 45h1v1h-1zM453 71h2v2h-2z'/%3E%3C/g%3E%3Cpath fill='%23ffe1a0' d='M207 20l1.6 6.4 6.4 1.6-6.4 1.6L207 36l-1.6-6.4L199 28l6.4-1.6zM476 20l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM347 52l1 3 3 1-3 1-1 3-1-3-3-1 3-1z'/%3E%3C/svg%3E") no-repeat 42% center / auto 100%;
+ --headerLight:radial-gradient(ellipse 42% 225% at 45% 0%,#37589991,transparent 93%),linear-gradient(110deg,#203558,#1b2c50 70%,#192a4b);
+ background:var(--starMap),var(--headerLight);border-bottom:1px solid #3c5074;padding-block:15px;
+}
+#modal.small .dialogTop,#modal.exportDialog .dialogTop{background-position:15% center,center,center;background-size:auto 70%,cover,cover}
+#modal.classPanel .dialogTop:has(.classImports){background-size:48% auto,cover,cover;background-position:30% center,center,center}
+#modal .dialogTop h2{color:#fff1d1;letter-spacing:.04em;font-size:clamp(20px,1.65vw,25px);font-weight:750}
+#modal .dialogTop h2 .ico{filter:none;stroke-width:2;color:#ffda89}
+#modal .dialogFoot{padding-block:14px;gap:12px;background:#101c34;border-top:1px solid var(--divider)}
+#modal .dialogTop>.square{border-color:transparent;box-shadow:none;background:none;color:#cfdbf3;border-radius:50%;font-size:15px;width:38px;min-height:38px}
+#modal .dialogTop>.square:hover{background:#ffffff12}
+dialog .btn:where(.sm,.subtle,.primary,.bad),dialog .dialogFoot .btn{border-width:1px;box-shadow:none;text-shadow:none;border-radius:9px;font-weight:600}
+dialog .btn:where(.sm:not(.primary,.subtle,.bad,.pick,.active,[aria-pressed=true])),dialog .dialogFoot .btn:where(:not(.subtle,.primary,.bad,.pick)){
+ background:#24395c;color:#deebff;border-color:#425c82
+}
+dialog .btn.subtle{color:#b8cbe9}
+dialog .dialogFoot .btn.primary,dialog .body .btn.primary{color:#3b270f;border-color:#ffe1a0;background:linear-gradient(#ffe4a1,#ffc965);box-shadow:inset 0 1px #fff5d0,0 2px 6px #140d0026}
+dialog .btn.bad{color:#fff3f6;border-color:#da6a83;background:#b03953}
+dialog .btn .ico{stroke-width:1.95}
+dialog .btn.subtle:hover:not(:disabled){background-color:#98baff15;color:#f3f6ff}
+dialog .btn:focus-visible,dialog .bankLink:focus-visible{outline:2px solid #ffde91;outline-offset:-2px}
+dialog :is(input:not([type=checkbox]),textarea,select){border:1px solid #3c547a;border-radius:9px;background:#0d1a32;color:#eff4ff}
+dialog :is(input:not([type=checkbox]),textarea,select):focus{border-color:#8fb5ff;outline:0;box-shadow:0 0 0 3px #8eb2ff1f}
+dialog :is(input,textarea)::placeholder{color:#92a6c8}
+dialog select option{background:#13203b}
+@media(max-height:790px),(max-width:920px){
+ #modal .dialogTop,#modal .dialogFoot{padding-block:10px}
+}
+@media(max-width:680px),(max-height:560px){
+ #modal{border-radius:14px}
+ #modal .dialogTop,#modal .dialogFoot{padding-block:7px;gap:6px}
+ #modal .dialogTop{background:var(--headerLight)}
+ #modal .dialogTop h2{font-size:17px;letter-spacing:0}
+ #modal .dialogTop>.square{width:32px;min-height:32px;font-size:13px}
+}
+/* Single-file classroom save prompt */
+#modal.htmlReminder{width:min(92vw,536px)}
+.htmlReminder .body{display:grid;gap:14px;font-size:15px;line-height:1.6;color:#d9e5fb}
+.htmlReminder .body p{margin:0}
+.saveHint strong{color:#ffe19c}
+.saveSummary,.saveScope,.saveFollow{display:flex;align-items:center;gap:9px}
+.saveSummary{color:#8ce9d2;font-size:16px;overflow-wrap:anywhere}
+.saveSummary .ico,.saveScope .ico{flex:none}
+.saveScope{background:#0f1b33;border:1px solid #314967;border-radius:10px;padding:11px 13px;font-size:14px;color:#b0c6e9;flex-wrap:wrap}
+.saveScope strong{margin-left:auto;color:#f0f5ff}
+.savePrivacy,.saveProblem{font-size:14px;color:#ffda92}
+.saveFollow{font-size:14px;color:#cbdaf5;cursor:pointer}
+.saveFollow input{width:18px;height:18px;accent-color:#ffd783;flex:none;margin:0}
+@media(max-width:480px),(max-height:520px){
+ .htmlReminder .body{gap:10px;font-size:14px;padding-block:12px}
+ .saveScope{padding:8px 10px;gap:5px}
+ .saveSummary{font-size:15px}
+ .htmlReminder .dialogFoot .btn{font-size:14px;padding-inline:10px}
+}
+/* Class selection, empty states and import preview */
+.classImports{margin-left:auto}
+.classPanel .classImports .btn,.classPanel .classPicker .btn{min-height:38px;font-size:14px}
+.classPanel .classPicker{margin:0 0 16px;gap:6px}
+.classPanel .classPicker select{background:#0e1b33;border-color:#425c83;padding-left:13px;margin-right:6px}
+.classDeletes{gap:2px;padding-left:8px;border-left:1px solid var(--divider)}
+.classPanel .classGrid{gap:8px;margin-bottom:10px;padding-top:0;counter-reset:student}
+.classPanel .classGrid>span{background:#1c2e4c;color:#edf4ff;border:0;min-height:44px;padding-inline:9px 11px;gap:10px;font-weight:600;text-align:left;justify-content:flex-start}
+.classPanel .classGrid>span:before{counter-increment:student;content:counter(student,decimal-leading-zero);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:#9bb2d8}
+.classPanel #rosterInfo{color:#89e8cc;font-size:15px}
+.classPanel #rosterInfo.hasIssues{color:#ffb698}
+.classPanel .classEmpty,.records .empty{padding:20px 4px;text-align:center}
+.classEmpty>.ico,.records .empty>.ico{display:block;width:74px;height:74px;padding:17px;margin:0 auto 6px;border-radius:24px;color:var(--gold);background:linear-gradient(145deg,#394b70,#2a3554);stroke-width:1.6}
+.classEmpty h3,.records .empty h3{font-size:22px;color:#f4f7ff}
+.classEmpty small,.records .empty small{display:block;font-size:14px;color:var(--muted);line-height:1.8}
+.classEmpty .center{margin:12px 0}
+.classEmpty .btn.sm{font-size:15px;min-height:42px}
+.records .empty p{margin:9px auto;color:#c2d3ef}
+.records .record{border-color:var(--divider)}
+.records .empty>.ico{margin-bottom:16px}
+@media(max-width:940px){
+ .classPanel .classPicker .btn{padding-inline:7px;font-size:13px}
+ .classPicker .btn .ico{display:none}
+}
+@media(max-width:720px){
+ .classPanel .dialogTop{flex-wrap:wrap}
+ #modal.classPanel .dialogTop:has(.classImports){background:var(--headerLight)}
+ .classPanel .classPicker select{flex-basis:100%;margin:0}
+ .classPanel .classPicker,.classPanel .classImports{gap:4px}
+ .classPanel .classPicker .btn,.classPanel .classImports .btn{padding:5px;font-size:12px}
+ .classPanel .classDeletes{gap:0;padding:0;border:none}
+ .classPanel .classImports .ico{display:none}
+ .classPanel .classGrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:5px}
+ .classPanel .classGrid>span{gap:5px;font-size:14px;padding:6px}
+ .classPanel .classGrid>span:before{font-size:11px}
+ .classPanel .dialogFoot .btn{padding-inline:8px}
+}
+@media(max-width:470px){
+ .classPanel .classImports{order:3;flex-basis:100%}
+ .classPanel .classImports .btn{flex:1}
+ .classPanel .classImports .ico{display:block}
+ .classPanel .classPicker,.classPanel .classDeletes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .classPanel .classPicker select,.classPanel .classDeletes{grid-column:1/-1}
+ .classPanel .classPicker .btn .ico{display:block}
+ .classPanel .classPicker .btn{font-size:13px}
+ .classPanel .dialogFoot .fill{flex:1 0 40%}
+ .classPanel .dialogFoot .btn[data-do=classUse]{flex:1}
+}
+
+/* Make selected rules legible as groups instead of separate actions. */
+dialog.settingsDialog{width:min(95vw,884px)}
+.settingsDialog .fieldrow{padding-block:clamp(7px,calc(2.6vh - 13px),14px);border-color:var(--divider)}
+.settingsDialog .fieldrow:not(.goalField)>div:first-child{flex:1 1 240px}
+.settingsDialog .fieldrow p{line-height:1.5;margin-top:2px;color:var(--muted)}
+.settingsDialog .choices{gap:3px;padding:4px;border-radius:11px;background:#0d1930}
+.settingsDialog .choices .btn.pick{min-height:35px;border:1px solid transparent;background:none;color:#c2d2ea;border-radius:8px;font-weight:550;box-shadow:none;padding:6px 13px}
+.settingsDialog .choices .btn.pick.active{background:#3f4050;border-color:#ecc87c99;color:#ffe29f;font-weight:700}
+.settingsDialog .choices .btn.fillGoal{color:#90e5da}
+.settingsDialog .choices .btn.pick:hover:not(.active){background:#223758}
+.settingsDialog .goalField{gap:7px}
+.settingsDialog .goalStepper{background:#0d1930;border-color:#344969;border-radius:11px}
+.settingsDialog .goalStep{background:#21375b;border-color:#405a82;width:40px;min-height:37px}
+.settingsDialog #customGoal{background:none}
+@media(min-width:800px) and (max-height:790px){
+ .settingsDialog .body{padding-block:9px}
+ .settingsDialog .fieldrow p{line-height:1.35}
+ .settingsDialog .fieldrow b{line-height:1.4}
+ .settingsDialog .goalField{gap:5px}
+ .settingsDialog .fieldrow{padding-block:clamp(5px,calc(2.1vh - 10px),6px)}
+}
+@media(max-width:799px){
+ .settingsDialog .choices .btn.pick{padding-inline:8px}
+ .settingsDialog .fieldrow:not(.goalField)>div:first-child{flex-basis:190px}
+}
+@media(max-width:680px){
+ .settingsDialog .fieldrow:not(.goalField)>div:first-child{flex-basis:100%}
+ .settingsDialog .fieldrow{gap:7px;padding-block:12px}
+ .settingsDialog .choices{flex:1;justify-content:flex-start}
+ .settingsDialog .choices .btn.pick{flex-grow:1;font-size:13px;padding-inline:5px}
+ .settingsDialog .goalStep{width:34px}
+}
+
+/* Quick launch, question editing and course export */
+.fastWindow .fastCard{box-shadow:none}
+.fastWindow .fastCard[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffda89}
+@media(min-width:721px){
+ .fastForm:has(>label:last-child:nth-child(4))>label:nth-child(n+3){grid-column:span 2}
+ .fastForm:has(>label:last-child:nth-child(5))>label:nth-child(5){grid-column:span 2}
+}
+.deckEditor .io label{font-weight:700}
+.deckEditor .io{margin:19px 0 8px;gap:6px}
+.deckEditor .io .btn{font-size:14px;min-height:38px}
+.deckEditor .columnGuide{display:grid;grid-template-columns:1.5fr repeat(5,1fr);margin-top:14px;padding:10px 14px;background:#213556;color:#bbcdea;font-size:14px;border-radius:10px 10px 0 0}
+.deckEditor .columnGuide b{color:#edf3ff}
+.deckEditor .columnGuide b:nth-child(2),.questionForm .qField1 span{color:#88e2ca}
+.deckEditor .columnGuide+textarea{margin-top:0;border-radius:0 0 10px 10px}
+.deckEditor textarea{height:clamp(112px,21vh,260px);line-height:1.75}
+.deckEditor .note{overflow-wrap:anywhere}
+.deckEditor #validation{margin-top:5px}
+.questionForm .qField1 input{border-color:#418e82}
+.questionForm .qField span{font-size:15px}
+.questionForm .qField textarea{min-height:80px}
+.questionForm .questionOrigin{color:#b5c9eb}
+.exportOptions{border-top:1px solid var(--divider);padding-top:14px;margin-top:20px}
+.exportOptions b{color:#cadaef;font-size:15px}
+.exportOptions .agree{padding-block:8px;margin:0;line-height:1.5}
+.exportOptions .agree:has(input:disabled){color:#9dadca;cursor:default}
+.exportOptions .agree:has(input:checked){color:#ffdc9c}
+.exportForm #shareNote:not(.sensitive){background:#1c3050;color:#c9dbf7}
+.exportForm #shareNote{margin-top:12px}
+.exportForm .note{margin-block:8px}
+.exportForm select{font-size:16px;font-weight:550}
+@media(max-width:680px){
+ .deckEditor .io .btn{font-size:12px;padding-inline:5px}
+ .deckEditor .io label{width:100%}
+ .deckEditor .io .fill{display:none}
+ .deckEditor .columnGuide{grid-template-columns:repeat(3,1fr);row-gap:6px;font-size:12px}
+ .exportOptions .agree{font-size:14px}
+}
+
+@media(max-height:570px) and (min-width:721px){
+ .classPanel .classEmpty{padding:5px 0;gap:7px}
+ .classPanel #classPreview{max-height:31vh}
+ .deckEditor .io{margin-top:8px}
+ .deckEditor .body,.exportDialog .body,.questionForm .body{padding-block:9px}
+ .deckEditor .columnGuide{margin-top:6px;padding-block:5px}
+ .deckEditor textarea{height:100px;margin-bottom:6px}
+ .exportOptions{margin-top:10px;padding-top:7px}
+ .exportOptions .agree{padding-block:4px}
+ .exportForm>label:not(.agree){margin-bottom:7px}
+ .exportForm select{padding-block:7px;margin-top:3px}
+ .exportForm #shareNote{margin-top:5px;padding-block:8px}
+ .questionFields{gap:6px 12px;margin-top:6px}
+ .questionForm .qField textarea{min-height:56px;height:56px}
+ .questionForm .qField span{margin-bottom:2px;font-size:14px}
+}
+@media(pointer:coarse){
+ .bankDialog .questionLinks .btn.square{width:42px;min-height:42px}
+ .bankDialog .pager .btn.sm{min-height:38px;min-width:36px}
+}
 
 .nova00{--zoom:166.667%;--fx:100%;--fy:0.24%;--cx:70%;--cy:18%}
 .nova01{--zoom:133.333%;--fx:100%;--fy:0%;--cx:65%;--cy:21%}
@@ -2136,6 +2384,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 (()=>{
 "use strict";
 const shell="<div id=\"landscape\" aria-hidden=\"true\"></div><div id=\"stars\" aria-hidden=\"true\"></div><main id=\"app\"></main><canvas id=\"effects\" aria-hidden=\"true\"></canvas>\n<dialog id=\"modal\" aria-labelledby=\"modalTitle\"></dialog><div id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n<noscript>请在桌面版中运行，或使用支持 JavaScript 的浏览器打开。</noscript>";
+
 // Base64 stays embedded in the offline document. Decode it without making one JS string object per byte.
 function base64Bytes(text){
  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
@@ -2143,6 +2392,7 @@ function base64Bytes(text){
  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
  return bytes;
 }
+const artURLs=new Map();
 function installArtwork(){
  // CSS variables inherit into the entire subtree. Keep their live values short.
  // Only CSSOM rules change, so exported lessons rebuild URLs from their own embedded bytes.
@@ -2154,8 +2404,27 @@ function installArtwork(){
    url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
   }catch{}
   const target=id==='sky'?':root{--sky':'.'+id+'{--pic';
+  artURLs.set(id,url);
   sheet.insertRule(target+':url("'+url+'")}',sheet.cssRules.length);
  }
+}
+// Share the exact CSS URLs with the image decoder. Keep only the next screen's
+// work queued and let the browser evict decoded pixels under memory pressure.
+let artPending=[],artBusy=false;
+function warmArtwork(ids){
+ if(!ids.length){artPending.length=0;return}
+ if(!window.requestIdleCallback||!window.Image?.prototype.decode||document.hidden)return;
+ artPending=[...new Set(ids)].filter(id=>artURLs.has(id));
+ if(artBusy||!artPending.length)return;
+ artBusy=true;
+ function next(){
+  if(document.hidden||!artPending.length){artPending=[];artBusy=false;return}
+  const pic=new Image();
+  pic.decoding='async';pic.src=artURLs.get(artPending.shift());
+  const done=()=>requestIdleCallback(next);
+  pic.decode().then(done,done);
+ }
+ requestIdleCallback(next);
 }
 
 function starlight(){
@@ -2177,6 +2446,16 @@ function burst(el,side,count=20,big=false,center=null){
  document.body.appendChild(group);
 }
 const paths={
+ layers:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
+ math:'M3 7h7M6.5 3.5v7M15 7h6M4 15l5 5M4 20l5-5M15 16h6M15 19h6',
+ letter:'M3 19L9 4l6 15M5.5 13h7M21 19v-7m0 3.5a3 3.5 0 1 1-6 0 3 3.5 0 1 1 6 0',
+ flask:'M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13q3 2 8 0',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+ temple:'M2.5 8L12 3l9.5 5zM6 11v6m6-6v6m6-6v6M3 20h18',
+ folder:'M3 7q0-2 2-2h5l2 3h7q2 0 2 2v7q0 2-2 2H5q-2 0-2-2z',
+ selectList:'M3 6l2 2 4-4M3 16l2 2 4-4M13 6h8M13 16h8',
+ sheet:'M5 3h10l5 5v13H5zM15 3v6h5M9 13h7m-7 4h7m-4-4v4',
+
  copy:'M9 9h12v12H9zM15 6V3H3v12h3',find:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
  restore:'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6M12 8v5l3 2',
  trophy:'M7 4h10v5c0 4-1 6-5 6s-5-2-5-6V4ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v5m-4 0h8',
@@ -2994,9 +3273,15 @@ const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
 const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",cutin:true,illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
-const storeKey='starDuel.v1.'+(bundle?.id||'local');
+// Opening the project HTML directly retains access to the old browser profile
+// for exporting lessons. The launcher never imports that profile implicitly.
+const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
+const sourceFile=sourceMarker&&window.location.protocol==='file:';
+const sourceID=!sourceFile&&sourceMarker;
+const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
- const start={unitChanges:{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:bundle?[bundle.deck]:[],current:bundle?.deck.id||units[0].id,history:[]};
+ const full=bundle?.library;
+ const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
    return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};
@@ -3010,7 +3295,7 @@ const emptyDeck={id:'',name:'请选择题库',tag:'',list:[]};
 const baseDeck=id=>units.find(d=>d.id===id);
 function availableDecks(state){
  const changes=state.unitChanges||{};
- return [...state.decks,...units.map(d=>Object.hasOwn(changes,d.id)?changes[d.id]:d).filter(Boolean)];
+ return [...state.decks,...units.map(d=>Object.prototype.hasOwnProperty.call(changes,d.id)?changes[d.id]:d).filter(Boolean)];
 }
 // Edits and undo replace the affected collection. Selection changes need
 // only an ID lookup and never invalidate the bank catalogue.
@@ -3051,8 +3336,21 @@ function classroomJSON(state){
 }
 function save(){
  clearTimeout(selectionSave);selectionSave=0;
- try{localStorage.setItem(storeKey,classroomJSON(S));return true}
- catch{queueMicrotask(()=>say('本机空间不足，保存失败，当前页面仍可使用。换电脑或关闭前请打包课件',4200));return false}
+ portableBanks?.write();
+ const rosterSaved=portableClasses?.write();
+ const queued=sourceData?.track();
+ const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():S;
+ try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
+ catch{
+  sourceData?.cached(false);
+  if(!portableBanks&&!sourceData)trackHTMLChanges();
+  queueMicrotask(()=>{
+   if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
+  });
+  return !!(rosterSaved||queued);
+ }
+ if(!portableBanks&&!sourceData)trackHTMLChanges();
+ return true;
 }
 function say(text,ms=2600){
  clearTimeout(msgTimer);
@@ -3061,11 +3359,15 @@ function say(text,ms=2600){
  msgTimer=setTimeout(()=>toast.classList.remove('show'),ms);
 }
 function setView(view,html){
+ const scrolled=window.scrollX||window.scrollY;
+ if(view!=='modes')warmArtwork([]);
  if(view!=='arena')document.body.classList.remove('riverActive');
  rally.stop();
  theatre.clear();
  $$('.celebration').forEach(node=>node.remove());
- const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;window.scrollTo(0,0);syncMix();sceneMotion(view,previous);
+ const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;
+ if(scrolled)window.scrollTo(0,0);
+ syncMix();sceneMotion(view,previous);
 }
 function dismiss(){
  if(modal.open)clearShow();
@@ -3077,7 +3379,7 @@ function panel(title,body,foot='',opts={}){
  const oldTop=modal.open&&opts.keep?modal.querySelector('.body')?.scrollTop:0;
  document.body.appendChild(toast);
  modal.className=opts.size||'';exitModal=opts.close||dismiss;ignoreClose=!!opts.block;
- modal.innerHTML=`<header class="dialogTop"><h2 id="modalTitle">${title}</h2>${opts.nox?'':ib('close','close','关闭')}</header><div class="body">${body}</div>${foot?`<footer class="dialogFoot">${foot}</footer>`:''}`;
+ modal.innerHTML=`<header class="dialogTop"><h2 id="modalTitle">${title}</h2>${opts.tools||''}${opts.nox?'':ib('close','close','关闭')}</header><div class="body">${body}</div>${foot?`<footer class="dialogFoot">${foot}</footer>`:''}`;
  if(!modal.open)modal.showModal();
  if(oldTop)modal.querySelector('.body').scrollTop=oldTop;
 }
@@ -3111,6 +3413,155 @@ act.full=async()=>{
  catch{say('请尝试使用 F11 或系统全屏按钮')}
 };
 
+// The Windows and Mac shells provide this bridge. HTML lessons keep their own storage.
+function bankFields({decks,unitChanges,current}){return {decks,unitChanges,current}}
+function openPortableBanks(bridge,state){
+ if(!bridge)return null;
+ const local=bankFields(state);
+ let disk;
+ try{disk=bridge.load()}catch{disk={status:'unavailable'}}
+ const recoveryKey=disk.id?'starDuel.pending.'+disk.id:null;
+ let last=null,warning='',pending=false,retry=false;
+ const notify=()=>queueMicrotask(()=>say(warning,7000));
+ function remember(){
+  last=bankFields(state);
+ }
+ function write(force=false){
+  if(!force&&last&&last.decks===state.decks&&last.unitChanges===state.unitChanges&&last.current===state.current)return;
+  remember();
+  if(!disk.token)return; // Unreadable files must not be replaced with a fresh local library.
+  const json=JSON.stringify(last);
+  let result;
+  try{result=bridge.save(json)}catch{result={status:'unavailable'}}
+  retry=result.status==='unavailable';
+  if(result.status==='ok'){
+   disk=result;
+   if(pending)try{localStorage.removeItem(recoveryKey)}catch{}
+   pending=false;warning='';
+   return;
+  }
+  const reason=result.status==='changed'?'其他窗口已更改题库，请先导出课件再重开游戏。':
+   result.status==='invalid'?'题库格式或大小超出限制，请导出课件。':'无法写入游戏文件夹，请检查 U 盘和写入权限。';
+  warning=reason+'本次修改未随文件夹保存。';
+  if(recoveryKey&&retry&&disk.status!=='new'){
+   try{
+    localStorage.setItem(recoveryKey,JSON.stringify({token:disk.token,banks:last}));
+    pending=true;warning=reason+'修改暂存在本机，请重试保存。';
+   }catch{warning=reason+'修改仅在当前窗口，请立即导出课件。'}
+  }
+  notify();
+ }
+ if(disk.data){
+  const incoming=JSON.parse(disk.data);
+  Object.assign(state,bankFields(incoming));
+  if(disk.status==='backup'){
+   warning='随身题库异常，已读取上一份备份。请核对题目后重新保存。';retry=true;
+  }
+  try{
+   const draft=JSON.parse(localStorage.getItem(recoveryKey));
+   if(draft&&draft.token===disk.token&&Array.isArray(draft.banks?.decks)&&draft.banks.unitChanges){
+    Object.assign(state,bankFields(draft.banks));pending=true;retry=true;
+    warning='已恢复本机暂存的修改，尚未写入游戏文件夹。请在题库中重试保存。';
+   }
+  }catch{}
+  remember();
+ }else if(disk.status!=='new'){
+  warning='随身题库无法读取，已保留原文件。当前仅使用本机题库，请先备份再检查文件。';
+ }
+ if(warning)notify();
+ if(disk.status==='new')write();
+ return {
+  write,
+  // Keep the PC's previous banks untouched when opening a USB copy. Other settings remain local.
+  profile:()=>disk.data||disk.status==='ok'?{...state,...local}:state,
+  status:()=>({warning,retry})
+ };
+}
+const portableBanks=openPortableBanks(!bundle&&window.starDuelBanks,S);
+function bankStorageBanner(){
+ if(!portableBanks)return htmlStorageBanner();
+ const {warning,retry}=portableBanks.status();
+ if(!warning)return '';
+ return '<div class="bankStorage warning" role="status"><span>'+esc(warning)+'</span>'+
+  (retry?btn('retryBanks','重试保存','sm'):'')+'</div>';
+}
+act.retryBanks=()=>{
+ portableBanks.write(true);
+ library();
+ if(!portableBanks.status().warning)say('题库已写入游戏文件夹');
+};
+// Roster files are separate, so a teacher can carry questions without any student names.
+function rosterFields(s){
+ const classes=(s.classes||[]).map(({id,label,people})=>({id,label,people}));
+ return {classes,lastClass:classes.some(c=>c.id===s.lastClass)?s.lastClass:classes[0]?.id||''};
+}
+// Keep draw progress local. Indices let a folder reopen without caching a second list of names.
+function restoreClassProgress(state,id){
+ if(state.roll?.classId)state.roll=undefined;
+ const memory=state.portableProgress;
+ if(memory?.id!==id)return;
+ for(const c of state.classes){
+  const p=memory.records?.[c.id];if(!p||p.count!==c.people.length)continue;
+  const names=indices=>indices.map(i=>c.people[i]).filter(Boolean);
+  c.progress={round:p.round,used:names(p.used),absent:names(p.absent).join('、')};
+  if(p.playing)state.roll={...c.progress,single:p.single,type:'names',first:1,last:40,names:c.people.join('\n'),classId:c.id,classTitle:c.label};
+ }
+}
+function classProfile(s,id,host){
+ const records={};
+ for(const c of s.classes||[]){
+  const playing=s.roll?.classId===c.id,p=playing?s.roll:c.progress;
+  if(!p)continue;
+  const ids=names=>names.map(n=>c.people.indexOf(n)).filter(i=>i>=0);
+  records[c.id]={count:c.people.length,round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
+ }
+ return {...s,classes:host.classes,lastClass:host.lastClass,roll:s.roll?.classId?host.roll:s.roll,
+  portableProgress:{id,records}};
+}
+function openPortableClasses(bridge,state){
+ if(!bridge)return null;
+ let disk;
+ try{disk=bridge.load()}catch{disk={status:'unavailable'}}
+ const host={classes:state.classes||[],lastClass:state.lastClass,roll:state.roll};
+ const localDraft='starDuel.pendingClasses.'+disk.id;
+ let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false;
+ if(!disk.token)warning='随身班级文件无法读取，原文件已保留。当前仅使用本机名单。';
+ if(active){
+  let incoming=JSON.parse(disk.data);
+  try{
+   const cached=JSON.parse(localStorage.getItem(localDraft));
+   if(cached?.token===disk.token&&Array.isArray(cached.roster?.classes)){
+    incoming=cached.roster;draft=true;warning='已恢复暂存的名单，请重试保存，确认成功后再复制。';
+   }
+  }catch{}
+  Object.assign(state,rosterFields(incoming));previous=state.classes;selected=state.lastClass;
+  restoreClassProgress(state,disk.id);
+ }
+ function profile(s){
+  return active?classProfile(s,disk.id,host):s;
+ }
+ function write(force=false){
+  if(!disk.token||(!force&&previous===state.classes&&selected===state.lastClass))return;
+  const roster=rosterFields(state);let res;
+  try{res=bridge.save(JSON.stringify(roster))}catch{res={status:'unavailable'}}
+  previous=state.classes;selected=state.lastClass;
+  if(res.status==='ok'){
+   if(draft)try{localStorage.removeItem(localDraft)}catch{}
+   disk=res;active=true;draft=false;warning='';return true;
+  }
+  warning=res.status==='changed'?'名单已在其他窗口更改，请先导出课件并勾选班级名单。':'名单未写入游戏文件夹，请检查可用空间和写入权限。';
+  if(res.status==='unavailable'&&disk.status!=='new'){
+   try{localStorage.setItem(localDraft,JSON.stringify({token:disk.token,roster}));draft=true;warning+='修改已暂存本机。'}catch{}
+  }
+  if(disk.status==='new')active=false;
+  queueMicrotask(()=>say(warning+' 请勿直接复制。',6500));
+ }
+ // Seed even an empty roster so a copied folder cannot silently pick up a classroom PC's names.
+ if(disk.status==='new')write(true);
+ return {profile,write,status:()=>({active,warning,ready:!!disk.token})};
+}
+const portableClasses=openPortableClasses(!bundle&&window.starDuelClasses,S);
+
 // Each game has one task for the class. The deck, gestures and teacher controls stay shared.
 const modes=[
  {id:'solo',name:'单人对战',tag:'挑战星核守卫',icon:'bolt',short:'一人选英雄，答题对战系统',rule:'一名同学独立选英雄，面对会自动作答的星核守卫。答对三题释放大招，双方答完或时间到时比总分，同分平局。'},
@@ -3139,24 +3590,28 @@ function matchLabel(i){if(mode==='solo'&&!i&&soloName)return soloName;if(mode===
 function dock(inHall=false,inSeats=false){
  const r=S.rules;
  const count=inHall?`上限 ${r.goal} 题`:mode==='pairs'?`每人 ${questionCount()} 对`:mode==='rush'||mode==='randomOne'?`共 ${questionCount()} 题`:`每${['random','multi','solo'].includes(mode)?'人':'队'} ${questionCount()} 题`;
- return `<div class="dock${inHall?' hallDock':''}">${inHall?launchButton()+rosterEntry('hall'):inSeats&&mode!=='randomOne'?rosterEntry('seats'):''}<button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>打包课件</span></button></div>`;
+ return `<div class="dock${inHall?' hallDock':''}">${inHall?launchButton()+rosterEntry('hall'):inSeats&&mode!=='randomOne'?rosterEntry('seats'):''}<button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>导出课件</span></button></div>`;
 }
 function backBtn(what='hall',text='模式大厅'){return btn(what,icon('back')+`<span>${text}</span>`,'toolbar-btn backBtn','',`aria-label="${text}"`)}
-function scene(id){
+const hallArt={classic:'nova00',random:'nova10',rush:'nova05',tug:'nova17',solo:SOLO_BOSS,multi:['nova06','nova16','nova08'],pairs:'nova21',grid:'nova18'};
+const scene=(()=>{
  const art=(hero,cls='')=>`<i class="poster art ${hero} ${cls}"></i>`;
- return `<span class="scene" aria-hidden="true"><i class="rays"></i><i class="scenery"></i>${({
- classic:art('nova00'),
- random:`<i class="cardBack"><i class="art nova10"></i></i><i class="cardFront"><b>?</b></i><i class="die">${[0,1,2,3,4].map(()=>'<i></i>').join('')}</i>`,
- rush:`<i class="zap"></i>`+art('nova05'),
- tug:art('nova17')+'<i class="braid"></i><i class="pennant"></i>',
- solo:art(SOLO_BOSS)+'<i class="partyBadge">1 人 · AI</i>',
- multi:['nova06','nova16','nova08'].map(hero=>`<i class="teamSlice ${hero}"><span></span></i>`).join(''),
- pairs:art('nova21')+`<i class="matchGem">${icon('star')}</i><i class="matchGem twin">${icon('star')}</i>`,
- grid:`<i class="constellation">${idxList(9).map(n=>`<i class="${[0,4,8].includes(n)?'lit':[2,3].includes(n)?'rival':''}"></i>`).join('')}</i>`+art('nova18')
- })[id]}<i class="gleams"></i></span>`;
-}
+ const artwork={
+ classic:art(hallArt.classic),
+ random:`<i class="cardBack"><i class="art ${hallArt.random}"></i></i><i class="cardFront"><b>?</b></i><i class="die">${[0,1,2,3,4].map(()=>'<i></i>').join('')}</i>`,
+ rush:`<i class="zap"></i>`+art(hallArt.rush),
+ tug:art(hallArt.tug)+'<i class="braid"></i><i class="pennant"></i>',
+ solo:art(hallArt.solo)+'<i class="partyBadge">1 人 · AI</i>',
+ multi:hallArt.multi.map(hero=>`<i class="teamSlice ${hero}"><span></span></i>`).join(''),
+ pairs:art(hallArt.pairs)+`<i class="matchGem">${icon('star')}</i><i class="matchGem twin">${icon('star')}</i>`,
+ grid:`<i class="constellation">${idxList(9).map(n=>`<i class="${[0,4,8].includes(n)?'lit':[2,3].includes(n)?'rival':''}"></i>`).join('')}</i>`+art(hallArt.grid)
+ };
+ return id=>`<span class="scene" aria-hidden="true"><i class="rays"></i><i class="scenery"></i>${artwork[id]}<i class="gleams"></i></span>`;
+})();
 function hall(){
  stopGame();stopRolling();soloName='';mode='classic';pair=null;locked=[false,false];
+ warmArtwork(S.teams.flatMap((t,i)=>realmHeroes[heroOf(t,i).group??0].map(h=>h.id)));
+ cinema.warm();
  setView('modes',`<div class="stage hall"><header class="topbar">${backBtn('cover','返回封面')}${ornament('选择模式')}${toolsBar()}</header><div class="portals">${modes.map((m,i)=>`<button class="portal ${m.id}" style="--n:${i}" data-do="mode" data-v="${m.id}" aria-label="${m.name}，${m.short}">${scene(m.id)}<span class="portalText"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span><span class="portalArrow">${icon('right')}</span></button>`).join('')}</div>${dock(true)}</div>`);
 }
 act.hall=hall;
@@ -3571,10 +4026,10 @@ function avatarEditor(img,name){
   const ok=storeGallery();dismiss();
   if(inDojo){
    act.selectActor(side+':'+(starters.length+gallery.length-1));
-   if(!ok)say('本次可用。存储空间不足，请打包课件',4800);
+   if(!ok)say('本次可用。存储空间不足，请导出课件',4800);
    return;
   }
-  choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请打包课件',ok?1900:4800);
+  choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请导出课件',ok?1900:4800);
  };
 }
 function portrait(h){return h.img?`<img class="${h.photo?'photo':''}" src="${h.img}" alt="" draggable="false">`:`<i class="art novaFace ${h.id}" aria-hidden="true"></i>`}
@@ -3804,7 +4259,7 @@ function clearCaster(i){
  shots=shots.filter(shot=>shot.i!==i);
  $$('.cutIn.edge'+i).forEach(node=>node.remove());
 }
-function sparkAt(el,i,kit){if(!el||lowFX())return;queueFX({type:'arrival',i,kit,a:xy(el),life:770})}
+function sparkAt(el,i,kit){if(!el||lowFX())return;queueFX({type:'arrival',i,kit,origin:el,life:770})}
 // Close-ups appear only in the stage area. Answer buttons are always accessible.
 function cutIn(i,h,a,bounds,demo,life){
  const k=spellOf(h),label=document.createElement('aside');label.className=`cutIn edge${i}`;
@@ -4119,12 +4574,15 @@ function editor(){
   if((raw.value!==initial||name.value!==editDeck.name)&&!confirm('离开后将丢弃本次未保存的编辑，确认返回？'))return;
   disposeEditor();library();
  }
- panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}"><div class="row io">${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template','下载模板','sm')}${btn('sample','填入示例','sm')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
- <p class="note">${mode==='pairs'?'消消乐只需两列，左列题目，右列正确答案。每行一对，至少两个不同答案。可以粘贴 Excel 表格，也能用其他模式的题库。':'每行一题，按「题目、正确答案、干扰项 1、干扰项 2、干扰项 3、解析」分列。支持从 Excel 粘贴，也能导入带表头的「题目、A、B、C、D、答案、解析」。仅填前两列时自动配选项。'}</p>
- <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="8" placeholder="可粘贴表格，也可用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,不是,是">${esc(initial)}</textarea><div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide',block:true,close:back});
+ panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}">
+ <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
+ <p class="note">${mode==='pairs'?'每行一对，左列题目，右列正确答案。至少需要两个不同答案，也可使用其他模式的题库。':'每行一题，按顺序粘贴以下各列。只填题目和正确答案时，系统会自动搭配选项。'}</p>
+ ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span></div>'}
+ <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="8" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
  const raw=$('#raw'),name=$('#deckName'),status=$('#validation'),fileInput=$('#file');
  const controller=new AbortController();
- let timer=0,cachedText=null,cachedList=null,loading=false;
+ let timer=0,cachedText=null,cachedList=null,loading=false,imported=false;
+ raw.onpaste=event=>{if(/[\n\r\t]/.test(event.clipboardData?.getData('text/plain')||''))imported=true};
  // Do not keep the detached textarea and its parsed 5000 rows alive in act.
  function disposeEditor(){
   clearTimeout(timer);controller.abort();
@@ -4164,7 +4622,7 @@ function editor(){
  };
  raw.oninput();
  act.sample=()=>{raw.value+=(raw.value.trim()?'\n':'')+asText(examples);if(!name.value)name.value='示例挑战';parse()};
- act.clearRaw=()=>{raw.value='';raw.oninput()};
+ act.clearRaw=()=>{raw.value='';imported=false;raw.oninput()};
  act.readFile=()=>fileInput.click();
  function setLoading(active){
   loading=active;raw.readOnly=active;fileInput.disabled=active;
@@ -4184,6 +4642,7 @@ function editor(){
    if(!fileInput.isConnected||!rows)return;
    const incoming=prepareRows(rows);
    const merged=current.length?prepareRows(current.concat(incoming.list),false):incoming;
+   if(merged.list.length>current.length)imported=true;
    raw.value=asText(merged.list);
    validated(raw.value,merged);
    if(!name.value.trim())name.value=file.name.replace(/\.[^.]+$/,'').slice(0,30);
@@ -4203,26 +4662,79 @@ function editor(){
    const previous=new Map(editDeck.list.map((r,i)=>[norm(r[0]),editDeck.subjects[i]]));
    d.subjects=list.map((r,i)=>previous.get(norm(r[0]))||(list.length===editDeck.list.length&&editDeck.subjects[i])||'自选');
   }
+  const ask=imported&&raw.value!==initial;
   disposeEditor();
-  if(existing)return commitDeck(d,'题库已保存',{reset:true});
-  applyDeckChange(d.id,d);S.current=d.id;save();refreshSetup();say('已使用「'+title+'」');
+  if(existing)return commitDeck(d,'题库已保存',{reset:true,imported:ask});
+  applyDeckChange(d.id,d);S.current=d.id;const saved=save();refreshSetup();
+  if(!ask||!offerHTMLSave('已添加「'+title+'」 · '+list.length+' 道题',dismiss,saved))say('已使用「'+title+'」');
  };
 }
 act.loadPack=()=>$('#course').click();
+function courseBanks(data){
+ const validId=v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v)&&!Object.prototype.hasOwnProperty.call(Object.prototype,v);
+ function parseBank(d,id){
+  if(!d||!validId(id)||!Array.isArray(d.list)||!d.list.every(row=>Array.isArray(row)&&row.every(v=>typeof v==='string'))||!clean(d.name))throw Error();
+  const {list}=prepareRows(d.list,false);
+  const next={id,name:clean(d.name).slice(0,32),tag:clean(d.tag||'自选').slice(0,12),list};
+  if(Array.isArray(d.subjects)&&d.subjects.length===list.length)next.subjects=d.subjects.map(x=>clean(x).slice(0,12));
+  return next;
+ }
+ if(!data.library){
+  const next=parseBank(data.deck,uid());
+  return {decks:[next,...S.decks],unitChanges:S.unitChanges,current:next.id};
+ }
+ const full=data.library,unitsChanged={},seen=new Set(units.map(d=>d.id));
+ for(const [key,d] of Object.entries(full.unitChanges)){
+  if(!seen.has(key))throw Error();
+  unitsChanged[key]=d===null?null:parseBank(d,key);
+ }
+ const decks=full.decks.map(d=>{
+  if(seen.has(d.id))throw Error();seen.add(d.id);return parseBank(d,d.id);
+ });
+ const result={decks,unitChanges:unitsChanged,current:full.current},list=availableDecks(result);
+ if(!list.some(d=>d.id===result.current))result.current=list[0]?.id||'';
+ return result;
+}
+function courseRoster(raw){
+ if(!raw)return null;
+ const labels=new Set(),classes=raw.classes.map(c=>{
+  const label=clean(c.label).slice(0,24);
+  if(!label||labels.has(norm(label))||!Array.isArray(c.people)||c.people.some(n=>typeof n!=='string'))throw Error();
+  labels.add(norm(label));
+  const preview=rosterPreview(c.people.map(n=>[n]),{head:-1,name:0,num:-1});
+  if(preview.issues.length||preview.people.length!==c.people.length)throw Error();
+  return {id:uid(),label,people:preview.people};
+ });
+ const last=raw.classes.findIndex(c=>c.id===raw.lastClass);
+ return {classes,lastClass:(classes[last]||classes[0])?.id};
+}
 async function loadCourse(e){
- const input=e.target,file=input.files[0];input.value='';if(!file)return;if(file.size>16*1024*1024)return say('课件超过 16 MB，请先精简图片');
+ const input=e.target,file=input.files[0];input.value='';if(!file)return;if(file.size>96*1024*1024)return say('课件超过 96 MB，请先精简图片');
  try{
   const data=JSON.parse(await file.text());if(!input.isConnected)return;
-  const d=data.deck,r=data.rules;if(!Array.isArray(d.list)||!d.list.every(row=>Array.isArray(row)&&row.every(v=>typeof v==='string'))||!clean(d.name)||!r||!Array.isArray(data.teams)||data.teams.length!==2)throw Error();
-  const {list}=prepareRows(d.list);const next={id:uid(),name:clean(d.name).slice(0,32),tag:clean(d.tag||'自选').slice(0,6),list};
-  if(Array.isArray(d.subjects)&&d.subjects.length===list.length)next.subjects=d.subjects.map(x=>clean(x).slice(0,6));
+  const r=data.rules;if(!r||!Array.isArray(data.teams)||data.teams.length!==2)throw Error();
+  const incoming=courseBanks(data),roster=courseRoster(data.roster);
+  const message=data.library?'将用课件中的 '+availableDecks(incoming).length+' 份题库替换当前全部题库。请先导出需要保留的内容。':
+   '加入「'+esc(incoming.decks[0].name)+'」共 '+incoming.decks[0].list.length+' 道题，原题库保留。';
+  const names=roster?'将用课件中的 '+roster.classes.length+' 个班级替换现有班级名单及对应抽签进度。':'班级名单保留。';
   const rules={...defaultRules};for(const [k,vs] of Object.entries({finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],effects:[true,false],illustrated:[true,false],cutin:[true,false],stageStyle:["ring","art","legacy"],turns:[true,false]}))if(vs.includes(r[k]))rules[k]=r[k];
   for(const key of ['goal','singleGoal'])if(validGoal(r[key]))rules[key]=r[key];
   const custom=(data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
   const seats=partySetup(data.partyHeroes,custom);
-  confirmBox('导入课堂课件',`<p>加入「${esc(next.name)}」共 ${list.length} 道题，切换为课件中的队伍、英雄和对局设置。原题库和战报保留。</p>`,'确认导入',()=>{for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);S.decks=[next,...S.decks];S.teams=teams;if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;S.rules=rules;S.current=next.id;save();document.body.classList.toggle('lite',!rules.effects);if(data.startMode==='randomOne')openSingleDraw();else if(data.startMode==='pairs'){mode='pairs';home()}else hall();say('课件已导入')},library);
- }catch(err){say('无法识别课件。请选择由「打包课件」生成的 JSON 文件。')}
+  const portable=portableClasses?.status()||sourceData?.connected();
+  const carry=roster&&portable?'<p class="note">导入后，学生姓名会随整个游戏文件夹一起复制。请勿公开分享。</p>':'';
+  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">使用课件的队伍、英雄和对局设置，战报保留。</p>',data.library||roster?'确认替换并导入':'确认导入',()=>{
+   for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
+   storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);
+   Object.assign(S,incoming);S.teams=teams;
+   if(roster){Object.assign(S,roster);if(S.roll?.classId)S.roll=defaultRoll()}
+   if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
+   S.rules=rules;const saved=save();document.body.classList.toggle('lite',!rules.effects);
+   if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
+   if(!offerHTMLSave(roster?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
+  },library,data.library||roster?'bad':'primary');
+ }catch(err){say('无法识别课件。请选择由「导出课件」生成的 JSON 文件。')}
 }
 
 // All editing routes replace a deck instead of mutating a shared row or a live report.
@@ -4262,12 +4774,13 @@ let openedDeck,undoBank=null,bankScroll=0,tableScroll=0,checkedRows=null;
 function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=''}
 function leaveLibrary(){
  stopVoice();undoBank=null;
+ if(!deck().id)return hall();
  if(openedDeck!==deck())refreshSetup();else dismiss();
 }
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
 act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
-function commitDeck(next,message,{reset=false,restore=false}={}){
+function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
  const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
@@ -4276,7 +4789,9 @@ function commitDeck(next,message,{reset=false,restore=false}={}){
  viewed=deckById(id)||deck();
  checkedRows=null;
  if(reset||restore||!next)resetPage();
- save();library();say(message);
+ const saved=save();
+ if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',library,saved))return;
+ library();say(message);
 }
 act.undoBank=()=>{
  if(!undoBank)return;
@@ -4294,8 +4809,9 @@ act.removeDeck=()=>{
  confirmBox('删除题库',`<p>确定删除「${esc(d.name)}」的全部 ${d.list.length} 道题吗？</p><p class="note">${switchInfo}${recover}已生成的战报会保留。</p>`,'确认删除',()=>commitDeck(null,'题库已删除'),library,'bad');
 };
 act.restoreBanks=()=>{
- const changed=units.filter(d=>Object.hasOwn(S.unitChanges,d.id));stopVoice();
+ const changed=units.filter(d=>Object.prototype.hasOwnProperty.call(S.unitChanges,d.id));stopVoice();
  panel(icon('restore')+'恢复内置题库',`<p class="note">选择要恢复的题库。其他题库和历史战报不受影响。</p><div class="restoreList">${changed.map(d=>`<div><div><b>${esc(d.name)}</b><p class="note">${S.unitChanges[d.id]?'已修改':'已删除'} · 原版 ${d.list.length} 题</p></div>${btn('restoreBank','恢复原版','sm',d.id)}</div>`).join('')||'<p class="note">所有内置题库都是原版。</p>'}</div>`,btn('close','返回','primary'),{close:library});
+ if(changed.length>1)$('#modal .dialogFoot').insertAdjacentHTML('afterbegin',btn('restoreAllUnits','恢复全部内置','sm'));
 };
 act.restoreBank=id=>{
  const original=baseDeck(id);if(!original)return;
@@ -4304,26 +4820,32 @@ act.restoreBank=id=>{
  confirmBox('恢复原版',`<p>将「${esc(S.unitChanges[id].name)}」恢复为「${esc(original.name)}」？当前对这份题库的修改会被替换。</p>`,'确认恢复',restore,act.restoreBanks);
 };
 
+function subjectIcon(d){
+ if(!baseDeck(d.id))return 'folder';
+ if(d.id.startsWith('en'))return 'letter';
+ return {mix:'layers',math:'math',sub0:'book',sub1:'flask',sub2:'globe',sub3:'temple'}[d.id]||'book';
+}
 function library(){
  const list=decks(),empty=!viewed.id;
- const labels=d=>baseDeck(d.id)?isBuilt(d)?'内置':'内置 · 已修改':'自建';
+ const labels=d=>baseDeck(d.id)?isBuilt(d)?'内置':'已修改':'自建';
  const options=list.map(d=>`<option value="${esc(d.id)}" ${d.id===viewed.id?'selected':''}>${d.id===S.current?'✓ ':''}${esc(d.name)}（${d.list.length} 题）</option>`).join('');
  const menu=list.map(d=>`<button type="button" class="bankLink" data-do="topic" data-v="${esc(d.id)}" aria-pressed="${viewed.id===d.id}">
- <span>${esc(d.name)}</span><small>${labels(d)} · ${d.list.length} 题${d.id===S.current?'<b>使用中</b>':''}</small></button>`).join('');
+ ${icon(subjectIcon(d))}<span><strong>${esc(d.name)}</strong><small>${labels(d)} · ${d.list.length} 题${d.id===S.current?'<b>'+icon('check')+'使用中</b>':''}</small></span></button>`).join('');
  const shelf=`<aside class="shelf"><div class="shelfHeading">全部题库 <span>${list.length}</span></div><div class="bankList">${menu}</div>
  ${empty?'':`<select id="decks" aria-label="选择题库">${options}</select>`}
- ${btn('restoreBanks',icon('restore')+'恢复内置','sm restoreBtn','',Object.keys(S.unitChanges).length?'':'disabled')}</aside>`;
+ <div class="shelfActions">${btn('restoreBanks',icon('restore')+'恢复内置','sm subtle','',Object.keys(S.unitChanges).length?'':'disabled')}
+ ${empty?'':btn('manageBanks',icon('selectList')+'批量删题库','sm subtle','','aria-label="批量删除题库" title="批量删除题库"')}</div></aside>`;
  const tools=`<div class="bankHead"><h3 title="${esc(viewed.name)}">${esc(viewed.name)}</h3><div class="bankTools">
- ${checkedRows?`<b id="selectionCount" aria-live="polite"></b>${btn('batch','取消选择','sm')+btn('deleteBatch','删除所选','sm bad')}`:btn('editDeck',icon('edit')+'编辑题库','sm')+btn('copyDeck',icon('copy')+'复制题库','sm')+btn('removeDeck',icon('trash')+'删除题库','sm dangerLink')}</div></div>
+ ${checkedRows?`<b id="selectionCount" aria-live="polite"></b>${btn('batch','取消选择','sm')+btn('deleteBatch','删除所选','sm bad')}`:btn('editDeck',icon('edit')+'编辑题库','sm subtle')+btn('copyDeck',icon('copy')+'复制题库','sm subtle')+btn('removeDeck',icon('trash')+'删除题库','sm subtle dangerLink')}</div></div>
  <div class="searchRow"><label>${icon('find')}<input id="wSearch" type="search" aria-label="搜索题目" placeholder="搜索题目或答案" value="${esc(search)}"></label>
- ${checkedRows?'':btn('batch','批量删除','sm')+btn('addQuestion',icon('plus')+'添加题目','sm addRow')}</div>`;
- const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>#</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
- <div class="spread pager"><span id="countWords"></span><div class="row">${ib('page','back','上一页','-1','sm')}<span id="pageText"></span>${ib('page','right','下一页','1','sm')}</div></div>`;
+ ${checkedRows?'':btn('batch',icon('selectList')+'批量删题目','sm','','aria-label="批量删除题目"')+btn('addQuestion',icon('plus')+'添加题目','sm addRow')}</div>`;
+ const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>序号</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
+ <div class="spread pager"><span id="countWords" aria-live="polite"></span><nav aria-label="题目分页">${ib('page','back','上一页','-1','sm subtle')}<span id="pageText"></span>${ib('page','right','下一页','1','sm subtle')}</nav></div>`;
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
- const imports=`<div class="bankImports">${btn('newDeck',icon('plus')+'新建 / 导入','sm primary')+btn('loadPack','导入课件','sm')}<input type="file" id="course" hidden accept=".json"></div>`;
- const foot=(empty?'':btn('packDeck',icon('download')+'打包课件','subtle')+btn('deckCSV','导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank','撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck','使用题库','primary'));
- panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',close:leaveLibrary});
- $('#modal .dialogTop h2').insertAdjacentHTML('afterend',imports);
+ const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json"></div>`;
+ const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
+ panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
+ $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());
  $('#course').onchange=loadCourse;
  if(empty)return;
  const menuEl=$('.bankList');menuEl.scrollTop=bankScroll;
@@ -4361,16 +4883,33 @@ function displayRows(top=0){
  const page=matches?matches.slice(start,end):Array.from({length:end-start},(_,i)=>i+start);
  $('#vList').innerHTML=page.map(i=>{
   const [w,m,b,c,d,n]=viewed.list[i];
+  const options=[b,c,d].filter(Boolean).map(value=>`<span>${esc(value)}</span>`);
   return `<tr>
  <td>${i+1}</td><td>${esc(w)}${clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td>${esc([b,c,d].filter(Boolean).join(' / ')||'自动生成')}</td>
- <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${btn('editQuestion','编辑','sm',i,`aria-label="编辑第 ${i+1} 题"`)}${btn('removeQuestion','删除','sm dangerLink',i,`aria-label="删除第 ${i+1} 题"`)}</div>`}</td></tr>`;
- }).join('')||'<tr><td colspan="5" class="centerText">没有匹配的题目</td></tr>';
+ <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||'<em>自动生成</em>'}</td>
+ <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
+ }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
  const scroll=$('.tableScroll');scroll.scrollTop=top;tableScroll=scroll.scrollTop;scroll.onscroll=()=>{tableScroll=scroll.scrollTop};
- $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 / 同题共 '+questionCount(viewed,S.rules,'classic')+' / '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
- $('#pageText').textContent=(pageNo+1)+' / '+total;$$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
+ $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
+ $('#pageText').innerHTML=pageLinks(pageNo,total);
+ $$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
 }
+function pageLinks(current,total){
+ const links=[`<span class="pageFraction">${current+1} / ${total}</span>`];
+ // Bound the number of buttons even for large imported banks.
+ const first=clamp(current-1,1,Math.max(1,total-4));
+ const last=Math.min(first+2,total-2);
+ const add=i=>links.push(btn('goPage',i+1,'sm subtle',i,`aria-label="第 ${i+1} 页"${i===current?' aria-current="page"':''}`));
+ add(0);
+ if(first>1)links.push('<i>…</i>');
+ for(let i=first;i<=last;i++)add(i);
+ if(last<total-2)links.push('<i>…</i>');
+ if(total>1)add(total-1);
+ return links.join('');
+}
+act.clearSearch=()=>{search='';pageNo=0;$('#wSearch').value='';displayRows();$('#wSearch').focus()};
+act.goPage=v=>{pageNo=+v;displayRows();$('#pageText [aria-current]')?.focus({preventScroll:true})};
 act.page=v=>{pageNo+=+v;displayRows()};act.sayWord=v=>speak(viewed.list[v][0]);
 
 act.batch=()=>{checkedRows=checkedRows?null:new Set();stopVoice();library()};
@@ -4443,30 +4982,279 @@ function questionForm(i,draft){
  };
 }
 
-act.packQuick=()=>{if(!deck().id)return act.library();viewed=deck();packDialog(false)};
-act.packDeck=()=>packDialog(true);
-function packDialog(fromLibrary){
- stopVoice();const back=fromLibrary?library:dismiss,assigned=party.slice(0,seatCount()).map(p=>p.hero);
+// A single selection dialog keeps list deletion separate from question-row editing.
+function chooseRemovals(kind,records,onDelete,back){
+ const names=kind==='bank'?'题库':kind==='people'?'学生':'班级',unit=kind==='bank'?'份':kind==='people'?'名':'个';
+ const selected=new Set();
+ const dispose=()=>{delete act.onlyCustom;delete act.confirmItems};
+ function choose(){
+  const rows=records.map((r,i)=>`<label class="removeItem"><input type="checkbox" data-index="${i}" ${selected.has(r.id)?'checked':''}><span><b>${esc(r.name)}</b><small>${esc(r.detail)}</small></span></label>`).join('');
+  const hint=kind==='bank'?'内置题库可恢复原版，已保存的战报不受影响。':kind==='people'?'只修改当前班级。选中所有学生会同时删除这个班级。':'将同时清除所选班级的抽签记录，已保存的队伍和战报保留。';
+  panel('批量删除'+names,`<div class="removeToolbar"><label><input id="toggleAllItems" type="checkbox">全选</label>${kind==='bank'?btn('onlyCustom','仅选自建','sm'):''}<strong id="removeCount" aria-live="polite"></strong></div><div class="removeItems">${rows}</div><p class="note">${hint}</p>`,btn('close','取消')+btn('confirmItems','删除所选','bad'),{size:'collectDialog',close:()=>{dispose();back()}});
+  const all=$('#toggleAllItems'),boxes=$$('.removeItem input'),submit=$('[data-do=confirmItems]');
+  function paint(){
+   all.checked=selected.size===records.length;all.indeterminate=!all.checked&&!!selected.size;
+   boxes.forEach((b,i)=>b.checked=selected.has(records[i].id));
+   $('#removeCount').textContent='已选 '+selected.size+' / '+records.length+' '+unit;
+   submit.disabled=!selected.size;
+   submit.textContent=all.checked?'删除全部'+names:'删除所选'+names;
+  }
+  all.onchange=()=>{selected.clear();if(all.checked)records.forEach(r=>selected.add(r.id));paint()};
+  boxes.forEach((b,i)=>b.onchange=()=>{if(b.checked)selected.add(records[i].id);else selected.delete(records[i].id);paint()});
+  act.onlyCustom=()=>{selected.clear();records.filter(r=>r.custom).forEach(r=>selected.add(r.id));paint()};
+  act.confirmItems=()=>{
+   if(!selected.size)return;
+   const items=records.filter(r=>selected.has(r.id)),total=items.reduce((n,r)=>n+r.count,0);
+   const list=items.slice(0,5).map(r=>'<li>'+esc(r.name)+'</li>').join('');
+   const extra=items.length>5?'<p>另有 '+(items.length-5)+' '+unit+'。</p>':'';
+   const summary=kind==='bank'?'共 '+total+' 道题。'+(all.checked?'删除后需要恢复内置或新建题库才能开局。':''):
+    kind==='people'?'将从「'+esc(items[0].detail)+'」移除所选学生。'+(all.checked?'班级也会被删除。':''):'共 '+total+' 名学生，同时清除相关抽签进度。';
+   confirmBox('确认删除'+(all.checked?'全部 ':' ')+items.length+' '+unit+names+'？','<ul class="deletePreview">'+list+'</ul>'+extra+'<p>'+summary+'</p><p class="note">可在当前窗口撤销本次删除。</p>','确认删除',()=>{dispose();onDelete(selected)},choose,'bad');
+  };
+  paint();
+ }
+ choose();
+}
+function withoutBanks(state,ids){
+ const decks=state.decks.filter(d=>!ids.has(d.id)),unitChanges={...state.unitChanges};
+ for(const d of units)if(ids.has(d.id))unitChanges[d.id]=null;
+ const available=availableDecks({decks,unitChanges});
+ const current=available.some(d=>d.id===state.current)?state.current:available[0]?.id||'';
+ return {decks,unitChanges,current};
+}
+act.manageBanks=()=>chooseRemovals('bank',decks().map(d=>({
+ id:d.id,name:d.name,custom:!baseDeck(d.id),count:d.list.length,
+ detail:(baseDeck(d.id)?isBuilt(d)?'内置':'已修改的内置题库':'自建')+' · '+d.list.length+' 题'+(d.id===S.current?' · 使用中':'')
+})),ids=>{
+ undoBank={before:bankFields(S),oldView:{id:viewed.id,search,pageNo,tableScroll,bankScroll}};
+ Object.assign(S,withoutBanks(S,ids));
+ viewed=deckById(viewed.id)||deck();resetPage();bankScroll=0;
+ save();library();say('已删除 '+ids.size+' 份题库，可点「撤销上次」恢复');
+},library);
+act.restoreAllUnits=()=>confirmBox('恢复全部内置题库？','<p>已修改的内置题库将还原为初始内容。所有自建题库保留。</p>','恢复原版',()=>{
+ undoBank={before:bankFields(S),oldView:{id:viewed.id,search,pageNo,tableScroll,bankScroll}};
+ S.unitChanges={};viewed=deck();S.current=viewed.id;resetPage();save();library();
+},act.restoreBanks);
+
+act.packQuick=()=>{viewed=deck();packDialog(dismiss)};
+act.packDeck=()=>packDialog(library);
+function courseText(data){
+ return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+}
+function courseHTML(json){
+ const end='</scr'+'ipt>';
+ const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
+ return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n<body>\n',shell,
+  '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
+}
+function packDialog(back){
+ stopVoice();
+ const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
  const custom=gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
- panel(icon('download')+'打包课件',`<div class="prose"><h3>${esc(viewed.name)} · ${viewed.list.length} 题</h3><p>课件包含当前题库、封面和课堂设置。${custom.length?'自定义英雄图片可在下方勾选。':''}HTML 课件可在教室电脑上用 Edge 直接打开，桌面版也可以导入 JSON 课件。${mode==='randomOne'?'打开课件后可直接进入单人随机。抽签名单和上场进度仅保存在本机。':mode==='pairs'?'本次保存的 HTML 可从封面直接进入知识消消乐。':mode==='multi'?'本次保存的 HTML 可从封面直接进入多人选角。':''}</p>
- ${custom.length?`<label class="agree"><input type="checkbox" id="withHeroes">包含双人及多人已选的自定义英雄图片（${custom.length} 张）</label>`:''}
- <label class="agree"><input type="checkbox" id="withRoster">包含两队队名、成员姓名和头像</label><p class="note">默认使用匿名阵容，多人 PK 和消消乐的选手姓名与抽签名单不打包。文件不含战绩、未出战的自定义图片和其他自建题库。${custom.length?'若英雄图片为学生照片，请注意分享范围。':''}</p></div>`,btn('close','返回')+btn('exportJSON','保存 JSON')+btn('exportGame',icon('download')+'保存 HTML','primary'),{close:back,size:'small'});
- act.exportJSON=()=>act.exportGame('json');
- act.exportGame=(format)=>{
-  const heroes=$('#withHeroes')?.checked?custom:[],teams=S.teams.map((t,i)=>({...($('#withRoster').checked?t:defaults(i)),hero:t.hero}));
+ const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
+ const include=(id,text)=>'<label class="agree"><input type="checkbox" id="'+id+'">'+text+'</label>';
+ const body='<div class="exportForm">'+
+  '<label>导出范围<select id="exportScope"><option value="all">全部题库（'+all.length+' 份，含自建 '+S.decks.length+' 份）</option>'+
+  (selected.id?'<option value="one">仅当前题库 · '+esc(selected.name)+'（'+selected.list.length+' 题）</option>':'')+'</select></label>'+
+  '<label>文件格式<select id="exportKind"><option value="html">HTML · 双击打开，离线使用</option><option value="json">JSON · 在游戏中导入</option></select></label>'+
+  '<div class="exportOptions"><b>附加选项</b>'+
+  (canLinkHTML()?include('linkHTML','本次使用期间，自动将全部题库和班级名单写入所选网页'):'')+
+  (groups.length?include('withClasses','包含班级名单（'+groups.length+' 个班，'+count+' 人）'):'<p class="note">尚未保存班级名单。</p>')+
+  include('withRoster','包含两队队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
+  '</div><p class="note" id="shareNote" role="status"></p></div>';
+ panel(icon('download')+'导出课件',body,btn('close','取消')+btn('exportGame',icon('download')+'导出课件','primary'),{close:back,size:'exportDialog'});
+ const checked=id=>!!$('#'+id)?.checked;
+ function summary(){
+  const auto=$('#linkHTML');
+  if(auto){
+   auto.disabled=$('#exportKind').value!=='html'||$('#exportScope').value!=='all';
+   if(auto.disabled)auto.checked=false;
+   for(const el of $$('.exportForm input:not(#linkHTML)')){
+    if(auto.checked){if(!el.disabled)el.dataset.previous=String(el.checked);el.checked=el.id==='withClasses'}
+    else if(el.disabled)el.checked=el.dataset.previous==='true';
+    el.disabled=auto.checked;
+   }
+   if(auto.checked){
+    $('#shareNote').classList.add('sensitive');
+    $('#shareNote').textContent='选择可写位置，之后的题库和名单修改会更新这个 HTML 文件。重新打开后需再次授权。含学生姓名，请勿公开分享。';
+    return;
+   }
+  }
+  const personal=['withClasses','withRoster','withHeroes'].some(checked);
+  const el=$('#shareNote');el.classList.toggle('sensitive',personal);
+  el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
+   ($('#exportKind').value==='html'?'导出为一个完整网页。后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
+ }
+ $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
+ act.exportGame=()=>{
+  if(checked('linkHTML'))return linkHTML(back);
+  const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
+  const heroes=checked('withHeroes')?custom:[],teams=S.teams.map((t,i)=>({...(checked('withRoster')?t:defaults(i)),hero:t.hero}));
   const present=[...starters,...heroes].map(h=>h.id);
   teams.forEach((t,i)=>{if(!present.includes(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
-  const data={id:uid(),...(usesSeats()?{startMode:mode}:{}),deck:{...(mode==='pairs'?pairedDeck(viewed):viewed),id:uid(),name:isBuilt(viewed)?(viewed.name+' · 课件'):viewed.name},rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
-  const json=JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-  if(format==='json'){download('星穹对决-'+viewed.name+'.json',json,'application/json');return back()}
-  const end='</scr'+'ipt>';
-  // Let Blob append the large scripts directly, instead of flattening a 10 MB
-  // string together with the teacher's lesson on every export.
-  const html=['<!doctype html>\n<html lang="zh-CN">\n',document.head.outerHTML,'\n<body>\n',shell,
-   '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
-  download('星穹对决-'+viewed.name+'.html',html,'text/html;charset=utf-8');back();say('请保存离线课件');
+  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
+  if(checked('withClasses'))data.roster=rosterFields(S);
+  if(full)data.library={...bankFields(S),current:selected.id||S.current};
+  else{
+   const single={...(mode==='pairs'?pairedDeck(selected):selected),id:uid()};
+   if(asJSON)data.deck=single;
+   else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
+  }
+  const json=courseText(data);
+  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster?'-含名单':'');
+  if(asJSON){
+   if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
+   download(title+'.json',json,'application/json');
+  }else{
+   download(title+'.html',courseHTML(json),'text/html;charset=utf-8');
+  }
+  back();say('请保存刚导出的课件文件');
  };
 }
+
+// The browser can update a chosen file only after a teacher grants access.
+// The handle is deliberately kept in memory for this tab, never in an export.
+const webSave={handle:null,revision:0,written:0,writing:false,failed:false};
+function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass]}
+let lastWebRefs=classroomRefs();
+const sourceData=typeof sourceID==='string'&&sourceID?openSourceData(sourceID):null;
+function canLinkHTML(){return !portableBanks&&!sourceData&&typeof window.showSaveFilePicker==='function'}
+function standaloneHTML(){
+ return !portableBanks&&!portableClasses&&!sourceData&&!(typeof sourceMarker!=='undefined'&&sourceMarker)
+  &&!/Electron\//i.test(window.navigator?.userAgent||'');
+}
+function classroomHTML(){
+ const data={id:uid(),library:bankFields(S),roster:rosterFields(S),rules:S.rules,coverArt:coverPair().map(h=>h.id)};
+ return courseHTML(courseText(data));
+}
+function chooseHTMLFile(){
+ return window.showSaveFilePicker({suggestedName:'星穹对决-随身课堂.html',types:[{description:'离线课堂网页',accept:{'text/html':['.html']}}]});
+}
+// Called only after committing an import, never from save() or a file preview.
+function offerHTMLSave(summary,back,localOK){
+ if(!standaloneHTML()||webSave.handle||webSave.writing)return false;
+ const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
+ const includeNames=count>0;
+ const auto=canLinkHTML()?'<label class="saveFollow"><input type="checkbox" id="followHTML">本次打开期间，自动保存到所选 HTML</label>':'';
+ const name='星穹对决-随身课堂'+(includeNames?'-含名单':'')+'.html';
+ const banks=decks().length,scope=banks+' 份题库'+(includeNames?' · '+groups.length+' 个班 · '+count+' 名学生':'');
+ const contents=includeNames?(banks?'题库和班级名单':'班级名单'):'题库';
+ const copyHint='换电脑上课时，请复制<strong>新下载的 HTML 文件</strong>。<br>双击就能使用当前'+contents+'，无需重新导入。';
+ const linkHint='要更新原文件，请在下一步选中它并确认覆盖。<br>换电脑时，复制<strong>保存后的文件</strong>，双击打开即可使用。';
+ const buttonLabel=linked=>icon('download')+(linked?'选择文件并保存':'下载新 HTML');
+ const body='<div class="saveSummary">'+icon('check')+'<b>'+esc(summary)+'</b></div>'+
+  '<p>'+(localOK?'这次导入的资料只保存在本机浏览器里，原 HTML 文件还没更新。':'浏览器空间不足，资料仅在当前页面。请在关闭前保存到 HTML 文件。')+'</p>'+
+  '<p class="saveHint" aria-live="polite">'+copyHint+'</p>'+
+  '<div class="saveScope">'+icon('book')+'<span>保存内容</span><strong>'+scope+'</strong></div>'+
+  (includeNames?'<p class="savePrivacy">文件含有学生姓名，请勿公开分享。</p>':'')+auto+
+  '<p class="saveProblem" role="alert" hidden></p>';
+ let saving=false;
+ function finish(){
+  if(saving)return;
+  delete act.saveImportHTML;back();
+ }
+ function skip(){
+  if(saving)return;
+  finish();say(localOK?'已留在本机，稍后可从「导出课件」保存':'资料仅在当前页面，请在关闭前导出课件',4200);
+ }
+ panel(icon('download')+'要把资料存进 HTML 吗？',body,
+  btn('close','暂不保存','subtle')+btn('saveImportHTML',buttonLabel(false),'primary'),
+  {size:'small htmlReminder',block:true,close:skip});
+ const toggle=$('#followHTML'),problem=$('.saveProblem');
+ if(toggle)toggle.onchange=()=>{
+  $('.saveHint').innerHTML=toggle.checked?linkHint:copyHint;
+  $('[data-do="saveImportHTML"]').innerHTML=buttonLabel(toggle.checked);
+  problem.hidden=true;
+ };
+ function report(message){problem.hidden=false;problem.textContent=message}
+ act.saveImportHTML=async(_,button)=>{
+  if(saving)return;
+  if(!toggle?.checked){
+   try{download(name,classroomHTML(),'text/html;charset=utf-8')}
+   catch{return report('无法生成 HTML，请检查浏览器可用空间，再试一次。')}
+   webSave.failed=false;
+   finish();say('请在浏览器下载记录中找到「'+name+'」，换电脑时复制这份文件。',5000);return;
+  }
+  saving=true;button.disabled=toggle.disabled=true;problem.hidden=true;
+  try{
+   webSave.handle=await chooseHTMLFile();
+   webSave.revision++;
+   button.textContent='正在保存…';
+   await writeLinkedHTML(false);
+   if(webSave.failed)throw Error('write');
+  }catch(err){
+   if(err.name!=='AbortError'){
+    toggle.checked=false;toggle.onchange();
+    report('无法自动写入。请点「下载新 HTML」保存一份新文件。');
+   }
+   return;
+  }finally{
+   saving=false;button.disabled=toggle.disabled=false;
+   button.innerHTML=buttonLabel(toggle.checked);
+  }
+  finish();say(htmlStatus(),4500);
+ };
+ return true;
+}
+function htmlStatus(){
+ if(sourceData)return sourceData.status();
+ if(webSave.failed)return '写入失败。请检查存储空间并重新导出，原网页未更新。';
+ if(webSave.writing)return '正在保存题库和班级名单，请等到保存完成再关窗口。';
+ if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。换电脑时请复制这份文件。'+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
+ return '修改已保存在本机';
+}
+function htmlStorageBanner(inClass=false,where='library'){
+ if(sourceData)return '<div data-source-slot="'+esc(where)+'" data-class-list="'+(inClass?'yes':'no')+'" style="display:contents">'+sourceData.banner(inClass,where)+'</div>';
+ if(!webSave.handle&&!webSave.failed)return '';
+ const inner='<span data-web-status role="status">'+esc(htmlStatus())+'</span>'+
+  (webSave.handle?btn('unlinkHTML','停止自动保存','sm','','data-stop-web'):'');
+ return '<div class="'+(inClass?'classStorage':'bankStorage')+(webSave.failed?' warning':'')+'">'+inner+'</div>';
+}
+function showWebStatus(){
+ for(const el of $$('[data-web-status]')){
+  if(!webSave.handle&&!webSave.failed){el.parentElement.remove();continue}
+  el.textContent=htmlStatus();el.parentElement.classList.toggle('warning',webSave.failed);
+ }
+ for(const el of $$('[data-stop-web]')){el.hidden=!webSave.handle;el.disabled=webSave.writing}
+}
+act.unlinkHTML=()=>{
+ if(webSave.writing)return;
+ webSave.handle=null;webSave.failed=false;showWebStatus();say('已停止自动保存，已写入的文件保留');
+};
+function trackHTMLChanges(){
+ const refs=classroomRefs();
+ if(refs.every((x,i)=>x===lastWebRefs[i]))return;
+ lastWebRefs=refs;webSave.revision++;
+ if(webSave.handle)writeLinkedHTML();
+}
+async function writeLinkedHTML(announce=true){
+ if(webSave.writing||!webSave.handle)return;
+ webSave.writing=true;webSave.failed=false;showWebStatus();
+ try{
+  while(webSave.written!==webSave.revision){
+   const revision=webSave.revision;
+   const contents=new Blob(classroomHTML(),{type:'text/html;charset=utf-8'});
+   const target=await webSave.handle.createWritable();
+   try{await target.write(contents);await target.close()}
+   catch(err){try{await target.abort()}catch{}throw err}
+   webSave.written=revision;
+  }
+ }catch{
+  webSave.handle=null;webSave.failed=true;
+ }finally{
+  webSave.writing=false;showWebStatus();if(announce)say(htmlStatus(),webSave.failed?7500:3300);
+ }
+}
+async function linkHTML(back){
+ if(webSave.writing)return say('请先等本次文件写入完成');
+ try{
+  const handle=await chooseHTMLFile();
+  webSave.handle=handle;webSave.revision++;back();await writeLinkedHTML();
+ }catch(err){if(err.name!=='AbortError')say('无法选择写入位置，请取消自动保存并直接导出 HTML。',4800)}
+}
+window.addEventListener('beforeunload',event=>{
+ if(webSave.writing||sourceData?.busy()){event.preventDefault();event.returnValue=''}
+});
 
 // Keep unfinished input out of the live rules until the teacher confirms the dialog.
 let goalDraft='',goalTouched=false;
@@ -4589,6 +5377,7 @@ function lockLabel(i){return waitingPick(i)?`${icon('clock')}等${sideLabel[draf
 function home(){
  stopGame();if(mode==='randomOne'&&!pair)return drawRoom();if(usesSeats())return partyLobby();stopRolling();previewStamp=[-1000,-1000];locked=mode==='solo'?[false,true]:[false,false];if(mode==='random'&&!pair)return drawRoom();
  rosterPage=S.teams.map((t,i)=>heroOf(t,i).group??0);
+ cinema.warm();
  const m=activeMode();
  setView('home',`<div class="stage lobby draft"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
  <div class="draftBar"><b>${icon(m.icon)}${m.name}</b><span>${modeHint()}</span>${canRace(mode)?finishTabs():''}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
@@ -4607,8 +5396,8 @@ function choose(i,id){
  const oldPage=rosterPage[i];clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];saveSelection();previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
  parent.querySelector('.onstage').innerHTML=displayHero(i,t);
  const changedPage=oldPage!==rosterPage[i];
- syncPick(i,changedPage);
- if(!changedPage){
+ if(changedPage)parent.querySelector('.rosterBar').innerHTML=barMarkup(i);
+ else{
   const bar=parent.querySelector('.rosterBar');
   for(const slot of bar.querySelectorAll('.slot[data-do="pick"]')){
    const selected=slot.dataset.v===i+':'+id;
@@ -4629,7 +5418,13 @@ function syncPick(i,redraw=true){
 }
 act.lock=v=>{
  const i=+v;if(screen!=='home'||mode==='solo'&&i===1||waitingPick(i)||taken(i,heroOf(S.teams[i],i).id))return;
- locked[i]=!locked[i];syncPick(i);
+ locked[i]=!locked[i];
+ // The last lock replaces this whole view synchronously. Avoid rendering and
+ // measuring another portrait rail and a glow that would never reach the screen.
+ if(locked.every(Boolean)&&deck().id){play('join');return begin()}
+ syncPick(i,false);
+ // Locking changes availability only. Reuse the decoded portraits and focus.
+ for(const button of $$('.camp.c'+i+' .rosterBar button'))button.disabled=locked[i]||button.classList.contains('taken');
  if(locked[i]){heroSeal($(`.camp.c${i}`));play('join');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else play('tap');
  if(locked.every(Boolean))return begin();
  if(distinctPick()){
@@ -5126,7 +5921,7 @@ function showResult(r){
 }
 act.again=()=>begin();
 act.history=()=>{
- panel(icon('trophy')+'课堂战报',`<p class="note">本机保留最近 30 场记录。点击一场比赛查看答题细节。</p><div class="records">${S.history.map((r,i)=>`<button data-do="past" data-v="${i}" class="record"><div>${r.mode==='randomOne'?esc(r.sides[0].name):usesSeats(r.mode)?r.sides.length+' 人同屏 · '+esc(r.name):esc(r.sides[0].name)+' · '+esc(r.sides[1].name)}<small>${modeInfo(r.mode).name} · ${fmtDate(r.date)}　${esc(r.name)} · ${r.seconds} 秒</small></div><div><b>${esc(resultTitle(r))}</b><small>${resultDetail(r)}</small></div>${icon('right')}</button>`).join('')||'<div class="empty">完成一局后，就能在这里看战报和重练错题。</div>'}</div>`,(S.history.length?btn('clearReports','清空记录','subtle'):'')+'<i class="fill"></i>'+btn('close','返回','primary'));
+ panel(icon('trophy')+'课堂战报',`${S.history.length?'<p class="note">本机保留最近 30 场记录，点击一场比赛查看答题细节。</p>':''}<div class="records">${S.history.map((r,i)=>`<button data-do="past" data-v="${i}" class="record"><div>${r.mode==='randomOne'?esc(r.sides[0].name):usesSeats(r.mode)?r.sides.length+' 人同屏 · '+esc(r.name):esc(r.sides[0].name)+' · '+esc(r.sides[1].name)}<small>${modeInfo(r.mode).name} · ${fmtDate(r.date)}　${esc(r.name)} · ${r.seconds} 秒</small></div><div><b>${esc(resultTitle(r))}</b><small>${resultDetail(r)}</small></div>${icon('right')}</button>`).join('')||`<div class="empty">${icon('trophy')}<h3>还没有对局记录</h3><p>完成一局后，可在这里查看成绩、回顾答题和重练错题。</p><small>本机保留最近 30 场战报</small></div>`}</div>`,(S.history.length?btn('clearReports','清空记录','subtle'):'')+'<i class="fill"></i>'+btn('close','返回','primary'));
 };
 act.clearReports=()=>confirmBox('清空战报','<p>删除本机的全部比赛记录？已导出的文件仍然保留。</p>','清空',()=>{S.history=[];save();act.history()},act.history,'bad');
 act.past=v=>{lastReport=S.history[+v];review(false)};act.review=()=>review(false);
@@ -5387,6 +6182,8 @@ function cover(){
  <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);
  bindCover($('.cover'));
+ // Pre-decode the next set of illustrations while the cover is on screen.
+ if(!direct&&!drawing)warmArtwork(Object.values(hallArt).flat());
 }
 act.cover=cover;
 act.enterGame=()=>{
@@ -5948,7 +6745,16 @@ function renderFX(t){
  if(laneHits.length)flushLaneHits();
  clearPaint();ctx.lineCap='round';
  let active=0;
- for(const shot of shots)if(t-shot.t<shot.life)shots[active++]=shot;
+ for(const shot of shots){
+  if(t-shot.t>=shot.life)continue;
+  // Measure both new portraits together on their first visible frame, after
+  // processing taps. Changing a pick twice before paint discards the old spark.
+  if(shot.origin){
+   if(!shot.origin.isConnected)continue;
+   shot.a=xy(shot.origin);shot.origin=null;
+  }
+  shots[active++]=shot;
+ }
  shots.length=active;
  for(const o of shots){
   const p=clamp((t-o.t)/o.life,0,1),{a,b,k}=o;ctx.save();
@@ -10745,7 +11551,7 @@ const cinema=(()=>{
  const pi=Math.PI,tau=pi*2,cl=x=>Math.max(0,Math.min(1,x));
  const norm=(p,a,b)=>cl((p-a)/(b-a)),smooth=(p,a,b)=>{const t=norm(p,a,b);return t*t*(3-2*t)};
  const mix=(a,b,v)=>a+(b-a)*v;
- let hardware=null,noGPU=false,cooldown=0;
+ let hardware=null,noGPU=false,cooldown=0,warmTimer=0,create;
  function detach(){
   if(!hardware)return;
   hardware.el.remove();hardware.el.hidden=true;
@@ -10755,7 +11561,7 @@ const cinema=(()=>{
    try{old.api.dispose();old.gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
   },20000);
  }
- function hardwareFor(s){
+ function prepareHardware(){
   if(noGPU||lowFX()||!window.WebGL2RenderingContext)return;
   clearTimeout(cooldown);
   try{
@@ -10763,7 +11569,8 @@ const cinema=(()=>{
     const el=document.createElement('canvas');el.className='storm';el.hidden=true;
     const gl=el.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
     if(!gl){noGPU=true;return}
-    const api=loadStorm()(el,gl);
+    create??=loadStorm();
+    const api=create(el,gl);
     hardware={el,gl,api};
     el.addEventListener('webglcontextlost',()=>{
      if(hardware?.el!==el)return;
@@ -10771,9 +11578,31 @@ const cinema=(()=>{
     });
     api.prepare();
    }
-   s.root.insertBefore(hardware.el,s.canvas);
    return hardware;
   }catch{noGPU=true;detach()}
+ }
+ function warm(){
+  if(hardware||noGPU||lowFX()||!window.WebGL2RenderingContext||!window.requestIdleCallback||S.rules.stageStyle==='legacy')return;
+  clearTimeout(warmTimer);
+  function step(){
+   if(hardware||noGPU||document.hidden||lowFX()||!['modes','home'].includes(screen)||S.rules.stageStyle==='legacy')return;
+   if(!create){
+    try{create=loadStorm()}catch{noGPU=true;return}
+    requestIdleCallback(step);return;
+   }
+   // A detached renderer has the same lifetime limit as a finished match.
+   if(prepareHardware())detach();
+  }
+  // A JS idle slot can still coincide with the GPU rasterizing the new view.
+  // Let the entrance animation finish before asking for a WebGL context.
+  warmTimer=setTimeout(()=>requestIdleCallback(step),1050);
+ }
+ function hardwareFor(s){
+  clearTimeout(warmTimer);
+  const ready=prepareHardware();
+  if(!ready)return;
+  try{s.root.insertBefore(ready.el,s.canvas);return ready}
+  catch{noGPU=true;detach()}
  }
  // Transparent padding from the square editor must not turn portrait uploads into hard rectangles.
  const bounds=new WeakMap();
@@ -11252,7 +12081,7 @@ const cinema=(()=>{
    }
   }
  }
- return {enter,leave,paint,size,sound,present,explode,speed,gleam,seal,bolt,hardwareFor,detach};
+ return {enter,leave,paint,size,sound,present,explode,speed,gleam,seal,bolt,hardwareFor,detach,warm};
 })();
 
 // Short studio-processed local samples. A single announcer handles both teams.
@@ -11847,14 +12676,18 @@ const ringStage=(()=>{
   const b=s.body;
   for(const x of [s.base,s.w-s.base])s.c.clearRect(x-.465*b,s.floor-b*1.086,.93*b,b*1.17);
  }
+ let warmed=0,decoding=false;
  function warm(){
   if(document.hidden||screen!=='cover')return;
-  if(lowFX())return;
+  if(lowFX()||decoding)return;
   // Decode one sheet per idle slice, instead of bursting all four into memory in one frame.
-  let i=0;
   function later(){
-   if(screen!=='cover'||document.hidden||i>=src.length)return;
-   preload(i++);if(i<src.length)requestIdleCallback(later,{timeout:900});
+   if(screen!=='cover'||document.hidden||lowFX()||warmed>=src.length||decoding)return;
+   decoding=true;
+   const pic=preload(warmed++);
+   // Setting src alone defers the expensive PNG decode to the first drawImage.
+   const next=()=>{decoding=false;if(warmed<src.length)requestIdleCallback(later,{timeout:900})};
+   if(pic.decode)pic.decode().then(next,next);else next();
   }
   later();
  }
@@ -12433,8 +13266,7 @@ act.trial=v=>{
  }else theatre.strikeAt(id%2,id>1);
 };
 
-// Only the confirmed display names go into the local class list. Never persist
-// the source workbook, unrelated cells, or this list in a lesson export.
+// Save only confirmed display names. Exporting names into a lesson is opt-in.
 function rosterEntry(place){
  const label=place==='hall'?'班级名单':place==='seats'?'名单选人':place==='quick'?'班级名单':'Excel 名单';
  return `<button class="rosterEntry ${place==='hall'||place==='seats'?'':'btn sm'}" data-do="classroomList" data-v="${place}">${icon('people')}<span>${label}</span></button>`;
@@ -12495,25 +13327,30 @@ act.classroomList=where=>{
  if(rolling)return;
  const back=()=>{if(quick)renderLaunch();else if(teams)teamScreen();else if(where==='edit')editRoll();else dismiss()};
  const classes=()=>S.classes||[];
+ let undoClasses=null;
  let chosen=classes().find(c=>c.id===S.lastClass)||classes()[0],session=null,controller,fileName='',picked=[],editing=null;
  const abort=()=>{controller?.abort();controller=null};
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
-  session=null;
-  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass'])delete act[key];
+  session=null;delete act.managePeople;
+  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  function show(){
   editing=null;
   const cls=classes(),list=chosen?.people||[],ready=!!chosen;
   const groups=cls.map((c,i)=>`<option value="${i}" ${c===chosen?'selected':''}>${esc(c.label)} · ${c.people.length} 人</option>`).join('');
-  const sheet=`<div class="classDrop"><div><b>导入学生名单</b><small>Excel 或 CSV · 第一张表前 32 列 · 每班最多 200 人</small></div>
-   ${btn('nameTemplate',icon('download')+'下载模板','sm')}${btn('readNames','选择表格','primary sm')}
-   <input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden></div>`;
+  const filePicker='<input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden>';
+  const template=btn('nameTemplate',icon('download')+'下载模板','sm subtle');
+  const paste=btn('newClass',icon('copy')+'粘贴名单','sm');
+  const imports=ready?`<div class="classImports">${template+paste+btn('readNames',icon('upload')+'导入表格','sm')}</div>`:'';
   const roster=ready?`<div class="classPicker"><select id="classChoice" aria-label="切换班级">${groups}</select>
-   ${btn('newClass','粘贴新班','sm')}${btn('editClass','编辑','sm')}${btn('deleteClass','删除本班','sm subtle')}</div>
+   ${btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('managePeople',icon('selectList')+'批量删学生','sm subtle')}
+   <div class="classDeletes">${btn('deleteClass',icon('trash')+'删除本班','sm subtle dangerLink')+btn('manageClasses','批量删班级','sm subtle dangerLink')}</div></div>
    ${seats?`<div class="spread"><b id="seatTarget"></b>${btn('chooseSample','随机选人','sm')}${btn('resetPick','清空','sm subtle')}</div>`:''}
    <div class="classGrid" id="classStudents">${list.map((person,i)=>seats?btn('selectOne',esc(person),'sm',i):`<span>${esc(person)}</span>`).join('')}</div>`:
-   `<div class="classEmpty">${icon('people')}<b>先选表格，预览后再保存</b><p>支持姓名列或单列无表头名单。重名时请填写学号。</p>${btn('newClass','粘贴名单','sm')}</div>`;
+   `<div class="classEmpty">${icon('people')}<h3>添加第一个班级</h3><p>从表格导入，或直接粘贴姓名。预览无误后再保存。</p>
+   <div class="center">${btn('readNames',icon('upload')+'选择表格','primary')+paste}</div>
+   <small>Excel 或 CSV · 读取首张表的前 32 列 · 每班最多 200 人<br>支持单列姓名，重名时请填写学号。</small>${template}</div>`;
   let actions='';
   const use=(label,what,main=false)=>btn('classUse',label,main?'primary':'',what);
   if(ready){
@@ -12523,14 +13360,20 @@ act.classroomList=where=>{
    else if(draw)actions=use('用这份名单抽人','draw',true);
    else actions=use('随机分队','teams')+use('单人点名','one')+use('双人 PK','two',true);
   }
-  panel(icon('people')+'班级名单',sheet+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':'保存在本机。课件默认不含学生名单，战报记录实际参赛人。'}</p>`,
-   btn('close','返回','subtle')+'<i class="fill"></i>'+actions,{close:cancel,size:'wide classPanel'});
+  const store=portableClasses?.status();
+  const status=!store?htmlStorageBanner(true,where):store.warning?
+   `<div class="classStorage warning" role="status"><span>${esc(store.warning)}</span>${store.ready?btn('carryClasses','重试保存','sm'):''}</div>`:'';
+  const tools=(ready?btn('packClasses',icon('download')+'导出课件','sm subtle'):'')+(undoClasses?btn('undoClasses','撤销删除','sm'):'');
+  panel(icon('people')+'班级名单',filePicker+status+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready?'战报记录实际参赛人。':''}</p>`,
+   btn('close','返回','subtle')+tools+'<i class="fill"></i>'+actions,{close:cancel,size:ready?'wide classPanel':'classPanel',tools:imports});
   const file=$('#classFile');
   file.onchange=()=>{if(file.files?.[0])read(file.files[0])};
   act.readNames=()=>file.click();
   if(ready)$('#classChoice').onchange=e=>{chosen=cls[+e.target.value];picked=[];show()};
   if(seats&&ready)seatInfo();
  }
+ act.packClasses=()=>{viewed=deck();packDialog(show)};
+ act.carryClasses=()=>{portableClasses.write(true);show()};
  function seatInfo(){
   $('#seatTarget').textContent=`按入座顺序点选 · ${picked.length} / ${take} 人`;
   $$('#classStudents button').forEach((b,i)=>{
@@ -12551,11 +13394,11 @@ act.classroomList=where=>{
  act.resetPick=()=>{picked=[];seatInfo()};
  act.editClass=()=>{
   editing=chosen;
-  panel('编辑班级名单',`<p class="note">每行一人，可以改名、增删。仍在名单中的同学保留抽签进度，历史战报不变。</p><textarea id="pasteClass" rows="9">${esc(chosen.people.join('\n'))}</textarea>`,
+  panel(icon('edit')+'编辑班级名单',`<p class="note">每行一人，可以改名、增删。仍在名单中的同学保留抽签进度，历史战报不变。</p><textarea id="pasteClass" rows="9">${esc(chosen.people.join('\n'))}</textarea>`,
     btn('close','返回')+btn('pasteClass','预览修改','primary'),{size:'small',close:show});
  };
  act.newClass=()=>{
-  panel('粘贴学生名单','<p class="note">从 Excel 复制一列或多列，或每行输入一个姓名。</p><textarea id="pasteClass" rows="8" placeholder="姓名&#9;学号&#10;林晓&#9;01&#10;江宁&#9;02"></textarea>',btn('close','返回')+btn('pasteClass','预览名单','primary'),{size:'small',close:show});
+  panel(icon('copy')+'粘贴学生名单','<p class="note">从 Excel 复制一列或多列，或每行输入一个姓名。</p><textarea id="pasteClass" rows="8" placeholder="姓名&#9;学号&#10;林晓&#9;01&#10;江宁&#9;02"></textarea>',btn('close','返回')+btn('pasteClass','预览名单','primary'),{size:'small',close:show});
  };
  act.pasteClass=()=>{try{const txt=$('#pasteClass').value;if(!clean(txt))return say('请先粘贴姓名');preview(editing?txt.split(/\r?\n/).map(v=>[v]):parseText(txt),editing?.label||'班级 '+(classes().length+1))}catch(e){say(e.message)}};
  async function read(f){
@@ -12573,12 +13416,13 @@ act.classroomList=where=>{
   if(!rows.length||rows.length>5001){show();return say('请检查工作表是否为空或超过 5000 行')}
   const cols=detectRoster(rows),column=n=>n<26?String.fromCharCode(65+n):'A'+String.fromCharCode(39+n);
   const options=v=>idxList(cols.width).map(i=>`<option value="${i}" ${v===i?'selected':''}>${column(i)} 列 ${esc(clean(rows[cols.head]?.[i]).slice(0,8))}</option>`).join('');
-  panel('预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
+  panel(icon('people')+'预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
   <label>姓名<select id="nameColumn">${options(cols.name)}</select></label>
   <label>学号<select id="numColumn"><option value="-1">不使用</option>${options(cols.num)}</select></label>
   <label>从第几行读<input id="classFrom" type="number" min="1" max="${rows.length}" value="${cols.head+2}"></label></div>
   <div id="rosterInfo" role="status"></div><div class="classGrid" id="classPreview"></div>
-  <p class="note">仅保存预览中的姓名。不同学号的重名同学会自动加上学号，完全相同的记录合并为一人。</p>`,btn('close','取消')+btn('saveClass','保存到本机','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
+  <p class="note">仅保存预览中的姓名。不同学号的重名同学会自动加上学号，完全相同的记录合并为一人。</p>
+  <p class="note">${portableClasses||sourceData?.connected()?'学生姓名会随游戏文件夹一起复制，请勿公开分享。':sourceData?'当前无法写入文件夹。请先导出含名单的课件，再从外层启动程序打开。':webSave.handle?'姓名将自动写入所选网页，请勿公开分享。':!editing&&standaloneHTML()?'保存班级后，可以选择把题库和名单一起存进 HTML 文件。':'名单保存在本机，换电脑使用时请导出含名单的课件。'}</p>`,btn('close','取消')+btn('saveClass','保存班级','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
   function refresh(){
    const head=+$('#classFrom').value-2;
    const r=rosterPreview(rows,{name:+$('#nameColumn').value,num:+$('#numColumn').value,head:Number.isInteger(head)&&head>=-1?head:-1});
@@ -12586,6 +13430,7 @@ act.classroomList=where=>{
    if(!fileName)r.issues.unshift('请填写班级名称');
    if(!Number.isInteger(head)||head< -1||head>=rows.length-1)r.issues.unshift('请选择包含姓名的起始行');
    if(classes().some(c=>c!==editing&&norm(c.label)===norm(fileName)))r.issues.unshift('已有同名班级，请修改班级名称');
+   $('#rosterInfo').classList.toggle('hasIssues',!!r.issues.length);
    $('#rosterInfo').textContent=r.issues.join('　')||`共 ${r.people.length} 人 · 合并 ${r.duplicates} 条重复记录 · 跳过 ${r.empty} 个空行`;
    $('#classPreview').innerHTML=r.people.slice(0,200).map(n=>`<span>${esc(n)}</span>`).join('');
    $('[data-do=saveClass]').disabled=!!r.issues.length;
@@ -12610,19 +13455,49 @@ act.classroomList=where=>{
   }
   S.classes=editing?prev.map(c=>c===editing?chosen:c):[...prev,chosen];
   const prior=S.lastClass;S.lastClass=chosen.id;
-  if(!save()){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  const saved=save(),added=!editing;
+  if(!saved&&!(standaloneHTML()&&(added||webSave.handle))){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  undoClasses=null;
   if(current&&draw){pair=null;pairCounted=false;rollForm={...S.roll};drawRoom()}
-  session=null;picked=[];show();say('已保存，选择下方用途即可使用');
+  session=null;picked=[];
+  if(added&&offerHTMLSave('已添加「'+chosen.label+'」 · '+chosen.people.length+' 人',show,saved))return;
+  show();say(portableClasses?(portableClasses.status().warning||'班级已保存到游戏文件夹'):htmlStatus());
  };
- act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`,'删除',()=>{
-  const original=chosen,prev=classes(),last=S.lastClass,prevRoll=S.roll;
-  S.classes=classes().filter(c=>c!==chosen);
-  if(S.roll?.classId===chosen.id){S.roll={...defaultRoll(),single:!!S.roll.single};pair=null;pairCounted=false}
-  chosen=classes()[0];picked=[];S.lastClass=chosen?.id;
-  if(!save()){S.classes=prev;S.lastClass=last;S.roll=prevRoll;chosen=original;return show()}
+ const snapshot=()=>({classes:classes(),lastClass:S.lastClass,roll:S.roll,chosen,pair,pairCounted});
+ function applyRoster(next){
+  const before=snapshot();
+  const put=s=>{S.classes=s.classes;S.lastClass=s.lastClass;S.roll=s.roll;chosen=s.chosen;pair=s.pair;pairCounted=s.pairCounted};
+  put(next);
+  if(!save()){put(before);show();return false}
+  picked=[];
   if(draw){rollForm={...rollData()};drawRoom()}
-  show();
- },show,'bad');
+  return true;
+ }
+ function removeClasses(ids){
+  const prev=snapshot(),next=classes().filter(c=>!ids.has(c.id));
+  const keep=next.includes(chosen)?chosen:next[0];
+  const change={...prev,classes:next,chosen:keep,lastClass:ids.has(S.lastClass)?keep?.id:S.lastClass};
+  if(ids.has(S.roll?.classId))Object.assign(change,{roll:{...defaultRoll(),single:!!S.roll.single},pair:null,pairCounted:false});
+  if(!applyRoster(change))return;
+  undoClasses=prev;show();say('已删除 '+ids.size+' 个班级，可撤销');
+ }
+ act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`,'删除',()=>removeClasses(new Set([chosen.id])),show,'bad');
+ act.manageClasses=()=>chooseRemovals('class',classes().map(c=>({id:c.id,name:c.label,detail:c.people.length+' 人',count:c.people.length})),removeClasses,show);
+ act.managePeople=()=>chooseRemovals('people',chosen.people.map(name=>({id:name,name,detail:chosen.label,count:1})),ids=>{
+  if(ids.size===chosen.people.length)return removeClasses(new Set([chosen.id]));
+  const prev=snapshot(),people=chosen.people.filter(n=>!ids.has(n)),current=S.roll?.classId===chosen.id;
+  const updated={...chosen,people},progress=current?S.roll:chosen.progress;
+  if(progress)updated.progress={round:progress.round,used:progress.used.filter(n=>people.includes(n)),absent:splitNames(progress.absent).filter(n=>people.includes(n)).join('、')};
+  const change={...prev,chosen:updated,classes:prev.classes.map(c=>c===chosen?updated:c)};
+  if(current){
+   change.roll={...S.roll,...updated.progress,names:people.join('\n')};
+   try{rollStatus(change.roll)}catch{change.roll=defaultRoll()}
+   change.pair=null;change.pairCounted=false;
+  }
+  if(!applyRoster(change))return;
+  undoClasses=prev;show();say('已从本班移除 '+ids.size+' 名学生，可撤销');
+ },show);
+ act.undoClasses=()=>{if(undoClasses&&applyRoster(undoClasses)){undoClasses=null;show();say('已撤销删除')}};
  act.classUse=what=>{
   if(!chosen)return;
   const names=chosen.people;
@@ -12687,7 +13562,12 @@ document.addEventListener('click',e=>{
  act[a]?.(b.dataset.v,b,e);
 });
 installArtwork();prepareMixer();
-document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();cover();
+document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();
+if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
+else{
+ cover();
+ if(sourceFile)say('直接打开网页仅使用浏览器资料。自动保存到文件夹请双击外层「启动星穹对决.exe」。',7000);
+}
 
 })();
 </script>

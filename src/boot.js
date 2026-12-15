@@ -22,4 +22,9 @@ document.addEventListener('click',e=>{
  act[a]?.(b.dataset.v,b,e);
 });
 installArtwork();prepareMixer();
-document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();cover();
+document.body.classList.toggle('lite',!S.rules.effects);starlight();rally.apply();
+if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
+else{
+ cover();
+ if(sourceFile)say('直接打开网页仅使用浏览器资料。自动保存到文件夹请双击外层「启动星穹对决.exe」。',7000);
+}

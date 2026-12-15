@@ -115,7 +115,7 @@ function clearCaster(i){
  shots=shots.filter(shot=>shot.i!==i);
  $$('.cutIn.edge'+i).forEach(node=>node.remove());
 }
-function sparkAt(el,i,kit){if(!el||lowFX())return;queueFX({type:'arrival',i,kit,a:xy(el),life:770})}
+function sparkAt(el,i,kit){if(!el||lowFX())return;queueFX({type:'arrival',i,kit,origin:el,life:770})}
 // Close-ups appear only in the stage area. Answer buttons are always accessible.
 function cutIn(i,h,a,bounds,demo,life){
  const k=spellOf(h),label=document.createElement('aside');label.className=`cutIn edge${i}`;

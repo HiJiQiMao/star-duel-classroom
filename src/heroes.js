@@ -65,10 +65,10 @@ function avatarEditor(img,name){
   const ok=storeGallery();dismiss();
   if(inDojo){
    act.selectActor(side+':'+(starters.length+gallery.length-1));
-   if(!ok)say('本次可用。存储空间不足，请打包课件',4800);
+   if(!ok)say('本次可用。存储空间不足，请导出课件',4800);
    return;
   }
-  choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请打包课件',ok?1900:4800);
+  choose(picking,h.id);say(ok?'已加入英雄库，点击锁定即可出战':'本次可用。存储空间不足，请导出课件',ok?1900:4800);
  };
 }
 function portrait(h){return h.img?`<img class="${h.photo?'photo':''}" src="${h.img}" alt="" draggable="false">`:`<i class="art novaFace ${h.id}" aria-hidden="true"></i>`}

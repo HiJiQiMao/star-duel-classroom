@@ -18,9 +18,15 @@ const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
 const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",cutin:true,illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
-const storeKey='starDuel.v1.'+(bundle?.id||'local');
+// Opening the project HTML directly retains access to the old browser profile
+// for exporting lessons. The launcher never imports that profile implicitly.
+const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
+const sourceFile=sourceMarker&&window.location.protocol==='file:';
+const sourceID=!sourceFile&&sourceMarker;
+const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
- const start={unitChanges:{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:bundle?[bundle.deck]:[],current:bundle?.deck.id||units[0].id,history:[]};
+ const full=bundle?.library;
+ const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
    return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};
@@ -34,7 +40,7 @@ const emptyDeck={id:'',name:'请选择题库',tag:'',list:[]};
 const baseDeck=id=>units.find(d=>d.id===id);
 function availableDecks(state){
  const changes=state.unitChanges||{};
- return [...state.decks,...units.map(d=>Object.hasOwn(changes,d.id)?changes[d.id]:d).filter(Boolean)];
+ return [...state.decks,...units.map(d=>Object.prototype.hasOwnProperty.call(changes,d.id)?changes[d.id]:d).filter(Boolean)];
 }
 // Edits and undo replace the affected collection. Selection changes need
 // only an ID lookup and never invalidate the bank catalogue.
@@ -75,8 +81,21 @@ function classroomJSON(state){
 }
 function save(){
  clearTimeout(selectionSave);selectionSave=0;
- try{localStorage.setItem(storeKey,classroomJSON(S));return true}
- catch{queueMicrotask(()=>say('本机空间不足，保存失败，当前页面仍可使用。换电脑或关闭前请打包课件',4200));return false}
+ portableBanks?.write();
+ const rosterSaved=portableClasses?.write();
+ const queued=sourceData?.track();
+ const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():S;
+ try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
+ catch{
+  sourceData?.cached(false);
+  if(!portableBanks&&!sourceData)trackHTMLChanges();
+  queueMicrotask(()=>{
+   if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
+  });
+  return !!(rosterSaved||queued);
+ }
+ if(!portableBanks&&!sourceData)trackHTMLChanges();
+ return true;
 }
 function say(text,ms=2600){
  clearTimeout(msgTimer);
@@ -85,11 +104,15 @@ function say(text,ms=2600){
  msgTimer=setTimeout(()=>toast.classList.remove('show'),ms);
 }
 function setView(view,html){
+ const scrolled=window.scrollX||window.scrollY;
+ if(view!=='modes')warmArtwork([]);
  if(view!=='arena')document.body.classList.remove('riverActive');
  rally.stop();
  theatre.clear();
  $$('.celebration').forEach(node=>node.remove());
- const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;window.scrollTo(0,0);syncMix();sceneMotion(view,previous);
+ const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;
+ if(scrolled)window.scrollTo(0,0);
+ syncMix();sceneMotion(view,previous);
 }
 function dismiss(){
  if(modal.open)clearShow();
@@ -101,7 +124,7 @@ function panel(title,body,foot='',opts={}){
  const oldTop=modal.open&&opts.keep?modal.querySelector('.body')?.scrollTop:0;
  document.body.appendChild(toast);
  modal.className=opts.size||'';exitModal=opts.close||dismiss;ignoreClose=!!opts.block;
- modal.innerHTML=`<header class="dialogTop"><h2 id="modalTitle">${title}</h2>${opts.nox?'':ib('close','close','关闭')}</header><div class="body">${body}</div>${foot?`<footer class="dialogFoot">${foot}</footer>`:''}`;
+ modal.innerHTML=`<header class="dialogTop"><h2 id="modalTitle">${title}</h2>${opts.tools||''}${opts.nox?'':ib('close','close','关闭')}</header><div class="body">${body}</div>${foot?`<footer class="dialogFoot">${foot}</footer>`:''}`;
  if(!modal.open)modal.showModal();
  if(oldTop)modal.querySelector('.body').scrollTop=oldTop;
 }

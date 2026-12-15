@@ -26,24 +26,28 @@ function matchLabel(i){if(mode==='solo'&&!i&&soloName)return soloName;if(mode===
 function dock(inHall=false,inSeats=false){
  const r=S.rules;
  const count=inHall?`上限 ${r.goal} 题`:mode==='pairs'?`每人 ${questionCount()} 对`:mode==='rush'||mode==='randomOne'?`共 ${questionCount()} 题`:`每${['random','multi','solo'].includes(mode)?'人':'队'} ${questionCount()} 题`;
- return `<div class="dock${inHall?' hallDock':''}">${inHall?launchButton()+rosterEntry('hall'):inSeats&&mode!=='randomOne'?rosterEntry('seats'):''}<button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>打包课件</span></button></div>`;
+ return `<div class="dock${inHall?' hallDock':''}">${inHall?launchButton()+rosterEntry('hall'):inSeats&&mode!=='randomOne'?rosterEntry('seats'):''}<button data-do="library">${icon('book')}<span>题库<b>${esc(deck().name)}</b></span>${icon('down')}</button><button data-do="rules">${icon('gear')}<span>对局设置<b>${count} · ${r.timer?r.timer+' 秒':'不限时'}</b></span></button><button data-do="history">${icon('trophy')}<span>战报</span></button><button data-do="packQuick">${icon('download')}<span>导出课件</span></button></div>`;
 }
 function backBtn(what='hall',text='模式大厅'){return btn(what,icon('back')+`<span>${text}</span>`,'toolbar-btn backBtn','',`aria-label="${text}"`)}
-function scene(id){
+const hallArt={classic:'nova00',random:'nova10',rush:'nova05',tug:'nova17',solo:SOLO_BOSS,multi:['nova06','nova16','nova08'],pairs:'nova21',grid:'nova18'};
+const scene=(()=>{
  const art=(hero,cls='')=>`<i class="poster art ${hero} ${cls}"></i>`;
- return `<span class="scene" aria-hidden="true"><i class="rays"></i><i class="scenery"></i>${({
- classic:art('nova00'),
- random:`<i class="cardBack"><i class="art nova10"></i></i><i class="cardFront"><b>?</b></i><i class="die">${[0,1,2,3,4].map(()=>'<i></i>').join('')}</i>`,
- rush:`<i class="zap"></i>`+art('nova05'),
- tug:art('nova17')+'<i class="braid"></i><i class="pennant"></i>',
- solo:art(SOLO_BOSS)+'<i class="partyBadge">1 人 · AI</i>',
- multi:['nova06','nova16','nova08'].map(hero=>`<i class="teamSlice ${hero}"><span></span></i>`).join(''),
- pairs:art('nova21')+`<i class="matchGem">${icon('star')}</i><i class="matchGem twin">${icon('star')}</i>`,
- grid:`<i class="constellation">${idxList(9).map(n=>`<i class="${[0,4,8].includes(n)?'lit':[2,3].includes(n)?'rival':''}"></i>`).join('')}</i>`+art('nova18')
- })[id]}<i class="gleams"></i></span>`;
-}
+ const artwork={
+ classic:art(hallArt.classic),
+ random:`<i class="cardBack"><i class="art ${hallArt.random}"></i></i><i class="cardFront"><b>?</b></i><i class="die">${[0,1,2,3,4].map(()=>'<i></i>').join('')}</i>`,
+ rush:`<i class="zap"></i>`+art(hallArt.rush),
+ tug:art(hallArt.tug)+'<i class="braid"></i><i class="pennant"></i>',
+ solo:art(hallArt.solo)+'<i class="partyBadge">1 人 · AI</i>',
+ multi:hallArt.multi.map(hero=>`<i class="teamSlice ${hero}"><span></span></i>`).join(''),
+ pairs:art(hallArt.pairs)+`<i class="matchGem">${icon('star')}</i><i class="matchGem twin">${icon('star')}</i>`,
+ grid:`<i class="constellation">${idxList(9).map(n=>`<i class="${[0,4,8].includes(n)?'lit':[2,3].includes(n)?'rival':''}"></i>`).join('')}</i>`+art(hallArt.grid)
+ };
+ return id=>`<span class="scene" aria-hidden="true"><i class="rays"></i><i class="scenery"></i>${artwork[id]}<i class="gleams"></i></span>`;
+})();
 function hall(){
  stopGame();stopRolling();soloName='';mode='classic';pair=null;locked=[false,false];
+ warmArtwork(S.teams.flatMap((t,i)=>realmHeroes[heroOf(t,i).group??0].map(h=>h.id)));
+ cinema.warm();
  setView('modes',`<div class="stage hall"><header class="topbar">${backBtn('cover','返回封面')}${ornament('选择模式')}${toolsBar()}</header><div class="portals">${modes.map((m,i)=>`<button class="portal ${m.id}" style="--n:${i}" data-do="mode" data-v="${m.id}" aria-label="${m.name}，${m.short}">${scene(m.id)}<span class="portalText"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span><span class="portalArrow">${icon('right')}</span></button>`).join('')}</div>${dock(true)}</div>`);
 }
 act.hall=hall;

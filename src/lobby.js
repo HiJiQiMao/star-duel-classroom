@@ -41,6 +41,7 @@ function lockLabel(i){return waitingPick(i)?`${icon('clock')}等${sideLabel[draf
 function home(){
  stopGame();if(mode==='randomOne'&&!pair)return drawRoom();if(usesSeats())return partyLobby();stopRolling();previewStamp=[-1000,-1000];locked=mode==='solo'?[false,true]:[false,false];if(mode==='random'&&!pair)return drawRoom();
  rosterPage=S.teams.map((t,i)=>heroOf(t,i).group??0);
+ cinema.warm();
  const m=activeMode();
  setView('home',`<div class="stage lobby draft"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
  <div class="draftBar"><b>${icon(m.icon)}${m.name}</b><span>${modeHint()}</span>${canRace(mode)?finishTabs():''}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
@@ -59,8 +60,8 @@ function choose(i,id){
  const oldPage=rosterPage[i];clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];saveSelection();previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
  parent.querySelector('.onstage').innerHTML=displayHero(i,t);
  const changedPage=oldPage!==rosterPage[i];
- syncPick(i,changedPage);
- if(!changedPage){
+ if(changedPage)parent.querySelector('.rosterBar').innerHTML=barMarkup(i);
+ else{
   const bar=parent.querySelector('.rosterBar');
   for(const slot of bar.querySelectorAll('.slot[data-do="pick"]')){
    const selected=slot.dataset.v===i+':'+id;
@@ -81,7 +82,13 @@ function syncPick(i,redraw=true){
 }
 act.lock=v=>{
  const i=+v;if(screen!=='home'||mode==='solo'&&i===1||waitingPick(i)||taken(i,heroOf(S.teams[i],i).id))return;
- locked[i]=!locked[i];syncPick(i);
+ locked[i]=!locked[i];
+ // The last lock replaces this whole view synchronously. Avoid rendering and
+ // measuring another portrait rail and a glow that would never reach the screen.
+ if(locked.every(Boolean)&&deck().id){play('join');return begin()}
+ syncPick(i,false);
+ // Locking changes availability only. Reuse the decoded portraits and focus.
+ for(const button of $$('.camp.c'+i+' .rosterBar button'))button.disabled=locked[i]||button.classList.contains('taken');
  if(locked[i]){heroSeal($(`.camp.c${i}`));play('join');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else play('tap');
  if(locked.every(Boolean))return begin();
  if(distinctPick()){

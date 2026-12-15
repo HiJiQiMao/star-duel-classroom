@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,session}=require('electron');
+const {app,BrowserWindow,session,ipcMain}=require('electron');
 const path=require('node:path'), fs=require('node:fs');
 const title='星穹对决';
 const selfTest=process.argv.includes('--star-duel-check');
@@ -13,14 +13,29 @@ if(selfTest){
 }
 if(process.platform==='win32')app.setAppUserModelId('StarDuel.Classroom');
 const base=fs.existsSync(path.join(__dirname,'index.html'))?__dirname:path.join(__dirname,'..');
+const portable=['win32','darwin'].includes(process.platform)&&app.isPackaged&&!selfTest;
+const index=path.join(base,'index.html');
+const localURL=require('node:url').pathToFileURL(index).href;
 let main;
+if(portable){
+ const {openBanks,openClasses,portableFolder}=require('./portable.cjs');
+ const folder=portableFolder(process.execPath,process.platform);
+ const stores={banks:openBanks(folder),classes:openClasses(folder)};
+ for(const [key,store] of Object.entries(stores))for(const action of ['load','save']){
+  ipcMain.on(key+':'+action,(event,input)=>{
+   const frame=event.senderFrame;
+   event.returnValue=main&&event.sender===main.webContents&&frame===main.webContents.mainFrame&&frame.url===localURL
+    ?store[action](input):{status:'unavailable'};
+  });
+ }
+}
 function openGame(){
-  main=new BrowserWindow({title,show:!testing&&!selfTest,width:1366,height:768,useContentSize:true,minWidth:820,minHeight:540,backgroundColor:'#101a39',autoHideMenuBar:true,icon:path.join(__dirname,'icon.png'),webPreferences:{session:selfTest?session.fromPartition('check'):session.defaultSession,nodeIntegration:false,sandbox:true,contextIsolation:true,webviewTag:false,backgroundThrottling:!testing&&!selfTest,devTools:testing}});
+  main=new BrowserWindow({title,show:!testing&&!selfTest,width:1366,height:768,useContentSize:true,minWidth:820,minHeight:540,backgroundColor:'#101a39',autoHideMenuBar:true,icon:path.join(__dirname,'icon.png'),webPreferences:{...(portable?{preload:path.join(__dirname,'preload.cjs')}:{}),session:selfTest?session.fromPartition('check'):session.defaultSession,nodeIntegration:false,sandbox:true,contextIsolation:true,webviewTag:false,backgroundThrottling:!testing&&!selfTest,devTools:testing}});
   main.removeMenu();
   const page=main.webContents;
   page.setWindowOpenHandler(()=>({action:'deny'}));page.on('will-navigate',event=>event.preventDefault());
   page.on('before-input-event',(event,input)=>{if(input.type==='keyDown'&&input.key==='F11'&&!input.isAutoRepeat){event.preventDefault();main.setFullScreen(!main.isFullScreen())}});
-  main.loadFile(path.join(base,'index.html')).then(async()=>{
+  main.loadFile(index).then(async()=>{
     if(selfTest){await require('./check.cjs')(main);app.exit(0)}
   }).catch(error=>{console.error(error);if(selfTest)app.exit(1)});
   main.on('closed',()=>{main=null});

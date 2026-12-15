@@ -5,15 +5,38 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const XLSX=require(path.join(root,'src/xlsx.full.min.js'));
-const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const sourcePreview=process.env.STAR_DUEL_PREVIEW==='1';
+const html=fs.readFileSync(path.join(root,sourcePreview?'dist/index.html':'index.html'),'utf8');
+const sourceBuild=/<body data-classroom="[a-f0-9-]+">/.test(html);
+if(sourcePreview)assert.equal(sourceBuild,false,'Daily preview should open directly without the launcher');
 const source=html.split('<script id="engine">')[1].split('</script>')[0];
 const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
- return {introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
+
+test('Question pagination is bounded and keeps the current page, its neighbours and both ends',()=>{
+ for(const count of [1,2,4,5,6,7,157]){
+  for(let page=0;page<count;page++){
+   const links=api.pageLinks(page,count);
+   const buttons=Array.from(links.matchAll(/<button[^>]*data-v="(\d+)"[^>]*>/g));
+   const ids=buttons.map(m=>+m[1]);
+   assert(ids.length<=5);
+   assert.deepEqual(ids,[...new Set(ids)].sort((a,b)=>a-b));
+   assert.equal(ids[0],0);assert.equal(ids.at(-1),count-1);
+   for(const neighbour of [page-1,page+1])if(neighbour>=0&&neighbour<count)assert(ids.includes(neighbour));
+   assert.deepEqual(buttons.filter(m=>m[0].includes('aria-current="page"')).map(m=>+m[1]),[page]);
+   assert(links.includes('>'+String(page+1)+' / '+count+'<'));
+  }
+ }
+});
+test('Library uses known subject icons for the built-ins and a generic one for user banks',()=>{
+ assert.deepEqual(json(units.map(api.subjectIcon)),['layers','book','math','letter','flask','globe','temple','letter','letter','letter']);
+ assert.equal(api.subjectIcon({id:'new-bank'}),'folder');
+});
 
 test('Standalone document contains 30 playable NOVA heroes and no external resources',()=>{
  assert.equal(api.starters.length,30);
@@ -28,7 +51,7 @@ test('Standalone document contains 30 playable NOVA heroes and no external resou
  }
  assert.equal((html.match(/<\/script>/gi)||[]).length,3);
  assert.doesNotMatch(html,/<(?:script|img|link)\b[^>]+(?:src|href)=["']https?:/i);
- assert.ok(html.includes("connect-src 'none'"));assert.ok(html.includes('id="pack" type="application/json">null</script>'));
+ assert.ok(html.includes('connect-src '+(sourceBuild?"'self'":"'none'")));assert.ok(html.includes('id="pack" type="application/json">null</script>'));
 });
 test('The eight mode cards use distinct portraits and solo shows the actual guardian',()=>{
  const posters=api.modes.map(m=>api.scene(m.id).match(/nova\d\d/g)||[]);
@@ -368,7 +391,7 @@ test('Save format survives changes, deck replacement, undo and new reports using
 test('Workbook code is inert at startup and supports only Excel filename suffixes',()=>{
  assert.match(html,/<script id="sheet" type="text\/plain">/);
  assert.match(html,/worker-src blob:/);
- assert.match(html,/connect-src 'none'/);
+ assert.ok(html.includes('connect-src '+(sourceBuild?"'self'":"'none'")));
  for(const ext of ['.xls','.XLSX','.Xls'])assert(api.workbookFile('练习题'+ext));
  for(const name of ['x.csv','xlsx.csv','xxlsx','x.xlsx.json'])assert(!api.workbookFile(name));
 });
@@ -480,6 +503,81 @@ test('Offline 3D effects are packaged once with the complete engine and license'
  const src=fs.readFileSync(path.join(root,'src/storm.min.js'),'utf8');
  assert.ok(source.includes(src));assert.equal(source.indexOf(src),source.lastIndexOf(src));
  assert.ok(html.includes('2010-2025 three.js authors'));
+});
+
+test('Portrait warm-up shares CSS images, decodes one at a time and drops stale requests',async()=>{
+ const idleJobs=[],images=[],rules=[],blobs=[];
+ class Image{
+  decode(){images.push(this);return images.length===1?Promise.reject(Error('decode')):Promise.resolve()}
+ }
+ const w={Image,requestIdleCallback:fn=>idleJobs.push(fn)};
+ const document={styleSheets:[{cssRules:rules,insertRule:rule=>rules.push(rule)}]};
+ const portraits=Object.fromEntries(['nova00','nova01','nova02'].map(id=>[id,'data:image/webp;base64,'+fs.readFileSync(path.join(root,'src/art',id+'.webp')).toString('base64')]));
+ const code=fs.readFileSync(path.join(root,'src/resources.js'),'utf8').replace('@ARTWORK@',JSON.stringify(portraits));
+ const URL={createObjectURL:blob=>{blobs.push(blob);return `blob:hero${rules.length}`}};
+ const warm=vm.runInNewContext(code+'\ninstallArtwork();warmArtwork',{...w,window:w,document,atob,Blob,URL});
+ warm(['nova00','nova01']);assert.equal(images.length,0);
+ idleJobs.shift()();assert.equal(idleJobs.length,0);
+ warm(['unknown','nova02','nova02']);
+ await Promise.resolve();
+ idleJobs.shift()();await Promise.resolve();
+ assert.deepEqual(images.map(pic=>pic.src),['blob:hero0','blob:hero2']);
+ assert.ok(images.every(pic=>pic.decoding==='async'&&rules.some(rule=>rule.includes(pic.src))));
+ for(const [i,url] of Object.values(portraits).entries()){
+  assert.equal(Buffer.from(await blobs[i].arrayBuffer()).toString('base64'),url.split(',')[1]);
+ }
+ assert.equal(idleJobs.length,1);idleJobs.shift()();assert.equal(idleJobs.length,0);
+});
+
+// Simulate both the idle queue and renderer disposal without real-time delays.
+function graphicsFixture(){
+ const jobs=new Map(),calls=[];
+ let time=0;
+ const schedule=(fn,delay=0)=>{const id={};jobs.set(id,{fn,at:time+delay});return id};
+ const advance=ms=>{
+  const end=time+ms;
+  for(let i=0;i<30;i++){
+   const next=[...jobs].sort((a,b)=>a[1].at-b[1].at)[0];
+   if(!next||next[1].at>end){time=end;return}
+   const [id,{fn,at}]=next;jobs.delete(id);time=at;fn({timeRemaining:()=>10});
+  }
+  assert.fail('warm-up kept rescheduling');
+ };
+ const canvas={addEventListener:idle,remove:idle,getContext:()=>({})};
+ const w={WebGL2RenderingContext:true,requestIdleCallback:fn=>schedule(fn),setTimeout:schedule,clearTimeout:id=>jobs.delete(id)};
+ const env={...w,window:w,document:{createElement:()=>canvas},screen:'home',S:{rules:{stageStyle:'ring'}},lowFX:()=>false,
+  idxList:n=>Array.from({length:n},(_,i)=>i),
+  loadStorm:()=>{calls.push('load');return ()=>({prepare:()=>calls.push('prepare'),dispose:()=>calls.push('dispose')})}};
+ const cinema=vm.runInNewContext(fs.readFileSync(path.join(root,'src/cinema.js'),'utf8')+'\ncinema',env);
+ const mount=()=>cinema.hardwareFor({root:{insertBefore:el=>assert.equal(el,canvas)},canvas:{}});
+ return {env,cinema,mount,advance,calls};
+}
+test('The precompiled renderer survives mounting, then releases after the last match',()=>{
+ const {cinema,mount,advance,calls}=graphicsFixture();
+ cinema.warm();cinema.warm();assert.deepEqual(calls,[]);
+ advance(5000);assert.deepEqual(calls,['load','prepare']);
+ const ready=mount();assert.ok(ready);
+ advance(30000);assert.equal(mount(),ready);assert.deepEqual(calls,['load','prepare']);
+ cinema.detach();advance(30000);assert.deepEqual(calls,['load','prepare','dispose']);
+});
+test('Starting before idle work finishes still mounts the 3D renderer exactly once',()=>{
+ const {cinema,mount,advance,calls}=graphicsFixture();
+ cinema.warm();assert.ok(mount());advance(30000);
+ assert.deepEqual(calls,['load','prepare']);
+});
+test('Leaving hero selection cancels pending GPU work without affecting a later match',()=>{
+ const {env,cinema,mount,advance,calls}=graphicsFixture();
+ cinema.warm();env.screen='party';advance(5000);assert.deepEqual(calls,[]);
+ env.screen='arena';assert.ok(mount());assert.deepEqual(calls,['load','prepare']);
+});
+test('Missing idle scheduling still allows full 3D, while an unavailable GPU keeps the canvas fallback',()=>{
+ const active=graphicsFixture();
+ delete active.env.window.requestIdleCallback;
+ active.cinema.warm();assert.ok(active.mount());assert.deepEqual(active.calls,['load','prepare']);
+ const fallback=graphicsFixture();
+ fallback.env.document.createElement=()=>({getContext:()=>null});
+ fallback.cinema.warm();fallback.advance(5000);assert.equal(fallback.mount(),undefined);
+ assert.ok(!fallback.calls.includes('prepare'));
 });
 
 test('Rivergate is the default and all three full-resolution sheets are offline',()=>{

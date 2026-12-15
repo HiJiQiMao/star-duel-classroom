@@ -5,6 +5,7 @@ function base64Bytes(text){
  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
  return bytes;
 }
+const artURLs=new Map();
 function installArtwork(){
  // CSS variables inherit into the entire subtree. Keep their live values short.
  // Only CSSOM rules change, so exported lessons rebuild URLs from their own embedded bytes.
@@ -16,6 +17,25 @@ function installArtwork(){
    url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
   }catch{}
   const target=id==='sky'?':root{--sky':'.'+id+'{--pic';
+  artURLs.set(id,url);
   sheet.insertRule(target+':url("'+url+'")}',sheet.cssRules.length);
  }
+}
+// Share the exact CSS URLs with the image decoder. Keep only the next screen's
+// work queued and let the browser evict decoded pixels under memory pressure.
+let artPending=[],artBusy=false;
+function warmArtwork(ids){
+ if(!ids.length){artPending.length=0;return}
+ if(!window.requestIdleCallback||!window.Image?.prototype.decode||document.hidden)return;
+ artPending=[...new Set(ids)].filter(id=>artURLs.has(id));
+ if(artBusy||!artPending.length)return;
+ artBusy=true;
+ function next(){
+  if(document.hidden||!artPending.length){artPending=[];artBusy=false;return}
+  const pic=new Image();
+  pic.decoding='async';pic.src=artURLs.get(artPending.shift());
+  const done=()=>requestIdleCallback(next);
+  pic.decode().then(done,done);
+ }
+ requestIdleCallback(next);
 }

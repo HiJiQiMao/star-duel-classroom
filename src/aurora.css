@@ -63,15 +63,9 @@
  [data-angle=duo] .titleRune>div{display:none}
 }
 /* Roster workspace */
-.classPanel .classDrop,.classPanel .classPicker,.classPanel .classEmpty{display:flex;align-items:center;gap:.65em}
-.classPanel .classDrop{background:linear-gradient(100deg,#18355a,#22264b);padding:1.1em 1.2em;border:1px solid #69daff65;border-radius:1em;flex-wrap:wrap}
-.classPanel .classDrop>div{flex:1 1 225px}
-.classPanel .classDrop b{font-size:1.18em;color:#f9e3aa}
-.classPanel .classDrop small{display:block;font-weight:600;color:#cae5ff;margin-top:.4em}
-.classPanel .classPicker{margin:1em 0}
+.classPanel .classPicker,.classPanel .classEmpty,.classImports,.classDeletes{display:flex;align-items:center;gap:.65em}
 .classPicker select{flex:1;min-width:0}
 .classEmpty{flex-direction:column;justify-content:center;padding:2em 0}
-.classEmpty .ico{font-size:2.4em;color:#ffce81}
 .classEmpty p{margin:0;text-align:center;color:#c5d6f6}
 .rosterForm{display:grid;grid-template-columns:2fr 1.5fr 1.5fr 1.05fr;gap:.75em}
 .rosterForm label{min-width:0;color:#cce4ff;font-weight:700}
@@ -80,7 +74,6 @@
 .classGrid>span,.classGrid button{display:flex;justify-content:center;align-items:center;text-align:center;min-height:2.6em;color:#edeeff;border:1px solid #8398df60;background:#19274a;border-radius:.52em;overflow-wrap:anywhere;font-weight:700;padding:.48em .5em;white-space:normal}
 .classGrid button[aria-pressed=true]{color:#131027;background:linear-gradient(#ffecae,#ffb753);border-color:#fdde85}
 #rosterInfo{color:#ffda95;margin:.92em 0;font-weight:700}
-.classDrop #classFile{display:none}
 .classPanel .dialogFoot{flex-wrap:wrap}
 .turnCheck{display:inline-flex;align-items:center;gap:.45em;margin-left:.5em;font-weight:700;color:#ffd897;cursor:pointer;white-space:nowrap}
 .turnCheck input[type=checkbox]{width:1.2em;height:1.2em;accent-color:#e9a74f}
@@ -182,8 +175,6 @@ body.riverActive :is(#stars,#landscape){display:none}
  .rosterHeading .btn{font-size:11px}
 }
 @media(max-height:560px) and (orientation:landscape){
- .classPanel .classDrop{padding:.5em .8em;gap:.4em}
- .classPanel .classDrop small{display:none}
  .classPanel .classPicker{margin:.45em 0}
  .classPanel .classGrid{font-size:13px}
  .classPanel .classPicker select,.classPanel .btn{font-size:13px}

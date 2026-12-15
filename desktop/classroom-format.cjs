@@ -1,0 +1,44 @@
+'use strict';
+// The desktop shell and source edition share this self-contained format.
+function classroomFormat(){
+ const limit=64*1024*1024;
+ const idOK=id=>typeof id==='string'&&/^[a-z0-9_-]{1,80}$/i.test(id)&&!Object.hasOwn(Object.prototype,id);
+ const text=(v,n)=>typeof v==='string'&&v.length<=n;
+ function verifyBank(d){
+  if(!d||!idOK(d.id)||!text(d.name,100)||!d.name.trim()||!text(d.tag??'自选',40)
+     ||!Array.isArray(d.list)||d.list.length<2||d.list.length>5000)throw Error('bank');
+  for(const row of d.list){
+   if(!Array.isArray(row)||row.length<2||row.length>6||!row.every(s=>text(s,400))
+      ||!row[0].trim()||!row[1].trim())throw Error('question');
+  }
+  if(d.subjects!==undefined&&(!Array.isArray(d.subjects)||d.subjects.length!==d.list.length
+     ||!d.subjects.every(s=>text(s,40))))throw Error('subjects');
+  return {id:d.id,name:d.name,tag:d.tag??'自选',list:d.list,...(d.subjects?{subjects:d.subjects}:{})};
+ }
+ function banksOnly(value){
+  if(!value||!Array.isArray(value.decks)||!value.unitChanges||typeof value.unitChanges!=='object'
+     ||Array.isArray(value.unitChanges)||!(value.current===''||idOK(value.current)))throw Error('format');
+  const decks=value.decks.map(verifyBank),ids=new Set(decks.map(d=>d.id));
+  if(ids.size!==decks.length)throw Error('duplicate');
+  const unitChanges={};
+  for(const [key,d] of Object.entries(value.unitChanges)){
+   if(!idOK(key)||ids.has(key)||(d!==null&&d.id!==key))throw Error('unit');
+   unitChanges[key]=d===null?null:verifyBank(d);
+  }
+  return {decks,unitChanges,current:value.current};
+ }
+ function classesOnly(value){
+  if(!value||!Array.isArray(value.classes))throw Error('classes');
+  const ids=new Set(),labels=new Set();
+  const classes=value.classes.map(c=>{
+   if(!c||!idOK(c.id)||ids.has(c.id)||!text(c.label,80)||!c.label.trim()||labels.has(c.label)
+     ||!Array.isArray(c.people)||c.people.length<1||c.people.length>200
+     ||!c.people.every(n=>text(n,12)&&n.trim()&&!/[\r\n\t,，、;；]/.test(n))||new Set(c.people).size!==c.people.length)throw Error('class');
+   ids.add(c.id);labels.add(c.label);
+   return {id:c.id,label:c.label,people:c.people};
+  });
+  return {classes,lastClass:ids.has(value.lastClass)?value.lastClass:classes[0]?.id||''};
+ }
+ return {limit,idOK,banksOnly,classesOnly};
+}
+module.exports=classroomFormat;

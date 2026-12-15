@@ -17,6 +17,16 @@ function burst(el,side,count=20,big=false,center=null){
  document.body.appendChild(group);
 }
 const paths={
+ layers:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
+ math:'M3 7h7M6.5 3.5v7M15 7h6M4 15l5 5M4 20l5-5M15 16h6M15 19h6',
+ letter:'M3 19L9 4l6 15M5.5 13h7M21 19v-7m0 3.5a3 3.5 0 1 1-6 0 3 3.5 0 1 1 6 0',
+ flask:'M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13q3 2 8 0',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18',
+ temple:'M2.5 8L12 3l9.5 5zM6 11v6m6-6v6m6-6v6M3 20h18',
+ folder:'M3 7q0-2 2-2h5l2 3h7q2 0 2 2v7q0 2-2 2H5q-2 0-2-2z',
+ selectList:'M3 6l2 2 4-4M3 16l2 2 4-4M13 6h8M13 16h8',
+ sheet:'M5 3h10l5 5v13H5zM15 3v6h5M9 13h7m-7 4h7m-4-4v4',
+
  copy:'M9 9h12v12H9zM15 6V3H3v12h3',find:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',
  restore:'M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6M12 8v5l3 2',
  trophy:'M7 4h10v5c0 4-1 6-5 6s-5-2-5-6V4ZM7 6H3q0 6 5 6m9-6h4q0 6-5 6m-4 3v5m-4 0h8',

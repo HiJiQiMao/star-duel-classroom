@@ -30,6 +30,8 @@ function cover(){
  <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);
  bindCover($('.cover'));
+ // Pre-decode the next set of illustrations while the cover is on screen.
+ if(!direct&&!drawing)warmArtwork(Object.values(hallArt).flat());
 }
 act.cover=cover;
 act.enterGame=()=>{

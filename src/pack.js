@@ -1,24 +1,75 @@
-act.packQuick=()=>{if(!deck().id)return act.library();viewed=deck();packDialog(false)};
-act.packDeck=()=>packDialog(true);
-function packDialog(fromLibrary){
- stopVoice();const back=fromLibrary?library:dismiss,assigned=party.slice(0,seatCount()).map(p=>p.hero);
+act.packQuick=()=>{viewed=deck();packDialog(dismiss)};
+act.packDeck=()=>packDialog(library);
+function courseText(data){
+ return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+}
+function courseHTML(json){
+ const end='</scr'+'ipt>';
+ const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
+ return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n<body>\n',shell,
+  '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
+}
+function packDialog(back){
+ stopVoice();
+ const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
  const custom=gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
- panel(icon('download')+'打包课件',`<div class="prose"><h3>${esc(viewed.name)} · ${viewed.list.length} 题</h3><p>课件包含当前题库、封面和课堂设置。${custom.length?'自定义英雄图片可在下方勾选。':''}HTML 课件可在教室电脑上用 Edge 直接打开，桌面版也可以导入 JSON 课件。${mode==='randomOne'?'打开课件后可直接进入单人随机。抽签名单和上场进度仅保存在本机。':mode==='pairs'?'本次保存的 HTML 可从封面直接进入知识消消乐。':mode==='multi'?'本次保存的 HTML 可从封面直接进入多人选角。':''}</p>
- ${custom.length?`<label class="agree"><input type="checkbox" id="withHeroes">包含双人及多人已选的自定义英雄图片（${custom.length} 张）</label>`:''}
- <label class="agree"><input type="checkbox" id="withRoster">包含两队队名、成员姓名和头像</label><p class="note">默认使用匿名阵容，多人 PK 和消消乐的选手姓名与抽签名单不打包。文件不含战绩、未出战的自定义图片和其他自建题库。${custom.length?'若英雄图片为学生照片，请注意分享范围。':''}</p></div>`,btn('close','返回')+btn('exportJSON','保存 JSON')+btn('exportGame',icon('download')+'保存 HTML','primary'),{close:back,size:'small'});
- act.exportJSON=()=>act.exportGame('json');
- act.exportGame=(format)=>{
-  const heroes=$('#withHeroes')?.checked?custom:[],teams=S.teams.map((t,i)=>({...($('#withRoster').checked?t:defaults(i)),hero:t.hero}));
+ const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
+ const include=(id,text)=>'<label class="agree"><input type="checkbox" id="'+id+'">'+text+'</label>';
+ const body='<div class="exportForm">'+
+  '<label>导出范围<select id="exportScope"><option value="all">全部题库（'+all.length+' 份，含自建 '+S.decks.length+' 份）</option>'+
+  (selected.id?'<option value="one">仅当前题库 · '+esc(selected.name)+'（'+selected.list.length+' 题）</option>':'')+'</select></label>'+
+  '<label>文件格式<select id="exportKind"><option value="html">HTML · 双击打开，离线使用</option><option value="json">JSON · 在游戏中导入</option></select></label>'+
+  '<div class="exportOptions"><b>附加选项</b>'+
+  (canLinkHTML()?include('linkHTML','本次使用期间，自动将全部题库和班级名单写入所选网页'):'')+
+  (groups.length?include('withClasses','包含班级名单（'+groups.length+' 个班，'+count+' 人）'):'<p class="note">尚未保存班级名单。</p>')+
+  include('withRoster','包含两队队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
+  '</div><p class="note" id="shareNote" role="status"></p></div>';
+ panel(icon('download')+'导出课件',body,btn('close','取消')+btn('exportGame',icon('download')+'导出课件','primary'),{close:back,size:'exportDialog'});
+ const checked=id=>!!$('#'+id)?.checked;
+ function summary(){
+  const auto=$('#linkHTML');
+  if(auto){
+   auto.disabled=$('#exportKind').value!=='html'||$('#exportScope').value!=='all';
+   if(auto.disabled)auto.checked=false;
+   for(const el of $$('.exportForm input:not(#linkHTML)')){
+    if(auto.checked){if(!el.disabled)el.dataset.previous=String(el.checked);el.checked=el.id==='withClasses'}
+    else if(el.disabled)el.checked=el.dataset.previous==='true';
+    el.disabled=auto.checked;
+   }
+   if(auto.checked){
+    $('#shareNote').classList.add('sensitive');
+    $('#shareNote').textContent='选择可写位置，之后的题库和名单修改会更新这个 HTML 文件。重新打开后需再次授权。含学生姓名，请勿公开分享。';
+    return;
+   }
+  }
+  const personal=['withClasses','withRoster','withHeroes'].some(checked);
+  const el=$('#shareNote');el.classList.toggle('sensitive',personal);
+  el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
+   ($('#exportKind').value==='html'?'导出为一个完整网页。后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
+ }
+ $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
+ act.exportGame=()=>{
+  if(checked('linkHTML'))return linkHTML(back);
+  const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
+  const heroes=checked('withHeroes')?custom:[],teams=S.teams.map((t,i)=>({...(checked('withRoster')?t:defaults(i)),hero:t.hero}));
   const present=[...starters,...heroes].map(h=>h.id);
   teams.forEach((t,i)=>{if(!present.includes(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
-  const data={id:uid(),...(usesSeats()?{startMode:mode}:{}),deck:{...(mode==='pairs'?pairedDeck(viewed):viewed),id:uid(),name:isBuilt(viewed)?(viewed.name+' · 课件'):viewed.name},rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
-  const json=JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
-  if(format==='json'){download('星穹对决-'+viewed.name+'.json',json,'application/json');return back()}
-  const end='</scr'+'ipt>';
-  // Let Blob append the large scripts directly, instead of flattening a 10 MB
-  // string together with the teacher's lesson on every export.
-  const html=['<!doctype html>\n<html lang="zh-CN">\n',document.head.outerHTML,'\n<body>\n',shell,
-   '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
-  download('星穹对决-'+viewed.name+'.html',html,'text/html;charset=utf-8');back();say('请保存离线课件');
+  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
+  if(checked('withClasses'))data.roster=rosterFields(S);
+  if(full)data.library={...bankFields(S),current:selected.id||S.current};
+  else{
+   const single={...(mode==='pairs'?pairedDeck(selected):selected),id:uid()};
+   if(asJSON)data.deck=single;
+   else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
+  }
+  const json=courseText(data);
+  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster?'-含名单':'');
+  if(asJSON){
+   if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
+   download(title+'.json',json,'application/json');
+  }else{
+   download(title+'.html',courseHTML(json),'text/html;charset=utf-8');
+  }
+  back();say('请保存刚导出的课件文件');
  };
 }

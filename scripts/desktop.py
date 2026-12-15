@@ -4,10 +4,12 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import argparse
 import hashlib
 import json
+import os
 import plistlib
 import shutil
 import subprocess
 import sys
+import struct
 import tempfile
 import urllib.request
 
@@ -17,7 +19,7 @@ RUNTIMES = {
     'windows': ('win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
     'mac': ('darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
 }
-FILES = [ROOT / 'index.html', *(ROOT / 'desktop' / f for f in ('package.json', 'main.cjs', 'check.cjs', 'icon.png'))]
+FILES = [ROOT / 'index.html', *(ROOT / 'desktop' / f for f in ('package.json', 'main.cjs', 'preload.cjs', 'portable.cjs', 'classroom-format.cjs', 'check.cjs', 'icon.png'))]
 LICENSES = sorted((ROOT / 'licenses').glob('*.txt'))
 
 
@@ -39,10 +41,44 @@ def get_runtime(target, local, tmp):
     return runtime
 
 
+APP_DIR = '星穹对决/'
+FILES_DIR = APP_DIR + '游戏文件/'
+RUNTIME_DIR = FILES_DIR + '程序/'
+LAUNCHER = '启动星穹对决.exe'
+TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json')
+
+
+def launcher(tmp):
+    # A relative launcher is portable across drives and needs no installation.
+    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    if not csc.is_file():
+        raise SystemExit('Build the Windows launcher with the .NET Framework 4 compiler on Windows.')
+    png = (ROOT / 'desktop/icon.png').read_bytes()
+    width, height = struct.unpack('>II', png[16:24])
+    icon = tmp / 'StarDuel.ico'
+    icon.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, width % 256, height % 256,
+                                0, 0, 1, 32, len(png), 22) + png)
+    exe = tmp / LAUNCHER
+    subprocess.run([str(csc), '/nologo', '/codepage:65001', '/target:winexe', '/optimize+',
+                    '/platform:x64', '/reference:System.Windows.Forms.dll',
+                    '/win32icon:' + str(icon), '/out:' + str(exe), str(ROOT / 'desktop/Launcher.cs')], check=True)
+    return exe
+
+
+def materials(bundle):
+    folder = FILES_DIR + '模板与说明/'
+    text = (ROOT / '使用说明.txt').read_text('utf-8').replace('\n','\r\n')
+    bundle.writestr(folder + '使用说明.txt', text.encode('utf-8-sig'))
+    for name in TEMPLATES:
+        bundle.write(ROOT / name, folder + name)
+
+
 def windows(runtime, dest, tmp):
-    prefix = 'StarDuel/'
+    prefix = RUNTIME_DIR
     out = tmp / 'StarDuel-Windows-x64.zip'
     with ZipFile(runtime) as raw, ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=6) as bundle:
+        bundle.write(launcher(tmp), APP_DIR + LAUNCHER)
+        materials(bundle)
         for item in raw.infolist():
             if item.is_dir() or item.filename == 'resources/default_app.asar':
                 continue
@@ -53,12 +89,9 @@ def windows(runtime, dest, tmp):
             bundle.write(path, prefix + 'resources/app/' + path.name)
         for path in LICENSES:
             bundle.write(path, prefix + 'resources/app/licenses/' + path.name)
-        text = (ROOT / '使用说明.txt').read_text('utf-8').replace('\n','\r\n')
-        bundle.writestr(prefix + '使用说明.txt', text.encode('utf-8-sig'))
-        for name in ('题库模板.csv', '三人竞速-桌面课件.json'):
-            bundle.write(ROOT / name, prefix + name)
     with ZipFile(out) as check:
         names = check.namelist()
+        assert {n.split('/')[1] for n in names} == {LAUNCHER, '游戏文件'}
         assert prefix + 'resources/default_app.asar' not in names
         with check.open(prefix + 'StarDuel.exe') as exe:
             assert exe.read(2) == b'MZ'
@@ -107,6 +140,10 @@ def mac(runtime, dest, tmp):
         raise SystemExit('The output app already exists. Choose another --out path.')
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(app), str(dest))
+    guide = dest.parent / '游戏文件' / '模板与说明'
+    guide.mkdir(parents=True, exist_ok=True)
+    for name in ('使用说明.txt', *TEMPLATES):
+        shutil.copy2(ROOT / name, guide / name)
 
 
 def main():
@@ -115,7 +152,7 @@ def main():
     parser.add_argument('--runtime', type=Path, help='Path to the matching official Electron ZIP')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
-    filename = 'StarDuel-Windows-x64.zip' if args.target == 'windows' else '星穹对决.app'
+    filename = 'StarDuel-Windows-x64.zip' if args.target == 'windows' else '星穹对决/启动星穹对决.app'
     dest = (args.out or ROOT / 'release' / filename).resolve()
     with tempfile.TemporaryDirectory(prefix='star-duel-build-') as tmpdir:
         tmp = Path(tmpdir)

@@ -1,5 +1,4 @@
-// Only the confirmed display names go into the local class list. Never persist
-// the source workbook, unrelated cells, or this list in a lesson export.
+// Save only confirmed display names. Exporting names into a lesson is opt-in.
 function rosterEntry(place){
  const label=place==='hall'?'班级名单':place==='seats'?'名单选人':place==='quick'?'班级名单':'Excel 名单';
  return `<button class="rosterEntry ${place==='hall'||place==='seats'?'':'btn sm'}" data-do="classroomList" data-v="${place}">${icon('people')}<span>${label}</span></button>`;
@@ -60,25 +59,30 @@ act.classroomList=where=>{
  if(rolling)return;
  const back=()=>{if(quick)renderLaunch();else if(teams)teamScreen();else if(where==='edit')editRoll();else dismiss()};
  const classes=()=>S.classes||[];
+ let undoClasses=null;
  let chosen=classes().find(c=>c.id===S.lastClass)||classes()[0],session=null,controller,fileName='',picked=[],editing=null;
  const abort=()=>{controller?.abort();controller=null};
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
-  session=null;
-  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass'])delete act[key];
+  session=null;delete act.managePeople;
+  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  function show(){
   editing=null;
   const cls=classes(),list=chosen?.people||[],ready=!!chosen;
   const groups=cls.map((c,i)=>`<option value="${i}" ${c===chosen?'selected':''}>${esc(c.label)} · ${c.people.length} 人</option>`).join('');
-  const sheet=`<div class="classDrop"><div><b>导入学生名单</b><small>Excel 或 CSV · 第一张表前 32 列 · 每班最多 200 人</small></div>
-   ${btn('nameTemplate',icon('download')+'下载模板','sm')}${btn('readNames','选择表格','primary sm')}
-   <input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden></div>`;
+  const filePicker='<input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden>';
+  const template=btn('nameTemplate',icon('download')+'下载模板','sm subtle');
+  const paste=btn('newClass',icon('copy')+'粘贴名单','sm');
+  const imports=ready?`<div class="classImports">${template+paste+btn('readNames',icon('upload')+'导入表格','sm')}</div>`:'';
   const roster=ready?`<div class="classPicker"><select id="classChoice" aria-label="切换班级">${groups}</select>
-   ${btn('newClass','粘贴新班','sm')}${btn('editClass','编辑','sm')}${btn('deleteClass','删除本班','sm subtle')}</div>
+   ${btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('managePeople',icon('selectList')+'批量删学生','sm subtle')}
+   <div class="classDeletes">${btn('deleteClass',icon('trash')+'删除本班','sm subtle dangerLink')+btn('manageClasses','批量删班级','sm subtle dangerLink')}</div></div>
    ${seats?`<div class="spread"><b id="seatTarget"></b>${btn('chooseSample','随机选人','sm')}${btn('resetPick','清空','sm subtle')}</div>`:''}
    <div class="classGrid" id="classStudents">${list.map((person,i)=>seats?btn('selectOne',esc(person),'sm',i):`<span>${esc(person)}</span>`).join('')}</div>`:
-   `<div class="classEmpty">${icon('people')}<b>先选表格，预览后再保存</b><p>支持姓名列或单列无表头名单。重名时请填写学号。</p>${btn('newClass','粘贴名单','sm')}</div>`;
+   `<div class="classEmpty">${icon('people')}<h3>添加第一个班级</h3><p>从表格导入，或直接粘贴姓名。预览无误后再保存。</p>
+   <div class="center">${btn('readNames',icon('upload')+'选择表格','primary')+paste}</div>
+   <small>Excel 或 CSV · 读取首张表的前 32 列 · 每班最多 200 人<br>支持单列姓名，重名时请填写学号。</small>${template}</div>`;
   let actions='';
   const use=(label,what,main=false)=>btn('classUse',label,main?'primary':'',what);
   if(ready){
@@ -88,14 +92,20 @@ act.classroomList=where=>{
    else if(draw)actions=use('用这份名单抽人','draw',true);
    else actions=use('随机分队','teams')+use('单人点名','one')+use('双人 PK','two',true);
   }
-  panel(icon('people')+'班级名单',sheet+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':'保存在本机。课件默认不含学生名单，战报记录实际参赛人。'}</p>`,
-   btn('close','返回','subtle')+'<i class="fill"></i>'+actions,{close:cancel,size:'wide classPanel'});
+  const store=portableClasses?.status();
+  const status=!store?htmlStorageBanner(true,where):store.warning?
+   `<div class="classStorage warning" role="status"><span>${esc(store.warning)}</span>${store.ready?btn('carryClasses','重试保存','sm'):''}</div>`:'';
+  const tools=(ready?btn('packClasses',icon('download')+'导出课件','sm subtle'):'')+(undoClasses?btn('undoClasses','撤销删除','sm'):'');
+  panel(icon('people')+'班级名单',filePicker+status+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready?'战报记录实际参赛人。':''}</p>`,
+   btn('close','返回','subtle')+tools+'<i class="fill"></i>'+actions,{close:cancel,size:ready?'wide classPanel':'classPanel',tools:imports});
   const file=$('#classFile');
   file.onchange=()=>{if(file.files?.[0])read(file.files[0])};
   act.readNames=()=>file.click();
   if(ready)$('#classChoice').onchange=e=>{chosen=cls[+e.target.value];picked=[];show()};
   if(seats&&ready)seatInfo();
  }
+ act.packClasses=()=>{viewed=deck();packDialog(show)};
+ act.carryClasses=()=>{portableClasses.write(true);show()};
  function seatInfo(){
   $('#seatTarget').textContent=`按入座顺序点选 · ${picked.length} / ${take} 人`;
   $$('#classStudents button').forEach((b,i)=>{
@@ -116,11 +126,11 @@ act.classroomList=where=>{
  act.resetPick=()=>{picked=[];seatInfo()};
  act.editClass=()=>{
   editing=chosen;
-  panel('编辑班级名单',`<p class="note">每行一人，可以改名、增删。仍在名单中的同学保留抽签进度，历史战报不变。</p><textarea id="pasteClass" rows="9">${esc(chosen.people.join('\n'))}</textarea>`,
+  panel(icon('edit')+'编辑班级名单',`<p class="note">每行一人，可以改名、增删。仍在名单中的同学保留抽签进度，历史战报不变。</p><textarea id="pasteClass" rows="9">${esc(chosen.people.join('\n'))}</textarea>`,
     btn('close','返回')+btn('pasteClass','预览修改','primary'),{size:'small',close:show});
  };
  act.newClass=()=>{
-  panel('粘贴学生名单','<p class="note">从 Excel 复制一列或多列，或每行输入一个姓名。</p><textarea id="pasteClass" rows="8" placeholder="姓名&#9;学号&#10;林晓&#9;01&#10;江宁&#9;02"></textarea>',btn('close','返回')+btn('pasteClass','预览名单','primary'),{size:'small',close:show});
+  panel(icon('copy')+'粘贴学生名单','<p class="note">从 Excel 复制一列或多列，或每行输入一个姓名。</p><textarea id="pasteClass" rows="8" placeholder="姓名&#9;学号&#10;林晓&#9;01&#10;江宁&#9;02"></textarea>',btn('close','返回')+btn('pasteClass','预览名单','primary'),{size:'small',close:show});
  };
  act.pasteClass=()=>{try{const txt=$('#pasteClass').value;if(!clean(txt))return say('请先粘贴姓名');preview(editing?txt.split(/\r?\n/).map(v=>[v]):parseText(txt),editing?.label||'班级 '+(classes().length+1))}catch(e){say(e.message)}};
  async function read(f){
@@ -138,12 +148,13 @@ act.classroomList=where=>{
   if(!rows.length||rows.length>5001){show();return say('请检查工作表是否为空或超过 5000 行')}
   const cols=detectRoster(rows),column=n=>n<26?String.fromCharCode(65+n):'A'+String.fromCharCode(39+n);
   const options=v=>idxList(cols.width).map(i=>`<option value="${i}" ${v===i?'selected':''}>${column(i)} 列 ${esc(clean(rows[cols.head]?.[i]).slice(0,8))}</option>`).join('');
-  panel('预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
+  panel(icon('people')+'预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
   <label>姓名<select id="nameColumn">${options(cols.name)}</select></label>
   <label>学号<select id="numColumn"><option value="-1">不使用</option>${options(cols.num)}</select></label>
   <label>从第几行读<input id="classFrom" type="number" min="1" max="${rows.length}" value="${cols.head+2}"></label></div>
   <div id="rosterInfo" role="status"></div><div class="classGrid" id="classPreview"></div>
-  <p class="note">仅保存预览中的姓名。不同学号的重名同学会自动加上学号，完全相同的记录合并为一人。</p>`,btn('close','取消')+btn('saveClass','保存到本机','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
+  <p class="note">仅保存预览中的姓名。不同学号的重名同学会自动加上学号，完全相同的记录合并为一人。</p>
+  <p class="note">${portableClasses||sourceData?.connected()?'学生姓名会随游戏文件夹一起复制，请勿公开分享。':sourceData?'当前无法写入文件夹。请先导出含名单的课件，再从外层启动程序打开。':webSave.handle?'姓名将自动写入所选网页，请勿公开分享。':!editing&&standaloneHTML()?'保存班级后，可以选择把题库和名单一起存进 HTML 文件。':'名单保存在本机，换电脑使用时请导出含名单的课件。'}</p>`,btn('close','取消')+btn('saveClass','保存班级','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
   function refresh(){
    const head=+$('#classFrom').value-2;
    const r=rosterPreview(rows,{name:+$('#nameColumn').value,num:+$('#numColumn').value,head:Number.isInteger(head)&&head>=-1?head:-1});
@@ -151,6 +162,7 @@ act.classroomList=where=>{
    if(!fileName)r.issues.unshift('请填写班级名称');
    if(!Number.isInteger(head)||head< -1||head>=rows.length-1)r.issues.unshift('请选择包含姓名的起始行');
    if(classes().some(c=>c!==editing&&norm(c.label)===norm(fileName)))r.issues.unshift('已有同名班级，请修改班级名称');
+   $('#rosterInfo').classList.toggle('hasIssues',!!r.issues.length);
    $('#rosterInfo').textContent=r.issues.join('　')||`共 ${r.people.length} 人 · 合并 ${r.duplicates} 条重复记录 · 跳过 ${r.empty} 个空行`;
    $('#classPreview').innerHTML=r.people.slice(0,200).map(n=>`<span>${esc(n)}</span>`).join('');
    $('[data-do=saveClass]').disabled=!!r.issues.length;
@@ -175,19 +187,49 @@ act.classroomList=where=>{
   }
   S.classes=editing?prev.map(c=>c===editing?chosen:c):[...prev,chosen];
   const prior=S.lastClass;S.lastClass=chosen.id;
-  if(!save()){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  const saved=save(),added=!editing;
+  if(!saved&&!(standaloneHTML()&&(added||webSave.handle))){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  undoClasses=null;
   if(current&&draw){pair=null;pairCounted=false;rollForm={...S.roll};drawRoom()}
-  session=null;picked=[];show();say('已保存，选择下方用途即可使用');
+  session=null;picked=[];
+  if(added&&offerHTMLSave('已添加「'+chosen.label+'」 · '+chosen.people.length+' 人',show,saved))return;
+  show();say(portableClasses?(portableClasses.status().warning||'班级已保存到游戏文件夹'):htmlStatus());
  };
- act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`,'删除',()=>{
-  const original=chosen,prev=classes(),last=S.lastClass,prevRoll=S.roll;
-  S.classes=classes().filter(c=>c!==chosen);
-  if(S.roll?.classId===chosen.id){S.roll={...defaultRoll(),single:!!S.roll.single};pair=null;pairCounted=false}
-  chosen=classes()[0];picked=[];S.lastClass=chosen?.id;
-  if(!save()){S.classes=prev;S.lastClass=last;S.roll=prevRoll;chosen=original;return show()}
+ const snapshot=()=>({classes:classes(),lastClass:S.lastClass,roll:S.roll,chosen,pair,pairCounted});
+ function applyRoster(next){
+  const before=snapshot();
+  const put=s=>{S.classes=s.classes;S.lastClass=s.lastClass;S.roll=s.roll;chosen=s.chosen;pair=s.pair;pairCounted=s.pairCounted};
+  put(next);
+  if(!save()){put(before);show();return false}
+  picked=[];
   if(draw){rollForm={...rollData()};drawRoom()}
-  show();
- },show,'bad');
+  return true;
+ }
+ function removeClasses(ids){
+  const prev=snapshot(),next=classes().filter(c=>!ids.has(c.id));
+  const keep=next.includes(chosen)?chosen:next[0];
+  const change={...prev,classes:next,chosen:keep,lastClass:ids.has(S.lastClass)?keep?.id:S.lastClass};
+  if(ids.has(S.roll?.classId))Object.assign(change,{roll:{...defaultRoll(),single:!!S.roll.single},pair:null,pairCounted:false});
+  if(!applyRoster(change))return;
+  undoClasses=prev;show();say('已删除 '+ids.size+' 个班级，可撤销');
+ }
+ act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`,'删除',()=>removeClasses(new Set([chosen.id])),show,'bad');
+ act.manageClasses=()=>chooseRemovals('class',classes().map(c=>({id:c.id,name:c.label,detail:c.people.length+' 人',count:c.people.length})),removeClasses,show);
+ act.managePeople=()=>chooseRemovals('people',chosen.people.map(name=>({id:name,name,detail:chosen.label,count:1})),ids=>{
+  if(ids.size===chosen.people.length)return removeClasses(new Set([chosen.id]));
+  const prev=snapshot(),people=chosen.people.filter(n=>!ids.has(n)),current=S.roll?.classId===chosen.id;
+  const updated={...chosen,people},progress=current?S.roll:chosen.progress;
+  if(progress)updated.progress={round:progress.round,used:progress.used.filter(n=>people.includes(n)),absent:splitNames(progress.absent).filter(n=>people.includes(n)).join('、')};
+  const change={...prev,chosen:updated,classes:prev.classes.map(c=>c===chosen?updated:c)};
+  if(current){
+   change.roll={...S.roll,...updated.progress,names:people.join('\n')};
+   try{rollStatus(change.roll)}catch{change.roll=defaultRoll()}
+   change.pair=null;change.pairCounted=false;
+  }
+  if(!applyRoster(change))return;
+  undoClasses=prev;show();say('已从本班移除 '+ids.size+' 名学生，可撤销');
+ },show);
+ act.undoClasses=()=>{if(undoClasses&&applyRoster(undoClasses)){undoClasses=null;show();say('已撤销删除')}};
  act.classUse=what=>{
   if(!chosen)return;
   const names=chosen.people;

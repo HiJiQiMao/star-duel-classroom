@@ -439,14 +439,18 @@ const ringStage=(()=>{
   const b=s.body;
   for(const x of [s.base,s.w-s.base])s.c.clearRect(x-.465*b,s.floor-b*1.086,.93*b,b*1.17);
  }
+ let warmed=0,decoding=false;
  function warm(){
   if(document.hidden||screen!=='cover')return;
-  if(lowFX())return;
+  if(lowFX()||decoding)return;
   // Decode one sheet per idle slice, instead of bursting all four into memory in one frame.
-  let i=0;
   function later(){
-   if(screen!=='cover'||document.hidden||i>=src.length)return;
-   preload(i++);if(i<src.length)requestIdleCallback(later,{timeout:900});
+   if(screen!=='cover'||document.hidden||lowFX()||warmed>=src.length||decoding)return;
+   decoding=true;
+   const pic=preload(warmed++);
+   // Setting src alone defers the expensive PNG decode to the first drawImage.
+   const next=()=>{decoding=false;if(warmed<src.length)requestIdleCallback(later,{timeout:900})};
+   if(pic.decode)pic.decode().then(next,next);else next();
   }
   later();
  }

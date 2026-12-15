@@ -4,7 +4,7 @@ const cinema=(()=>{
  const pi=Math.PI,tau=pi*2,cl=x=>Math.max(0,Math.min(1,x));
  const norm=(p,a,b)=>cl((p-a)/(b-a)),smooth=(p,a,b)=>{const t=norm(p,a,b);return t*t*(3-2*t)};
  const mix=(a,b,v)=>a+(b-a)*v;
- let hardware=null,noGPU=false,cooldown=0;
+ let hardware=null,noGPU=false,cooldown=0,warmTimer=0,create;
  function detach(){
   if(!hardware)return;
   hardware.el.remove();hardware.el.hidden=true;
@@ -14,7 +14,7 @@ const cinema=(()=>{
    try{old.api.dispose();old.gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
   },20000);
  }
- function hardwareFor(s){
+ function prepareHardware(){
   if(noGPU||lowFX()||!window.WebGL2RenderingContext)return;
   clearTimeout(cooldown);
   try{
@@ -22,7 +22,8 @@ const cinema=(()=>{
     const el=document.createElement('canvas');el.className='storm';el.hidden=true;
     const gl=el.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
     if(!gl){noGPU=true;return}
-    const api=loadStorm()(el,gl);
+    create??=loadStorm();
+    const api=create(el,gl);
     hardware={el,gl,api};
     el.addEventListener('webglcontextlost',()=>{
      if(hardware?.el!==el)return;
@@ -30,9 +31,31 @@ const cinema=(()=>{
     });
     api.prepare();
    }
-   s.root.insertBefore(hardware.el,s.canvas);
    return hardware;
   }catch{noGPU=true;detach()}
+ }
+ function warm(){
+  if(hardware||noGPU||lowFX()||!window.WebGL2RenderingContext||!window.requestIdleCallback||S.rules.stageStyle==='legacy')return;
+  clearTimeout(warmTimer);
+  function step(){
+   if(hardware||noGPU||document.hidden||lowFX()||!['modes','home'].includes(screen)||S.rules.stageStyle==='legacy')return;
+   if(!create){
+    try{create=loadStorm()}catch{noGPU=true;return}
+    requestIdleCallback(step);return;
+   }
+   // A detached renderer has the same lifetime limit as a finished match.
+   if(prepareHardware())detach();
+  }
+  // A JS idle slot can still coincide with the GPU rasterizing the new view.
+  // Let the entrance animation finish before asking for a WebGL context.
+  warmTimer=setTimeout(()=>requestIdleCallback(step),1050);
+ }
+ function hardwareFor(s){
+  clearTimeout(warmTimer);
+  const ready=prepareHardware();
+  if(!ready)return;
+  try{s.root.insertBefore(ready.el,s.canvas);return ready}
+  catch{noGPU=true;detach()}
  }
  // Transparent padding from the square editor must not turn portrait uploads into hard rectangles.
  const bounds=new WeakMap();
@@ -511,5 +534,5 @@ const cinema=(()=>{
    }
   }
  }
- return {enter,leave,paint,size,sound,present,explode,speed,gleam,seal,bolt,hardwareFor,detach};
+ return {enter,leave,paint,size,sound,present,explode,speed,gleam,seal,bolt,hardwareFor,detach,warm};
 })();

@@ -358,7 +358,16 @@ function renderFX(t){
  if(laneHits.length)flushLaneHits();
  clearPaint();ctx.lineCap='round';
  let active=0;
- for(const shot of shots)if(t-shot.t<shot.life)shots[active++]=shot;
+ for(const shot of shots){
+  if(t-shot.t>=shot.life)continue;
+  // Measure both new portraits together on their first visible frame, after
+  // processing taps. Changing a pick twice before paint discards the old spark.
+  if(shot.origin){
+   if(!shot.origin.isConnected)continue;
+   shot.a=xy(shot.origin);shot.origin=null;
+  }
+  shots[active++]=shot;
+ }
  shots.length=active;
  for(const o of shots){
   const p=clamp((t-o.t)/o.life,0,1),{a,b,k}=o;ctx.save();

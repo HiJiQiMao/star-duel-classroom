@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           Expand-Archive -Path release/StarDuel-Windows-x64.zip -DestinationPath dist
-          $result = Start-Process -FilePath "$PWD/dist/StarDuel/StarDuel.exe" -ArgumentList '--star-duel-check' -Wait -PassThru
+          $result = Start-Process -FilePath "$PWD/dist/星穹对决/启动星穹对决.exe" -ArgumentList '--star-duel-check' -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "Desktop test failed, exit code $($result.ExitCode)" }
       - uses: actions/upload-artifact@v7
         with:

@@ -4,9 +4,11 @@
   "private": true,
   "description": "星穹对决 · 同屏多人课堂答题游戏",
   "scripts": {
+    "dev": "node scripts/preview.cjs",
     "build": "node scripts/build.cjs",
-    "test": "node --test tests/core.test.cjs",
+    "test": "node scripts/test.cjs",
     "check": "npm run build && npm test",
+    "release:source": "node scripts/source.cjs",
     "desktop": "electron desktop",
     "desktop:check": "electron desktop --star-duel-check",
     "windows": "npm run check && python3 scripts/desktop.py windows",
