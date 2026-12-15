@@ -41,7 +41,6 @@ const ringStage=(()=>{
    s.root.insertAdjacentHTML('beforeend',`<div aria-hidden="true" id="streak${i}" class="streak"></div>`);
   });
   s.layers=s.units.map(a=>a.pos);
-  awakening.create(s);
   if(!lowFX()){
    // Use two small spark stencils at rest. Moving them does not invalidate the actors.
    s.ash=document.createElement('div');s.ash.className='ashCloud';
@@ -67,7 +66,7 @@ const ringStage=(()=>{
   s.gpu=cinema.hardwareFor(s);s.root.dataset.engine=s.gpu?'three':'canvas';
  }
  function leave(s){
-  s.ash?.remove();awakening.remove(s);
+  s.ash?.remove();
   if(s.work)window.cancelIdleCallback?.(s.work);s.detached=true;
   for(const img of sheets)img?.removeEventListener('load',s.loaded);
   s.root.querySelectorAll('.streak').forEach(e=>e.remove());
@@ -99,11 +98,13 @@ const ringStage=(()=>{
   c.fillStyle=g;c.fillRect(0,0,w,h);
   if(s.gpu)try{s.gpu.api.resize(w,h,Math.min(scale,Math.sqrt(2300000/(w*h))))}catch{cinema.detach();s.gpu=null;s.root.dataset.engine='canvas'}
  }
+ const specials=createUltimateMoves({u,smooth,cel,dust,shock});
  function start(s,i,m){
   const a=s.units[i];
   a.n++;
   // Cycle independently, so the third-answer skill never masks a particular move.
-  if(!m.ult){
+  if(m.ult)specials.start(s,i,m);
+  else{
    const options=[3,11,10,4,12];
    m.pose=options[(a.attacks||0)%options.length];
    a.attacks=(a.attacks||0)+1;
@@ -174,9 +175,7 @@ const ringStage=(()=>{
 
   if(m){
    if(m.ult){
-    a.id=p<.09?9:p<.29?8:p<.36?1:p<.41?2:p<.76?5:p<.88?7:p<.935?9:0;
-    a.drive=(s.demo?.117:.165)*(smooth(p,.331,.435)-smooth(p,.72,.98));
-    a.y-=b*.076*sin(pi*u(p,.082,.316));
+    specials.pose(a,s,p,b,m);
    }else{
     a.id=p<.056?9:p<.17?1:p<(m.pose===11?.302:.408)?2:p<.655?m.pose:p<.74?9:p<.892?2:p<.965?7:0;
     a.drive=smooth(p,.137,.49)-smooth(p,.652,.933);
@@ -185,7 +184,7 @@ const ringStage=(()=>{
     a.y-=b*(.054*sin(pi*u(p,.171,.421))+4*flight*(1-flight)*jump+.12*sin(pi*u(p,.695,.932)));
    }
    if(!m.throwing&&p>=(m.ult?.32:.16)){
-    m.throwing=true;cinema.sound(1,a.hero.kit,a.index,!!m.linked);
+    m.throwing=true;cinema.sound(1,a.hero.kit,a.index,!!m.linked,m.style);
    }
   }else if(a.hit){
    const v=clamp((now-a.hit.at)/a.hit.life);
@@ -237,6 +236,7 @@ const ringStage=(()=>{
    }
    ctx.restore();
   }
+  if(m?.ult)specials.trail(s,a,t);
   if(m&&p>.835)dust(x,s.floor,b,-dir,t,k,u(p,.835,1));
   ctx.save();ctx.translate(x,y);ctx.scale(dir*b/a.ref,b/a.ref);
   if(step){ctx.translate(0,-hover*1.65);ctx.rotate(.008*hover)}
@@ -291,42 +291,7 @@ const ringStage=(()=>{
    }
    return;
   }
-  const flight=smooth(p,s.closeup?.47:.39,hit),fade=1-smooth(p,hit,.767),charge=smooth(p,.065,.33);
-  // Give the projectile room between the two fists, even on a square board.
-  const room=Math.min(1,Math.max(.55,Math.abs(target-a.x)/(b*1.08)));
-  const radius=b*(.053+.186*charge+.095*flight)*(S.hype?1.1:1)*room;
-  const hx=a.x+dir*b*(.08+.47*smooth(p,.275,.425));
-  const hy=s.floor-b*(.895-.244*smooth(p,.27,.44));
-  const point=v=>pathPoint(hx+(target-hx)*v,hy+(mid-hy)*v-b*.115*sin(pi*v));
-  const [x,y]=point(flight);
-  Object.assign(a.pos,{x,y,power:charge*(1-q),drive:flight,radius:b*.69,burst:q});
-  if(fade>0){
-   ctx.save();ctx.globalAlpha*=fade;
-   if(p>.05&&p<.43)cinema.seal(a.x,s.floor-b*.52,b*.555,k,t,charge*.65*(1-smooth(p,.24,.42)),.88);
-   if(p>.24)cinema.speed(s,target,mid,.55*charge,k,t,-dir);
-   if(flight>.002){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    stream(point,flight,radius*.95,t,k,a.hero.kit,true);
-    cinema.bolt(hx,hy,x,y,t,k,.74);ctx.restore();
-   }
-   glow(x,y,radius*1.48,k.color,.62);
-   if(p>.039){
-    cinema.seal(x,y,radius*1.13,k,t,.67*(1-flight),.94);
-    cinema.present(a,x,y,radius*(a.sig==='fox'?.84:1),dir,t,p,flight);
-    cinema.gleam(x+dir*radius*.65,y,radius*.56,k,.88);
-   }
-   ctx.restore();
-  }
-  if(p>=hit){
-   shock(target,mid,b,k,m,dir);
-   cinema.explode(s,target,mid,k,q,duo?1.03:.888,duo,dir,t);
-   if(duo&&!a.index&&q<.61){
-    ctx.save();ctx.globalAlpha*=1-q/.61;ctx.globalCompositeOperation='lighter';
-    cinema.bolt(target-b*.07,0,target,mid,t,k,1);
-    cinema.bolt(target,mid,target+b*.11,s.floor,t,enemy.k,1);
-    starShape(target,mid,b*(.43-.59*q),t*1.08,'#fff');ctx.restore();
-   }
-  }
+  specials.paint(s,a,enemy,t,target,mid,q);
  }
  // Remap only the actor clock. The release catches up before the next
  // question, with no timer, input lock or change to the duration of the move.
@@ -382,23 +347,24 @@ const ringStage=(()=>{
    if(p>=m.impact)force=Math.max(force,(1-smooth(p,m.impact,m.impact+.156))*(m.ult?1:.48));
   }
   unit(s,l,now);unit(s,r,now);
-  if(awakening.update(s,lite)){
-   if(s.gpu&&!s.gpu.el.hidden)s.gpu.el.hidden=true;
-   s.wasIdle=false;return;
-  }
   clearFrame(s);
   const idle=!l.move&&!r.move&&!l.hit&&!r.hit;
   if(idle)s.resumeWarm?.();
   s.wasIdle=idle&&!l.ready&&!r.ready;
   // Resolve approach distance in the same time sample for both sides. No crossing.
-  const contact=a=>a.move?.pose===10?.383:a.move?.pose===12?.85:a.move?.pose===11?.788:.588;
+  const contact=a=>a.move?.style===2?.85:a.move?.pose===10?.383:a.move?.pose===12?.85:a.move?.pose===11?.788:.588;
   const span=l.drive+r.drive;
   const gap=span>0?(contact(l)*l.drive+contact(r)*r.drive)/span:.588;
   const travel=Math.max(0,s.w-2*s.base-b*gap)/Math.max(1,span);
   for(const a of s.units){
    a.ref=a.id===10?439:a.id>=9?(a.female?391:372):(a.female?355:376);
    a.origin=a.index?s.w-s.base:s.base;
-   a.x=a.origin+(a.drive*travel-a.back)*a.dir;
+   let distance=travel;
+   if(a.move?.style&&a.move.linked){
+    const reach=a.move.style===2?.74:a.move.style===1?.58:.38;
+    distance=Math.max(0,s.w*.5-s.base-b*reach);
+   }
+   a.x=a.origin+(a.drive*distance-a.back)*a.dir;
   }
   if(dim>0){ctx.fillStyle='#0f0622';ctx.globalAlpha=dim*.54;ctx.fillRect(0,0,s.w,s.h);ctx.globalAlpha=1}
   if(force&&!lite){

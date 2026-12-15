@@ -57,21 +57,6 @@
 /* Charged close-ups sit below the score and never intercept classroom input. */
 .actorChooser .dialogTop .uploadActor{margin-inline:auto 1em;color:#ffdf87;border-color:#f5bf6580}
 .cinematic .artWall.uncropped .battleIllustration{mask-image:linear-gradient(90deg,transparent,#000 12%,#000 79%,transparent),linear-gradient(transparent,#000 9%,#000 89%,transparent)}
-.cinematic .focusCut{position:absolute;z-index:2;top:19%;width:54%;height:54%;pointer-events:none;background:linear-gradient(90deg,var(--aura),#fffbe9,var(--accent),#fffbe9,var(--aura));clip-path:polygon(0 23%,100% 0%,93% 72%,0% 100%);filter:none}
-.focusCut .closeView{position:absolute;inset:1.35% 0;clip-path:polygon(0 23%,100% 0%,93% 72%,0% 100%);background:linear-gradient(80deg,#070b19,var(--aura) 98%)}
-.focusCut .epicPortrait{position:absolute;left:58%;top:61%;background:var(--pic) center/cover;mask-composite:intersect;mask-image:linear-gradient(90deg,transparent,#000 17%,#000 79%,transparent)}
-.epicPortrait img{width:100%;height:100%;object-fit:contain}
-.focusCut .closeView::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--aura),transparent 36%,transparent 75%,var(--aura)),repeating-linear-gradient(-6deg,transparent,transparent 2px,#ffebbd1a 3px,#ffe9bb13 4px,transparent 5px);mix-blend-mode:screen}
-.cinematic .heroCut0{left:0}
-.cinematic .heroCut1{right:0;top:32%;clip-path:polygon(7% 26%,100% 0%,100% 78%,0% 100%)}
-.heroCut1 .closeView{transform:rotate(180deg)}
-.heroCut1 .epicPortrait{scale:1 -1;top:39%;transform-origin:0 0}
-.heroCut1 .epicPortrait img{transform:scaleX(-1)}
-.kinetic .cinematic .focusCut{width:36%;height:67%;top:19%}
-.kinetic .cinematic .heroCut0{left:14%}
-.kinetic .cinematic .heroCut1{right:14%}
 @media(max-aspect-ratio:4/5){
- .cinematic .focusCut{height:34%;top:25%}
- .cinematic .heroCut1{top:35%}
  .actorChooser .dialogTop .uploadActor{font-size:12px;margin-right:4px}
 }

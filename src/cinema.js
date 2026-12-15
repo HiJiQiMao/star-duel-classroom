@@ -93,17 +93,9 @@ const cinema=(()=>{
    wrap.setAttribute('aria-hidden','true');
    const img=document.createElement('div');img.className='battleIllustration '+hero.id;
    if(hero.img){const image=document.createElement('img');image.src=hero.img;image.alt='';img.appendChild(image)}
-   // Two independently timed, slanted close-ups during the awakening beat.
-   const cut=document.createElement('div');
-   cut.className='focusCut heroCut'+i;
-   cut.setAttribute('aria-hidden','true');cut.hidden=true;
-   const pane=document.createElement('div');pane.className='closeView';
-   const face=img.cloneNode(true);face.className='epicPortrait '+hero.id;
-   pane.appendChild(face);cut.appendChild(pane);s.root.insertBefore(cut,s.canvas);
-   a.cut=cut;a.focusFace=face;
    const label=document.createElement('div');label.className='roleLabel role'+i;
    label.innerHTML='<b>'+esc(hero.name)+'</b><small>'+esc(hero.alias||k.name)+'</small>';
-   for(const el of [wrap,label,cut]){el.style.setProperty('--aura',k.color);el.style.setProperty('--accent',k.light)}
+   for(const el of [wrap,label]){el.style.setProperty('--aura',k.color);el.style.setProperty('--accent',k.light)}
    wrap.appendChild(img);s.root.insertBefore(wrap,s.canvas);
    if(s.demo)s.root.insertBefore(label,s.canvas);
    a.wall=wrap;a.img=img;a.label=label;a.k=k;a.sig=signature(hero,hero.kit);
@@ -114,7 +106,7 @@ const cinema=(()=>{
  }
  function leave(s){
   if(s.gpu)detach();
-  s.units.forEach(a=>{a.wall.remove();a.cut.remove();a.label.remove()});s.title.remove();
+  s.units.forEach(a=>{a.wall.remove();a.label.remove()});s.title.remove();
   s.root.classList.remove('cinematic');delete s.root.dataset.engine;
  }
  function size(s){
@@ -136,10 +128,7 @@ const cinema=(()=>{
    if(hero.img&&!hero.photo)a.wall.classList.add('uncropped');
    a.img.style.setProperty('--protect',Math.max(64,cx+6)+'%');
 
-   const zoom=hero.img?1:Math.max(1,Math.min(1.85,63/fw));
-   const px=hero.img?50:cx,py=hero.img?45:cy;
-   a.focusFace.style.cssText=`width:${zoom*118}%;aspect-ratio:${hero.img?'1':'602/1012'};transform:translate(-${px}%,-${py}%);`;
-   if(hero.img){soften(hero,a.img);soften(hero,a.focusFace)}
+   if(hero.img)soften(hero,a.img);
   }
   s.focus=Math.min(w*.315,h*.86);
   const c=s.scenery.getContext('2d');
@@ -165,7 +154,7 @@ const cinema=(()=>{
   }
   c.globalCompositeOperation='source-over';
  }
- function sound(phase,kit,i,duo=false){
+ function sound(phase,kit,i,duo=false,style=0){
   if(!S.sound||document.hidden)return;
   unlock();if(!ac||!effectBus)return;
   const t=ac.currentTime+.005;
@@ -193,7 +182,10 @@ const cinema=(()=>{
    note('sine',94,45,.49,.36);rush(380,4680,.57,.42);
    [1,1.5,2].forEach((m,n)=>note('triangle',root*m*.86,root*m,.55,.086,.062,n*.044));
   }else if(phase===1){
-   rush(4700,240,.99,.37);note('triangle',530,57,.31,.17);
+   if(!style||duo||!S.hype){rush(4700,240,.99,.37);note('triangle',530,57,.31,.17)}
+   else if(style===1){rush(750,3200,.77,.35);note('triangle',122,59,.37,.23);note('sine',174,76,.28,.12,.02,.065)}
+   else if(style===2){rush(6700,1400,.78,.12);note('triangle',1710,233,.114,.106);note('triangle',1060,209,.135,.13,.006,.116)}
+   else{rush(6300,350,.55,.215);note('sine',2093,1960,.265,.075);note('sine',1568,1360,.264,.082,.007,.054);note('sine',1046,960,.245,.087,.007,.121)}
   }else{
    note('sine',165,39,.74,.83,.004);note('triangle',240,45,.39,.26);
    note('sine',84,36,.63,.21,.018,.109);rush(8500,88,1.56,.54);
@@ -495,14 +487,7 @@ const cinema=(()=>{
    const pan=w*((s.demo?.048:.032)*step-.015*charge-.014*recoil+.004*pulse*Math.sin(103*t));
    a.img.style.transform=`translate3d(${pan}px,${(pulse*.009*Math.sin(117*t)-step*.01)*h}px,0) scale(${scale})`;
 
-   const focus=m?.ult?smooth(p,.039,.123)*(1-smooth(p,.242,.335)):0;
-   a.wall.style.opacity=1-recoil*.27-(m?.ult?0:pressure*.23)-focus*.84;
-   if(focus>0){
-    a.cut.hidden=false;
-    a.cut.style.opacity=focus;
-    const slide=(1-focus)*26+norm(p,.06,.3)*2.8;
-    a.cut.style.transform=`translate3d(${(i?1:-1)*slide}%,0,0)`;
-   }else if(!a.cut.hidden)a.cut.hidden=true;
+   a.wall.style.opacity=1-recoil*.27-(m?.ult?0:pressure*.23);
   }
   if(s.demo){
    const flare=Math.max(pressure,...s.units.map(a=>a.move?Math.sin(pi*a.move.p):0));

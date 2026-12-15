@@ -71,7 +71,7 @@ const rally=(()=>{
   }
  }
  act.hype=()=>{
-  S.hype=!S.hype;apply();save();
+  S.hype=!S.hype;apply();playCue(S.hype?'hypeOn':'hypeOff');save();
   if(S.hype){
    call(0);
    say(S.sound?'劲爆模式已开 · 倒计时、连对和大招英文播报':'劲爆模式已开 · 打开音效可听英文播报',1500);

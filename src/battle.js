@@ -8,7 +8,7 @@ const stopwatch=g=>(g.finish==='first'||g.mode==='pairs'||g.mode==='randomOne')&
 const clockValue=g=>stopwatch(g)?Math.floor(g.elapsed/1000):Math.max(0,Math.ceil((g.limit-g.elapsed)/1000));
 function clockMarkup(g){return `<div class="clock${stopwatch(g)?' elapsedClock':''}" id="clock" aria-label="${stopwatch(g)?'已用时间':g.limit===Infinity?'不限时':'剩余时间'}">${fmtTime(clockValue(g))}</div>`}
 const player=(i,n)=>{if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);const team=S.teams[i],k=n%team.members.length;return S.rules.turns?nameOf(team,k):''};
-function stopGame(){stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
+function stopGame(){highlights.clear();stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
 function begin(){
  stopGame();const d=deck(),n=questionCount();if(!d.id)return act.library();if(!n){home();return say(mode==='pairs'?pairWarning:mode==='multi'?`当前题库不足 ${partyCount()} 题，请切换题库或减少人数`:'请先导入至少两道题')}
  const hands=mode==='pairs'?drawPairs(d,n,seatCount()):drawQuestions(d,n,mode);
@@ -187,6 +187,7 @@ act.respond=v=>{
  const marker=board.querySelector('.track .now');if(marker)marker.className=right?'ok':'no';
  scoreView(p,gain,ultimate);
  if(right){
+  highlights.score(g,p,gain,ultimate);
   if(g.mode==='multi'&&!lowFX())laneHit(board,i,ultimate);
   else{
    reward(board,i,ultimate);
@@ -202,7 +203,7 @@ act.respond=v=>{
 function paused(){
  if(!game||game.state!=='play')return;
  const g=game;g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
- g.state='paused';rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();pausePanel();
+ g.state='paused';highlights.clear();rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();pausePanel();
 }
 function pausePanel(){
  if(game.mode==='pairs')return pausePairs(game);
@@ -214,7 +215,7 @@ function pausePanel(){
 }
 act.pause=paused;
 act.undo=v=>{
- const g=game;if(g?.state!=='paused')return;theatre.rewind();if(v==='both')return undoShared(g);
+ const g=game;if(g?.state!=='paused')return;theatre.rewind();delete g.highlights;if(v==='both')return undoShared(g);
  const p=g.sides[+v];if(!p.log.length)return;p.log.pop();p.until=null;getScores(p);scoreView(p);showQuestion(p);updateMission(g);pausePanel();
 };
 act.skip=v=>{

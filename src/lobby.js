@@ -25,12 +25,12 @@ function barMarkup(i){
 act.realm=v=>{
  const [i,d]=v.split(':').map(Number);if(screen!=='home'||locked[i]||waitingPick(i))return;
  rosterPage[i]=(rosterPage[i]+d+realms.length)%realms.length;
- $(`.camp.c${i} .rosterBar`).innerHTML=barMarkup(i);play('tap');
+ $(`.camp.c${i} .rosterBar`).innerHTML=barMarkup(i);playCue('page',d);
 };
 act.surprise=v=>{
  const i=+v;if(screen!=='home'||locked[i]||waitingPick(i))return;
  const candidates=starters.filter(h=>h.id!==S.teams[i].hero&&!taken(i,h.id));
- choose(i,candidates[Math.floor(Math.random()*candidates.length)].id);
+ choose(i,candidates[Math.floor(Math.random()*candidates.length)].id,'random');
 };
 function teamMarkup(t,i){
  if(mode==='solo'&&i===1)return `<section class="camp c${i} soloBoss" data-side="${i}"><div class="teamSign"><i>AI</i><b>星核守卫</b><span class="soloBossTag">自动作答</span></div><div class="onstage">${displayHero(i,sideData(i))}</div><div class="rosterBar soloBossBar"><span>${icon('bolt')}系统对手 · 会自动答题</span></div><button data-do="lock" data-v="${i}" class="lock" disabled>${icon('check')}已准备</button></section>`;
@@ -50,9 +50,9 @@ function home(){
  if(mode!=='solo')syncPick(1,false);
 }
 act.home=home;
-act.pickStyle=v=>{if(+v===+distinctPick())return;S.rules.draft=+v?'turn':'free';save();refreshSetup()};
-act.switchFirst=()=>{draftFirst=1-draftFirst;home()};
-function choose(i,id){
+act.pickStyle=v=>{if(+v===+distinctPick())return;S.rules.draft=+v?'turn':'free';playCue('switch',+v);save();refreshSetup()};
+act.switchFirst=()=>{draftFirst=1-draftFirst;playCue('switch',draftFirst);home()};
+function choose(i,id,cue='hero'){
  if(usesSeats())return partyChoose(i,id);
  if(screen!=='home'||locked[i]||waitingPick(i))return;
  if(taken(i,id))return say('这位英雄已被对方锁定，请换一位');
@@ -72,7 +72,7 @@ function choose(i,id){
   }
   bar.querySelector('[data-do="moreHeroes"]')?.classList.toggle('pickedCustom',!!heroOf(t,i).img);
  }
- play(i?'blue':'red');sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
+ if(cue)playCue(cue,heroOf(t,i).kit);sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
 }
 act.pick=v=>{const [s,id]=v.split(':');choose(+s,id)};
 function syncPick(i,redraw=true){
@@ -85,26 +85,26 @@ act.lock=v=>{
  locked[i]=!locked[i];
  // The last lock replaces this whole view synchronously. Avoid rendering and
  // measuring another portrait rail and a glow that would never reach the screen.
- if(locked.every(Boolean)&&deck().id){play('join');return begin()}
+ if(locked.every(Boolean)&&deck().id)return begin();
  syncPick(i,false);
  // Locking changes availability only. Reuse the decoded portraits and focus.
  for(const button of $$('.camp.c'+i+' .rosterBar button'))button.disabled=locked[i]||button.classList.contains('taken');
- if(locked[i]){heroSeal($(`.camp.c${i}`));play('join');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else play('tap');
+ if(locked[i]){heroSeal($(`.camp.c${i}`));playCue('lock');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else playCue('release');
  if(locked.every(Boolean))return begin();
  if(distinctPick()){
   const other=1-i;
-  if(taken(other,heroOf(S.teams[other],other).id))choose(other,realmHeroes[rosterPage[other]].find(h=>!taken(other,h.id)).id);
+  if(taken(other,heroOf(S.teams[other],other).id))choose(other,realmHeroes[rosterPage[other]].find(h=>!taken(other,h.id)).id,null);
   syncPick(other);
  }
 };
 function preview(i){
  if(screen!=='home'||performance.now()-previewStamp[i]<920)return;previewStamp[i]=performance.now();
- cast(i,true,true);
+ openSkillTrial([0,1].map(n=>heroOf(sideData(n),n)),i);
 }
 act.trySkill=v=>preview(+v);
 act.help=explain;
 function finishTabs(){return `<div class="draftOptions finishTabs" aria-label="胜负规则">${['score','first'].map(v=>btn('finishMode',ruleName(v==='first'),v===S.rules.finish?'selected':'',v,`aria-pressed="${v===S.rules.finish}"`)).join('')}</div>`}
-act.finishMode=v=>{if(!canRace(mode)||!['first','score'].includes(v)||S.rules.finish===v)return;S.rules.finish=v;save();if(mode==='multi'){refreshPartyBar();return}const tab=$('.draftBar .finishTabs');if(tab){tab.outerHTML=finishTabs();$('.draftBar>span').textContent=modeHint()}};
+act.finishMode=v=>{if(!canRace(mode)||!['first','score'].includes(v)||S.rules.finish===v)return;S.rules.finish=v;playCue('switch',v==='first');save();if(mode==='multi'){refreshPartyBar();return}const tab=$('.draftBar .finishTabs');if(tab){tab.outerHTML=finishTabs();$('.draftBar>span').textContent=modeHint()}};
 let options;
 act.rules=()=>{options={...S.rules,motion:S.motion};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
 function motionRow(row){
@@ -122,8 +122,7 @@ function rulesForm(){
   row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
-  screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['art','原画'],['legacy','全身']]):'',
-  screen==='modes'||usesSeats()||options.stageStyle==='ring'?row('cutin','大招特写','双人对战覆盖擂台，多人模式只占用个人计分栏。',[[true,'开启'],[false,'关闭']]):'',
+  screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['legacy','全身']]):'',
   motionRow(row)
  ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
  bindGoal();

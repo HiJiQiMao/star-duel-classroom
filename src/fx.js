@@ -99,7 +99,7 @@ function syncMotion(mode=S.motion){
  S.rules.effects=!lite;
  document.body.classList.toggle('lite',lite);
 }
-function clearShow(){$$('.cutIn,.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;clearPaint();fxCanvas.style.display='none'}
+function clearShow(){$$('.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;clearPaint();fxCanvas.style.display='none'}
 function move(el,frames,ms,easing='ease-out'){
  if(el?.animate&&!lowFX())return el.animate(frames,{duration:ms,easing});
 }
@@ -120,49 +120,8 @@ function queueFX(o){
 }
 function clearCaster(i){
  shots=shots.filter(shot=>shot.i!==i);
- $$('.cutIn.edge'+i).forEach(node=>node.remove());
 }
 function sparkAt(el,i,kit){if(!el||lowFX())return;queueFX({type:'arrival',i,kit,origin:el,life:770})}
-// Close-ups appear only in the stage area. Answer buttons are always accessible.
-function cutIn(i,h,a,bounds,demo,life){
- const k=spellOf(h),label=document.createElement('aside');label.className=`cutIn edge${i}`;
- document.querySelector('.cutIn.edge'+i)?.remove();
- label.setAttribute('aria-hidden','true');label.style.setProperty('--spell',k.color);label.style.setProperty('--beam',k.light);
- label.style.setProperty('--length',life*.77+'ms');
- if(!demo){
-  label.className+=' skillRibbon';
-  const width=Math.min(a.r*1.33,innerWidth*.226),height=width*.222;
-  label.style.cssText+=`;left:${a.x-width/2}px;top:${Math.min(bounds-height-4,a.y+.23*a.r)}px;width:${width}px;height:${height}px;font-size:${width*.141}px`;
-  label.innerHTML=`<i class="flare"></i><span class="portraitFlash">${portrait(h)}</span><b>${esc(k.name)}</b>`;
-  document.body.appendChild(label);setTimeout(()=>label.remove(),life*.81);return;
- }
- label.innerHTML=`<i class="flare"></i><div class="zoomFace">${portrait(h)}</div><div class="sigil"><small>${esc(h.name)} <i></i> 绝技</small><b>${k.name}</b></div>`;
- const w=Math.min(innerWidth*.34,a.r*1.37),height=w*.262;
- label.style.width=w+'px';label.style.height=height+'px';label.style.fontSize=w/10.3+'px';
- label.style.top=Math.max(2,Math.min(bounds-height-6,a.y+a.r*.22))+'px';
- label.style[i?'right':'left']=Math.max(0,(i?innerWidth-a.x:a.x)-w*.5)+'px';
- document.body.appendChild(label);setTimeout(()=>label.remove(),life*.79+80);
-}
-function cast(i,ult,demo){
- const scope=demo?'.camp':'.duelist',el=$(`${scope}.c${i} .rig`);
- const target=$(`${scope}.c${1-i} .rig`);
- if(!el||!target)return;
- const a=xy(el),b=xy(target),dir=i?-1:1,h=heroOf(sideData(i),i),kit=h.kit;
- const life=demo?1490:(ult?1370:795)*Math.min(1,S.rules.pace);
- if(ult)specialAudio(kit);
- if(lowFX()){
-  const tag=document.createElement('span');tag.className='simpleFX';tag.textContent=spellOf(h)[ult?'name':'small'];el.parentNode.appendChild(tag);setTimeout(()=>tag.remove(),650);return;
- }
- move(el,[{transform:'none'},{transform:`translateX(${-dir*2.3}%) scale(.976)`,offset:.23},{transform:`translate(${dir*4}%,-2%) scale(1.02)`,offset:.43},{transform:'none'}],life*.75);
- const bounds=(demo?$('.legend'):$('.quizArea')).getBoundingClientRect().top;
- 
- const lower=demo?0:$('.centerMeter').getBoundingClientRect().bottom;
- const marker=demo?null:$('.missionText,.tugMeter');
- const ceiling=marker?marker.getBoundingClientRect().top:bounds;
- if(ult)cutIn(i,h,a,bounds,demo,life);
- queueFX({type:'spell',a,b,kit,i,ult,demo,bounds,lower,ceiling,target,life});
- if(ult)checkResonance(shots[shots.length-1]);
-}
 const TAU=2*Math.PI;
 function ring(x,y,r,color,w,sy=1,start=0,range=TAU){ctx.save();ctx.translate(x,y);ctx.scale(1,sy);ctx.beginPath();ctx.arc(0,0,Math.max(0,r),start,start+range);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();ctx.restore()}
 function glow(x,y,r,color,power=1){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.24,color);g.addColorStop(1,color+'00');ctx.save();ctx.globalAlpha*=power;ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore()}

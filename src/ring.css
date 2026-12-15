@@ -6,7 +6,6 @@
 button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#7a1736);color:#fff4ae;border-color:#ffb550;box-shadow:inset 0 0 8px #ffa32d55,0 0 14px #fa4c1e45}
 .hypeButton[aria-pressed=true] i{background:#ff962b}
 .hypeButton[aria-pressed=true] i:after{transform:translateX(.725em)}
-.switchRing{position:absolute;right:1.5%;bottom:3%;z-index:5;color:#ffebb1;font-weight:bold;border:1px solid #ffdf9c89;padding:.48em 1em;background:#171531c7;border-radius:2em;font-size:clamp(13px,1.8vmin,27px)}
 .ringZone{position:relative;isolation:isolate;container-type:size}
 .ringZone .storm,.ringZone #dojoSky,.ringZone #dojoLive{position:absolute;inset:0;width:100%;height:100%;mask:none;pointer-events:none}
 .ringZone .storm{z-index:1;mix-blend-mode:screen}

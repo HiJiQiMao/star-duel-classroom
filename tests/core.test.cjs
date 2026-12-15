@@ -590,6 +590,48 @@ test('Rivergate is the default and all three full-resolution sheets are offline'
   assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
  }
 });
+test('All heroes keep their signature or rotate through different skills on the same side',()=>{
+ const fixed=new Map([['nova00',1],['nova25',2],['nova08',3]]);
+ const s={demo:false,units:[0,1].map(i=>({hero:api.starters[i],n:0,combo:{naturalWidth:1}}))};
+ let at=0;
+ const cast=(i,ult=true)=>{
+  const m=s.units[i].move={at,life:1350,ult};
+  api.ringStage.start(s,i,m);
+  return m;
+ };
+ for(const h of api.starters){
+  s.units[0].hero=h;
+  let last=0;
+  for(let n=0;n<12;n++){
+   at+=2000;
+   const move=cast(0);
+   assert.equal(move.impact,.647);
+   assert.ok([1,2,3].includes(move.style));
+   if(fixed.has(h.id))assert.equal(move.style,fixed.get(h.id));
+   else assert.notEqual(move.style,last);
+   last=move.style;
+  }
+  const basic=cast(0,false);
+  assert.equal(basic.style,undefined);assert.equal(basic.impact,.49);
+ }
+});
+test('Simultaneous casts respect fixed moves in either order and avoid the preceding random move',()=>{
+ const other=api.starters.find(h=>h.id==='nova03');
+ for(const [id,style] of [['nova00',1],['nova25',2],['nova08',3]]){
+  const s={demo:false,units:[other,api.starters.find(h=>h.id===id)].map(hero=>({hero,n:0}))};
+  let last=0;
+  for(let n=0;n<24;n++){
+   for(const i of n%2?[0,1]:[1,0]){
+    const m=s.units[i].move={at:2000*n,life:1350,ult:true};
+    api.ringStage.start(s,i,m);
+   }
+   const [a,b]=s.units.map(u=>u.move.style);
+   assert.equal(b,style);assert.notEqual(a,style);assert.notEqual(a,last);last=a;
+  }
+ }
+ assert.ok(!source.includes('swapArena'));
+ assert.ok(!source.includes("['art','原画']"));
+});
 test('Each streak maps to one local call and never indexes the results cue',()=>{
  assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,11,15].map(api.rally.streak),[0,1,2,3,4,5,6,7,8,9,10,6,10]);
  const dir=path.join(root,'src/ring/voices');
@@ -616,9 +658,11 @@ test('Names without headers, duplicate warnings and one-person or full classes',
  assert.equal(scan(names.slice(0,200)).issues.length,0);
  assert.ok(scan(names).issues.length);assert.ok(scan([['小北，明月']]).issues.length);
 });
-test('The first-party optional cut-in and the two extended move sets are included offline',()=>{
- assert.equal(api.defaultRules.cutin,true);
- assert.ok(source.includes('奥义释放'));
+test('Ultimates leave the arena visible and both extended move sets are offline',()=>{
+ assert.equal(api.defaultRules.cutin,undefined);
+ assert.ok(!source.includes('奥义释放'));
+ assert.ok(!source.includes("row('cutin'"));
+ assert.ok(!source.includes('lanePortrait('));
  const token=fs.readFileSync(path.join(root,'src/ring/momentum.png')).toString('base64');
  assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
 });

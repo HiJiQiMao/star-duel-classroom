@@ -101,7 +101,7 @@ act.rollSize=v=>{
  const r=rollData(),single=v==='1';
  if(rolling||screen!=='draw'||single===!!r.single)return;
  if(!single&&rollStatus(r).list.length<2)return say('双人 PK 至少需要两人，请先修改名单');
- r.single=single;pair=null;pairCounted=false;save();drawRoom();
+ r.single=single;pair=null;playCue('switch',single);pairCounted=false;save();drawRoom();
 };
 act.answerAlone=()=>{if(screen==='draw'&&mode==='randomOne'&&pair?.length===1&&!rolling)begin()};
 act.rollBack=()=>{if(pairCounted)pair=null;drawRoom()};
@@ -124,7 +124,7 @@ function editRoll(){
   catch(err){$('#rollCheck').textContent=err.message;$('[data-do="saveRoll"]').disabled=true}
  }
  $$('#modal input,#modal textarea').forEach(el=>el.oninput=validate);validate();
- act.rollType=type=>{if(r.type===type)return;r.type=type;r.absent='';editRoll()};
+ act.rollType=type=>{if(r.type===type)return;playCue('switch',type==='names');r.type=type;r.absent='';editRoll()};
  act.useTeamList=()=>{const names=S.teams.flatMap(t=>t.members.map(m=>m.name)).filter(Boolean);if(!names.length)return say('两队还没有填写姓名，请直接粘贴名单');$('#rollNames').value=names.join('\n');validate()};
  act.saveRoll=()=>{const list=validate();if(!list)return;
   const old=rollData(),keep=r.type===old.type,all=new Set(drawNames({...r,absent:''}).list);

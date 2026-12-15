@@ -1,13 +1,13 @@
 // Each game has one task for the class. The deck, gestures and teacher controls stay shared.
 const modes=[
- {id:'solo',name:'单人对战',tag:'挑战星核守卫',icon:'bolt',short:'一人选英雄，答题对战系统',rule:'一名同学独立选英雄，面对会自动作答的星核守卫。答对三题释放大招，双方答完或时间到时比总分，同分平局。'},
- {id:'classic',name:'经典对决',tag:'分屏对战',icon:'flame',short:'双人异题，比得分或速度',rule:'两队各答一套题，独立翻页。可以比总分，也可以比谁先答完。'},
- {id:'random',name:'随机 PK',tag:'抽人上场',icon:'people',short:'按名单或学号抽一人或两人',rule:'单人随机只抽一人，自己答题，战报可再抽一人。双人 PK 抽两人，独立答题，比总分或速度。两种抽法共用本轮上场进度。'},
- {id:'rush',name:'闪电抢答',tag:'同题竞速',icon:'bolt',short:'同一道题，先答对得分',rule:'两边同时看到同一道题，每队只有一次机会。先答对就拿下本题，答错只能等对方作答。'},
- {id:'tug',name:'能量拔河',tag:'争夺旗帜',icon:'flag',short:'答对拉一格，大招拉两格',rule:'各答各的题，普通技能拉一格，大招拉两格。拉到己方终点即胜，未到终点看旗帜偏向哪边。'},
- {id:'multi',name:'多人 PK',tag:'独立答题',icon:'people',short:'3–12 人同屏，各答各的题',rule:'选择 3 至 12 人，每位选手都有自己的英雄、题目、分数和大招进度。各自答题，互不等待。可比总分，也可比谁先答完。'},
- {id:'grid',name:'星阵连线',tag:'轮流落子',icon:'gem',short:'答对落子，三格连线赢',rule:'轮流作答，答对就在空格落一子，答错换对方。横、竖或斜向连成三格立即获胜，否则比棋子数。'},
- {id:'pairs',name:'知识消消乐',tag:'1–4 人配对',icon:'gem',short:'配对消除，先清空赢',rule:'先选人数和英雄。每人一块独立牌面，左边是题目，右边是打乱的答案。两边各点一张，顺序不限。点同一张取消，点同侧另一张改选。配对正确就消除，每消除三对放一次大招，配错可以重试。清空一屏自动发下一组，最先消完全部目标的选手立即获胜。时间到或老师提前结算时，先比消除数，再比谁配错得少，仍相同则并列。单人以清空全部为目标。'}
+ {id:'solo',name:'单人对战',tag:'单人挑战',icon:'bolt',short:'选英雄，挑战星核守卫',rule:'一名同学独立选英雄，面对会自动作答的星核守卫。答对三题释放大招，双方答完或时间到时比总分，同分平局。'},
+ {id:'classic',name:'经典对决',tag:'双人对战',icon:'flame',short:'独立答题，比得分或速度',rule:'两队各答一套题，独立翻页。可以比总分，也可以比谁先答完。'},
+ {id:'random',name:'随机 PK',tag:'1–2 人',icon:'people',short:'按姓名或学号随机抽人',rule:'单人随机只抽一人，自己答题，战报可再抽一人。双人 PK 抽两人，独立答题，比总分或速度。两种抽法共用本轮上场进度。'},
+ {id:'rush',name:'闪电抢答',tag:'双人抢答',icon:'bolt',short:'同一道题，先答对得分',rule:'两边同时看到同一道题，每队只有一次机会。先答对就拿下本题，答错只能等对方作答。'},
+ {id:'tug',name:'能量拔河',tag:'双队对抗',icon:'flag',short:'答对拉一格，大招拉两格',rule:'各答各的题，普通技能拉一格，大招拉两格。拉到己方终点即胜，未到终点看旗帜偏向哪边。'},
+ {id:'multi',name:'多人 PK',tag:'3–12 人',icon:'people',short:'各自答题，同屏竞赛',rule:'选择 3 至 12 人，每位选手都有自己的英雄、题目、分数和大招进度。各自答题，互不等待。可比总分，也可比谁先答完。'},
+ {id:'grid',name:'星阵连线',tag:'双人轮流',icon:'gem',short:'答对落子，三格连线获胜',rule:'轮流作答，答对就在空格落一子，答错换对方。横、竖或斜向连成三格立即获胜，否则比棋子数。'},
+ {id:'pairs',name:'知识消消乐',tag:'1–4 人',icon:'gem',short:'题目配答案，先消完获胜',rule:'先选人数和英雄。每人一块独立牌面，左边是题目，右边是打乱的答案。两边各点一张，顺序不限。点同一张取消，点同侧另一张改选。配对正确就消除，每消除三对放一次大招，配错可以重试。清空一屏自动发下一组，最先消完全部目标的选手立即获胜。时间到或老师提前结算时，先比消除数，再比谁配错得少，仍相同则并列。单人以清空全部为目标。'}
 ];
 const singleDraw={id:'randomOne',name:'单人随机',icon:'people',rule:'按姓名或学号随机抽一人，也可点「指定一人」选择同学。可直接答题或先选英雄。每次默认 1 题，点「对局设置」可以修改。独立作答，只记录个人成绩。开答才算上场，本轮随机抽取不重复。'};
 const modeInfo=id=>id==='randomOne'?singleDraw:id==='raid'?{name:'合力挑战（旧版）'}:modes.find(m=>m.id===id)||modes[0];
@@ -54,7 +54,7 @@ act.hall=hall;
 act.mode=id=>{
  if(screen!=='modes')return;
  if(!deck().id)return act.library();
- mode=modeInfo(id).id;draftFirst=S.nextFirst===1?1:0;
+ mode=modeInfo(id).id;playCue('mode',modes.findIndex(m=>m.id===mode));draftFirst=S.nextFirst===1?1:0;
  if(mode==='random')return drawRoom();home();
 };
 function scoreFor(hit){return hit%3===0?20:10}

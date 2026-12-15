@@ -61,7 +61,7 @@ function pairBar(bar,grid){
 }
 act.pairSize=v=>{
  if(screen!=='party'||mode!=='pairs'||![1,2,3,4].includes(+v)||+v===seatCount())return;
- S.rules.pairSize=+v;save();partyLobby();
+ S.rules.pairSize=+v;playCue('switch',+v%2);save();partyLobby();
 };
 function pairRules(row){
  panel(icon('gear')+'消消乐设置',[

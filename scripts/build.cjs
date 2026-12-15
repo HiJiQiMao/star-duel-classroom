@@ -35,7 +35,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
@@ -59,7 +59,7 @@ const resources={
 const modules=[
  'resources','visuals','app','portable','modes','draw','decks','heroes','voice','teams','fx',
  'workbook','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
- 'results','party','cover','scene','spells','pairs','soundtrack','motion','classroom','actors','storm.min','cinema','rally','awakening','ring','theatre','roster','boot'
+ 'results','party','cover','scene','spells','pairs','soundtrack','motion','classroom','actors','storm.min','cinema','rally','awakening','ring','theatre','trial','highlights','roster','boot'
 ];
 const used=new Set();
 // The launcher uses a loopback service. Normal HTML previews stay self-contained.

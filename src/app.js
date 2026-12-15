@@ -16,7 +16,7 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",cutin:true,illustrated:true,turns:false,pace:1};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
 // Opening the project HTML directly retains access to the old browser profile
 // for exporting lessons. The launcher never imports that profile implicitly.
@@ -35,6 +35,9 @@ function initData(){
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;
+// Older lessons can request the retired portrait scene. Keep their heroes and teams.
+if(S.rules.stageStyle==='art')S.rules.stageStyle='ring';
+delete S.rules.cutin;
 // Original units remain immutable. A local override replaces a unit by id, null removes it.
 const emptyDeck={id:'',name:'请选择题库',tag:'',list:[]};
 const baseDeck=id=>units.find(d=>d.id===id);

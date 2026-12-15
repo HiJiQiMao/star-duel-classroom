@@ -249,7 +249,7 @@ const theatre=(()=>{
   const s=stage={canvas,scenery,c:canvas.getContext('2d'),demo,units:heroes.map(hero=>({
     hero,d:actors.design(hero),move:null,hit:null,ready:false
   })),frame:0,sleep:0,pausedAt:0,mix:null};
-  s.ring=demo?dojoRing:S.rules.stageStyle==='ring';
+  s.ring=demo||S.rules.stageStyle==='ring';
   s.film=!s.ring&&(demo||S.rules.stageStyle!=='legacy');
   if(s.ring)ringStage.enter(s,()=>wake(s));else if(s.film)cinema.enter(s);
   resize(s);
@@ -318,6 +318,7 @@ const theatre=(()=>{
     const at=(m.at+now)/2;
     next.at=m.at=at;m.linked=next.linked=true;
     s.mix={at:at+next.life*.59,life:next.life*.36};
+    if(s.ring&&!s.demo)highlights.clash(game,at+next.life*.52-now);
    }
   }else if(s.demo)play(i?'blue':'red');
   wake(s);return true;
@@ -509,11 +510,11 @@ const theatre=(()=>{
   for(const el of $$('.battleShout,.streak,.hitNumber'))el.getAnimations().forEach(a=>a.cancel());
   wake(stage);
  }
- return {mount,clear,markup,ready,freeze,strikeAt,flinch,rewind};
+ const currentMove=i=>stage?.units[i]?.move?.style;
+ return {mount,clear,markup,ready,freeze,strikeAt,flinch,rewind,currentMove};
 })();
 
 // Practice has its own roster. Switching characters here leaves classroom teams alone.
-let dojoRing=true;
 const dojoPair=[0,3];
 const fightersForDemo=()=>starters.concat(gallery);
 function demoConsole(i){
@@ -525,19 +526,13 @@ function demoConsole(i){
  </div>`;
 }
 act.dojo=()=>{
- dojoRing=true;
  dojoPair.splice(0,2,...coverPair().map(h=>starters.indexOf(h)));
  setView('dojo',`<main class="stage dojo">
   <header class="topbar">${btn('cover',icon('back')+'<span>返回封面</span>','toolbar-btn helpbtn','','aria-label="返回封面"')}${ornament('英雄演武场')}<div class="dojoCommands">${rally.button()}${toolsBar(false)}</div></header>
-  <div class="dojoStage">${theatre.markup()}<button class="switchRing" data-do="swapArena">切换原画</button></div>
+  <div class="dojoStage">${theatre.markup()}</div>
   <footer class="demoBar">${demoConsole(0)}<div class="duet"><button data-do="trial" data-v="4">${icon('bolt')}双人大招</button><span>自由试招 · 不计分</span></div>${demoConsole(1)}</footer></main>`);
  theatre.mount(dojoPair.map(i=>fightersForDemo()[i]),true);
  if(!lowFX())act.trial('4');
-};
-act.swapArena=()=>{
- dojoRing=!dojoRing;
- $('.switchRing').textContent=dojoRing?'切换原画':'切换格斗';
- theatre.mount(dojoPair.map(i=>fightersForDemo()[i]),true);
 };
 act.actorList=v=>{
  if(screen!=='dojo')return;

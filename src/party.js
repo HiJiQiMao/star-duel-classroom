@@ -46,7 +46,7 @@ function partyLobby(){
  setView('party',`<div class="stage partyLobby${mode==='randomOne'?' singleRollLobby':mode==='pairs'?' pairsLobby count'+n:''}"><header class="topbar">${mode==='randomOne'?backBtn('rollBack','返回抽人'):backBtn()}${ornament(activeMode().name)}${toolsBar()}</header><div class="partyBar"></div><div class="partyGrid">${idxList(n).map(i=>`<section class="partySlot c${i}" id="seat${i}">${partyTile(i)}</section>`).join('')}</div>${dock(false,true)}</div>`);
  refreshPartyBar();
 }
-act.partySize=v=>{if(mode!=='multi'||screen!=='party'||!Number.isInteger(+v)||+v<3||+v>12||+v===seatCount())return;S.rules.partySize=+v;save();partyLobby()};
+act.partySize=v=>{if(mode!=='multi'||screen!=='party'||!Number.isInteger(+v)||+v<3||+v>12||+v===seatCount())return;S.rules.partySize=+v;playCue('switch',+v%2);save();partyLobby()};
 function partyTile(i){
  const p=party[i],h=heroOf(p,i),k=spellOf(h),name=esc(matchLabel(i)),disabled=p.locked?'disabled':'';
  const arrow=(d,action)=>`<button data-do="${action}" data-v="${i}:${d}" aria-label="${name}${d<0?'上一个':'下一个'}${action==='partyArrow'?'英雄':'分组'}" ${disabled}>${icon('right')}</button>`;
@@ -70,21 +70,21 @@ act.partyName=v=>{
 };
 act.saveSeat=v=>{party[+v].name=clean($('#seatInput').value).slice(0,12);dismiss();redrawSeat(+v)};
 act.partyList=v=>{const i=+v;if(!availableSeat(i))return;const p=party[i];p.open=!p.open;p.page=heroOf(p,i).group??p.page;redrawSeat(i);play('tap')};
-act.partyPage=v=>{const [i,d]=v.split(':').map(Number);if(!availableSeat(i))return;party[i].page=(party[i].page+d+realms.length)%realms.length;redrawSeat(i);play('tap')};
+act.partyPage=v=>{const [i,d]=v.split(':').map(Number);if(!availableSeat(i))return;party[i].page=(party[i].page+d+realms.length)%realms.length;redrawSeat(i);playCue('page',d)};
 act.partyArrow=v=>{const [i,d]=v.split(':').map(Number);if(!availableSeat(i))return;const at=starters.findIndex(h=>h.id===party[i].hero);partyChoose(i,starters[(Math.max(0,at)+d+starters.length)%starters.length].id)};
-act.partyRandom=v=>{const i=+v;partyChoose(i,shuffle(starters.filter(h=>h.id!==party[i].hero))[0].id)};
+act.partyRandom=v=>{const i=+v;partyChoose(i,shuffle(starters.filter(h=>h.id!==party[i].hero))[0].id,'random')};
 act.partyPick=v=>{const [i,id]=v.split(':');partyChoose(+i,id)};
-function partyChoose(i,id){
+function partyChoose(i,id,cue='hero'){
  if(!availableSeat(i))return;
- const p=party[i];p.open=false;p.hero=id;p.page=heroOf(p,i).group??0;p.preview=-Infinity;redrawSeat(i);saveSeats(true);play(i%2?'blue':'red');
+ const p=party[i];p.open=false;p.hero=id;p.page=heroOf(p,i).group??0;p.preview=-Infinity;redrawSeat(i);saveSeats(true);playCue(cue,heroOf(p,i).kit);
  const art=$(`#seat${i} .seatArt`);move(art,[{opacity:.58,transform:'scale(1.06)'},{opacity:1,transform:'none'}],305);
 }
 act.partyTry=v=>{const i=+v;if(screen!=='party'||performance.now()-party[i].preview<950)return;party[i].preview=performance.now();partySpell(i,true,true)};
 act.partyLock=v=>{
  const i=+v;if(screen!=='party')return;
  if(!questionCount())return say(mode==='pairs'?pairWarning:`需要至少 ${seatCount()} 道题，请换题库或减少人数`);
- const p=party[i];p.locked=!p.locked;redrawSeat(i);play(p.locked?'join':'tap');
- if(party.slice(0,seatCount()).every(t=>t.locked))begin();
+ const p=party[i];p.locked=!p.locked;redrawSeat(i);
+ if(party.slice(0,seatCount()).every(t=>t.locked))begin();else playCue(p.locked?'lock':'release');
 };
 act.partyStart=()=>{if(screen==='party'&&questionCount())begin()};
 function partyArena(g){
@@ -117,22 +117,10 @@ function spellPosition(i,demo){
  const a=demo?{x:r.x+r.width*.14,y:r.y+r.height*.56,r:Math.min(r.width*.49,r.height*.42)}:xy(face);
  return {box,r,face,a};
 }
-// In a shared classroom only occupy the caster's scoreboard. Never cover a neighbour's answers.
-function lanePortrait(box,h,k){
- box.querySelector('.laneCinema')?.remove();
- const strip=document.createElement('div');strip.className='laneCinema simpleFX';
- strip.setAttribute('aria-hidden','true');
- strip.style.setProperty('--light',k.light);strip.style.setProperty('--tint',k.color);
- strip.innerHTML=`<div>${portrait(h)}</div><b>${esc(k.name)}</b>`;
- box.appendChild(strip);
- const play=move(strip,[{transform:'translateX(-45%)',opacity:0},{transform:'translateX(0)',opacity:1,offset:.16},{transform:'translateX(0)',opacity:1,offset:.75},{transform:'translateX(26%)',opacity:0}],820);
- if(play)play.onfinish=()=>strip.remove();else strip.remove();
-}
 function partySpell(i,ult,demo=false,position=spellPosition(i,demo)){
  if(!position)return;
  const {box,r,face,a}=position,h=heroOf(party[i],i),k=spellOf(h);
  if(ult){
-  if(!demo&&!lowFX()&&S.rules.cutin)lanePortrait(box,h,k);
   specialAudio(h.kit);const banner=document.createElement('span');banner.className=demo?'seatCast simpleFX':'skillLabel simpleFX';banner.textContent=k.name;
   banner.style.setProperty('--accent',k.light);banner.style.setProperty('--spell',k.color);const host=demo?box:box.querySelector('.laneInfo');host.querySelector('.simpleFX')?.remove();host.append(banner);
   setTimeout(()=>banner.remove(),1050);

@@ -10,7 +10,7 @@ function enableVoice(){
  }catch{return null}
 }
 function voiceLight(on){
- if(on)rally.stop();
+ if(on){playCue.stop();rally.stop()}
  readingAloud=on;syncMix();
  $$('.read').forEach(b=>b.classList.toggle('speaking',on&&b.dataset.v===speakingSide));
 }

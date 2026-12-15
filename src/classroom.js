@@ -68,14 +68,14 @@ function renderLaunch(){
  if(hasSeats)$('#fastSeats').onchange=e=>{s.size=+e.target.value;resetCard()};
  if(canRace(s.id))$('#fastWin').onchange=e=>{s.first=e.target.value==='first';resetCard()};
  $('#fastMode').onchange=e=>{
-  const id=e.target.value;
+  const id=e.target.value;playCue('mode',launchModes.indexOf(id));
   setup={id,bank:s.bank,n:requestedGoal(S.rules,id),size:seatCount(S.rules,id),time:S.rules.timer,first:racing(id)};
   if(id==='randomOne'||id==='random')setup.size=id==='randomOne'?1:2;
   renderLaunch();
  };
  refresh();
 }
-act.preset=i=>{setup={...starts[i],preset:+i,bank:setup.bank};renderLaunch()};
+act.preset=i=>{playCue('mode',+i);setup={...starts[i],preset:+i,bank:setup.bank};renderLaunch()};
 act.useLaunch=how=>{
  if(!setup||!$('#fastN')||!modal.open)return;
  const s=setup,{bank,rules,random,actual,n}=planFor(s);if(!actual)return;
