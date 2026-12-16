@@ -13,7 +13,8 @@ const source=html.split('<script id="engine">')[1].split('</script>')[0];
 const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
-const api=vm.runInNewContext(source.slice(0,source.indexOf('const instant=new Set('))+`
+// Exercise the game module separately from the asynchronous password gate.
+const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
  return {pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;

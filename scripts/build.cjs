@@ -35,7 +35,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
@@ -44,7 +44,7 @@ if(require('../desktop/package.json').version!==version)throw Error('Desktop and
 // Substitute embedded resources before joining the modules. This scans each
 // source once, without repeatedly searching through megabytes of base64.
 const resources={
- VERSION:version.split('.').slice(0,2).join('.'),
+ VERSION:version.replace(/\.0$/,''),
  ARTWORK:JSON.stringify(artwork),
  MOMENTUM:uri('image/png',fs.readFileSync(path.join(root,'src/ring/momentum.png'))),
  CRIMSON:uri("image/png",fs.readFileSync(path.join(root,"src/ring/crimson.png"))),
@@ -98,8 +98,11 @@ const dom=`<div id="landscape" aria-hidden="true"></div><div id="stars" aria-hid
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status" aria-live="polite"></div>
 <noscript>请在桌面版中运行，或使用支持 JavaScript 的浏览器打开。</noscript>`;
 const body=folderId?`<body data-classroom="${folderId}">`:'<body>';
-const html=head+'\n'+body+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n<script id="engine">\n(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+engine+'\n})();\n</script>\n</body>\n</html>';
-new Function(engine);new Function(sheet);
+// No game handlers, roster reads or artwork initialization before authentication.
+const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+r('startup-lock.js')+'\n'+r('startup-screen.js')+
+ '\nstartWithPassword(function runGame(startupGate){\n'+engine+'\n});\n})();';
+const html=head+'\n'+body+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n<script id="engine">\n'+program+'\n</script>\n</body>\n</html>';
+new Function(program);new Function(sheet);
 if((html.match(/<\/script/ig)||[]).length!==3)throw Error('Unexpected script tag');
 const output=preview?'dist/index.html':'index.html';
 fs.mkdirSync(path.dirname(path.join(root,output)),{recursive:true});

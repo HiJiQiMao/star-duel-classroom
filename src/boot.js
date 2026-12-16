@@ -21,10 +21,12 @@ document.addEventListener('click',e=>{
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
+startupGate.lesson=protectedLesson;
+startupGate.hasNames=()=>S.classes?.some(c=>c.people?.length);
+startupGate.hadNames=!!bundle?.roster?.classes?.length;
+startupGate.refresh=updatePasswordLock;
+startupGate.audio=syncMix;
 installArtwork();prepareMixer();
 syncMotion();starlight();rally.apply();
 if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
-else{
- cover();
- if(sourceFile)say('直接打开网页仅使用浏览器资料。自动保存到文件夹请双击外层「启动星穹对决.exe」。',7000);
-}
+else cover();

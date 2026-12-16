@@ -67,6 +67,34 @@ function openFile(folder,name,validate,keepBackup){
 const openBanks=folder=>openFile(folder,'随身题库.json',banksOnly,true);
 // A deleted class must not remain in a second file on a shared drive.
 const openClasses=folder=>openFile(folder,'随身班级.json',classesOnly,false);
+// Password settings have their own small, versioned file. Never reuse the
+// roster/bank recovery paths, which can legitimately fall back to local data.
+function openStartupLock(folder){
+ const file=path.join(folder,'启动密码.json');
+ function read(){
+  try{
+   if(fs.statSync(file).size>1024)return {ok:false};
+   return {ok:true,raw:fs.readFileSync(file,'utf8')};
+  }catch(e){return e.code==='ENOENT'?{ok:true,raw:null}:{ok:false}}
+ }
+ function save(input){
+  const current=read();
+  if(!current.ok||!input)return {ok:false};
+  if(input.expected!==current.raw)return {ok:false,changed:true};
+  const raw=input.next;
+  try{
+   if(raw===null){
+    if(current.raw!==null)fs.unlinkSync(file);
+   }else{
+    if(typeof raw!=='string'||Buffer.byteLength(raw)>1024||JSON.parse(raw)?.version!==1)return {ok:false};
+    fs.mkdirSync(folder,{recursive:true});
+    replace(file,raw);
+   }
+   return {ok:true,raw};
+  }catch{return {ok:false}}
+ }
+ return {read,save};
+}
 function portableFolder(exe,platform){
  const binary=path.dirname(exe);
  if(platform==='win32'&&path.basename(binary)==='程序'&&path.basename(path.dirname(binary))==='游戏文件')
@@ -77,4 +105,4 @@ function portableFolder(exe,platform){
  const populated=dir=>['随身题库.json','随身题库.json.bak','随身班级.json'].some(file=>fs.existsSync(path.join(dir,file)));
  return !populated(folder)&&populated(root)?root:folder;
 }
-module.exports={openBanks,banksOnly,openClasses,classesOnly,portableFolder};
+module.exports={openBanks,banksOnly,openClasses,classesOnly,portableFolder,openStartupLock};

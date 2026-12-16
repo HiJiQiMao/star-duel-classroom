@@ -2129,6 +2129,89 @@ body:not(.lite) .arena .skyline .match-banner{animation:scoreRibbon 1s both}
 .arena.ringMatch .skyline .match-banner.collision .match-rush b{font-size:min(3.45vw,5.1vh)}
 @media(max-aspect-ratio:3/2){.arena .skyline .match-banner.reversal.dash-call{left:30%}.arena .skyline .match-banner.reversal.dash-call.c1{left:70%}}
 
+/* Quiet, static launch screen: no lesson content or character previews. */
+.topbar .tools .btn.pageLock{color:#ffe3a3;border-color:#e7bd7277;background:#49392488;border-radius:50%}
+.hall .topbar .ornament{pointer-events:none}
+.hall .topbar:has(.pageLock) .ornament i{width:4vw}
+.hall .topbar:has(.pageLock) .tools{position:relative}
+@media(max-width:1150px){
+ .hall .topbar:has(.pageLock) .ornament i{display:none}
+ .hall .topbar:has(.pageLock) .ornament{left:42%}
+ .hall .topbar:has(.pageLock) .helpbtn span{display:none}
+ .hall .topbar:has(.pageLock) .helpbtn{padding:.5em}
+}
+#lockedGate[open]{width:100%;height:100%;max-height:none;max-width:none;margin:0;border:0;border-radius:0;display:block;overflow:auto;animation:none}
+#lockedGate::backdrop{background:#091227}
+#modal .dialogTop .passwordEntry{margin-left:auto;min-height:36px;font-size:14px;border-radius:10px;padding:.55em .85em;white-space:nowrap}
+#modal .dialogTop .passwordEntry .ico{color:var(--gold)}
+@media(max-width:555px){
+ .cover:has(.pageLock) .topbar .novaLogo strong{display:none}
+ .hall .topbar:has(.pageLock) .ornament{left:29%}
+ .hall .topbar:has(.pageLock) .ornament h1{font-size:clamp(15px,4.9vw,23px)}
+}
+@media(max-width:400px){
+ #modal .dialogTop .passwordEntry span{display:none}
+ #modal .dialogTop .passwordEntry{padding:.45em}
+}
+.pinScreen{
+ min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px 14px;
+ background:radial-gradient(ellipse at 0 10%,#1a5c9b69,transparent 57%),
+ radial-gradient(ellipse at 95% 95%,#70386544,transparent 58%),#091227;
+}
+.pinScreen:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.48;
+ background:radial-gradient(1px 1px at 27px 11px,#a6c9ff,transparent) 0 0/105px 107px,
+ radial-gradient(1.4px 1.4px at 17px 43px,#fed789,transparent) 0 0/169px 153px}
+.pinCard,#startupSettings{
+ position:relative;width:min(100%,412px);padding:clamp(20px,4vw,32px);text-align:center;
+ color:#f4f7ff;background:linear-gradient(160deg,#20365a,#132542 54%,#12203a);
+ border:1px solid #496487;border-radius:22px;box-shadow:0 20px 64px #030a1b88,inset 0 1px #fff1;
+}
+#startupSettings{position:fixed;width:min(92vw,440px);max-height:92vh;max-height:92dvh;overflow-y:auto;display:block}
+#startupSettings:not([open]){display:none}
+#startupSettings::backdrop{background:#020818cf}
+.pinBrand{letter-spacing:.18em;font-size:13px;font-weight:700;color:#c6d7f2}
+.pinMark{width:62px;margin:18px auto 10px;color:#ffdb8d}
+#pinTitle{font-size:clamp(21px,3vw,25px);letter-spacing:.04em;line-height:1.4;color:#fff3dd;margin:0 0 18px}
+.pinNote{font-size:14px;line-height:1.7;color:#c0d1ea;margin:10px 0 15px}
+.pinNames{display:flex;align-items:center;gap:9px;text-align:left;font-size:14px;color:#ffdf93;line-height:1.55;padding-block:4px}
+.pinNames input{width:20px;height:20px;flex:none;accent-color:#ffd586}
+.pinField{display:block;text-align:left;color:#cbdaf2;font-weight:600;font-size:14px;margin-top:13px}
+.pinField input[type=password]{
+ display:block;width:100%;height:48px;margin:6px 0 0;background:#0a1830;border:1px solid #456289;
+ border-radius:10px;font-weight:500;line-height:1.3;font-size:19px;color:#fff;letter-spacing:.16em;padding:8px 14px;
+}
+.pinField input[inputmode=numeric]{font-size:22px;letter-spacing:.5em}
+.pinField input::placeholder{font-size:15px;font-weight:400;letter-spacing:.04em;color:#93a9cc;vertical-align:middle}
+.pinField input:focus{border-color:#8cbcff;box-shadow:0 0 0 3px #8bbcff26}
+.pinField input::-ms-reveal{display:none}
+.pinScreen .pinField:only-of-type{font-size:0}
+.pinScreen .pinField:only-of-type input{height:58px;text-align:center;text-indent:.5em;letter-spacing:.6em;font-size:26px}
+.pinScreen .pinField:only-of-type input::placeholder{text-indent:0}
+.pinRow{display:flex;gap:10px;align-items:center}
+.pinRow .quiet{flex:0 0 27%}
+.pinAction{
+ width:100%;min-height:46px;padding:9px 10px;margin-top:12px;font-size:16px;font-weight:650;
+ border-radius:11px;background:#263e61;color:#e1ecff;border:1px solid #445e82;line-height:1.4;
+}
+.pinAction.main{color:#39260b;background:linear-gradient(#ffe6a7,#ffcb6e);border-color:#ffdc87}
+.pinAction.danger{color:#fff7fa;background:#a8314c;border-color:#e98098}
+.pinAction.link,.pinAction.quiet{background:none;color:#c1d3ef;border-color:transparent}
+.pinAction.link{color:#a7d6ff;margin:5px 0 -9px;width:auto;min-height:42px;font-size:14px}
+.pinRow .quiet{border-color:#466084}
+.pinAction:hover:not(:disabled){filter:brightness(1.12)}
+.pinAction:disabled{opacity:.55}
+.pinError:not(:empty){margin-top:10px;color:#ffb5b2;font-size:14px;line-height:1.55}
+.pinCode{display:block;user-select:text;border:1px dashed #e9bb725e;border-radius:12px;background:#0e1b34;
+ color:#ffdf93;font:700 clamp(16px,4.4vw,24px)/1.5 Consolas,monospace;padding:12px 3px;white-space:nowrap}
+@media(max-height:580px){
+ .pinScreen{padding-block:10px}
+ .pinMark{width:40px;margin:7px auto}
+ .pinCard,#startupSettings{padding-block:16px}
+ #pinTitle{font-size:21px;margin-bottom:8px}
+ .pinField{margin-top:8px}
+ .pinNote{margin-block:6px}
+}
+
 @supports not (color:color-mix(in srgb,red,transparent)){
  .teamBox{border:2px solid var(--trim)}
  .draft .legend .skillChip,.seatLegend>button{border-color:var(--kit,var(--accent))}
@@ -2528,6 +2611,301 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 (()=>{
 "use strict";
 const shell="<div id=\"landscape\" aria-hidden=\"true\"></div><div id=\"stars\" aria-hidden=\"true\"></div><main id=\"app\"></main><canvas id=\"effects\" aria-hidden=\"true\"></canvas>\n<dialog id=\"modal\" aria-labelledby=\"modalTitle\"></dialog><div id=\"toast\" role=\"status\" aria-live=\"polite\"></div>\n<noscript>请在桌面版中运行，或使用支持 JavaScript 的浏览器打开。</noscript>";
+// A local launch gate only. Keep its verifiers out of classroom state, JSON and reports.
+function startupStorage(win,source){
+ if(win.starDuelLock)return {...win.starDuelLock,portable:true};
+ if(source){
+  const token=new URLSearchParams(win.location.search).get('token');
+  if(win.location.hostname!=='127.0.0.1'||!token)
+   throw Error('请双击源码版外层的「启动星穹对决.exe」，以读取这个文件夹的启动密码设置。');
+  const suffix='?token='+encodeURIComponent(token);
+  const request=async change=>{
+   const options=change?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(change)}:{};
+   const result=await win.fetch('/api/startup-lock'+suffix,{cache:'no-store',...options});
+   if(result.status===409)return {ok:false,changed:true};
+   if(!result.ok)throw Error();
+   return result.json();
+  };
+  return {read:()=>request(),save:request,portable:true,
+   ping:()=>win.fetch('/api/ping'+suffix,{cache:'no-store'}).catch(()=>{})};
+ }
+ // A standalone file cannot silently overwrite itself. Carry the verifier in
+ // the new document and keep failed attempts only for this open session.
+ const embedded=win.document.body.dataset.startup;
+ let raw=null;
+ if(embedded!==undefined){
+  try{raw=win.atob(embedded)}
+  catch{throw Error('启动密码设置损坏，请检查 HTML 文件是否完整。')}
+ }
+ return {
+  read:()=>({ok:true,raw}),
+  save({expected,next}){
+   if(raw!==expected)return {ok:false,changed:true};
+   raw=next;
+   return {ok:true,raw};
+  }
+ };
+}
+
+function startupCredentials(store,cryptoApi){
+ const digits=/^[0-9]{4}$/,alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const changed='其他窗口已修改启动密码设置，请重新打开游戏。';
+ const ioError=store.portable?'无法读写启动密码设置。请检查文件夹权限，或从外层启动程序重新打开。':'无法读取启动密码设置，请检查 HTML 文件是否完整。';
+ const hex=bytes=>Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+ const random=n=>cryptoApi.getRandomValues(new Uint8Array(n));
+ const valid=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
+ let raw,record;
+ function checkSupport(){
+  if(!cryptoApi?.subtle)throw Error('当前环境无法验证密码。请使用新版 Edge、Chrome 或桌面版打开。');
+ }
+ async function load(){
+  let response;
+  try{response=await store.read()}catch{}
+  if(!response?.ok)throw Error(ioError);
+  const value=response.raw;
+  if(value===null){raw=null;record=null;return false}
+  let r;
+  try{if(typeof value==='string'&&value.length<=1024)r=JSON.parse(value)}catch{}
+  if(r?.version!==1||!valid(r.salt,32)||!valid(r.pin,64)||!valid(r.recovery,64)||
+     !Number.isInteger(r.failures)||r.failures<0||r.failures>=5||!Number.isSafeInteger(r.until)||r.until<0)
+   throw Error('启动密码设置损坏，请从备份恢复设置。题库和班级名单未改动。');
+  checkSupport();raw=value;record=r;return true;
+ }
+ async function commit(expected,next,saveCopy){
+  if(raw!==expected)throw Error(changed);
+  const text=next===null?null:JSON.stringify(next);
+  if(saveCopy)saveCopy(text);
+  let response;
+  try{response=await store.save({expected,next:text})}catch{}
+  if(response?.changed)throw Error(changed);
+  if(!response?.ok||response.raw!==text)throw Error(ioError);
+  raw=text;record=next;
+ }
+ async function derive(kind,value,salt){
+  const enc=new TextEncoder();
+  const key=await cryptoApi.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
+  const result=await cryptoApi.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,
+   salt:enc.encode('NOVA/'+kind+'/'+salt)},key,256);
+  return hex(new Uint8Array(result));
+ }
+ async function verify(value,recover=false){
+  const expected=raw,r=record,kind=recover?'recovery':'pin';
+  if(!r)throw Error(changed);
+  const wait=Math.ceil((r.until-Date.now())/1000);
+  if(wait>0)throw Error('请在 '+wait+' 秒后重试。');
+  if(recover){
+   value=value.replace(/[\s-]/g,'').toUpperCase();
+   if(value.length!==16||[...value].some(c=>!alphabet.includes(c)))throw Error('请输入完整的 16 位恢复码。');
+  }else if(!digits.test(value))throw Error('请输入 4 位数字密码。');
+  const actual=await derive(kind,value,r.salt);
+  if(actual!==r[kind]){
+   const blocked=r.failures===4;
+   await commit(expected,{...r,failures:blocked?0:r.failures+1,until:blocked?Date.now()+60000:0});
+   throw Error(blocked?'连续输错 5 次，请 60 秒后重试。':recover?'恢复码不正确，请核对后重试。':'密码不正确，请重试。');
+  }
+  if(r.failures||r.until)await commit(expected,{...r,failures:0,until:0});
+  else{
+   let response;
+   try{response=await store.read()}catch{}
+   if(!response?.ok)throw Error(ioError);
+   if(response.raw!==expected||raw!==expected)throw Error(changed);
+  }
+ }
+ // A new code is shown before committing. Closing the dialog or failing to
+ // write leaves the previous password and recovery code valid.
+ async function prepare(pin,repeat,current,recover=false){
+  checkSupport();
+  if(!digits.test(pin))throw Error('请设置 4 位数字密码。');
+  if(pin!==repeat)throw Error('两次输入的密码不一致。');
+  if(record)await verify(current,recover);
+  const expected=raw,salt=hex(random(16));
+  const code=Array.from(random(16),n=>alphabet[n%32]).join('');
+  const [password,recovery]=await Promise.all([derive('pin',pin,salt),derive('recovery',code,salt)]);
+  const next={version:1,salt,pin:password,recovery,failures:0,until:0};
+  return {code:code.match(/.{4}/g).join('-'),confirm:saveCopy=>commit(expected,next,saveCopy)};
+ }
+ async function disable(value,saveCopy){await verify(value);await commit(raw,null,saveCopy)}
+ return {load,verify,prepare,disable,enabled:()=>!!record};
+}
+
+// Rebuild from the clean shell. Never serialize the live dialog, PIN or recovery code.
+function courseHTML(json,encoded=document.body.dataset.startup){
+ const end='</scr'+'ipt>';
+ const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
+ const body=encoded?'<body data-startup="'+encoded+'">':'<body>';
+ return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n',body,'\n',shell,
+  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('sheet').outerHTML,
+  '\n',document.getElementById('engine').outerHTML,'\n</body></html>'];
+}
+// Render before registering game shortcuts, loading class data, or starting the mixer.
+async function startWithPassword(startGame){
+ const app=document.getElementById('app');
+ const lockMark='<svg class="pinMark" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 2 58 17v30L32 62 6 47V17Z" stroke="currentColor" stroke-opacity=".6"/><path d="M23 29v-6a9 9 0 0 1 18 0v6" stroke="currentColor" stroke-width="3.6"/><rect x="17" y="27" width="30" height="22" rx="5" fill="currentColor"/><path d="m32 32 4 5-4 7-4-7Z" fill="#162747"/></svg>';
+ const button=(id,label,style='')=>'<button type="button" class="pinAction '+style+'" data-gate="'+id+'">'+label+'</button>';
+ const field=(id,label,code=false)=>'<label class="pinField">'+label+'<input id="pin-'+id+'" type="password" autocomplete="off" spellcheck="false" '+
+  (code?'maxlength="32" placeholder="16 位恢复码" autocapitalize="characters"':'inputmode="numeric" maxlength="4" placeholder="4 位数字"')+'></label>';
+ const feedback='<div class="pinError" role="alert"></div>';
+ let store,auth,heartbeat,started=false;
+ const control={settings,lock,enabled:()=>auth.enabled()};
+ function gate(host=app){
+  if(host===app)document.body.dataset.view='locked';
+  host.innerHTML='<section class="pinScreen"><div class="pinCard" aria-labelledby="pinTitle"><div class="pinBrand">星穹对决　·　NOVA</div>'+lockMark+'<div class="pinBody"></div></div></section>';
+  return host.querySelector('.pinBody');
+ }
+ function saveHTML(text,withNames){
+  const encoded=text?btoa(text):'';
+  const lesson=control.lesson?control.lesson(withNames):document.getElementById('pack').textContent;
+  const file=new Blob(courseHTML(lesson,encoded),{type:'text/html;charset=utf-8'});
+  const link=document.createElement('a');
+  link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames?'-含名单':'')+'.html';
+  link.href=URL.createObjectURL(file);
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),20000);
+  if(text)document.body.dataset.startup=encoded;
+  else delete document.body.dataset.startup;
+ }
+ function lock(){
+  if(!auth.enabled()||document.querySelector('dialog[open]'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='lockedGate';dialog.setAttribute('aria-labelledby','pinTitle');
+  dialog.addEventListener('cancel',e=>e.preventDefault());
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.appendChild(dialog);
+  dialog.showModal();control.audio();
+  show(gate(dialog),'unlock');
+ }
+ function fail(message){
+  const box=gate();
+  box.innerHTML='<h1 id="pinTitle">暂时无法启动</h1><p class="pinNote"></p>'+button('reload','重新读取','main');
+  box.querySelector('p').textContent=message;
+  box.querySelector('button').onclick=()=>location.reload();
+ }
+ function enter(){
+  if(started){
+   const dialog=document.getElementById('lockedGate');
+   dialog.close();dialog.remove();control.audio();return;
+  }
+  started=true;
+  clearInterval(heartbeat);
+  app.replaceChildren();
+  delete document.body.dataset.view;
+  startGame(control);
+ }
+ function settings(){
+  if(document.getElementById('startupSettings'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='startupSettings';
+  dialog.setAttribute('aria-labelledby','pinTitle');
+  document.body.appendChild(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('cancel',e=>{if(dialog.hasAttribute('aria-busy'))e.preventDefault()});
+  dialog.addEventListener('keydown',e=>e.stopPropagation());
+  dialog.showModal();
+  show(dialog,auth.enabled()?'manage':'create');
+ }
+ function show(box,step,pending=null){
+  const locked=box.id!=='startupSettings',enabled=auth.enabled(),html=!store.portable;
+  const title={unlock:'请输入启动密码',create:'设置启动密码',manage:'启动密码已开启',
+   change:'修改启动密码',remove:'关闭启动密码',recover:'重设启动密码',code:'请保存恢复码',done:enabled?'启动密码已生效':'启动密码已关闭'}[step];
+  const back=button('back',locked?'返回登录':step==='create'||step==='manage'?'取消':'返回','quiet');
+  const forgot=button('recover','忘记密码？','link');
+  const row=(...items)=>'<div class="pinRow">'+items.join('')+'</div>';
+  const next=(caption,style='main')=>button('submit',caption,style);
+  const note=text=>'<p class="pinNote">'+text+'</p>';
+  const help=html?'密码随新下载的 HTML 保存，原文件不变。换电脑时请带上新文件。':'设置保存在「游戏文件 → 课堂数据」里，换电脑时复制整个游戏文件夹。';
+  const privacy=html&&control.hasNames?.()?'<label class="pinNames"><input type="checkbox" id="pin-names" '+(control.hadNames?'checked':'')+'>随新文件保存班级名单（含姓名，请勿公开分享）</label>':'';
+  const ahead=note('下一步会显示恢复码，请先避开投屏。');
+  const credentials=field('new','新密码')+field('repeat','再次输入新密码');
+  let body;
+  switch(step){
+   case 'unlock':
+    body=field('current','启动密码')+feedback+next('进入游戏')+forgot;break;
+   case 'manage':
+    body=note('每次打开游戏时验证一次。'+help)+button('change','修改密码','main')+
+     button('remove','关闭启动密码')+button('back','返回游戏','quiet');break;
+   case 'create':
+    body=note('开启后每次启动需输入 4 位密码。'+help)+credentials+ahead+feedback+row(back,next('下一步'));break;
+   case 'remove':
+    body=note('关闭后，任何人都可以直接打开游戏。'+(html?help:''))+privacy+field('current','当前密码')+feedback+row(back,next(html?'下载无密码版':'确认关闭','danger'))+forgot;break;
+   case 'recover':
+    body=note('使用上次保存的恢复码重设密码，题库和名单会保留。')+field('current','恢复码',true)+credentials+ahead+feedback+row(back,next('下一步'));break;
+   case 'change':
+    body=field('current','当前密码')+credentials+ahead+feedback+row(back,next('下一步'))+forgot;break;
+   case 'code':
+    body=note('请避开投屏，拍照保存到老师手机。忘记密码时需要这组恢复码。')+
+     '<output class="pinCode">'+pending.code+'</output>'+note(html?help:enabled?'确认后原密码和旧恢复码同时失效。':'确认后才会开启启动密码。')+privacy+
+     feedback+row(button('back','取消','quiet'),next(html?'已保存，下载新版':enabled?'已保存，确认重设':'已保存，开启密码'));break;
+   case 'done':
+    body=note(html?'请在下载记录中确认新 HTML 已保存，以后打开这份新文件。旧文件仍保留原设置。':enabled?'下次打开游戏时，请使用新密码。'+help:'下次打开游戏将直接进入首页。')+next('完成');break;
+  }
+  box.innerHTML='<h1 id="pinTitle">'+title+'</h1>'+body;
+  const inputs=[...box.querySelectorAll('input[type=password]')],error=box.querySelector('.pinError');
+  const value=id=>box.querySelector('#pin-'+id)?.value;
+  for(const input of inputs){
+   if(input.inputMode==='numeric')input.oninput=()=>{input.value=input.value.replace(/\D/g,'')};
+   input.onkeydown=e=>{
+    if(e.key!=='Enter'||e.isComposing||e.repeat)return;
+    e.preventDefault();
+    const following=inputs[inputs.indexOf(input)+1];
+    if(following)following.focus();else box.querySelector('[data-gate="submit"]').click();
+   };
+  }
+  if(inputs.length&&matchMedia('(pointer:fine)').matches)inputs[0].focus({preventScroll:true});
+  async function submit(){
+   if(step==='done'){if(locked)show(box,'unlock');else box.close();return}
+   if(step==='unlock'){await auth.verify(value('current'));enter();return}
+   if(step==='remove'||step==='code'){
+    const copy=html?raw=>saveHTML(raw,box.querySelector('#pin-names')?.checked):null;
+    if(step==='remove')await auth.disable(value('current'),copy);
+    else await pending.confirm(copy);
+    control.refresh?.();
+    if(locked&&!html)show(box,'unlock');else show(box,'done');
+    return;
+   }
+   const ready=await auth.prepare(value('new'),value('repeat'),value('current'),step==='recover');
+   show(box,'code',ready);
+  }
+  box.onclick=async event=>{
+   const action=event.target.closest('[data-gate]')?.dataset.gate;
+   if(!action||box.hasAttribute('aria-busy'))return;
+   if(action==='back'){
+    if(locked)show(box,'unlock');
+    else if(step==='manage'||step==='create'||step==='code')box.close();
+    else show(box,'manage');
+    return;
+   }
+   if(action!=='submit'){show(box,action);return}
+   const controls=[...box.querySelectorAll('button,input')];
+   box.setAttribute('aria-busy','true');
+   controls.forEach(el=>el.disabled=true);
+   if(error)error.textContent='';
+   try{await submit()}
+   catch(err){
+    if(!error)throw err;
+    error.textContent=err.message||'未能完成操作，请重试。';
+    if(inputs[0]?.id==='pin-current')inputs[0].value='';
+   }finally{
+    controls.forEach(el=>el.disabled=false);
+    box.removeAttribute('aria-busy');
+    if(error?.textContent)inputs[0]?.focus();
+   }
+  };
+ }
+ let enabled;
+ try{
+  store=startupStorage(window,document.body.dataset.classroom);
+  auth=startupCredentials(store,window.crypto);
+  enabled=await auth.load();
+ }catch(err){fail(err.message);return}
+ // Never restore an already unlocked classroom from the back-forward cache.
+ window.addEventListener('pagehide',event=>{if(event.persisted&&auth.enabled())document.body.hidden=true});
+ window.addEventListener('pageshow',event=>{if(event.persisted&&auth.enabled())location.reload()});
+ if(!enabled){enter();return}
+ if(store.ping)heartbeat=setInterval(store.ping,30000);
+ show(gate(),'unlock');
+}
+
+startWithPassword(function runGame(startupGate){
 
 // Base64 stays embedded in the offline document. Decode it without making one JS string object per byte.
 function base64Bytes(text){
@@ -2590,6 +2968,7 @@ function burst(el,side,count=20,big=false,center=null){
  document.body.appendChild(group);
 }
 const paths={
+ padlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
  layers:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
  math:'M3 7h7M6.5 3.5v7M15 7h6M4 15l5 5M4 20l5-5M15 16h6M15 19h6',
  letter:'M3 19L9 4l6 15M5.5 13h7M21 19v-7m0 3.5a3 3.5 0 1 1-6 0 3 3.5 0 1 1 6 0',
@@ -3417,11 +3796,9 @@ const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
 const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
-// Opening the project HTML directly retains access to the old browser profile
-// for exporting lessons. The launcher never imports that profile implicitly.
+// Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
-const sourceFile=sourceMarker&&window.location.protocol==='file:';
-const sourceID=!sourceFile&&sourceMarker;
+const sourceID=sourceMarker;
 const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
  const full=bundle?.library;
@@ -3514,6 +3891,7 @@ function setView(view,html){
  $$('.celebration').forEach(node=>node.remove());
  const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;
  if(scrolled)window.scrollTo(0,0);
+ if(view==='cover'||view==='modes')updatePasswordLock();
  syncMix();sceneMotion(view,previous);
 }
 function dismiss(){
@@ -3539,6 +3917,18 @@ let outside=false;
 modal.addEventListener('pointerdown',e=>{outside=e.target===modal});
 modal.addEventListener('click',e=>{if(outside&&e.target===modal&&!ignoreClose)exitModal()});
 act.close=()=>exitModal();
+act.startupSettings=()=>startupGate.settings();
+act.lockPage=()=>startupGate.lock();
+function updatePasswordLock(){
+ const tools=$('.cover .topbar .tools,.hall .topbar .tools');
+ if(!tools)return;
+ const current=tools.querySelector('[data-do="lockPage"]');
+ if(!startupGate.enabled())current?.remove();
+ else if(!current)tools.insertAdjacentHTML('afterbegin',ib('lockPage','padlock','立即锁定','','toolbar-btn pageLock'));
+}
+function passwordButton(){
+ return btn('startupSettings',icon('padlock')+'<span>启动密码</span>','toolbar-btn passwordEntry','','title="启动密码" aria-label="启动密码"');
+}
 function btn(doWhat,label,cls='',val='',attr=''){
  return `<button type="button" class="btn ${cls}" data-do="${doWhat}" data-v="${esc(val)}" ${attr}>${label}</button>`;
 }
@@ -5154,11 +5544,11 @@ act.packDeck=()=>packDialog(library);
 function courseText(data){
  return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 }
-function courseHTML(json){
- const end='</scr'+'ipt>';
- const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
- return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n<body>\n',shell,
-  '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
+// When the teacher saves a new HTML with a password, include the current
+// classroom snapshot and preserve any original lesson-specific options.
+function protectedLesson(withNames){
+ return courseText({...bundle,id:uid(),library:bankFields(S),roster:withNames?rosterFields(S):undefined,
+  rules:S.rules,coverArt:coverPair().map(h=>h.id)});
 }
 function packDialog(back){
  stopVoice();
@@ -5196,7 +5586,7 @@ function packDialog(back){
   const personal=['withClasses','withRoster','withHeroes'].some(checked);
   const el=$('#shareNote');el.classList.toggle('sensitive',personal);
   el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
-   ($('#exportKind').value==='html'?'导出为一个完整网页。后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
+   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
  }
  $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
  act.exportGame=()=>{
@@ -5573,7 +5963,7 @@ function rulesForm(){
   peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
   screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['legacy','全身']]):'',
   motionRow(row)
- ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog',tools:passwordButton()});
  bindGoal();
 }
 act.setRule=v=>{
@@ -5865,6 +6255,7 @@ function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reas
 act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':game.finish==='first'?'<p>尚无人答完，按已答题数排名。题数相同再比总分。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
 act.quit=()=>confirmBox('退出对战','<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
 window.addEventListener('keydown',e=>{
+ if(document.getElementById('lockedGate'))return;
  if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(modal.open){if(e.code==='Space'&&game?.state==='paused'&&$('[data-do="resume"]')){e.preventDefault();act.resume()}return}
  if(screen==='cover'&&['Enter','NumpadEnter','Space'].includes(e.code)&&!e.target.closest('button')){e.preventDefault();act.enterGame();return}
@@ -6289,7 +6680,7 @@ function cover(){
  </button>`;
  const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="查看${h.name}的英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||h.spell}</small>${icon('right')}</button>`;
  setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
- <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA 5.3</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${rally.button()}${toolsBar(false)}</div></header>
+ <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA 5.3.1</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
@@ -7013,7 +7404,7 @@ function pairRules(row){
   row('timer','整场时间','不限时从零计时。先消完立即获胜，超时比消除数，相同则配错少的赢。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   motionRow(row)
  ].join('')+'<p class="note">题库只取题目和正确答案。两栏各选一张，选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
- btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog',tools:passwordButton()});
 }
 function dealPairs(p){
  const root=$('#board'+p.i),total=p.questions.length,size=waveSize(total-p.hits);
@@ -7148,7 +7539,7 @@ function musicLevel(view,reading){
 }
 function syncMix(){
  if(!ac||!musicBus)return;
- const now=ac.currentTime,hidden=document.hidden;
+ const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
  effectBus.gain.setTargetAtTime(S.sound&&!hidden?.82:0,now,.008);
  const requested=musicTracks[viewCombat(screen)?1:0];
@@ -7186,6 +7577,7 @@ function beginAudio(){
 }
 // Mobile browsers require a gesture. Start with the user's first tap or key, never on page load.
 function listenForAudio(e){
+ if(e.target?.closest?.('#lockedGate'))return;
  if(e.target?.closest?.('[data-do="music"],[data-do="sound"]'))return;
  if(e.type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!['Enter','NumpadEnter','Space'].includes(e.code)))return;
  beginAudio();
@@ -13925,14 +14317,17 @@ document.addEventListener('click',e=>{
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
+startupGate.lesson=protectedLesson;
+startupGate.hasNames=()=>S.classes?.some(c=>c.people?.length);
+startupGate.hadNames=!!bundle?.roster?.classes?.length;
+startupGate.refresh=updatePasswordLock;
+startupGate.audio=syncMix;
 installArtwork();prepareMixer();
 syncMotion();starlight();rally.apply();
 if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
-else{
- cover();
- if(sourceFile)say('直接打开网页仅使用浏览器资料。自动保存到文件夹请双击外层「启动星穹对决.exe」。',7000);
-}
+else cover();
 
+});
 })();
 </script>
 </body>

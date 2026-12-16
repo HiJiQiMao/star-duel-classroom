@@ -18,11 +18,9 @@ const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
 const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
-// Opening the project HTML directly retains access to the old browser profile
-// for exporting lessons. The launcher never imports that profile implicitly.
+// Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
-const sourceFile=sourceMarker&&window.location.protocol==='file:';
-const sourceID=!sourceFile&&sourceMarker;
+const sourceID=sourceMarker;
 const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
  const full=bundle?.library;
@@ -115,6 +113,7 @@ function setView(view,html){
  $$('.celebration').forEach(node=>node.remove());
  const previous=screen;clearShow();dismiss();screen=view;document.body.dataset.view=view;app.innerHTML=html;
  if(scrolled)window.scrollTo(0,0);
+ if(view==='cover'||view==='modes')updatePasswordLock();
  syncMix();sceneMotion(view,previous);
 }
 function dismiss(){
@@ -140,6 +139,18 @@ let outside=false;
 modal.addEventListener('pointerdown',e=>{outside=e.target===modal});
 modal.addEventListener('click',e=>{if(outside&&e.target===modal&&!ignoreClose)exitModal()});
 act.close=()=>exitModal();
+act.startupSettings=()=>startupGate.settings();
+act.lockPage=()=>startupGate.lock();
+function updatePasswordLock(){
+ const tools=$('.cover .topbar .tools,.hall .topbar .tools');
+ if(!tools)return;
+ const current=tools.querySelector('[data-do="lockPage"]');
+ if(!startupGate.enabled())current?.remove();
+ else if(!current)tools.insertAdjacentHTML('afterbegin',ib('lockPage','padlock','立即锁定','','toolbar-btn pageLock'));
+}
+function passwordButton(){
+ return btn('startupSettings',icon('padlock')+'<span>启动密码</span>','toolbar-btn passwordEntry','','title="启动密码" aria-label="启动密码"');
+}
 function btn(doWhat,label,cls='',val='',attr=''){
  return `<button type="button" class="btn ${cls}" data-do="${doWhat}" data-v="${esc(val)}" ${attr}>${label}</button>`;
 }

@@ -6,14 +6,14 @@ using System.Text;
 using System.Web.Script.Serialization;
 using JsonMap = System.Collections.Generic.Dictionary<string, object>;
 
-// Only the two portable documents and the previous bank version are exposed.
+// The two classroom documents, bank backup and separate launch lock are local.
 // All requests run on the launcher's one writer thread.
 internal sealed class ClassroomFiles
 {
     internal static readonly Encoding Utf8 = new UTF8Encoding(false, true);
     internal const int Limit = 64 * 1024 * 1024;
     internal readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 5 * Limit, RecursionLimit = 32 };
-    private readonly string banks, roster, backup;
+    private readonly string banks, roster, backup, startup;
 
     internal ClassroomFiles(string game)
     {
@@ -21,6 +21,7 @@ internal sealed class ClassroomFiles
         Directory.CreateDirectory(dir);
         banks = Path.Combine(dir, "随身题库.json");
         roster = Path.Combine(dir, "随身班级.json");
+        startup = Path.Combine(dir, "启动密码.json");
         backup = banks + ".bak";
     }
 
@@ -31,11 +32,11 @@ internal sealed class ClassroomFiles
             return BitConverter.ToString(sha.ComputeHash(Utf8.GetBytes(raw))).Replace("-", "").ToLowerInvariant();
     }
 
-    private static string Read(string file)
+    private static string Read(string file, int limit = Limit)
     {
         try
         {
-            if (new FileInfo(file).Length > Limit) throw new OverflowException();
+            if (new FileInfo(file).Length > limit) throw new OverflowException();
             return File.ReadAllText(file, Utf8);
         }
         catch (FileNotFoundException) { return null; }
@@ -44,6 +45,28 @@ internal sealed class ClassroomFiles
     internal object Load()
     {
         return new { ok = true, banks = Read(banks), roster = Read(roster), backup = Read(backup) };
+    }
+
+    internal object LoadLock()
+    {
+        return new { ok = true, raw = Read(startup, 1024) };
+    }
+
+    internal object SaveLock(string body)
+    {
+        var change = Json.DeserializeObject(body) as JsonMap;
+        if (!Object.Equals(Field(change, "expected"), Read(startup, 1024))) return null;
+        object next = Field(change, "next");
+        if (next == null) File.Delete(startup);
+        else
+        {
+            string raw = next as string;
+            if (raw == null || Utf8.GetByteCount(raw) > 1024 ||
+                !Object.Equals(Field(Json.DeserializeObject(raw) as JsonMap, "version"), 1))
+                throw new InvalidDataException();
+            Replace(startup, raw);
+        }
+        return new { ok = true, raw = next };
     }
 
     private static void Replace(string file, string content)
@@ -211,9 +234,12 @@ internal sealed class ClassroomServer
                 }
                 break;
             case "GET /api/ping": Reply(stream, 200, new { ok = true }); break;
+            case "GET /api/startup-lock": Reply(stream, 200, files.LoadLock()); break;
             case "GET /api/classroom": Reply(stream, 200, files.Load()); break;
+            case "POST /api/startup-lock":
             case "POST /api/classroom":
-                if (length > 5 * ClassroomFiles.Limit) throw new OverflowException();
+                bool isLock = route == "POST /api/startup-lock";
+                if (length > (isLock ? 4096 : 5 * ClassroomFiles.Limit)) throw new OverflowException();
                 byte[] body = new byte[length];
                 for (int read = 0; read < length;)
                 {
@@ -221,7 +247,8 @@ internal sealed class ClassroomServer
                     if (n == 0) return false;
                     read += n;
                 }
-                object saved = files.Save(ClassroomFiles.Utf8.GetString(body));
+                string content = ClassroomFiles.Utf8.GetString(body);
+                object saved = isLock ? files.SaveLock(content) : files.Save(content);
                 Reply(stream, saved == null ? 409 : 200, saved);
                 break;
             default: Reply(stream, 404, null); return false;

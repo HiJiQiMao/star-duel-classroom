@@ -124,7 +124,7 @@ function rulesForm(){
   peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
   screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['legacy','全身']]):'',
   motionRow(row)
- ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog',tools:passwordButton()});
  bindGoal();
 }
 act.setRule=v=>{

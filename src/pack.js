@@ -3,11 +3,11 @@ act.packDeck=()=>packDialog(library);
 function courseText(data){
  return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 }
-function courseHTML(json){
- const end='</scr'+'ipt>';
- const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
- return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n<body>\n',shell,
-  '\n<script id="pack" type="application/json">',json,end,'\n',$('#sheet').outerHTML,'\n',$('#engine').outerHTML,'\n</body></html>'];
+// When the teacher saves a new HTML with a password, include the current
+// classroom snapshot and preserve any original lesson-specific options.
+function protectedLesson(withNames){
+ return courseText({...bundle,id:uid(),library:bankFields(S),roster:withNames?rosterFields(S):undefined,
+  rules:S.rules,coverArt:coverPair().map(h=>h.id)});
 }
 function packDialog(back){
  stopVoice();
@@ -45,7 +45,7 @@ function packDialog(back){
   const personal=['withClasses','withRoster','withHeroes'].some(checked);
   const el=$('#shareNote');el.classList.toggle('sensitive',personal);
   el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
-   ($('#exportKind').value==='html'?'导出为一个完整网页。后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
+   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
  }
  $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
  act.exportGame=()=>{

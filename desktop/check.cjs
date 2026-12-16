@@ -4,6 +4,7 @@ module.exports = async function check(win) {
   const state = await win.webContents.executeJavaScript(`(async () => {
     const pick = (name, value) => document.querySelector('[data-do="'+name+'"]' + (value == null ? '' : '[data-v="'+value+'"]')).click();
     if (!document.querySelector('.cover') || document.querySelector('.portal')) throw Error('cover');
+    if (document.querySelector('.pageLock,.pinScreen')) throw Error('password should default to off');
     for(const toggle of ['music','sound']){
       const button=()=>document.querySelector('[data-do="'+toggle+'"]');
       if(button().getAttribute('aria-pressed')!=='true')throw Error(toggle+' initial state');
@@ -12,6 +13,7 @@ module.exports = async function check(win) {
     }
     // Verify both choices in the settings panel and their effect on practice.
     pick('enterGame');pick('rules');
+    if (!document.querySelector('#modal .passwordEntry') || document.querySelector('.pageLock')) throw Error('password settings');
     const motions = () => [...document.querySelectorAll('[data-do="setRule"][data-v^="motion:"]')];
     const motion = value => motions().find(b=>b.dataset.v==='motion:'+JSON.stringify(value));
     if(motions().length!==2||motion('full')?.getAttribute('aria-pressed')!=='true'||document.body.classList.contains('lite'))throw Error('motion default');

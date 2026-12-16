@@ -47,7 +47,7 @@ function musicLevel(view,reading){
 }
 function syncMix(){
  if(!ac||!musicBus)return;
- const now=ac.currentTime,hidden=document.hidden;
+ const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
  effectBus.gain.setTargetAtTime(S.sound&&!hidden?.82:0,now,.008);
  const requested=musicTracks[viewCombat(screen)?1:0];
@@ -85,6 +85,7 @@ function beginAudio(){
 }
 // Mobile browsers require a gesture. Start with the user's first tap or key, never on page load.
 function listenForAudio(e){
+ if(e.target?.closest?.('#lockedGate'))return;
  if(e.target?.closest?.('[data-do="music"],[data-do="sound"]'))return;
  if(e.type==='keydown'&&(e.metaKey||e.ctrlKey||e.altKey||e.repeat||!['Enter','NumpadEnter','Space'].includes(e.code)))return;
  beginAudio();

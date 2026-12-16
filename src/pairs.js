@@ -69,7 +69,7 @@ function pairRules(row){
   row('timer','整场时间','不限时从零计时。先消完立即获胜，超时比消除数，相同则配错少的赢。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   motionRow(row)
  ].join('')+'<p class="note">题库只取题目和正确答案。两栏各选一张，选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
- btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog'});
+ btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog',tools:passwordButton()});
 }
 function dealPairs(p){
  const root=$('#board'+p.i),total=p.questions.length,size=waveSize(total-p.hits);

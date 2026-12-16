@@ -1,6 +1,6 @@
 {
   "name": "star-duel-classroom",
-  "version": "5.3.0",
+  "version": "5.3.1",
   "private": true,
   "description": "星穹对决 · 同屏多人课堂答题游戏",
   "scripts": {

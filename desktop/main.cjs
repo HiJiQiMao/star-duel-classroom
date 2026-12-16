@@ -23,10 +23,10 @@ const index=!app.isPackaged&&fs.existsSync(preview)?preview:path.join(base,'inde
 const localURL=require('node:url').pathToFileURL(index).href;
 let main;
 if(portable){
- const {openBanks,openClasses,portableFolder}=require('./portable.cjs');
+ const {openBanks,openClasses,portableFolder,openStartupLock}=require('./portable.cjs');
  const folder=portableFolder(process.execPath,process.platform);
- const stores={banks:openBanks(folder),classes:openClasses(folder)};
- for(const [key,store] of Object.entries(stores))for(const action of ['load','save']){
+ const stores={banks:openBanks(folder),classes:openClasses(folder),startupLock:openStartupLock(folder)};
+ for(const [key,store] of Object.entries(stores))for(const action of Object.keys(store)){
   ipcMain.on(key+':'+action,(event,input)=>{
    const frame=event.senderFrame;
    event.returnValue=main&&event.sender===main.webContents&&frame===main.webContents.mainFrame&&frame.url===localURL
