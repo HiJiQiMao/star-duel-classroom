@@ -1,8 +1,41 @@
 # 星穹对决 · NOVA 5.3.1
 
-## Windows、Mac、源码和 HTML 本地修订版
+**[点击进入游戏](https://hijiqimao.github.io/star-duel-classroom/)**　手机、iPad 和电脑均可用浏览器打开，无需安装。
 
-本版将启动程序和游戏资料分开存放。下方 GitHub 原版下载链接不包含本地修订。
+<a href="https://hijiqimao.github.io/star-duel-classroom/"><img src="在线游戏二维码.png" width="196" height="196" alt="扫码打开星穹对决网页版"></a>
+
+[查看二维码原图](在线游戏二维码.png) · 复制网址发给老师或学生　https://hijiqimao.github.io/star-duel-classroom/
+
+## 第一次玩
+
+一个人可以挑战星核守卫，2 至 12 人可以同屏对战。内置 8 种玩法、30 位英雄和六科题库，老师也可以导入自己的 Excel 表格。
+
+| 设备 | 怎么打开 | 推荐玩法 |
+| --- | --- | --- |
+| 手机 | 相机扫码或点上面的链接，在 Safari 或 Chrome 中打开 | 竖屏点「进入游戏 → 单人对战」，选好英雄后点「锁定英雄」 |
+| iPad、安卓平板 | 扫码打开，把平板横过来 | 两人共用一台平板，点「进入游戏 → 经典对决」，左右各锁定一位英雄 |
+| 电脑、教室大屏 | 用 Edge 或 Chrome 打开网址 | 点「教师快开」选题库和玩法，或点「进入游戏」自由选模式 |
+
+多人对战在同一块屏幕上进行。两台设备各自扫码会分别开局。若微信里打不开，可复制网址到系统浏览器。
+
+### 把游戏放到手机或平板桌面
+
+- **iPhone / iPad**　用 Safari 打开游戏，点「共享 → 添加到主屏幕 → 添加」。找不到「共享」时先点页面菜单，iPad 上可在共享菜单里点「查看更多」。
+- **安卓**　用 Chrome 打开游戏，点右上角「⋮ → 安装并创建快捷方式 → 创建快捷方式 → 添加」。有些版本在菜单里直接显示「添加到主屏幕」。
+
+桌面图标打开的是在线网址。教室网络不稳定时，建议提前在电脑上准备好离线版。
+
+### 题库和名单怎么带走
+
+| 使用方式 | 数据保存在哪里 | 换设备时怎么做 |
+| --- | --- | --- |
+| 扫码或点网址 | 当前设备的浏览器里。换浏览器或清除网站数据后，可能看不到原资料 | 先点「导出课件」选 JSON，在新设备点「题库 → 导入课件」 |
+| 单文件 HTML | 默认保存在浏览器里，修改后要另存才能带走 | 导入后点「下载新 HTML」，或再次「导出课件」选 HTML，复制最新保存的文件 |
+| Windows、Win7、Mac、源码启动器 | 游戏文件夹里的 `游戏文件/课堂数据` | 保存后关闭游戏，复制整个游戏文件夹 |
+
+**扫码只会打开公共游戏。** 自建题库、班级名单和启动密码不会随网址分享。手动导出时如需姓名，请勾选「包含班级名单」。请勿公开分享含学生姓名的文件。
+
+## 离线版使用说明
 
 1. 完整解压到可以写入的位置。Windows 完整版和源码版双击外层「启动星穹对决」，Mac 打开应用。旁边的「游戏文件」存放程序、源码和数据，请保留完整。
 2. Windows、Mac 和源码版都会把题库自动写入「游戏文件 → 课堂数据 → 随身题库.json」，把班级和学生姓名写入「随身班级.json」。源码版由外层启动程序直接使用当前文件夹，老师无需选择保存位置。直接打开源码里的 `index.html` 时无法写回该目录。
@@ -14,27 +47,27 @@
 8. 若提示写入失败，检查 U 盘空间及文件夹写入权限，再点「重试保存」。也可以导出 HTML 课件到可写位置。随身题库文件上限 64 MB。主文件异常时，程序读取上一份题库备份并提示核对。
 9. 需在另一个游戏中导入时，可在「导出课件」里选 JSON。通过「题库 → 导入课件」打开。全部题库 JSON 确认后会替换当前全部题库，单个题库 JSON 会追加一份。勾选了名单的 JSON 会替换班级名单。请先备份要保留的内容。
 
-一款支持离线使用的课堂答题游戏。一个人可以挑战星核守卫，2 至 12 人可以同屏对战。内置 8 种玩法、30 位英雄和六科题库，老师也可以导入自己的 Excel 表格。
-
 ## 5.3.1 教师启动密码
 
 默认关闭。点「进入游戏 → 对局设置 → 启动密码」，输入两次 4 位数字，在学生看不到屏幕时保存恢复码并确认。开启后，每次启动先验证密码，首页和模式大厅右上角才会显示小锁。点锁可临时离开，输入密码返回。修改或关闭密码需验证原密码。忘记密码时，用「忘记密码？」和恢复码重设，并保存新的恢复码。
 
 - Windows、Win7、Mac 和源码启动器把验证信息单独存入 `游戏文件/课堂数据/启动密码.json`。关闭后复制整个游戏文件夹，换电脑仍用原密码。请保管好整个目录和单独保存的恢复码。源码版要用外层启动程序。
-- 单文件 HTML 会下载新文件。需要携带名单时，确认勾选「随新文件保存班级名单」。请确认下载成功，换电脑时复制这份新 HTML。原文件仍保留原设置。已开启密码的 HTML 再保存 HTML 课件时会保留启动密码。JSON 课件不含密码设置。
+- 在线版和单文件 HTML 设置密码后会下载新文件。以后请打开这份新 HTML，公共网址和原文件仍保留原设置。需要携带名单时，确认勾选「随新文件保存班级名单」。已开启密码的 HTML 再保存 HTML 课件时会保留启动密码。JSON 课件不含密码设置。
 - 这是防止学生随手打开游戏的启动锁。题库、名单和游戏文件本身没有加密。请勿公开分享含班级资料的文件。
 
-## 上游原版下载
+## GitHub 发布包与模板
 
-[查看最新版和更新说明](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest)
+[在线玩 5.3.1](https://hijiqimao.github.io/star-duel-classroom/) · [查看发布记录](https://github.com/HiJiQiMao/star-duel-classroom/releases)
+
+下表列出的是 **5.2 版**下载包，不包含 5.3.1 的启动密码功能。
 
 | 选择版本 | 下载后怎么打开 |
 | --- | --- |
-| [Windows 10 / 11（x64）](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-Windows-x64.zip) | 完整解压，打开 StarDuel 文件夹，双击 `StarDuel.exe` |
-| [Apple 芯片 Mac](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-Mac-arm64.zip) | 解压后打开「星穹对决.app」 |
-| [离线 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel.html) | 保存文件，用 Edge 或 Chrome 打开，可断网使用 |
+| [Windows 10 / 11（x64）](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-Windows-x64.zip) | 完整解压，打开 StarDuel 文件夹，双击 `StarDuel.exe` |
+| [Apple 芯片 Mac](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-Mac-arm64.zip) | 解压后打开「星穹对决.app」 |
+| [离线 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel.html) | 保存文件，用 Edge 或 Chrome 打开，可断网使用 |
 
-**上课前准备**　[学生名单模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-Roster.xlsx) · [通用题库模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-Template.xlsx) · [消消乐模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-Pairs-Template.xlsx) · [语文和历史配对示例](https://github.com/HiJiQiMao/star-duel-classroom/releases/latest/download/StarDuel-48.csv)
+**上课前准备**　[学生名单模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-Roster.xlsx) · [通用题库模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-Template.xlsx) · [消消乐模板](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-Pairs-Template.xlsx) · [语文和历史配对示例](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.2.0/StarDuel-48.csv)
 
 打开游戏后，点「教师快开」选玩法和题库。导入学生时，在「班级名单 → 选择表格」里打开填好的名单。自建题库请用「题库 → 新建 / 导入 → 导入表格」。下载或克隆了源码的老师也可以直接打开根目录的 `index.html`。
 

@@ -46,7 +46,7 @@ APP_DIR = '星穹对决/'
 FILES_DIR = APP_DIR + '游戏文件/'
 RUNTIME_DIR = FILES_DIR + '程序/'
 LAUNCHER = '启动星穹对决.exe'
-TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json')
+TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json', '在线游戏二维码.png')
 
 
 def win7_launcher(tmp):
