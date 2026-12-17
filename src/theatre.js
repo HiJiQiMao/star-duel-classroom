@@ -213,6 +213,7 @@ const theatre=(()=>{
   return z;
  }
  function clear(){
+  ringStage.cancelDraft();
   const s=stage;if(!s)return;
   stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);
   s.observer?.disconnect();

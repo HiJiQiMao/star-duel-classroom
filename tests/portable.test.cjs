@@ -14,6 +14,13 @@ function directory(t){
  });
  return dir;
 }
+test('Long material, choices and explanations survive a folder restart',t=>{
+ const folder=directory(t),store=openBanks(folder),data=state();
+ data.decks[0].list[0]=['材料'.repeat(1000),'甲'.repeat(500),'乙'.repeat(500),'','','析'.repeat(3000)];
+ store.load();
+ assert.equal(store.save(JSON.stringify(data)).status,'ok');
+ assert.deepEqual(JSON.parse(openBanks(folder).load().data).decks[0].list,data.decks[0].list);
+});
 function attach(bridge,S,cache=new Map(),bundle=null){
  const localStorage={getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
  return vm.runInNewContext(script+'\nportableBanks',{window:{starDuelBanks:bridge},bundle,S,localStorage,act:{},queueMicrotask,say(){}});

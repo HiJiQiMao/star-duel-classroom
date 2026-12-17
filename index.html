@@ -1437,7 +1437,8 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .ringZone #dojoLive{z-index:2}
 .ringZone:before,.ringZone:after,.ringMatch .power:before,.ringMatch .power:after{display:none}
 .arena.ringMatch{background:linear-gradient(135deg,#351629,#100e25 47%,#112842)}
-.arena.ringMatch .skyline{height:48%;border-bottom:1px solid #f7c07b8c}
+.arena.ringMatch{--ring-height:48}
+.arena.ringMatch .skyline{height:calc(var(--ring-height)*1%);border-bottom:1px solid #f7c07b8c}
 .arena.ringMatch .arenaBar{position:absolute;inset:auto 0 0;height:11.4%;min-height:29px;background:linear-gradient(#09071f47,#0d0c20ef 61%);padding:0 1.4vw;gap:.5vw}
 .ringTitle{color:#ffeac5;font-size:clamp(13px,min(1.32cqw,4.9cqh),36px);font-weight:800;letter-spacing:.07em}
 .ringTitle svg{height:1.55em;width:1.55em}
@@ -1491,7 +1492,7 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .dojoCommands .tools span,.coverCommands .tools span,.arena.ringMatch .arenaBar .tools .tools span{display:none}
 }
 @media(max-aspect-ratio:1/1){
- .arena.ringMatch .skyline{height:37%}
+ .arena.ringMatch{--ring-height:37}
  .arena.ringMatch .duelist{--face:0px}
  .ringMatch .matchFace,.arena.ringMatch .gems,.ringTitle i,.dojoCommands .hypeButton span,.ringMatch .arenaBar .btn:not(.hypeButton) span{display:none}
  .arena.ringMatch .power small{grid-column:1/4;max-width:100%;padding:0;font-size:clamp(9px,2.55cqw,16px)}
@@ -1509,7 +1510,7 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .coverCommands .hypeButton i,.ringTitle svg{display:none}
 }
 @media(max-height:560px) and (orientation:landscape){
- .arena.ringMatch .skyline{height:46%}
+ .arena.ringMatch{--ring-height:46}
  .arena.ringMatch .arenaBar{min-height:26px}
  .arena.ringMatch .arenaBar button{height:24px;min-width:24px}
 }
@@ -2370,6 +2371,65 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .partyLane .mixBar output{min-height:20px}
 .partyLane .hasArt .question{flex-direction:row}
 .partyLane .hasArt .questionText{max-width:54%;max-height:100%}
+.importReview{background:#101d34;border:1px solid #825e45;border-radius:12px;padding:12px 16px;margin-top:8px}
+.importIssues{white-space:pre-wrap;overflow:auto;max-height:19vh;font-size:15px;line-height:1.7;color:#ffdda1}
+.reviewActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;color:#ffebc4}
+.reviewActions .btn{background:#14433f;color:#abffed;border-color:#51b99d}
+.importReview small{color:#c2d4ec}
+.board .qTop .readPassage{background:#123d51;border:1px solid #69d4cd;color:#acfff0;font-size:clamp(12px,1.9vmin,22px);min-height:2em;padding:.2em .65em;border-radius:.5em;white-space:nowrap}
+.arena .quizArea .board.passage:not(.reading) .questionText{font-size:clamp(15px,2.35vmin,29px);line-height:1.58;text-align:left;text-wrap:wrap;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--team) #111b32;padding-right:.5em;touch-action:pan-y;overscroll-behavior:contain}
+.arena .board.reading .answers,.arena .board.reading .mixInput:not(.digits){height:auto;flex:none;grid-template-rows:auto;grid-auto-rows:auto}
+.arena .board.reading .mixInput:not(.digits) .mixKeys{grid-template-columns:1fr;grid-auto-rows:auto}
+.arena .board.reading .mixChoice{min-height:3em;line-height:1.48;text-align:left;justify-content:flex-start;touch-action:pan-y}
+.arena .board.reading .mixChoice span{min-width:0;overflow-wrap:anywhere}
+.arena .board.reading .digits{flex:none;min-height:175px}
+.arena .board.reading.hasArt .questionText{max-height:none;max-width:100%}
+.arena .board.reading.hasArt .question{flex-direction:column-reverse}
+.arena .board.reading .problemArt{min-height:18vh}
+.arena .board.readingOpen{padding-top:0;scroll-padding-top:3.4em;scrollbar-width:thin}
+.arena .board.readingOpen .qTop{position:sticky;top:0;z-index:3;background:var(--deep,#101c36);padding:.5em 0;flex:none;border-bottom:1px solid #ffffff33}
+.arena .board.readingOpen .track{display:none}
+.arena .board.readingOpen .question{display:flex;flex:none;margin:0;padding:.8em 0}
+.arena .board.readingOpen .questionText{font-size:clamp(19px,3.05vmin,42px);font-weight:600;line-height:1.6;text-align:left;max-height:none;white-space:normal;text-wrap:wrap}
+.arena .board.readingOpen .answers{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:.68em;margin:0;padding-bottom:1em}
+.arena .board.readingOpen .ans,.arena .board.readingOpen .mixChoice{min-height:2.5em;padding:.38em .65em;gap:.62em;align-items:flex-start}
+.arena .board.readingOpen .ans>span,.arena .board.readingOpen .mixChoice{font-size:clamp(18px,2.66vmin,38px);line-height:1.42;text-align:left;overflow-wrap:anywhere}
+.arena .board.readingOpen .mixBar{position:sticky;bottom:0;background:var(--deep,#101c36);padding-block:6px;z-index:2}
+.arena .board.readingOpen .qTop .readPassage{background:#1c615b;color:white}
+.arena .board.readingOpen .qTop .jumpAnswer{background:#152d49;color:#d2f3ff;border-color:#648ba8}
+.arena .board.readingOpen .qTop .jumpAnswer+strong{display:none}
+.arena .board.readingOpen .qTop .turn{min-width:0;flex-shrink:1}
+.arena .board.readingOpen .mixChoice kbd,.arena .board.readingOpen .ans kbd{flex:none}
+.arena .partyLane .board.passage:not(.reading) .questionText{font-size:clamp(14px,4.8cqmin,24px);text-wrap:wrap;text-align:left;touch-action:pan-y}
+.arena .partyLane .readPassage{font-size:clamp(12px,4cqmin,18px);padding-inline:.35em}
+/* Expand inside the original grid column. Leave the score strip and the
+   opposite column in place. Stacked boards and the shared raid keep their own space. */
+@media (orientation:landscape), (min-width:661px){
+ .arena:not(.arena-boss) .quizArea>.board.readingOpen{
+  margin-top:calc((14 - var(--ring-height,34)) * var(--h));
+  z-index:4;isolation:isolate;
+  border:1px solid var(--seatText,var(--team));
+  box-shadow:0 8px 24px #03081c80;
+  background:linear-gradient(148deg,var(--field,var(--soft)),var(--deep,#101931) 68%);
+ }
+ .arena .quizArea>.board.readingOpen .qTop{
+  background:var(--deep,#101c36);padding-block:.62em;gap:.65em;
+ }
+ .arena .quizArea>.board.readingOpen .qTop .turn{margin-left:auto}
+ .arena .quizArea>.board.readingOpen .qTop .passagePause{
+  flex:none;color:#fff1d2;background:#ffffff10;border-color:#ffffff45;min-width:2.2em;padding:.35em;
+ }
+ .arena .quizArea>.board.readingOpen .questionText{
+  font-size:clamp(18px,2.8vmin,38px);font-weight:500;line-height:1.54;text-shadow:none;
+ }
+ .arena .quizArea>.board.readingOpen .question{padding-block:.75em 1em}
+}
+@media (min-width:980px){
+ .arena .quizArea:not(.withPicture)>.board.readingOpen .jumpAnswer+strong{display:inline;color:#c6cfe4;font-weight:500}
+}
+@media (max-width:660px) and (orientation:portrait){
+ .arena .board .passagePause{display:none}
+}
 
 /* The two multiplayer choices share the existing toolbar height. */
 .partySwitcher nav,.partySwitcher nav .btn,.expMilestones,.expTarget span,.expTarget>b,.expControl,.expGoal,.expGoal label,.expLevel,.expDamage,.expDamage b,.expEnemy>div{display:flex;align-items:center}
@@ -5467,6 +5527,7 @@ function drawCenter(q){
   card.dataset.pic=q.pic;showArt(card,deck().images,q.pic);
  }
  card.firstElementChild.innerHTML=typeset(q.prompt);
+ card.firstElementChild.scrollTop=0;
 }
 act.zoomProblem=(_,button)=>{
  if(game?.state!=='play')return;
@@ -5717,7 +5778,7 @@ function wireRich(fields,images,initial,saveButton){
 }
 function rowCreator(){
  return `<details class="rowMaker"><summary>逐题添加 · 贴截图 / 写公式</summary>${richToolbar('')}
- <div class="quickFields">${['题目（整题截图可留空）','正确答案','干扰项 1','干扰项 2','干扰项 3','解析（选填）'].map((name,j)=>`<input class="quickInput" aria-label="${name}" placeholder="${name}" maxlength="${[160,243,60,60,60,400][j]}">`).join('')}</div>
+ <div class="quickFields">${['题目（整题截图可留空）','正确答案','干扰项 1','干扰项 2','干扰项 3','解析（选填）'].map(name=>`<input class="quickInput" aria-label="${name}" placeholder="${name}">`).join('')}</div>
  <button type="button" id="appendRow" class="btn primary sm">添加到下方题库</button></details>`;
 }
 function wireCreator(raw,images,onChange,setLoading){
@@ -5811,25 +5872,46 @@ const mixedExamples=[
 act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
-function prepareRows(data,detectHeader=true,partial=false){
+const questionLimits={prompt:2000,option:500,note:3000};
+function prepareRows(data,detectHeader=true,partial=false,review=null){
  if(data.length>5002)throw Error('一次最多导入 5000 道题');
- const rows=data.map(r=>r.map(v=>clean(v).replace(/^'(?=[=+@\-＝＋－＠])/u,''))).filter(r=>r.some(Boolean));
+ const lines=[];
+ const rows=data.map(r=>r.map(v=>clean(v).replace(/^'(?=[=+@\-＝＋－＠])/u,''))).filter((r,i)=>{
+  if(!r.some(Boolean))return false;
+  lines.push(i+1);return true;
+ });
  const header=rows[0]||[],indexed=/^(?:a|选项\s*a)$/i.test(header[1])&&/^(?:b|选项\s*b)$/i.test(header[2]);
  const hasHeader=indexed||/^(题目|问题|题干|单词|英文|question|word|prompt)$/i.test(header[0])&&/答案|释义|^中文$|^含义$|^answer$|^meaning$/i.test(header[1]);
- if(detectHeader&&hasHeader)rows.shift();if(rows.length>5000)throw Error('一次最多导入 5000 道题');
+ if(review)review.header=detectHeader&&hasHeader?data[lines[0]-1]:null;
+ if(detectHeader&&hasHeader){rows.shift();lines.shift()}
+ if(rows.length>5000)throw Error('一次最多导入 5000 道题');
  const list=[],seen=new Map();
  // Values are already whitespace-normalised. Derive each comparison key once.
  const keyOf=value=>value.normalize('NFKC').toLowerCase();
+ for(const r of review?.existing||[])seen.set(keyOf(r[0])+(r[7]?'\t'+r[7]:''),(r[6]||'')+'\t'+keyOf(r[1]));
  let skipped=0,needsOptions=false,firstAnswer,hasAlternative=false;
  rows.forEach((row,idx)=>{
-  const fail=message=>{throw Error(`第 ${idx+(hasHeader?2:1)} 行${message}`)};
+  const line=lines[idx];
+  const fail=message=>{throw Object.assign(Error(`第 ${line} 行${message}`),{line})};
+  const check=(value,max,column,label)=>{
+   if(value?.length>max)fail(` · ${column} 列「${label}」有 ${value.length} 个字符，最多 ${max} 个，超出 ${value.length-max} 个`);
+  };
+  try{
   let [q,a,b,c,d,note,kind='',pic='']=row;
   const oldKeys=detectHeader&&indexed;
   if(oldKeys)kind=pic='';
   if(detectHeader&&indexed){const choices=[a,b,c,d],key=norm(row[5]).toUpperCase(),pos=/^[A-D]$/.test(key)?'ABCD'.indexOf(key):choices.findIndex(v=>v&&norm(v)===norm(key));if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6]}
   if(!q||!a)fail('缺少题目或正确答案');
   if(row.slice(oldKeys?7:8).some(Boolean))fail('的列数过多，请按模板填写，含逗号的内容建议从表格粘贴');
+  check(q,questionLimits.prompt,'A','题目');
+  if(oldKeys){
+   for(let j=1;j<=4;j++)check(row[j],questionLimits.option,'ABCDE'[j],'选项 '+'ABCD'[j-1]);
+  }else{
+   for(let j=2;j<=4;j++)check(row[j],questionLimits.option,'ABCDE'[j],'干扰项 '+(j-1));
+  }
+  check(note,questionLimits.note,oldKeys?'G':'F','解析');
   kind=typeName(kind,fail);
+  if(!oldKeys&&kind!=='多选题'&&kind!=='排序题')check(a,questionLimits.option,'B','正确答案');
   if(pic&&!imageName(pic))fail('的配图请填文件名，例如 地图.png');
   if(kind==='整题截图'&&!pic)fail('的整题截图需要填写配图文件名');
   if(kind==='判断题'){
@@ -5848,22 +5930,17 @@ function prepareRows(data,detectHeader=true,partial=false){
   let parts;
   if(kind==='多选题'||kind==='排序题'){
    parts=splitAnswer(a);
-   if(parts.length<2||parts.some(x=>!x||x.length>60)||parts.length+[b,c,d].filter(Boolean).length>4)fail('请用顿号分隔正确项，总共 2 至 4 项');
+   if(parts.length<2||parts.some(x=>!x)||parts.length+[b,c,d].filter(Boolean).length>4)fail('请用顿号分隔正确项，总共 2 至 4 项');
+   parts.forEach((x,i)=>check(x,questionLimits.option,'B','正确答案第 '+(i+1)+' 项'));
    if(kind==='多选题'&&!b&&!c&&!d)fail('的多选题需要至少一个干扰项');
    if(new Set(parts.map(keyOf)).size!==parts.length)fail('有重复选项');
    a=parts.join('、');
   }
   if((kind==='数字填空'||kind==='排序题')&&(b||c||d))fail('的数字填空和排序题请留空干扰项');
-  if(q.length>160||a.length>(kind==='多选题'||kind==='排序题'?243:60)||[b,c,d].some(v=>v?.length>60)||note?.length>400)fail('内容太长，题目、单个选项、解析分别最多 160、60、400 个字符');
   const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
   if(seen.has(promptKey)){
    if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
    skipped++;return;
-  }
-  seen.set(promptKey,kind+'\t'+answerKey);
-  if(!kind){
-   if(firstAnswer===undefined)firstAnswer=answerKey;
-   else if(answerKey!==firstAnswer)hasAlternative=true;
   }
   if(b||c||d){
    const choices=new Set(kind==='多选题'?parts.map(keyOf):[answerKey]);
@@ -5873,8 +5950,18 @@ function prepareRows(data,detectHeader=true,partial=false){
     choices.add(key);
    }
   }else if(!kind)needsOptions=true;
+  seen.set(promptKey,kind+'\t'+answerKey);
+  if(!kind){
+   if(firstAnswer===undefined)firstAnswer=answerKey;
+   else if(answerKey!==firstAnswer)hasAlternative=true;
+  }
   list.push([q,a,b||'',c||'',d||'',note||'',...(kind||pic?[kind,pic]:[])]);
+  }catch(e){
+   if(!review||e.line!==line)throw e;
+   review.issues.push({line,message:e.message,row:data[line-1]});
+  }
  });
+ if(review?.issues.length)return {list,skipped};
  if(!partial&&list.length<2)throw Error('请至少准备两道不同的题');
  if(!partial&&needsOptions&&!hasAlternative)throw Error('答案全部相同，请为每道题补充至少一个干扰项');
  return {list,skipped};
@@ -5885,15 +5972,26 @@ act.template=()=>{
  const pairs=mode==='pairs',name='星穹对决-'+(pairs?'消消乐':'通用')+'题库模板';
  exportWorkbook(name,[columns,...examples].map(row=>row.slice(0,pairs?2:6)));
 };
-function exportWorkbook(name,rows,tab='题库'){
+function downloadIssues(review){
+ const rows=[review.header||mixedColumns.slice(),...review.issues.map(e=>e.row)];
+ if(rows.some(row=>row.some(cell=>String(cell).length>32767)))return csv('待修改题目',rows);
+ exportWorkbook('待修改题目',rows,'待修改题目',review.issues);
+}
+function exportWorkbook(name,rows,tab='题库',issues=null){
  try{
   const XLSX=sheetAPI();
   const wb=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
   sheet['!cols']=[44,30,20,20,20,48,17,25].slice(0,rows[0].length).map(wch=>({wch}));
   XLSX.utils.book_append_sheet(wb,sheet,tab);
+  if(issues){
+   const notes=XLSX.utils.aoa_to_sheet([['待修改表行号','原表行号','需要检查的内容'],...issues.map((e,i)=>[i+2,e.line,e.message])]);
+   notes['!cols']=[{wch:18},{wch:14},{wch:90}];
+   XLSX.utils.book_append_sheet(wb,notes,'检查说明');
+  }
   const mixed=rows[0]===mixedColumns;
   if(mixed){
    const help=XLSX.utils.aoa_to_sheet([['题型','填写方法'],...questionKinds.map((x,i)=>[x,typeHelp[i]]),
+    ['长度','题目最多 2000 个字符，每个选项最多 500 个，解析最多 3000 个。多选和排序按单个选项计算。'],
     ['配图','在 H 列写文件名，例如 地图.png。导入表格后点「批量配图」，选择对应图片。'],
     ['数学','以文本输入 \\frac{1}{2}、\\sqrt{9}、x^2 或 H_2O，复杂公式可截图。'],
     ['整题截图','如题图已有 A 到 D 选项，G 列选整题截图，H 列填图片文件名。']]);
@@ -5928,9 +6026,45 @@ function editor(){
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
  const raw=$('#raw'),name=$('#deckName'),status=$('#validation'),fileInput=$('#file');
+ const reviewBox=document.createElement('div');
+ reviewBox.className='importReview';reviewBox.hidden=true;status.after(reviewBox);
+ function hideReview(){reviewBox.hidden=true;reviewBox.replaceChildren()}
+ function showIssues(review,count){
+  reviewBox.hidden=false;
+  reviewBox.innerHTML='<div class="reviewActions"><strong>已加入 '+count+' 道题 · '+review.issues.length+' 行未导入</strong>'+
+   '<button type="button" class="btn sm" id="getIssues">下载待修改题目</button></div>'+
+   '<div class="importIssues" tabindex="0"></div><small>下载后看「检查说明」，改好第一张表再追加。关闭编辑窗口前请下载。</small>';
+  reviewBox.querySelector('.importIssues').textContent=review.issues.map(e=>e.message).join('\n');
+  $('#getIssues').onclick=()=>downloadIssues(review);
+  reviewBox.scrollIntoView({block:'nearest'});
+ }
+ function importTable(rows,current,fileName=''){
+  const review={issues:[],existing:current};
+  const incoming=prepareRows(rows,true,true,review);
+  const count=incoming.list.length;
+  if(!count&&!review.issues.length&&!incoming.skipped)throw Error('表格中没有题目');
+  if(count){
+   const all=current.concat(incoming.list);
+   if(all.length>5000)throw Error('合并后超过 5000 道题，请分批导入其他题库');
+   raw.value=asText(all);imported=true;cachedText=null;
+   if(fileName&&!name.value.trim())name.value=fileName.replace(/\.[^.]+$/,'').slice(0,30);
+   parse();
+  }
+  if(review.issues.length)showIssues(review,count);
+  else say('已加入 '+count+' 道题'+(incoming.skipped?'，已合并 '+incoming.skipped+' 道重复题':''));
+ }
  const controller=new AbortController();
  let timer=0,cachedText=null,cachedList=null,loading=false,imported=false;
- raw.onpaste=event=>{if(/[\n\r\t]/.test(event.clipboardData?.getData('text/plain')||''))imported=true};
+ raw.onpaste=event=>{
+  const text=event.clipboardData?.getData('text/plain')||'';
+  if(!/[\n\r\t]/.test(text))return;
+  imported=true;
+  if(loading||raw.value.trim()||!text.trim().includes('\n')||event.clipboardData?.files.length)return;
+  try{
+   const rows=parseText(text);
+   event.preventDefault();hideReview();importTable(rows,[]);
+  }catch(e){say(e.message,5000)}
+ };
  // Do not keep the detached textarea and its parsed 5000 rows alive in act.
  function disposeEditor(){
   clearTimeout(timer);controller.abort();
@@ -5951,7 +6085,9 @@ function editor(){
   clearTimeout(timer);
   const text=raw.value;
   if(cachedText===text)return cachedList;
-  try{return validated(text,prepareRows(parseText(text)))}
+  try{
+   return validated(text,prepareRows(parseText(text)));
+  }
   catch(err){
    cachedText=text;cachedList=null;
    status.className='note problem';status.textContent=err.message;
@@ -5960,10 +6096,10 @@ function editor(){
  }
  // A save always checks the current value, including a paste followed by an immediate click.
  raw.oninput=event=>{
-  clearTimeout(timer);
+  clearTimeout(timer);cachedText=null;
   if(!raw.value.trim()){
    status.className='note';
-   status.textContent='每个题库 2 至 5000 道题。支持 XLSX、XLS、CSV、TSV、TXT，文件不超过 8 MB。';
+   status.textContent='每库 2 至 5000 题。题目、单个选项、解析分别最多 2000、500、3000 个字符。支持 XLSX、XLS、CSV、TSV、TXT，文件不超过 8 MB。';
    cachedText=cachedList=null;
   }else if(event&&(event.isComposing||raw.value.length>4096)){
    status.className='note';status.textContent='正在核对题目…';
@@ -5973,7 +6109,7 @@ function editor(){
  if(mode!=='pairs')wireCreator(raw,images,()=>{changedArt=imported=true;cachedText=null;raw.oninput()},setLoading);
  raw.oninput();
  act.sample=()=>{raw.value+=(raw.value.trim()?'\n':'')+asText(examples);if(!name.value)name.value='示例挑战';parse()};
- act.clearRaw=()=>{raw.value='';imported=false;raw.oninput()};
+ act.clearRaw=()=>{raw.value='';imported=false;hideReview();raw.oninput()};
  act.readFile=()=>fileInput.click();
  function setLoading(active){
   loading=active;raw.readOnly=active;fileInput.disabled=active;if($('#batchPictures'))$('#batchPictures').disabled=active;
@@ -5984,25 +6120,19 @@ function editor(){
   const file=fileInput.files[0];fileInput.value='';
   if(loading||!file)return;
   if(file.size>8*1024*1024)return say('文件超过 8 MB，请仅保留题目后重试');
-  const current=raw.value.trim()?parse():[];
-  if(!current)return say('请先修正或清空输入区，再追加新题');
-  const previous=status.textContent,style=status.className;
-  setLoading(true);status.className='note';status.textContent='正在读取表格…';
+  let current=[];
+  try{if(raw.value.trim())current=prepareRows(parseText(raw.value),true,true).list}
+  catch{return say('请先修正或清空输入区，再追加新题')}
+  clearTimeout(timer);
+  hideReview();setLoading(true);
   try{
    const rows=await importRows(file,controller.signal);
    if(!fileInput.isConnected||!rows)return;
-   const incoming=prepareRows(rows);
-   const merged=current.length?prepareRows(current.concat(incoming.list),false):incoming;
-   if(merged.list.length>current.length)imported=true;
-   raw.value=asText(merged.list);
-   validated(raw.value,merged);
-   if(!name.value.trim())name.value=file.name.replace(/\.[^.]+$/,'').slice(0,30);
-   const skipped=incoming.skipped+(current.length?merged.skipped:0);
-   say(`已读入 ${merged.list.length-current.length} 道题${skipped?'，已合并重复题':''}`);
+   importTable(rows,current,file.name);
   }catch(err){
    if(!fileInput.isConnected)return;
-   status.textContent=previous;status.className=style;
    say(/[\u4e00-\u9fff]/.test(err.message)?err.message:'无法读取文件，请检查工作表或使用模板',4000);
+
   }finally{if(fileInput.isConnected)setLoading(false)}
  };
  act.saveDeck=()=>{
@@ -6308,7 +6438,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  if(viewed.subjects)initial.push(viewed.subjects[i]||'自选');
  const values=draft||initial;
  const field=(j,name,max,placeholder='',lines=0)=>`<label class="qField qField${j}"><span>${name}${j<2?'<em>必填</em>':''}</span>
- ${lines?`<textarea rows="${lines}" id="qField${j}" maxlength="${max}" placeholder="${placeholder}">${esc(values[j])}</textarea>`:`<input type="text" id="qField${j}" maxlength="${max}" placeholder="${placeholder}" value="${esc(values[j])}">`}</label>`;
+ ${lines?`<textarea rows="${lines}" id="qField${j}" placeholder="${placeholder}">${esc(values[j])}</textarea>`:`<input type="text" id="qField${j}" maxlength="${max}" placeholder="${placeholder}" value="${esc(values[j])}">`}</label>`;
  const read=()=>initial.map((_,k)=>$('#qField'+k).value);
  const back=()=>{
   const current=read();
@@ -6317,11 +6447,11 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  };
  panel(icon('edit')+(adding?'添加题目':'编辑第 '+(i+1)+' 题'),
  `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
- ${field(0,'题目',160,'输入题干，最多 160 字',2)}
- ${field(1,'正确答案',243,'输入正确答案')+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
+ ${field(0,'题目',null,'输入题干，最多 2000 个字符',3)}
+ ${field(1,'正确答案',null,'每个选项最多 500 个字符',2)+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
  <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}数字填空、排序和截图题无需干扰项。</p>
- ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),60,'选填')).join('')}
- ${field(5,'解析',400,'选填，逐题回顾时显示',2)}</div><p class="note problem" id="rowError" role="alert"></p>`,
+ ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),null,'选填，最多 500 个字符',2)).join('')}
+ ${field(5,'解析',null,'选填，最多 3000 个字符',3)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});
  const info=wireRich(idxList(6).map(j=>$('#qField'+j)),images,pic??original[7],$('[data-do="saveQuestion"]'));
  act.saveQuestion=()=>{
@@ -6744,6 +6874,7 @@ function home(){
  <div class="lineUp">${S.teams.map(teamMarkup).join('')}<div class="cross" aria-hidden="true"><i></i><b>VS</b></div></div>${dock()}</div>`);
  syncPick(0,false);
  if(mode!=='solo')syncPick(1,false);
+ ringStage.warmDraft();
 }
 act.home=home;
 act.pickStyle=v=>{if(+v===+distinctPick())return;S.rules.draft=+v?'turn':'free';playCue('switch',+v);save();refreshSetup()};
@@ -6769,6 +6900,7 @@ function choose(i,id,cue='hero'){
   bar.querySelector('[data-do="moreHeroes"]')?.classList.toggle('pickedCustom',!!heroOf(t,i).img);
  }
  if(cue)playCue(cue,heroOf(t,i).kit);sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
+ ringStage.warmDraft();
 }
 act.pick=v=>{const [s,id]=v.split(':');choose(+s,id)};
 function syncPick(i,redraw=true){
@@ -6858,12 +6990,35 @@ function fitLabels(elements,minimum,slack){
  // A neighbour changing its wrapping can alter the remaining space.
  return elements.filter(overflow);
 }
+const collapsedLayouts=new WeakMap();
+function toggleReading(board,open){
+ // Restore the already fitted sizes on collapse. The label nodes change on
+ // every new question and fitText invalidates the snapshot on viewport changes.
+ const labels=board.querySelectorAll('.questionText,.ans>span,.mixChoice');
+ if(open){
+  collapsedLayouts.set(board,{first:labels[0],reading:board.classList.contains('reading'),sizes:Array.from(labels,el=>el.style.fontSize)});
+  board.classList.add('reading');
+  for(const el of labels)if(el.style.fontSize)el.style.fontSize='';
+ }else{
+  const saved=collapsedLayouts.get(board);
+  collapsedLayouts.delete(board);
+  if(!saved||saved.first!==labels[0])return fitText([board]);
+  board.classList.toggle('reading',saved.reading);
+  labels.forEach((el,i)=>{if(saved.sizes[i])el.style.fontSize=saved.sizes[i]});
+ }
+}
 function fitText(boards){
  const labels=[];
- const shared=boards.length===2&&game?.mode==='rush'&&game.hasCenter;
+ const shared=game?.mode==='rush'&&game.hasCenter;
  for(const root of boards){
+  collapsedLayouts.delete(root);
+  if(root.classList.contains('readingOpen')){
+   root.classList.add('reading');
+   for(const el of root.querySelectorAll('.questionText,.ans>span,.mixChoice'))el.style.fontSize='';
+   continue;
+  }
   root.classList.remove('reading');
-  const targets=shared?'.ans>span':'.questionText,.ans>span';
+  const targets=(shared||root.classList.contains('passage')?'':'.questionText,')+'.ans>span,.mixChoice';
   for(const el of root.querySelectorAll(targets)){
    if(el.style.fontSize)el.style.fontSize='';
    labels.push(el);
@@ -6872,7 +7027,7 @@ function fitText(boards){
  const reading=new Set(fitLabels(labels,13,2).map(el=>el.closest('.board')));
  for(const root of reading){
   root.classList.add('reading');
-  for(const el of root.querySelectorAll('.questionText,.ans>span'))el.style.fontSize='';
+  for(const el of root.querySelectorAll('.questionText,.ans>span,.mixChoice'))el.style.fontSize='';
  }
 }
 function fitPairText(boards){
@@ -6995,9 +7150,11 @@ function showBatch(players,matching=false){
 function showQuestion(p){showBatch([p])}
 function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
- if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','lostRace');
+ if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','lostRace','readingOpen','passage');
  if(!q){board.innerHTML=`<div class="complete">${icon('trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>为其他选手加油吧</small></div>`;return}
  const shared=mode==='rush'&&q.pic;
+ const passage=q.prompt.length>160;
+ board.classList.toggle('passage',passage&&!shared&&!q.pic);
  if(mode==='rush'&&i===0&&(shared||game.hasCenter)){drawCenter(q);game.hasCenter=!!shared}
  board.classList.toggle('hasArt',!!q.pic&&!shared);
  board.classList.toggle('isMixed',compound(q));
@@ -7005,7 +7162,8 @@ function populateQuestion(p){
  const ai=mode==='solo'&&i===1;board.classList.toggle('aiBoard',ai);
  const turn=player(i,n),serial=++p.stamp;
  const member=['multi','solo','randomOne','boss'].includes(mode)?null:S.teams[i].members[n%S.teams[i].members.length],hints=mode==='multi'?['A','B','C','D']:keys[i];
- board.innerHTML=`<div class="qTop"><div><b class="topic">${esc(q.kind||q.tag)}</b><strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
+ const topic=passage||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+n,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
+ board.innerHTML=`<div class="qTop"><div>${topic}<strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
  ${questionProgress(questions.length,log)}
  <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
  ${compound(q)?inputPanel(q,p):`<div class="answers count${q.options.length}">${q.options.map((text,j)=>`<button class="ans" data-do="respond" data-v="${i}:${j}:${serial}" aria-label="${hints[j]} ${esc(text)}" ${ai?'disabled':''}>${q.kind==='整题截图'?'':`<kbd>${hints[j]}</kbd>`}<span>${typeset(text)}</span><i></i></button>`).join('')}</div>`}`;
@@ -7014,6 +7172,30 @@ function populateQuestion(p){
  if(ai){board.querySelector('.status').textContent='星核守卫思考中…';scheduleSoloAI(game,p)}
  return board;
 }
+act.readPassage=(v,button)=>{
+ const [side,index]=v.split(':'),p=game?.sides[side];
+ if(!p||p.log.length!==+index||modal.open||game.state!=='play')return;
+ const board=button.closest('.board');
+ const open=board.classList.toggle('readingOpen');
+ button.textContent=open?'收起':'展开答题';
+ button.setAttribute('aria-expanded',String(open));
+ if(open){
+  button.insertAdjacentHTML('afterend',btn('jumpAnswer',p.questions[index].kind==='数字填空'?'去填写 ↓':'看选项 ↓','readPassage jumpAnswer'));
+  if(p.i===1&&board.closest('.ringMatch'))board.querySelector('.qTop').insertAdjacentHTML('beforeend',ib('pause','pause','暂停对局','','readPassage passagePause'));
+ }else board.querySelectorAll('.jumpAnswer,.passagePause').forEach(el=>el.remove());
+ toggleReading(board,open);board.scrollTop=0;
+};
+act.jumpAnswer=(_,button)=>{
+ const board=button.closest('.board');
+ const target=board.querySelector('.answers,.mixInput');
+ if(!target)return;
+ if(button.dataset.back){
+  board.scrollTop=0;button.textContent=button.dataset.back;delete button.dataset.back;
+ }else{
+  board.scrollTop=target.offsetTop-board.querySelector('.qTop').offsetHeight;
+  button.dataset.back=button.textContent;button.textContent='回题干 ↑';
+ }
+};
 function scheduleSoloAI(g,p){
  if(!g||g.mode!=='solo'||p?.i!==1||g.state!=='play'||p.until!==null||!p.questions[p.log.length])return;
  clearTimeout(soloTimer);
@@ -8006,7 +8188,7 @@ function cover(){
  </button>`;
  const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="查看${h.name}的英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||h.spell}</small>${icon('right')}</button>`;
  setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
- <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA 5.4</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
+ <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA 5.4.1</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
@@ -16377,6 +16559,36 @@ const ringStage=(()=>{
   if(palettes.size>2)palettes.delete(palettes.keys().next().value);
   return cache;
  }
+ // A draft never owns a second renderer. Fill the same two palette caches
+ // used by enter(), only when the selection has settled and the main thread is idle.
+ let draft=null;
+ function cancelDraft(){
+  if(!draft)return;
+  draft.detached=true;
+  clearTimeout(draft.timer);
+  if(draft.work)window.cancelIdleCallback?.(draft.work);
+  draft=null;
+ }
+ function warmDraft(){
+  cancelDraft();
+  if(!window.requestIdleCallback||lowFX()||S.rules.stageStyle!=='ring'||screen!=='home')return;
+  const s=draft={work:0,detached:false,units:[]};
+  s.timer=setTimeout(()=>{
+   if(s.detached||document.hidden||screen!=='home'||lowFX()||S.rules.stageStyle!=='ring')return;
+   s.work=window.requestIdleCallback(()=>{
+    if(s.detached||document.hidden||screen!=='home'||lowFX()||modal.open)return;
+    s.work=0;
+    s.units=[0,1].map(i=>arcade.build(heroOf(sideData(i),i),i));
+    s.units[1].twin=s.units[0].hero.id===s.units[1].hero.id;
+    for(const a of s.units){
+     a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);a.combo=preload(3);
+     a.cache=paletteCache(a);
+     wardrobe.equip(a,()=>{});
+    }
+    warmUniforms(s);
+   });
+  },240);
+ }
  const specials=createUltimateMoves({u,smooth,dust,shock});
  function start(s,i,m){
   const a=s.units[i];
@@ -16418,7 +16630,8 @@ const ringStage=(()=>{
    });
   }
   function prep(slot){
-   s.work=0;if(s.detached||document.hidden||!jobs.length)return;
+   s.work=0;if(s.detached||document.hidden||!jobs.length||lowFX())return;
+   if(s===draft&&(screen!=='home'||modal.open||S.rules.stageStyle!=='ring'))return;
    const [a,id]=jobs[0];
    const sheet=id>=9?a.combo:a.sheet;
    if(s.units.some(u=>u.move||u.hit))return;
@@ -16426,7 +16639,7 @@ const ringStage=(()=>{
    else if(!sheet.naturalWidth||a.material&&!a.material.complete){
     // A pending portrait must not block the opponent or cause a second dye pass.
     jobs.push(jobs.shift());
-   }else if(slot.timeRemaining()>5){
+   }else if(slot.timeRemaining()>(s===draft?8:5)){
     wardrobe.cel(a,id);jobs.shift();
    }
    if(jobs.length)s.work=window.requestIdleCallback(prep);
@@ -16741,7 +16954,7 @@ const ringStage=(()=>{
   }
   later();
  }
- return {enter,size,leave,start,paint,syncScore,playerCard,warm,replace,prepareAssist};
+ return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();
 
 // A self-contained strip above the questions. The landscape is rasterised only
@@ -16959,6 +17172,7 @@ const theatre=(()=>{
   return z;
  }
  function clear(){
+  ringStage.cancelDraft();
   const s=stage;if(!s)return;
   stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);
   s.observer?.disconnect();
@@ -17722,7 +17936,7 @@ act.prepare=()=>{
 };
 function openPreparation(){
  const host=$('#prepHost'),root=host.attachShadow({mode:'open'});
- root.innerHTML='<style>'+":host{\n --text:#f3f6ff;--muted:#a8b9dc;--light:#d5e3ff;--gold:#ffda95;--stroke:#86aaee38;--mint:#7cecd4;\n --g:clamp(18px,2.1vw,40px);--pad:clamp(24px,2.45vw,54px);\n display:block;font:15px/1.55 \"Microsoft YaHei UI\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;\n color:var(--text);text-align:left;letter-spacing:0;user-select:text;--line:#304263;color-scheme:dark;\n background:radial-gradient(ellipse at 76% 0,#4659a644,transparent 60%),linear-gradient(90deg,#080f23aa,#0d1631a6);\n}\n*,*:before,*:after{box-sizing:border-box}h1,h2,h3,p{margin:0}h2{font-size:19px}\n[hidden],.mobile{display:none!important}button,input,textarea,select{color:inherit;font:inherit;outline-offset:3px}\nbutton{padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;touch-action:manipulation;border:0;background:none;font-weight:550;white-space:nowrap;user-select:none;color:#d7e5ff;border-radius:9px}button:focus-visible{outline:2px solid var(--gold)}\nbutton:disabled{cursor:default;opacity:.42}button:hover:not(:disabled){color:var(--gold)}\nbutton:active:not(:disabled){transform:translateY(1px)}.svg{width:19px;height:19px;flex:none;display:block}\n.row,.parts,header,nav,.rightTools,.bar,footer,.search,.explain,.railFoot,.tabs,.bankTools,.bankRow,.refIntro,.zoomTitle,.tileTitle,.imageTools,.galleryHead{display:flex;align-items:center;gap:12px}\n.row,.bar,.imageTools,footer,.railFoot,.zoomTitle,.tileTitle,.galleryHead{justify-content:space-between}\n.flex{flex:1;min-width:0}.cut{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;text-align:left}\nsmall,.muted{font-size:13px;color:var(--muted)}\n.btn,.icon{display:inline-flex;min-height:40px;padding:0 17px;border:1px solid #8caeec59;background:linear-gradient(#2c436498,#1b2c4bc2);font-size:14px;font-weight:600;border-radius:9px;color:#e9f0ff}\n.icon{min-height:32px;height:32px;width:32px;background:none;border-color:transparent;padding:0}\n.btn:hover:not(:disabled),.icon:hover:not(:disabled){background-color:#263f69;border-color:#9db6dc}\n.btn.primary,.btn.primary:hover:not(:disabled){background:linear-gradient(110deg,#ffebbb,#f2c27e);border:1px solid #ffdea3;color:#272032;box-shadow:inset 0 1px 0 #fff8,0 3px 12px #10082232}\n.btn.primary:hover:not(:disabled){filter:brightness(1.07)}\n.flat,.edit,.quiet,.smallbtn,.danger{font-size:14px;gap:6px;color:var(--light)}.quiet{color:var(--gold)}.danger,.flat.danger{color:#ffab9e}.wide{display:flex;margin:10px auto}\n#room{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1920px;padding:0 clamp(22px,3.7vw,90px);margin:auto}\nheader{flex:none;height:clamp(75px,10.6vh,113px);gap:clamp(22px,3.2vw,75px);margin-bottom:clamp(12px,1.75vh,28px);border-bottom:1px solid var(--stroke)}\nnav{height:100%;gap:clamp(22px,2vw,44px)}\nnav button{height:100%;position:relative;color:#b5c5e3;font-size:16px;gap:9px;font-weight:600}\nnav .on{color:var(--gold);text-shadow:0 0 16px #fcab4655}\nnav .on:after,.tabs .on:after{content:\"\";height:3px;border-radius:4px;background:linear-gradient(90deg,#ebae6a,#ffe7a0,#ebae6a);box-shadow:0 0 14px #ffbc6266;position:absolute;bottom:-1px;left:0;right:0}\n.rightTools{margin-left:auto;gap:14px}.rightTools .flat{margin-right:6px}.rightTools .primary{padding-inline:21px}.primary svg{width:16px}\n#desk{display:grid;min-height:0;flex:1;gap:clamp(16px,1.6vw,32px);grid-template-columns:clamp(310px,24.4vw,440px) minmax(0,1fr)}\n.paper{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative;border-radius:18px;border:1px solid #87a8e249;background:linear-gradient(150deg,#182844fb,#101e37f8 62%,#101b35f8);box-shadow:inset 0 1px #cbe1ff10,0 12px 36px #020a1e35}\n#rail{background:linear-gradient(160deg,#132443fa,#0c172ff5)}\n#title{isolation:isolate;position:relative;display:flex;align-items:start;flex-direction:column;gap:7px;padding:15px 21px;width:100%;border:0;border-radius:0;border-bottom:1px solid #97b5e83b;overflow:hidden;min-height:clamp(104px,13.7vh,140px);flex:none;text-align:left;text-shadow:0 2px 6px #0a122a}\n#title:before,#title:after{content:\"\";position:absolute;inset:0;z-index:-1}\n#title:before{background:var(--portrait) no-repeat right 14% / 66% auto;background-color:#172651}\n#title:after{background:linear-gradient(90deg,#15254c 0%,#17284ff5 31%,#182858a1 55%,#17265410 82%),linear-gradient(0deg,#141e3dac 0%,transparent 65%)}\n#title:hover:before{filter:brightness(1.18)}.bookTop,.bookSub{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#bed3f9}\n.bookTop .svg{width:16px;height:16px}.bookTop .svg:last-child{width:14px}.bookSub{font-size:12px;gap:9px;color:#e6efff}.bookSub i{width:3px;height:3px;background:#e0eaff;border-radius:3px}\n#title strong{display:block;width:83%;font-size:clamp(18px,1.44vw,25px);overflow:hidden;text-overflow:ellipsis;line-height:1.45;color:#fff2d8;letter-spacing:.01em}\n.listHead{padding:16px 17px 0;flex:none;border-bottom:1px solid var(--stroke)}.search{border:1px solid #7d9bc143;background:#090f244f;border-radius:9px;height:39px;padding:0 12px;gap:8px;color:#8fa6cd}\n.search:focus-within{border-color:#acbee2}\n.search input{min-width:0;outline:none;border:none;background:none;flex:1;font-size:14px;color:white}\ninput::placeholder,textarea::placeholder{color:#91a5c4}.tabs{gap:23px;height:51px}.tabs button{height:100%;font-size:14px;position:relative;gap:8px;color:var(--muted)}.tabs .on{color:var(--gold)}\n.count{font:600 12px/19px \"Segoe UI\",system-ui;background:#9cbaf31d;border-radius:6px;text-align:center;min-width:20px;padding:0 5px;color:#c4d4f7}.on .count{color:var(--gold);background:#ffcd7426}.warn{color:#ffd296;background:#ffc45724;padding:2px 6px;border-radius:6px;font-size:12px}\n#list,.sheetBody,#tiles,.dbody{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;scrollbar-color:#445b82 transparent}\n::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#3c547b;border-radius:10px}\n#list{flex:1;padding:8px 10px}.item{width:100%;min-height:clamp(43px,5.52vh,61px);gap:11px;display:flex;justify-content:start;font-weight:450;text-align:left;padding:6px 12px;margin:2px 0;color:#cbd8f2;font-size:14px;border:1px solid transparent;position:relative}\n.item .num{font:600 14px/1.2 \"Segoe UI\",system-ui;color:#859fc6;min-width:20px}.item svg{width:17px;color:#97b5e1}\n.item:hover,.bankRow:hover,.menuitem:hover{background:#b9d1ff0c}.item.on{font-weight:650;color:#ffdf9e;background:linear-gradient(90deg,#e79f413b,#faa5440c);border-color:#e6b26263}.item.on .num,.item.on svg{color:#ffda95}\n.item.on:before{content:'';height:48%;width:3px;position:absolute;left:0;background:#ffdc9b;box-shadow:0 0 8px #ffc2698c;border-radius:5px}.railFoot{min-height:61px;border-top:1px solid var(--stroke);padding:8px 16px}.railFoot button{font-size:13px}.railFoot .svg{width:16px}.railFoot button:last-child{color:var(--gold)}\n.check{display:grid;place-items:center;width:17px;height:17px;flex:none;border:1px solid #9cb7de;border-radius:5px}.check.sel{background:#ffe0a6}.check.sel svg{width:14px;color:#20162d}\n#sheet{background:radial-gradient(circle at 90% 0,#263f702f,transparent 45%),linear-gradient(157deg,#1a2b4bfd,#101d35fc);border-color:#8ba7d74a}\n.sheetBody{padding:clamp(17px,2.85vh,38px) var(--pad) 16px;flex:1;min-height:0}\n.qno{font-size:19px;font-weight:700;letter-spacing:.015em;color:#ffe0a3}.pill{border:1px solid #7eaff752;background:#5899ff1a;color:#b2d3ff;border-radius:6px;font-size:12px;padding:3px 10px;white-space:nowrap}\n.edit{color:#c9dcfb}.edit .svg{width:17px}.dot .svg{width:23px;height:23px}\n.question{font-size:clamp(22px,1.75vw,32px);line-height:1.48;font-weight:700;letter-spacing:.012em;margin:clamp(13px,2vh,22px) 0 clamp(15px,2.15vh,28px);overflow-wrap:anywhere}\n.art{display:block;position:relative;overflow:hidden;width:100%;border:1px solid #a9c8ff4d;border-radius:12px;background:#08112380}\n.art img{display:block;width:100%;height:auto;max-height:clamp(170px,32.2vh,410px);object-fit:contain}\n.zoomCue{height:33px;width:33px;display:grid;place-items:center;background:#071731c9;color:white;border:1px solid #ffffff63;border-radius:8px;position:absolute;top:12px;right:12px}\n.zoomCue svg{width:16px}.art:hover,.picture:hover{border-color:#ffdf9d}\n.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.48vh,20px) 16px;margin-top:clamp(17px,2.5vh,30px)}\n.choice{display:flex;align-items:center;text-align:left;justify-content:start;padding:9px 17px;gap:14px;font-size:clamp(17px,1.24vw,23px);border-radius:10px;min-height:clamp(52px,6.75vh,78px);background:linear-gradient(110deg,#243958,#1b2f4b);border:1px solid #3e587e;overflow-wrap:anywhere;white-space:normal;font-weight:550}\n.choice b{background:#8fb7ed25;color:#dce8ff;border-radius:7px;display:grid;place-items:center;min-width:32px;height:32px;font:650 16px \"Segoe UI\",system-ui}\n.choice.right{color:#94f6df;background:linear-gradient(110deg,#17484e,#123340);border-color:#49bda6}\n.choice.right b,.choice.picked b{background:#70e2c7;color:#083336}.choice.picked{border-color:var(--mint)}.choice.right svg{color:#75e8cc;width:23px;height:23px;margin-left:auto}.choice.wrong{border-color:#e78183;background:#562543}\n.explain,.issue,.quickfix{display:flex;align-items:flex-start;gap:12px;color:#d8e3ff;background:#93b6ff0f;border:1px solid #9bb9ff20;border-radius:11px;margin-top:clamp(14px,2.4vh,32px);padding:14px 18px;line-height:1.7;font-size:15px;overflow-wrap:anywhere}\n.explain .svg{color:var(--gold);height:25px;width:21px}.explain strong,.explain em{color:#ffdc96;font-weight:650;font-style:normal}.explain strong{flex:none}\n.issue,.quickfix{color:#ffdda0;background:#edbb6510;border:1px dashed #edbb6570}.issue.pic{min-height:160px;flex-direction:column;align-items:center;justify-content:center}.quickfix{display:grid}.quickfix p:empty{display:none}.quickfix p{color:#ffc3ba}\n.noart .question{margin:clamp(25px,7vh,100px) auto clamp(24px,5vh,68px);font-size:clamp(24px,2.12vw,36px)}.noart .choice{min-height:clamp(58px,8vh,85px)}\nfooter{border-top:1px solid var(--stroke);padding:12px var(--pad);min-height:clamp(68px,8.8vh,92px);background:#0d192e40}\nfooter .btn{gap:4px;min-width:100px}footer .btn svg{width:17px}.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:#cee0ff}\n.switch input{appearance:none;width:36px;height:21px;border-radius:22px;background:#415575;padding:3px;margin:0;cursor:pointer}.switch input:before{content:\"\";display:block;width:15px;height:15px;background:#eff8ff;box-shadow:0 1px 4px #0003;border-radius:100%}.switch input:checked{background:#61ddc0}.switch input:checked:before{transform:translateX(15px);background:#0d3341}\n#status{display:flex;justify-content:center;align-items:center;min-height:clamp(34px,4.6vh,52px);font-size:12px;color:#a4b4d5;text-align:center;gap:8px;flex:none}#status:before{content:'';display:inline-block;width:6px;height:6px;border-radius:9px;background:#6ae4c4;box-shadow:0 0 8px #6ae4c461}#status.alert{color:var(--gold)}#status.alert:before{background:var(--gold)}\n.mFrac{display:inline-flex;vertical-align:middle;flex-direction:column;align-items:stretch;text-align:center;font-size:.82em;margin:0 .1em}.mFrac b+b{border-top:1px solid}.mRoot b{border-top:1px solid}\n.empty{margin:auto;text-align:center;line-height:1.9;padding:40px 15px;color:var(--muted)}.empty .btn,.empty .svg{margin:16px auto}.empty>.svg{width:44px;height:44px}\n\r\n\n#gallery{flex:1;min-height:0;display:flex;flex-direction:column}\n.galleryHead{padding:9px 3px 16px}.galleryHead h1{font-size:27px;letter-spacing:.04em;margin-bottom:3px;color:#fff2d6}.galleryHead small{font-size:14px}\n.imageTools{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding:0 2px;gap:16px}.imageTools .tabs{gap:30px;height:53px}.imageTools .tabs button{font-size:16px}.imageTools .search{margin-bottom:12px;min-width:280px;background:#101d38}\n#tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(255px,21vw,352px),1fr));gap:20px;align-content:start;padding:3px}\n.tile{background:linear-gradient(145deg,#1f3455fa,#132442fa);padding:13px 13px 15px;border:1px solid #87a8e240;border-radius:15px;overflow:hidden}\n#tiles .empty{grid-column:1/-1;padding-top:12vh}\n.picture{display:block;width:100%;aspect-ratio:1.62;position:relative;overflow:hidden;background:#0a1429;border:1px solid #455370}\n.picture img,.refIntro img{display:block;width:100%;height:100%;object-fit:contain}\n.tileTitle{margin:14px 4px 6px;font-size:16px}.tileTitle small{white-space:nowrap}\n.tile p{margin-inline:4px;color:#b4c6e4;font-size:13px}.tile .row{margin:14px 4px 0;border-top:1px solid var(--stroke);padding-top:14px;gap:5px}\n.tile .quiet,.tile .btn{font-size:13px;gap:2px}.tile .btn{min-height:34px;padding:0 12px}.tile .svg{width:14px}\ndialog{color:var(--text);background:linear-gradient(155deg,#203655,#111e38);border:1px solid #587094;box-shadow:0 20px 60px #02081d90;border-radius:16px;width:min(93vw,480px);max-height:92vh;max-height:92dvh;padding:0;margin:auto}\ndialog.large{width:min(94vw,620px)}dialog[open]{display:flex;flex-direction:column}\ndialog::backdrop{background:#050b1ebb}\n.dhead,.dfoot{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid var(--stroke);flex:none}.dhead h2{color:#ffdf9e}.dfoot{border:0;border-top:1px solid var(--stroke);justify-content:flex-end}\n.dbody{padding:20px 24px;display:flex;flex-direction:column;gap:15px;overflow-wrap:anywhere}.dbody>*{flex:none}\n.field{display:block;min-width:0;width:100%;font-weight:400;font-size:15px;border:1px solid #546b95;padding:10px 12px;border-radius:8px;background:#0e1d37;color:#f8fbff;outline:none;resize:vertical}\n.field:focus{border-color:var(--gold)}label .field{margin-top:7px}label small{margin-left:5px;font-weight:400}\n#kind{max-width:160px}#answers{display:grid;gap:10px}#q1{border-color:#499c91;background:#13323d}\n#slot,.zone,.refIntro{display:flex;border-radius:10px;background:#132644;border:1px dashed #6688bb;padding:15px;align-items:center;gap:13px;font-size:14px;overflow-wrap:anywhere}\n#slot img,.refIntro img{width:106px;height:68px;object-fit:contain}#slot small{display:block}.zone{padding:25px 14px;flex-direction:column;gap:8px;color:#ffe09d;white-space:normal}.zone svg{width:30px;height:30px}\n#error{color:#ffab91;font-size:14px}#error:empty{display:none}\n.bankTools{justify-content:space-between}.menuopts,.bankList{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}\n.bankRow,.menuitem{justify-content:start;text-align:left;padding:12px 14px;font-size:15px;border:1px solid var(--stroke);background:#172945;border-radius:9px}\n.bankRow .svg{width:17px;color:var(--gold)}.bankRow.chosen{border-color:#ffcf8299;background:#e0b56e16;color:var(--gold)}\n#zoom{border-color:#a7bee658;width:fit-content;max-width:95vw;max-height:96vh}#zoom::backdrop{background:#040916ed}#zoom>img{display:block;object-fit:contain;max-width:94vw;min-width:min(460px,90vw);max-height:calc(94dvh - 130px);background:#05122b}\n.zoomTitle,.zoomFoot{padding:10px 16px}.zoomTitle strong{font-size:15px}.zoomFoot{gap:9px}\n#toast,#drag{z-index:50;position:fixed;left:50%;transform:translateX(-50%);top:15px;background:#173858;color:white;box-shadow:0 4px 24px #0208216e;padding:12px 20px;border:1px solid #83b3c7;border-radius:10px;max-width:92vw;font-size:14px;pointer-events:none}\n#drag{top:0;left:0;transform:none;width:100vw;height:100dvh;max-width:none;display:grid;place-items:center;background:#081f3fdc;font-size:22px;border:4px dashed #8cd2bd}\n#stage{position:fixed;z-index:25;inset:0;background:linear-gradient(#06112676,#0c1734ce),var(--sky) center/cover;overflow:auto}\n.present{margin:auto;padding:12px 22px 20px;max-width:1160px;height:100%;display:flex;flex-direction:column;gap:12px}.present>.bar{color:white;min-height:48px;font-size:19px;font-weight:650}.present .paper{flex:1}\n.present .question{font-size:clamp(23px,2vw,34px);margin:12px 0 18px}.present .choice{font-size:clamp(18px,1.45vw,24px)}.inline{margin-top:16px}\n@media(max-height:840px) and (min-width:801px){\n header{height:67px;margin-bottom:14px}#status{min-height:32px}.sheetBody{padding:17px 26px 14px}\n .question{margin:13px 0 16px;font-size:clamp(20px,1.68vw,25px)}.choices{gap:11px 15px;margin-top:18px}.choice{min-height:49px;padding:7px 14px}.explain{padding:12px 16px;margin-top:16px}\n .art img{max-height:30.5vh}footer{min-height:63px;padding:10px 26px}\n #title{min-height:94px;padding-block:11px;gap:4px}.listHead{padding:13px 15px 0}.tabs{height:46px}.item{min-height:40px}.railFoot{min-height:51px}\n .present .sheetBody{padding-top:12px}.present .question{font-size:22px;margin:10px 0 14px}\n}\n@media(max-height:710px) and (min-width:801px){header{margin-bottom:9px;height:58px}.art img{max-height:27vh}.choice{min-height:43px;padding:5px 12px}.question{margin:9px 0 11px}.explain{margin-top:13px;padding:8px 13px}.choices{margin-top:14px}.sheetBody{padding-top:12px}footer{min-height:54px;padding-block:8px}}\n@media(max-width:1180px){\n #room{padding-inline:19px}#desk{gap:14px;grid-template-columns:280px minmax(0,1fr)}.railFoot{padding-inline:11px;gap:5px}.sheetBody,footer{padding-inline:20px}.rightTools{gap:9px}header{gap:25px}nav{gap:20px}nav button{font-size:15px}.rightTools .primary,.btn{padding-inline:13px}.rightTools .flat{margin-right:0}.explain{font-size:14px}.item{padding:6px 8px}.item .num{min-width:16px}.choice{font-size:16px}.question{font-size:21px}\n}\n@media(max-width:990px){\n .rightTools .flat span,nav .svg{display:none}#desk{grid-template-columns:244px minmax(0,1fr)}.railFoot button{font-size:12px;gap:4px}.railFoot .svg{width:14px}.item{gap:7px}#room{padding-inline:13px}.btn,.rightTools .primary{padding-inline:11px;gap:5px}.rightTools{gap:8px}\n .sheetBody,footer{padding-inline:17px}.choice{padding-inline:11px;gap:9px}.choices{gap:11px}.explain{gap:7px;flex-wrap:wrap}.explain p{flex:1 1 240px}.imageTools .tabs{gap:14px}footer .btn{min-width:0}.bookTop{font-size:12px}header,nav{gap:16px}\n}\n@media(max-width:800px){\n #room{padding-inline:12px}header{display:grid;grid-template-columns:auto 1fr;gap:8px;min-height:95px;height:95px;padding-top:9px;margin-bottom:10px}\n .rightTools{gap:10px}.btn,.rightTools .primary{font-size:13px;padding-inline:10px;min-height:36px}.rightTools .btn svg{width:15px}.rightTools .flat{width:24px}\n nav{grid-row:2;grid-column:1/-1;gap:0;justify-content:space-around}nav button{font-size:14px;gap:6px}nav .svg{display:block;width:16px}\n #desk{display:flex;position:relative}.mobile{display:inline-flex!important}#rail{display:none}#sheet{width:100%}#desk.showRail #rail{display:flex;width:100%}#desk.showRail #sheet{display:none}#title{min-height:93px;gap:4px;padding-block:10px}\n .listHead{padding-top:10px}.tabs{height:44px}.item{padding:6px 10px;font-size:14px}.railFoot{min-height:49px;padding-inline:14px}.railFoot button{font-size:14px}\n #status{font-size:11px;min-height:30px}.question,.noart .question{margin:16px 0;font-size:20px}\n .sheetBody{padding:13px 16px 15px}.choices{margin-top:15px}.explain{margin-top:16px;padding:13px}.explain p{flex-basis:100%}.qno{font-size:16px}.pill{font-size:12px;padding-inline:8px}\n footer{min-height:59px;padding:9px 13px;gap:6px;flex-wrap:wrap}footer .row{gap:8px}footer .btn{padding-inline:8px;font-size:13px;gap:3px}footer .row small,footer .btn:not(.mobile) svg{display:none}.switch{font-size:13px;gap:6px}\n .present{padding:9px;gap:9px}.present .bar{gap:8px;font-size:14px}.present .question{font-size:20px}.present .choice{font-size:16px}\n .galleryHead{padding:4px 0 11px}.galleryHead h1{font-size:21px}.galleryHead small{font-size:13px}.imageTools{margin-bottom:10px;flex-direction:column-reverse;align-items:stretch;gap:0}.imageTools .search{margin:0}.imageTools .tabs{height:45px;justify-content:start;gap:15px}.imageTools .tabs button{font-size:14px;gap:4px}\n #tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tile{padding:9px}.tileTitle{margin:8px 0 3px}.tile .row{margin:8px 0 0;padding-top:8px}.tile p{margin:0}.tileTitle strong{font-size:14px}.tileTitle small{font-size:11px}.tile .quiet svg{display:none}\n .dbody{padding:15px}.dhead,.dfoot{padding:12px 15px}#slot{flex-wrap:wrap}#slot small{display:none}#toast{width:max-content}#zoom>img{max-height:calc(93dvh - 136px)}.zoomFoot{padding-inline:8px;gap:5px}\n}\n@media(max-width:540px){\n #room{padding-inline:8px}.rightTools{gap:7px}header{gap:4px}.leave{padding-inline:6px;font-size:13px}.rightTools button.btn{padding-inline:8px}.rightTools .btn svg{display:none}\n .paper{border-radius:13px}.choices{grid-template-columns:1fr;gap:8px}.choice,.noart .choice{min-height:45px;padding:7px 12px}.choice b{width:26px;height:27px;min-width:26px;font-size:14px}.art{border-radius:8px}.zoomCue{top:6px;right:6px;width:25px;height:25px}.zoomCue svg{width:15px}\n .parts{gap:7px}.edit{padding:0;font-size:13px}.dot{width:21px}.issue.row{align-items:flex-start;flex-direction:column}.present .pill{display:none}\n .quickfix{padding:13px}.quickfix .parts{flex-wrap:wrap}.quickfix .btn.primary{width:100%}.quickfix .row{flex-wrap:wrap}\n .tile .row{flex-direction:column;gap:8px}.tile .row button{font-size:12px;width:100%}.tile .row button:first-child{height:27px}.tile p{font-size:12px}.tileTitle{gap:4px}.tile .btn{min-height:30px}.picture{aspect-ratio:1.4}.imageTools .tabs{gap:8px;justify-content:space-between}.imageTools .tabs button{font-size:13px}.imageTools .tabs .count{padding:0 3px;font-size:11px;min-width:15px}\n}\n@media(max-width:370px){footer .mobile{font-size:0}.btn.leave svg{display:none}.rightTools button.btn{padding-inline:6px}footer{padding-inline:8px}.sheetBody{padding-inline:12px}.switch input{width:30px}.switch input:checked:before{transform:translateX(9px)}}\r\n\n#tiles{grid-auto-rows:max-content}\n#title:before{background-position:right 4%}\n.sheetBody{padding-block:clamp(16px,2.3vh,33px) 16px}\n#sheet .choices{margin-top:clamp(14px,2vh,26px)}\n#sheet .explain{margin-top:clamp(12px,1.9vh,25px)}\n@media(min-width:801px){\n .tile{padding:10px 11px 12px}\n .picture{aspect-ratio:2.1}\n .tileTitle{margin:10px 3px 3px}\n .tile .row{padding-top:8px;margin-top:8px}\n .galleryHead{padding-top:3px;padding-bottom:6px}\n .imageTools{margin-bottom:14px}\n #tiles{gap:16px}\n .tile .btn{min-height:31px}\n}\n@media (min-width:1150px) and (max-height:810px){\n #sheet .sheetBody{padding-block:13px 10px}\n #sheet .art img{max-height:29vh}\n #sheet .choice{min-height:46px}\n #sheet .explain{padding:10px 14px}\n #sheet .question{margin:10px 0 14px}\n}\n\r\n\n#pickGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n#pickGrid button{display:flex;flex-direction:column;gap:5px;overflow:hidden;width:100%;border:1px solid #50668d;padding:8px}\n#pickGrid button:hover{border-color:var(--gold)}#pickGrid img{width:100%;height:92px;object-fit:contain;background:#0f1a31;border-radius:5px}\n#pickGrid .cut{max-width:100%}#slot{flex-wrap:wrap}\n@media(max-width:580px){#pickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\r\n\n#review{flex:1;display:flex;min-height:0;flex-direction:column}\n#reviewSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;padding:15px 0;margin-bottom:16px}\n#reviewSummary div{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--muted)}\n#reviewSummary div+div{border-left:1px solid var(--stroke)}\n#reviewSummary strong{color:var(--text);font:700 26px/1.3 system-ui;font-variant-numeric:tabular-nums}\n#reviewSummary div:last-child strong{color:var(--gold)}\n#misses{flex:1;overflow:auto;overscroll-behavior:contain}\n.miss{display:grid;grid-template-columns:35px 1fr auto auto;align-items:center;gap:22px;padding:20px 25px;border-bottom:1px solid var(--stroke)}\n.miss>b{color:var(--muted);font-size:17px}.miss>div{min-width:0;overflow-wrap:anywhere}\n.miss h3{font-size:17px;font-weight:600;margin:5px 0}\n.miss>span,.miss em{color:#ffb29d;font-style:normal}.miss strong{color:var(--mint)}.miss p{font-size:14px;color:var(--muted)}\n.miss p>*{margin-left:5px}.miss .btn{min-height:36px}.miss .svg{width:15px}\n@media(max-width:1040px){.rightTools .flat span,nav .svg{display:none}nav{gap:15px}header{gap:16px}}\n@media(max-width:800px){\n #reviewSummary{padding:10px 0;margin-bottom:8px}#reviewSummary div{flex-direction:column;gap:0;font-size:12px}\n #reviewSummary strong{font-size:19px}.miss{grid-template-columns:1fr auto;gap:8px;padding:13px}\n .miss>div{grid-column:1/-1}.miss>b{display:none}.miss .btn{font-size:12px}\n nav{gap:3px}.galleryHead{gap:6px}#review .galleryHead small{display:block;font-size:11px}\n #repeatMisses{padding-inline:7px;font-size:12px}#repeatMisses svg{display:none}\n}\n@media(max-width:400px){nav button{font-size:13px}.galleryHead h1{font-size:18px}}\n\r\n"+'</style>'+"<section id=\"room\" aria-label=\"教师工作台\">\r\n <header>\r\n  <button class=\"btn leave\" data-a=\"game\"><i i=\"left\"></i>返回游戏</button>\r\n  <nav><button data-a=\"desk\"><i i=\"board\"></i>备课室</button><button data-a=\"gallery\"><i i=\"art\"></i>图片管理</button><button data-a=\"people\"><i i=\"people\"></i>班级名单</button><button data-a=\"review\"><i i=\"review\"></i>错题复习</button></nav>\r\n  <div class=\"rightTools\">\r\n   <button class=\"flat\" data-a=\"save\" title=\"导出课件\" aria-label=\"导出课件\"><i i=\"down\"></i><span>导出课件</span></button>\r\n   <button class=\"btn\" data-a=\"import\"><i i=\"up\"></i>导入题库</button>\r\n   <button class=\"btn primary\" data-a=\"try\"><i i=\"play\"></i>试讲预览</button>\r\n  </div>\r\n </header>\r\n <main id=\"desk\">\r\n  <section id=\"rail\" class=\"paper\">\r\n   <button id=\"title\" data-a=\"banks\" aria-label=\"切换题库\"></button>\r\n   <div class=\"listHead\">\r\n    <label class=\"search\"><i i=\"search\"></i><input type=\"search\" id=\"find\" placeholder=\"搜索题目或答案\" aria-label=\"搜索题目或答案\"></label>\r\n    <div class=\"tabs\" id=\"tabs\"></div>\r\n   </div>\r\n   <div id=\"list\"></div><div id=\"batch\"></div>\r\n  </section>\r\n  <div id=\"sheet\" class=\"paper\"></div>\r\n </main>\r\n <section id=\"gallery\" hidden>\r\n  <div class=\"galleryHead\">\r\n   <div><h1>图片管理</h1><small id=\"stats\"></small></div>\r\n   <button class=\"btn primary\" data-a=\"uploadImages\"><i i=\"plus\"></i>添加图片</button>\r\n  </div>\r\n  <div class=\"imageTools\">\r\n   <div class=\"tabs\" id=\"imageTabs\"></div>\r\n   <label class=\"search\"><i i=\"search\"></i><input type=\"search\" id=\"imageFind\" placeholder=\"搜索图片、题库或题目\" aria-label=\"搜索图片、题库或题目\"></label>\r\n  </div>\r\n  <div id=\"tiles\"></div>\r\n </section>\r\n <section id=\"review\" hidden>\r\n  <div class=\"galleryHead\">\r\n   <div><h1>错题复习</h1><small>根据本机最近 30 场战报整理 · 不含电脑对手</small></div>\r\n   <div class=\"row\"><button class=\"btn\" data-a=\"history\"><i i=\"board\"></i>课堂战报</button><button id=\"repeatMisses\" class=\"btn primary\" data-a=\"repeatMisses\"><i i=\"plus\"></i>生成复习题库</button></div>\r\n  </div>\r\n  <div class=\"imageTools\">\r\n   <div class=\"tabs\" id=\"reviewTabs\"></div>\r\n   <label class=\"search\"><i i=\"search\"></i><input id=\"reviewFind\" type=\"search\" placeholder=\"搜索错题、答案或题库\" aria-label=\"搜索错题\"></label>\r\n  </div>\r\n  <div id=\"reviewSummary\" class=\"paper\"></div>\r\n  <div id=\"misses\" class=\"paper\"></div>\r\n </section>\r\n <div id=\"status\" role=\"status\"></div>\r\n</section>\r\n<div id=\"stage\" hidden></div>\r\n<dialog id=\"dlg\"></dialog><dialog id=\"picker\" class=\"large\"></dialog><dialog id=\"zoom\"></dialog>\r\n<div id=\"toast\" role=\"status\" hidden></div>\r\n<input type=\"file\" hidden multiple id=\"files\" accept=\".xlsx,.xls,.csv,.tsv,.txt,.png,.webp,.jpg,.jpeg,.html,.htm\">\r\n<input type=\"file\" hidden multiple id=\"photos\" accept=\"image/png,image/jpeg,image/webp\">\r\n<input type=\"file\" hidden id=\"picture\" accept=\"image/png,image/jpeg,image/webp\">\r\n<div id=\"drag\" hidden>松开鼠标，导入题目和配图</div>\r\n";
+ root.innerHTML='<style>'+":host{\n --text:#f3f6ff;--muted:#a8b9dc;--light:#d5e3ff;--gold:#ffda95;--stroke:#86aaee38;--mint:#7cecd4;\n --g:clamp(18px,2.1vw,40px);--pad:clamp(24px,2.45vw,54px);\n display:block;font:15px/1.55 \"Microsoft YaHei UI\",\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif;\n color:var(--text);text-align:left;letter-spacing:0;user-select:text;--line:#304263;color-scheme:dark;\n background:radial-gradient(ellipse at 76% 0,#4659a644,transparent 60%),linear-gradient(90deg,#080f23aa,#0d1631a6);\n}\n*,*:before,*:after{box-sizing:border-box}h1,h2,h3,p{margin:0}h2{font-size:19px}\n[hidden],.mobile{display:none!important}button,input,textarea,select{color:inherit;font:inherit;outline-offset:3px}\nbutton{padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;touch-action:manipulation;border:0;background:none;font-weight:550;white-space:nowrap;user-select:none;color:#d7e5ff;border-radius:9px}button:focus-visible{outline:2px solid var(--gold)}\nbutton:disabled{cursor:default;opacity:.42}button:hover:not(:disabled){color:var(--gold)}\nbutton:active:not(:disabled){transform:translateY(1px)}.svg{width:19px;height:19px;flex:none;display:block}\n.row,.parts,header,nav,.rightTools,.bar,footer,.search,.explain,.railFoot,.tabs,.bankTools,.bankRow,.refIntro,.zoomTitle,.tileTitle,.imageTools,.galleryHead{display:flex;align-items:center;gap:12px}\n.row,.bar,.imageTools,footer,.railFoot,.zoomTitle,.tileTitle,.galleryHead{justify-content:space-between}\n.flex{flex:1;min-width:0}.cut{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0;text-align:left}\nsmall,.muted{font-size:13px;color:var(--muted)}\n.btn,.icon{display:inline-flex;min-height:40px;padding:0 17px;border:1px solid #8caeec59;background:linear-gradient(#2c436498,#1b2c4bc2);font-size:14px;font-weight:600;border-radius:9px;color:#e9f0ff}\n.icon{min-height:32px;height:32px;width:32px;background:none;border-color:transparent;padding:0}\n.btn:hover:not(:disabled),.icon:hover:not(:disabled){background-color:#263f69;border-color:#9db6dc}\n.btn.primary,.btn.primary:hover:not(:disabled){background:linear-gradient(110deg,#ffebbb,#f2c27e);border:1px solid #ffdea3;color:#272032;box-shadow:inset 0 1px 0 #fff8,0 3px 12px #10082232}\n.btn.primary:hover:not(:disabled){filter:brightness(1.07)}\n.flat,.edit,.quiet,.smallbtn,.danger{font-size:14px;gap:6px;color:var(--light)}.quiet{color:var(--gold)}.danger,.flat.danger{color:#ffab9e}.wide{display:flex;margin:10px auto}\n#room{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:1920px;padding:0 clamp(22px,3.7vw,90px);margin:auto}\nheader{flex:none;height:clamp(75px,10.6vh,113px);gap:clamp(22px,3.2vw,75px);margin-bottom:clamp(12px,1.75vh,28px);border-bottom:1px solid var(--stroke)}\nnav{height:100%;gap:clamp(22px,2vw,44px)}\nnav button{height:100%;position:relative;color:#b5c5e3;font-size:16px;gap:9px;font-weight:600}\nnav .on{color:var(--gold);text-shadow:0 0 16px #fcab4655}\nnav .on:after,.tabs .on:after{content:\"\";height:3px;border-radius:4px;background:linear-gradient(90deg,#ebae6a,#ffe7a0,#ebae6a);box-shadow:0 0 14px #ffbc6266;position:absolute;bottom:-1px;left:0;right:0}\n.rightTools{margin-left:auto;gap:14px}.rightTools .flat{margin-right:6px}.rightTools .primary{padding-inline:21px}.primary svg{width:16px}\n#desk{display:grid;min-height:0;flex:1;gap:clamp(16px,1.6vw,32px);grid-template-columns:clamp(310px,24.4vw,440px) minmax(0,1fr)}\n.paper{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative;border-radius:18px;border:1px solid #87a8e249;background:linear-gradient(150deg,#182844fb,#101e37f8 62%,#101b35f8);box-shadow:inset 0 1px #cbe1ff10,0 12px 36px #020a1e35}\n#rail{background:linear-gradient(160deg,#132443fa,#0c172ff5)}\n#title{isolation:isolate;position:relative;display:flex;align-items:start;flex-direction:column;gap:7px;padding:15px 21px;width:100%;border:0;border-radius:0;border-bottom:1px solid #97b5e83b;overflow:hidden;min-height:clamp(104px,13.7vh,140px);flex:none;text-align:left;text-shadow:0 2px 6px #0a122a}\n#title:before,#title:after{content:\"\";position:absolute;inset:0;z-index:-1}\n#title:before{background:var(--portrait) no-repeat right 14% / 66% auto;background-color:#172651}\n#title:after{background:linear-gradient(90deg,#15254c 0%,#17284ff5 31%,#182858a1 55%,#17265410 82%),linear-gradient(0deg,#141e3dac 0%,transparent 65%)}\n#title:hover:before{filter:brightness(1.18)}.bookTop,.bookSub{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#bed3f9}\n.bookTop .svg{width:16px;height:16px}.bookTop .svg:last-child{width:14px}.bookSub{font-size:12px;gap:9px;color:#e6efff}.bookSub i{width:3px;height:3px;background:#e0eaff;border-radius:3px}\n#title strong{display:block;width:83%;font-size:clamp(18px,1.44vw,25px);overflow:hidden;text-overflow:ellipsis;line-height:1.45;color:#fff2d8;letter-spacing:.01em}\n.listHead{padding:16px 17px 0;flex:none;border-bottom:1px solid var(--stroke)}.search{border:1px solid #7d9bc143;background:#090f244f;border-radius:9px;height:39px;padding:0 12px;gap:8px;color:#8fa6cd}\n.search:focus-within{border-color:#acbee2}\n.search input{min-width:0;outline:none;border:none;background:none;flex:1;font-size:14px;color:white}\ninput::placeholder,textarea::placeholder{color:#91a5c4}.tabs{gap:23px;height:51px}.tabs button{height:100%;font-size:14px;position:relative;gap:8px;color:var(--muted)}.tabs .on{color:var(--gold)}\n.count{font:600 12px/19px \"Segoe UI\",system-ui;background:#9cbaf31d;border-radius:6px;text-align:center;min-width:20px;padding:0 5px;color:#c4d4f7}.on .count{color:var(--gold);background:#ffcd7426}.warn{color:#ffd296;background:#ffc45724;padding:2px 6px;border-radius:6px;font-size:12px}\n#list,.sheetBody,#tiles,.dbody{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;scrollbar-color:#445b82 transparent}\n::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#3c547b;border-radius:10px}\n#list{flex:1;padding:8px 10px}.item{width:100%;min-height:clamp(43px,5.52vh,61px);gap:11px;display:flex;justify-content:start;font-weight:450;text-align:left;padding:6px 12px;margin:2px 0;color:#cbd8f2;font-size:14px;border:1px solid transparent;position:relative}\n.item .num{font:600 14px/1.2 \"Segoe UI\",system-ui;color:#859fc6;min-width:20px}.item svg{width:17px;color:#97b5e1}\n.item:hover,.bankRow:hover,.menuitem:hover{background:#b9d1ff0c}.item.on{font-weight:650;color:#ffdf9e;background:linear-gradient(90deg,#e79f413b,#faa5440c);border-color:#e6b26263}.item.on .num,.item.on svg{color:#ffda95}\n.item.on:before{content:'';height:48%;width:3px;position:absolute;left:0;background:#ffdc9b;box-shadow:0 0 8px #ffc2698c;border-radius:5px}.railFoot{min-height:61px;border-top:1px solid var(--stroke);padding:8px 16px}.railFoot button{font-size:13px}.railFoot .svg{width:16px}.railFoot button:last-child{color:var(--gold)}\n.check{display:grid;place-items:center;width:17px;height:17px;flex:none;border:1px solid #9cb7de;border-radius:5px}.check.sel{background:#ffe0a6}.check.sel svg{width:14px;color:#20162d}\n#sheet{background:radial-gradient(circle at 90% 0,#263f702f,transparent 45%),linear-gradient(157deg,#1a2b4bfd,#101d35fc);border-color:#8ba7d74a}\n.sheetBody{padding:clamp(17px,2.85vh,38px) var(--pad) 16px;flex:1;min-height:0}\n.qno{font-size:19px;font-weight:700;letter-spacing:.015em;color:#ffe0a3}.pill{border:1px solid #7eaff752;background:#5899ff1a;color:#b2d3ff;border-radius:6px;font-size:12px;padding:3px 10px;white-space:nowrap}\n.edit{color:#c9dcfb}.edit .svg{width:17px}.dot .svg{width:23px;height:23px}\n.question{font-size:clamp(22px,1.75vw,32px);line-height:1.48;font-weight:700;letter-spacing:.012em;margin:clamp(13px,2vh,22px) 0 clamp(15px,2.15vh,28px);overflow-wrap:anywhere}\n.art{display:block;position:relative;overflow:hidden;width:100%;border:1px solid #a9c8ff4d;border-radius:12px;background:#08112380}\n.art img{display:block;width:100%;height:auto;max-height:clamp(170px,32.2vh,410px);object-fit:contain}\n.zoomCue{height:33px;width:33px;display:grid;place-items:center;background:#071731c9;color:white;border:1px solid #ffffff63;border-radius:8px;position:absolute;top:12px;right:12px}\n.zoomCue svg{width:16px}.art:hover,.picture:hover{border-color:#ffdf9d}\n.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.48vh,20px) 16px;margin-top:clamp(17px,2.5vh,30px)}\n.choice{display:flex;align-items:center;text-align:left;justify-content:start;padding:9px 17px;gap:14px;font-size:clamp(17px,1.24vw,23px);border-radius:10px;min-height:clamp(52px,6.75vh,78px);background:linear-gradient(110deg,#243958,#1b2f4b);border:1px solid #3e587e;overflow-wrap:anywhere;white-space:normal;font-weight:550}\n.choice b{background:#8fb7ed25;color:#dce8ff;border-radius:7px;display:grid;place-items:center;min-width:32px;height:32px;font:650 16px \"Segoe UI\",system-ui}\n.choice.right{color:#94f6df;background:linear-gradient(110deg,#17484e,#123340);border-color:#49bda6}\n.choice.right b,.choice.picked b{background:#70e2c7;color:#083336}.choice.picked{border-color:var(--mint)}.choice.right svg{color:#75e8cc;width:23px;height:23px;margin-left:auto}.choice.wrong{border-color:#e78183;background:#562543}\n.explain,.issue,.quickfix{display:flex;align-items:flex-start;gap:12px;color:#d8e3ff;background:#93b6ff0f;border:1px solid #9bb9ff20;border-radius:11px;margin-top:clamp(14px,2.4vh,32px);padding:14px 18px;line-height:1.7;font-size:15px;overflow-wrap:anywhere}\n.explain .svg{color:var(--gold);height:25px;width:21px}.explain strong,.explain em{color:#ffdc96;font-weight:650;font-style:normal}.explain strong{flex:none}\n.issue,.quickfix{color:#ffdda0;background:#edbb6510;border:1px dashed #edbb6570}.issue.pic{min-height:160px;flex-direction:column;align-items:center;justify-content:center}.quickfix{display:grid}.quickfix p:empty{display:none}.quickfix p{color:#ffc3ba}\n.noart .question{margin:clamp(25px,7vh,100px) auto clamp(24px,5vh,68px);font-size:clamp(24px,2.12vw,36px)}.noart .choice{min-height:clamp(58px,8vh,85px)}\nfooter{border-top:1px solid var(--stroke);padding:12px var(--pad);min-height:clamp(68px,8.8vh,92px);background:#0d192e40}\nfooter .btn{gap:4px;min-width:100px}footer .btn svg{width:17px}.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:#cee0ff}\n.switch input{appearance:none;width:36px;height:21px;border-radius:22px;background:#415575;padding:3px;margin:0;cursor:pointer}.switch input:before{content:\"\";display:block;width:15px;height:15px;background:#eff8ff;box-shadow:0 1px 4px #0003;border-radius:100%}.switch input:checked{background:#61ddc0}.switch input:checked:before{transform:translateX(15px);background:#0d3341}\n#status{display:flex;justify-content:center;align-items:center;min-height:clamp(34px,4.6vh,52px);font-size:12px;color:#a4b4d5;text-align:center;gap:8px;flex:none}#status:before{content:'';display:inline-block;width:6px;height:6px;border-radius:9px;background:#6ae4c4;box-shadow:0 0 8px #6ae4c461}#status.alert{color:var(--gold)}#status.alert:before{background:var(--gold)}\n.mFrac{display:inline-flex;vertical-align:middle;flex-direction:column;align-items:stretch;text-align:center;font-size:.82em;margin:0 .1em}.mFrac b+b{border-top:1px solid}.mRoot b{border-top:1px solid}\n.empty{margin:auto;text-align:center;line-height:1.9;padding:40px 15px;color:var(--muted)}.empty .btn,.empty .svg{margin:16px auto}.empty>.svg{width:44px;height:44px}\n\r\n\n#gallery{flex:1;min-height:0;display:flex;flex-direction:column}\n.galleryHead{padding:9px 3px 16px}.galleryHead h1{font-size:27px;letter-spacing:.04em;margin-bottom:3px;color:#fff2d6}.galleryHead small{font-size:14px}\n.imageTools{margin-bottom:20px;border-bottom:1px solid var(--stroke);padding:0 2px;gap:16px}.imageTools .tabs{gap:30px;height:53px}.imageTools .tabs button{font-size:16px}.imageTools .search{margin-bottom:12px;min-width:280px;background:#101d38}\n#tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(255px,21vw,352px),1fr));gap:20px;align-content:start;padding:3px}\n.tile{background:linear-gradient(145deg,#1f3455fa,#132442fa);padding:13px 13px 15px;border:1px solid #87a8e240;border-radius:15px;overflow:hidden}\n#tiles .empty{grid-column:1/-1;padding-top:12vh}\n.picture{display:block;width:100%;aspect-ratio:1.62;position:relative;overflow:hidden;background:#0a1429;border:1px solid #455370}\n.picture img,.refIntro img{display:block;width:100%;height:100%;object-fit:contain}\n.tileTitle{margin:14px 4px 6px;font-size:16px}.tileTitle small{white-space:nowrap}\n.tile p{margin-inline:4px;color:#b4c6e4;font-size:13px}.tile .row{margin:14px 4px 0;border-top:1px solid var(--stroke);padding-top:14px;gap:5px}\n.tile .quiet,.tile .btn{font-size:13px;gap:2px}.tile .btn{min-height:34px;padding:0 12px}.tile .svg{width:14px}\ndialog{color:var(--text);background:linear-gradient(155deg,#203655,#111e38);border:1px solid #587094;box-shadow:0 20px 60px #02081d90;border-radius:16px;width:min(93vw,480px);max-height:92vh;max-height:92dvh;padding:0;margin:auto}\ndialog.large{width:min(94vw,620px)}dialog[open]{display:flex;flex-direction:column}\ndialog::backdrop{background:#050b1ebb}\n.dhead,.dfoot{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid var(--stroke);flex:none}.dhead h2{color:#ffdf9e}.dfoot{border:0;border-top:1px solid var(--stroke);justify-content:flex-end}\n.dbody{padding:20px 24px;display:flex;flex-direction:column;gap:15px;overflow-wrap:anywhere}.dbody>*{flex:none}\n.field{display:block;min-width:0;width:100%;font-weight:400;font-size:15px;border:1px solid #546b95;padding:10px 12px;border-radius:8px;background:#0e1d37;color:#f8fbff;outline:none;resize:vertical}\n.field:focus{border-color:var(--gold)}label .field{margin-top:7px}label small{margin-left:5px;font-weight:400}\n#kind{max-width:160px}#answers{display:grid;gap:10px}#q1{border-color:#499c91;background:#13323d}\n#slot,.zone,.refIntro{display:flex;border-radius:10px;background:#132644;border:1px dashed #6688bb;padding:15px;align-items:center;gap:13px;font-size:14px;overflow-wrap:anywhere}\n#slot img,.refIntro img{width:106px;height:68px;object-fit:contain}#slot small{display:block}.zone{padding:25px 14px;flex-direction:column;gap:8px;color:#ffe09d;white-space:normal}.zone svg{width:30px;height:30px}\n#error{color:#ffab91;font-size:14px}#error:empty{display:none}\n.bankTools{justify-content:space-between}.menuopts,.bankList{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}\n.bankRow,.menuitem{justify-content:start;text-align:left;padding:12px 14px;font-size:15px;border:1px solid var(--stroke);background:#172945;border-radius:9px}\n.bankRow .svg{width:17px;color:var(--gold)}.bankRow.chosen{border-color:#ffcf8299;background:#e0b56e16;color:var(--gold)}\n#zoom{border-color:#a7bee658;width:fit-content;max-width:95vw;max-height:96vh}#zoom::backdrop{background:#040916ed}#zoom>img{display:block;object-fit:contain;max-width:94vw;min-width:min(460px,90vw);max-height:calc(94dvh - 130px);background:#05122b}\n.zoomTitle,.zoomFoot{padding:10px 16px}.zoomTitle strong{font-size:15px}.zoomFoot{gap:9px}\n#toast,#drag{z-index:50;position:fixed;left:50%;transform:translateX(-50%);top:15px;background:#173858;color:white;box-shadow:0 4px 24px #0208216e;padding:12px 20px;border:1px solid #83b3c7;border-radius:10px;max-width:92vw;font-size:14px;pointer-events:none}\n#drag{top:0;left:0;transform:none;width:100vw;height:100dvh;max-width:none;display:grid;place-items:center;background:#081f3fdc;font-size:22px;border:4px dashed #8cd2bd}\n#stage{position:fixed;z-index:25;inset:0;background:linear-gradient(#06112676,#0c1734ce),var(--sky) center/cover;overflow:auto}\n.present{margin:auto;padding:12px 22px 20px;max-width:1160px;height:100%;display:flex;flex-direction:column;gap:12px}.present>.bar{color:white;min-height:48px;font-size:19px;font-weight:650}.present .paper{flex:1}\n.present .question{font-size:clamp(23px,2vw,34px);margin:12px 0 18px}.present .choice{font-size:clamp(18px,1.45vw,24px)}.inline{margin-top:16px}\n@media(max-height:840px) and (min-width:801px){\n header{height:67px;margin-bottom:14px}#status{min-height:32px}.sheetBody{padding:17px 26px 14px}\n .question{margin:13px 0 16px;font-size:clamp(20px,1.68vw,25px)}.choices{gap:11px 15px;margin-top:18px}.choice{min-height:49px;padding:7px 14px}.explain{padding:12px 16px;margin-top:16px}\n .art img{max-height:30.5vh}footer{min-height:63px;padding:10px 26px}\n #title{min-height:94px;padding-block:11px;gap:4px}.listHead{padding:13px 15px 0}.tabs{height:46px}.item{min-height:40px}.railFoot{min-height:51px}\n .present .sheetBody{padding-top:12px}.present .question{font-size:22px;margin:10px 0 14px}\n}\n@media(max-height:710px) and (min-width:801px){header{margin-bottom:9px;height:58px}.art img{max-height:27vh}.choice{min-height:43px;padding:5px 12px}.question{margin:9px 0 11px}.explain{margin-top:13px;padding:8px 13px}.choices{margin-top:14px}.sheetBody{padding-top:12px}footer{min-height:54px;padding-block:8px}}\n@media(max-width:1180px){\n #room{padding-inline:19px}#desk{gap:14px;grid-template-columns:280px minmax(0,1fr)}.railFoot{padding-inline:11px;gap:5px}.sheetBody,footer{padding-inline:20px}.rightTools{gap:9px}header{gap:25px}nav{gap:20px}nav button{font-size:15px}.rightTools .primary,.btn{padding-inline:13px}.rightTools .flat{margin-right:0}.explain{font-size:14px}.item{padding:6px 8px}.item .num{min-width:16px}.choice{font-size:16px}.question{font-size:21px}\n}\n@media(max-width:990px){\n .rightTools .flat span,nav .svg{display:none}#desk{grid-template-columns:244px minmax(0,1fr)}.railFoot button{font-size:12px;gap:4px}.railFoot .svg{width:14px}.item{gap:7px}#room{padding-inline:13px}.btn,.rightTools .primary{padding-inline:11px;gap:5px}.rightTools{gap:8px}\n .sheetBody,footer{padding-inline:17px}.choice{padding-inline:11px;gap:9px}.choices{gap:11px}.explain{gap:7px;flex-wrap:wrap}.explain p{flex:1 1 240px}.imageTools .tabs{gap:14px}footer .btn{min-width:0}.bookTop{font-size:12px}header,nav{gap:16px}\n}\n@media(max-width:800px){\n #room{padding-inline:12px}header{display:grid;grid-template-columns:auto 1fr;gap:8px;min-height:95px;height:95px;padding-top:9px;margin-bottom:10px}\n .rightTools{gap:10px}.btn,.rightTools .primary{font-size:13px;padding-inline:10px;min-height:36px}.rightTools .btn svg{width:15px}.rightTools .flat{width:24px}\n nav{grid-row:2;grid-column:1/-1;gap:0;justify-content:space-around}nav button{font-size:14px;gap:6px}nav .svg{display:block;width:16px}\n #desk{display:flex;position:relative}.mobile{display:inline-flex!important}#rail{display:none}#sheet{width:100%}#desk.showRail #rail{display:flex;width:100%}#desk.showRail #sheet{display:none}#title{min-height:93px;gap:4px;padding-block:10px}\n .listHead{padding-top:10px}.tabs{height:44px}.item{padding:6px 10px;font-size:14px}.railFoot{min-height:49px;padding-inline:14px}.railFoot button{font-size:14px}\n #status{font-size:11px;min-height:30px}.question,.noart .question{margin:16px 0;font-size:20px}\n .sheetBody{padding:13px 16px 15px}.choices{margin-top:15px}.explain{margin-top:16px;padding:13px}.explain p{flex-basis:100%}.qno{font-size:16px}.pill{font-size:12px;padding-inline:8px}\n footer{min-height:59px;padding:9px 13px;gap:6px;flex-wrap:wrap}footer .row{gap:8px}footer .btn{padding-inline:8px;font-size:13px;gap:3px}footer .row small,footer .btn:not(.mobile) svg{display:none}.switch{font-size:13px;gap:6px}\n .present{padding:9px;gap:9px}.present .bar{gap:8px;font-size:14px}.present .question{font-size:20px}.present .choice{font-size:16px}\n .galleryHead{padding:4px 0 11px}.galleryHead h1{font-size:21px}.galleryHead small{font-size:13px}.imageTools{margin-bottom:10px;flex-direction:column-reverse;align-items:stretch;gap:0}.imageTools .search{margin:0}.imageTools .tabs{height:45px;justify-content:start;gap:15px}.imageTools .tabs button{font-size:14px;gap:4px}\n #tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tile{padding:9px}.tileTitle{margin:8px 0 3px}.tile .row{margin:8px 0 0;padding-top:8px}.tile p{margin:0}.tileTitle strong{font-size:14px}.tileTitle small{font-size:11px}.tile .quiet svg{display:none}\n .dbody{padding:15px}.dhead,.dfoot{padding:12px 15px}#slot{flex-wrap:wrap}#slot small{display:none}#toast{width:max-content}#zoom>img{max-height:calc(93dvh - 136px)}.zoomFoot{padding-inline:8px;gap:5px}\n}\n@media(max-width:540px){\n #room{padding-inline:8px}.rightTools{gap:7px}header{gap:4px}.leave{padding-inline:6px;font-size:13px}.rightTools button.btn{padding-inline:8px}.rightTools .btn svg{display:none}\n .paper{border-radius:13px}.choices{grid-template-columns:1fr;gap:8px}.choice,.noart .choice{min-height:45px;padding:7px 12px}.choice b{width:26px;height:27px;min-width:26px;font-size:14px}.art{border-radius:8px}.zoomCue{top:6px;right:6px;width:25px;height:25px}.zoomCue svg{width:15px}\n .parts{gap:7px}.edit{padding:0;font-size:13px}.dot{width:21px}.issue.row{align-items:flex-start;flex-direction:column}.present .pill{display:none}\n .quickfix{padding:13px}.quickfix .parts{flex-wrap:wrap}.quickfix .btn.primary{width:100%}.quickfix .row{flex-wrap:wrap}\n .tile .row{flex-direction:column;gap:8px}.tile .row button{font-size:12px;width:100%}.tile .row button:first-child{height:27px}.tile p{font-size:12px}.tileTitle{gap:4px}.tile .btn{min-height:30px}.picture{aspect-ratio:1.4}.imageTools .tabs{gap:8px;justify-content:space-between}.imageTools .tabs button{font-size:13px}.imageTools .tabs .count{padding:0 3px;font-size:11px;min-width:15px}\n}\n@media(max-width:370px){footer .mobile{font-size:0}.btn.leave svg{display:none}.rightTools button.btn{padding-inline:6px}footer{padding-inline:8px}.sheetBody{padding-inline:12px}.switch input{width:30px}.switch input:checked:before{transform:translateX(9px)}}\r\n\n#tiles{grid-auto-rows:max-content}\n#title:before{background-position:right 4%}\n.sheetBody{padding-block:clamp(16px,2.3vh,33px) 16px}\n#sheet .choices{margin-top:clamp(14px,2vh,26px)}\n#sheet .explain{margin-top:clamp(12px,1.9vh,25px)}\n@media(min-width:801px){\n .tile{padding:10px 11px 12px}\n .picture{aspect-ratio:2.1}\n .tileTitle{margin:10px 3px 3px}\n .tile .row{padding-top:8px;margin-top:8px}\n .galleryHead{padding-top:3px;padding-bottom:6px}\n .imageTools{margin-bottom:14px}\n #tiles{gap:16px}\n .tile .btn{min-height:31px}\n}\n@media (min-width:1150px) and (max-height:810px){\n #sheet .sheetBody{padding-block:13px 10px}\n #sheet .art img{max-height:29vh}\n #sheet .choice{min-height:46px}\n #sheet .explain{padding:10px 14px}\n #sheet .question{margin:10px 0 14px}\n}\n\r\n\n#pickGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}\n#pickGrid button{display:flex;flex-direction:column;gap:5px;overflow:hidden;width:100%;border:1px solid #50668d;padding:8px}\n#pickGrid button:hover{border-color:var(--gold)}#pickGrid img{width:100%;height:92px;object-fit:contain;background:#0f1a31;border-radius:5px}\n#pickGrid .cut{max-width:100%}#slot{flex-wrap:wrap}\n@media(max-width:580px){#pickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}\n\r\n\n#review{flex:1;display:flex;min-height:0;flex-direction:column}\n#reviewSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;padding:15px 0;margin-bottom:16px}\n#reviewSummary div{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--muted)}\n#reviewSummary div+div{border-left:1px solid var(--stroke)}\n#reviewSummary strong{color:var(--text);font:700 26px/1.3 system-ui;font-variant-numeric:tabular-nums}\n#reviewSummary div:last-child strong{color:var(--gold)}\n#misses{flex:1;overflow:auto;overscroll-behavior:contain}\n.miss{display:grid;grid-template-columns:35px 1fr auto auto;align-items:center;gap:22px;padding:20px 25px;border-bottom:1px solid var(--stroke)}\n.miss>b{color:var(--muted);font-size:17px}.miss>div{min-width:0;overflow-wrap:anywhere}\n.miss h3{font-size:17px;font-weight:600;margin:5px 0}\n.miss>span,.miss em{color:#ffb29d;font-style:normal}.miss strong{color:var(--mint)}.miss p{font-size:14px;color:var(--muted)}\n.miss p>*{margin-left:5px}.miss .btn{min-height:36px}.miss .svg{width:15px}\n@media(max-width:1040px){.rightTools .flat span,nav .svg{display:none}nav{gap:15px}header{gap:16px}}\n@media(max-width:800px){\n #reviewSummary{padding:10px 0;margin-bottom:8px}#reviewSummary div{flex-direction:column;gap:0;font-size:12px}\n #reviewSummary strong{font-size:19px}.miss{grid-template-columns:1fr auto;gap:8px;padding:13px}\n .miss>div{grid-column:1/-1}.miss>b{display:none}.miss .btn{font-size:12px}\n nav{gap:3px}.galleryHead{gap:6px}#review .galleryHead small{display:block;font-size:11px}\n #repeatMisses{padding-inline:7px;font-size:12px}#repeatMisses svg{display:none}\n}\n@media(max-width:400px){nav button{font-size:13px}.galleryHead h1{font-size:18px}}\n\r\n#status:has(.rejected){flex-wrap:wrap;max-height:15vh;overflow:auto;padding:4px 0}\n.rejected.smallbtn{background:#493823;color:#ffdf99;border:1px solid #937446;border-radius:7px;padding:4px 10px;font-size:13px;cursor:pointer}\n"+'</style>'+"<section id=\"room\" aria-label=\"教师工作台\">\r\n <header>\r\n  <button class=\"btn leave\" data-a=\"game\"><i i=\"left\"></i>返回游戏</button>\r\n  <nav><button data-a=\"desk\"><i i=\"board\"></i>备课室</button><button data-a=\"gallery\"><i i=\"art\"></i>图片管理</button><button data-a=\"people\"><i i=\"people\"></i>班级名单</button><button data-a=\"review\"><i i=\"review\"></i>错题复习</button></nav>\r\n  <div class=\"rightTools\">\r\n   <button class=\"flat\" data-a=\"save\" title=\"导出课件\" aria-label=\"导出课件\"><i i=\"down\"></i><span>导出课件</span></button>\r\n   <button class=\"btn\" data-a=\"import\"><i i=\"up\"></i>导入题库</button>\r\n   <button class=\"btn primary\" data-a=\"try\"><i i=\"play\"></i>试讲预览</button>\r\n  </div>\r\n </header>\r\n <main id=\"desk\">\r\n  <section id=\"rail\" class=\"paper\">\r\n   <button id=\"title\" data-a=\"banks\" aria-label=\"切换题库\"></button>\r\n   <div class=\"listHead\">\r\n    <label class=\"search\"><i i=\"search\"></i><input type=\"search\" id=\"find\" placeholder=\"搜索题目或答案\" aria-label=\"搜索题目或答案\"></label>\r\n    <div class=\"tabs\" id=\"tabs\"></div>\r\n   </div>\r\n   <div id=\"list\"></div><div id=\"batch\"></div>\r\n  </section>\r\n  <div id=\"sheet\" class=\"paper\"></div>\r\n </main>\r\n <section id=\"gallery\" hidden>\r\n  <div class=\"galleryHead\">\r\n   <div><h1>图片管理</h1><small id=\"stats\"></small></div>\r\n   <button class=\"btn primary\" data-a=\"uploadImages\"><i i=\"plus\"></i>添加图片</button>\r\n  </div>\r\n  <div class=\"imageTools\">\r\n   <div class=\"tabs\" id=\"imageTabs\"></div>\r\n   <label class=\"search\"><i i=\"search\"></i><input type=\"search\" id=\"imageFind\" placeholder=\"搜索图片、题库或题目\" aria-label=\"搜索图片、题库或题目\"></label>\r\n  </div>\r\n  <div id=\"tiles\"></div>\r\n </section>\r\n <section id=\"review\" hidden>\r\n  <div class=\"galleryHead\">\r\n   <div><h1>错题复习</h1><small>根据本机最近 30 场战报整理 · 不含电脑对手</small></div>\r\n   <div class=\"row\"><button class=\"btn\" data-a=\"history\"><i i=\"board\"></i>课堂战报</button><button id=\"repeatMisses\" class=\"btn primary\" data-a=\"repeatMisses\"><i i=\"plus\"></i>生成复习题库</button></div>\r\n  </div>\r\n  <div class=\"imageTools\">\r\n   <div class=\"tabs\" id=\"reviewTabs\"></div>\r\n   <label class=\"search\"><i i=\"search\"></i><input id=\"reviewFind\" type=\"search\" placeholder=\"搜索错题、答案或题库\" aria-label=\"搜索错题\"></label>\r\n  </div>\r\n  <div id=\"reviewSummary\" class=\"paper\"></div>\r\n  <div id=\"misses\" class=\"paper\"></div>\r\n </section>\r\n <div id=\"status\" role=\"status\"></div>\r\n</section>\r\n<div id=\"stage\" hidden></div>\r\n<dialog id=\"dlg\"></dialog><dialog id=\"picker\" class=\"large\"></dialog><dialog id=\"zoom\"></dialog>\r\n<div id=\"toast\" role=\"status\" hidden></div>\r\n<input type=\"file\" hidden multiple id=\"files\" accept=\".xlsx,.xls,.csv,.tsv,.txt,.png,.webp,.jpg,.jpeg,.html,.htm\">\r\n<input type=\"file\" hidden multiple id=\"photos\" accept=\"image/png,image/jpeg,image/webp\">\r\n<input type=\"file\" hidden id=\"picture\" accept=\"image/png,image/jpeg,image/webp\">\r\n<div id=\"drag\" hidden>松开鼠标，导入题目和配图</div>\r\n";
  host.style.setProperty('--portrait','url("'+artURLs.get('nova05')+'")');
  mountPreparation(root,dismiss,say);
 }
@@ -17746,6 +17960,16 @@ if(!banks.length)banks.push(bank('新题库',[]));
 let active=banks.find(b=>b.id===S.current)||banks[0],view='desk',only=false,batch=false,selected=new Set(),visible=[],issues=[],reveal=true,limit=75;
 let trial=false,checked=false,picks=[],typing='',dirty=false,timer,undo=null,images=new Map(),warnings=[],working=false,localOK=true;
 const loose=prepSession.loose;
+let rejectBatches=[];
+function rejectLinks(container){
+ for(const item of rejectBatches){
+  const button=document.createElement('button');
+  button.type='button';button.className='smallbtn rejected';
+  button.textContent='下载待修改题目（'+item.issues.length+' 行）'+(rejectBatches.length>1?' · '+item.name:'');
+  button.title=item.issues[0].message;
+  button.onclick=()=>downloadIssues(item);container.appendChild(button);
+ }
+}
 const libraryNotice=()=>portableBanks?.status().warning||(!sourceData&&!portableBanks&&!localOK?'浏览器空间不足，请立即导出课件。':'');
 function status(){
  const issue=libraryNotice(),message=active.problem||issue;
@@ -17756,7 +17980,8 @@ function status(){
   loose.size?loose.size+' 张未配图仅本次打开保留':'',
   sourceData?sourceData.status():portableBanks?'与游戏共用题库 · 保存至课堂数据文件夹':
   webSave.handle||webSave.failed?htmlStatus():'与当前游戏共用题库 · 换电脑前请导出课件'
- ].filter(Boolean).join('　·　')
+ ].filter(Boolean).join('　·　');
+ rejectLinks($('#status'));
 }
 function syncBank(subjectSource=active.original){
  const b=active;
@@ -17969,8 +18194,8 @@ function edit(mode){
  const isEdit=mode==='edit';oldRow=isEdit?active.at:-1;
  edits=mode==='add'?Array(8).fill(''):[...row()];draftPic=picSrc(edits)||null;
  popup((isEdit?'编辑第 '+(active.at+1)+' 题':mode==='copy'?'复制为新题':'添加题目'),`<div class="row"><label>题型</label><select class="field" id="kind">${questionKinds.map((x,i)=>`<option ${(edits[6]||'单选题')===x?'selected':''}>${x}</option>`).join('')}</select></div>
- <label>题目<textarea class="field" rows="2" id="q0" maxlength="160" placeholder="输入题目内容">${esc(edits[0])}</textarea></label><div id="slot"></div>
- <div id="answers"></div><label>答案解析 <small>选填</small><textarea class="field" rows="2" id="q5" maxlength="400" placeholder="可以写下提示或解题思路">${esc(edits[5])}</textarea></label>`,'保存题目',applyEdit,true);
+ <label>题目 <small>最多 2000 个字符</small><textarea class="field" rows="3" id="q0" placeholder="输入题目内容">${esc(edits[0])}</textarea></label><div id="slot"></div>
+ <div id="answers"></div><label>答案解析 <small>选填，最多 3000 个字符</small><textarea class="field" rows="3" id="q5" placeholder="可以写下提示或解题思路">${esc(edits[5])}</textarea></label>`,'保存题目',applyEdit,true);
  hookImage();
  $('#kind').onchange=()=>{edits[1]=$('#q1')?.value||'';edits[2]=edits[3]=edits[4]='';answerFields()};answerFields();
  if(!edits[1]&&edits[0])$('#q1').focus();else $('#q0').focus()
@@ -18293,23 +18518,21 @@ function addPhoto(name,src){
  images.set(name,src);return name
 }
 function loadRows(rows,name,kind=''){
- rows=rows.filter(r=>r.some(clean)).map(r=>r.map(clean));if(!rows.length)return;
+ if(!rows.some(r=>r.some(clean)))return;
  autoName||=name;
  if(kind==='c'||detectRoster(rows).head>=0)throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
- const header=rows[0],indexed=/^(?:a|选项\s*a)$/i.test(header[1])&&/^(?:b|选项\s*b)$/i.test(header[2]);
- if(indexed||/^(题目|问题|题干|单词|英文|question|word|prompt)$/i.test(header[0])&&/答案|释义|^中文$|^含义$|^answer$|^meaning$/i.test(header[1]))rows.shift();
- if(rows.some(r=>r.slice(indexed?7:8).some(Boolean)))throw Error('发现多余的列。请使用混合模板，或直接复制 Excel 中对应的列。');
- for(let r of rows){
-  if(indexed){const opts=idxList(4).map(j=>r[j+1]||''),letter=norm(r[5]).toUpperCase(),n=/^[A-D]$/.test(letter)?letters.indexOf(letter):opts.findIndex(x=>norm(x)===norm(letter));if(n<0||!opts[n])throw Error('选择题答案请填 A 至 D 或选项原文');const a=opts.splice(n,1)[0];r=[r[0],a,...opts,r[6]||'']}
-  try{r=prepareRows([r],false,true).list[0]}catch{r=idxList(8).map(i=>r[i]||'');try{r[6]=typeName(r[6],()=>{throw Error()})}catch{}}
-  if(r)pending.push(r)
- }
+ const existing=intent==='append'?active.rows.concat(pending):pending;
+ const review={name,issues:[],existing};
+ const {list,skipped}=prepareRows(rows,true,true,review);
+ if(review.issues.length)rejectBatches.push(review);
+ if(skipped)issue('已合并 '+skipped+' 道重复题');
+ pending.push(...list);
 }
 async function accept(){
  if(working)return;
  const raw=$('#raw').value.trim(),name=clean($('#customName')?.value),files=[...pendingFiles],append=intent==='append';
  if(!raw&&!files.length)return err('请选择文件或粘贴内容');
- resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;
+ resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];
  const submit=$('[data-a="commit"]'),old=submit.textContent;submit.disabled=true;submit.textContent='整理中…';
  const stamp=$('#raw');
  try{
@@ -18342,7 +18565,7 @@ async function accept(){
  if(stamp!==$('#raw'))return;
  if(!pending.length&&!fixed.size){
   if(unlinked){dismiss();action('gallery');return say('未找到同名题目，请选择图片配给题目。')}
-  throw Error('没有找到题目，请检查表格。')
+  throw Error(rejectBatches[0]?.issues[0].message||'没有找到题目，请检查表格。')
  }
  if(pending.length+(append?active.rows.length:0)>5000)throw Error('一套题库最多 5000 道题。');
  if(unlinked)issue(unlinked+' 张图已放入图片管理。');
@@ -18361,9 +18584,10 @@ async function accept(){
  }
  b.rows.push(...pending);b.at=first;if(!append)banks.unshift(b);
  dismiss();b.notice=true;changed();openBank(b);
- const missing=issues.filter(Boolean).length;
- say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':'格式检查通过')+(warnings.length?'　'+warnings.join(' '):''),3900)
- }catch(e){err(e.message)}
+ const missing=issues.filter(Boolean).length,excluded=rejectBatches.reduce((n,r)=>n+r.issues.length,0);
+ say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':excluded?'':'格式检查通过')+
+  (excluded?excluded+' 行未导入，可在底部下载检查':'')+(warnings.length?'　'+warnings.join(' '):''),3900)
+ }catch(e){err(e.message);if($('#error'))rejectLinks($('#error'))}
  finally{pending=[];images.clear();working=false;submit.disabled=false;submit.textContent=old}
 }
 function template(){act.mixedTemplate()}
@@ -18491,11 +18715,11 @@ document.addEventListener('pointercancel',e=>held.delete(e.pointerId));
 document.addEventListener('pointerup',e=>{
  const h=held.get(e.pointerId);held.delete(e.pointerId);
  if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
- if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
+ if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile,.mixChoice')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
 });
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;
- if(b.matches('.reading .ans,.pairTile.scrollText,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
+ if(b.matches('.reading .ans,.reading .mixChoice,.pairTile.scrollText,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
  e.preventDefault();act[b.dataset.do]?.(b.dataset.v,b,e);
 });
 document.addEventListener('click',e=>{

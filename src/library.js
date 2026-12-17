@@ -41,25 +41,46 @@ const mixedExamples=[
 act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
-function prepareRows(data,detectHeader=true,partial=false){
+const questionLimits={prompt:2000,option:500,note:3000};
+function prepareRows(data,detectHeader=true,partial=false,review=null){
  if(data.length>5002)throw Error('一次最多导入 5000 道题');
- const rows=data.map(r=>r.map(v=>clean(v).replace(/^'(?=[=+@\-＝＋－＠])/u,''))).filter(r=>r.some(Boolean));
+ const lines=[];
+ const rows=data.map(r=>r.map(v=>clean(v).replace(/^'(?=[=+@\-＝＋－＠])/u,''))).filter((r,i)=>{
+  if(!r.some(Boolean))return false;
+  lines.push(i+1);return true;
+ });
  const header=rows[0]||[],indexed=/^(?:a|选项\s*a)$/i.test(header[1])&&/^(?:b|选项\s*b)$/i.test(header[2]);
  const hasHeader=indexed||/^(题目|问题|题干|单词|英文|question|word|prompt)$/i.test(header[0])&&/答案|释义|^中文$|^含义$|^answer$|^meaning$/i.test(header[1]);
- if(detectHeader&&hasHeader)rows.shift();if(rows.length>5000)throw Error('一次最多导入 5000 道题');
+ if(review)review.header=detectHeader&&hasHeader?data[lines[0]-1]:null;
+ if(detectHeader&&hasHeader){rows.shift();lines.shift()}
+ if(rows.length>5000)throw Error('一次最多导入 5000 道题');
  const list=[],seen=new Map();
  // Values are already whitespace-normalised. Derive each comparison key once.
  const keyOf=value=>value.normalize('NFKC').toLowerCase();
+ for(const r of review?.existing||[])seen.set(keyOf(r[0])+(r[7]?'\t'+r[7]:''),(r[6]||'')+'\t'+keyOf(r[1]));
  let skipped=0,needsOptions=false,firstAnswer,hasAlternative=false;
  rows.forEach((row,idx)=>{
-  const fail=message=>{throw Error(`第 ${idx+(hasHeader?2:1)} 行${message}`)};
+  const line=lines[idx];
+  const fail=message=>{throw Object.assign(Error(`第 ${line} 行${message}`),{line})};
+  const check=(value,max,column,label)=>{
+   if(value?.length>max)fail(` · ${column} 列「${label}」有 ${value.length} 个字符，最多 ${max} 个，超出 ${value.length-max} 个`);
+  };
+  try{
   let [q,a,b,c,d,note,kind='',pic='']=row;
   const oldKeys=detectHeader&&indexed;
   if(oldKeys)kind=pic='';
   if(detectHeader&&indexed){const choices=[a,b,c,d],key=norm(row[5]).toUpperCase(),pos=/^[A-D]$/.test(key)?'ABCD'.indexOf(key):choices.findIndex(v=>v&&norm(v)===norm(key));if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6]}
   if(!q||!a)fail('缺少题目或正确答案');
   if(row.slice(oldKeys?7:8).some(Boolean))fail('的列数过多，请按模板填写，含逗号的内容建议从表格粘贴');
+  check(q,questionLimits.prompt,'A','题目');
+  if(oldKeys){
+   for(let j=1;j<=4;j++)check(row[j],questionLimits.option,'ABCDE'[j],'选项 '+'ABCD'[j-1]);
+  }else{
+   for(let j=2;j<=4;j++)check(row[j],questionLimits.option,'ABCDE'[j],'干扰项 '+(j-1));
+  }
+  check(note,questionLimits.note,oldKeys?'G':'F','解析');
   kind=typeName(kind,fail);
+  if(!oldKeys&&kind!=='多选题'&&kind!=='排序题')check(a,questionLimits.option,'B','正确答案');
   if(pic&&!imageName(pic))fail('的配图请填文件名，例如 地图.png');
   if(kind==='整题截图'&&!pic)fail('的整题截图需要填写配图文件名');
   if(kind==='判断题'){
@@ -78,22 +99,17 @@ function prepareRows(data,detectHeader=true,partial=false){
   let parts;
   if(kind==='多选题'||kind==='排序题'){
    parts=splitAnswer(a);
-   if(parts.length<2||parts.some(x=>!x||x.length>60)||parts.length+[b,c,d].filter(Boolean).length>4)fail('请用顿号分隔正确项，总共 2 至 4 项');
+   if(parts.length<2||parts.some(x=>!x)||parts.length+[b,c,d].filter(Boolean).length>4)fail('请用顿号分隔正确项，总共 2 至 4 项');
+   parts.forEach((x,i)=>check(x,questionLimits.option,'B','正确答案第 '+(i+1)+' 项'));
    if(kind==='多选题'&&!b&&!c&&!d)fail('的多选题需要至少一个干扰项');
    if(new Set(parts.map(keyOf)).size!==parts.length)fail('有重复选项');
    a=parts.join('、');
   }
   if((kind==='数字填空'||kind==='排序题')&&(b||c||d))fail('的数字填空和排序题请留空干扰项');
-  if(q.length>160||a.length>(kind==='多选题'||kind==='排序题'?243:60)||[b,c,d].some(v=>v?.length>60)||note?.length>400)fail('内容太长，题目、单个选项、解析分别最多 160、60、400 个字符');
   const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
   if(seen.has(promptKey)){
    if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
    skipped++;return;
-  }
-  seen.set(promptKey,kind+'\t'+answerKey);
-  if(!kind){
-   if(firstAnswer===undefined)firstAnswer=answerKey;
-   else if(answerKey!==firstAnswer)hasAlternative=true;
   }
   if(b||c||d){
    const choices=new Set(kind==='多选题'?parts.map(keyOf):[answerKey]);
@@ -103,8 +119,18 @@ function prepareRows(data,detectHeader=true,partial=false){
     choices.add(key);
    }
   }else if(!kind)needsOptions=true;
+  seen.set(promptKey,kind+'\t'+answerKey);
+  if(!kind){
+   if(firstAnswer===undefined)firstAnswer=answerKey;
+   else if(answerKey!==firstAnswer)hasAlternative=true;
+  }
   list.push([q,a,b||'',c||'',d||'',note||'',...(kind||pic?[kind,pic]:[])]);
+  }catch(e){
+   if(!review||e.line!==line)throw e;
+   review.issues.push({line,message:e.message,row:data[line-1]});
+  }
  });
+ if(review?.issues.length)return {list,skipped};
  if(!partial&&list.length<2)throw Error('请至少准备两道不同的题');
  if(!partial&&needsOptions&&!hasAlternative)throw Error('答案全部相同，请为每道题补充至少一个干扰项');
  return {list,skipped};
@@ -115,15 +141,26 @@ act.template=()=>{
  const pairs=mode==='pairs',name='星穹对决-'+(pairs?'消消乐':'通用')+'题库模板';
  exportWorkbook(name,[columns,...examples].map(row=>row.slice(0,pairs?2:6)));
 };
-function exportWorkbook(name,rows,tab='题库'){
+function downloadIssues(review){
+ const rows=[review.header||mixedColumns.slice(),...review.issues.map(e=>e.row)];
+ if(rows.some(row=>row.some(cell=>String(cell).length>32767)))return csv('待修改题目',rows);
+ exportWorkbook('待修改题目',rows,'待修改题目',review.issues);
+}
+function exportWorkbook(name,rows,tab='题库',issues=null){
  try{
   const XLSX=sheetAPI();
   const wb=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
   sheet['!cols']=[44,30,20,20,20,48,17,25].slice(0,rows[0].length).map(wch=>({wch}));
   XLSX.utils.book_append_sheet(wb,sheet,tab);
+  if(issues){
+   const notes=XLSX.utils.aoa_to_sheet([['待修改表行号','原表行号','需要检查的内容'],...issues.map((e,i)=>[i+2,e.line,e.message])]);
+   notes['!cols']=[{wch:18},{wch:14},{wch:90}];
+   XLSX.utils.book_append_sheet(wb,notes,'检查说明');
+  }
   const mixed=rows[0]===mixedColumns;
   if(mixed){
    const help=XLSX.utils.aoa_to_sheet([['题型','填写方法'],...questionKinds.map((x,i)=>[x,typeHelp[i]]),
+    ['长度','题目最多 2000 个字符，每个选项最多 500 个，解析最多 3000 个。多选和排序按单个选项计算。'],
     ['配图','在 H 列写文件名，例如 地图.png。导入表格后点「批量配图」，选择对应图片。'],
     ['数学','以文本输入 \\frac{1}{2}、\\sqrt{9}、x^2 或 H_2O，复杂公式可截图。'],
     ['整题截图','如题图已有 A 到 D 选项，G 列选整题截图，H 列填图片文件名。']]);
@@ -158,9 +195,45 @@ function editor(){
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
  const raw=$('#raw'),name=$('#deckName'),status=$('#validation'),fileInput=$('#file');
+ const reviewBox=document.createElement('div');
+ reviewBox.className='importReview';reviewBox.hidden=true;status.after(reviewBox);
+ function hideReview(){reviewBox.hidden=true;reviewBox.replaceChildren()}
+ function showIssues(review,count){
+  reviewBox.hidden=false;
+  reviewBox.innerHTML='<div class="reviewActions"><strong>已加入 '+count+' 道题 · '+review.issues.length+' 行未导入</strong>'+
+   '<button type="button" class="btn sm" id="getIssues">下载待修改题目</button></div>'+
+   '<div class="importIssues" tabindex="0"></div><small>下载后看「检查说明」，改好第一张表再追加。关闭编辑窗口前请下载。</small>';
+  reviewBox.querySelector('.importIssues').textContent=review.issues.map(e=>e.message).join('\n');
+  $('#getIssues').onclick=()=>downloadIssues(review);
+  reviewBox.scrollIntoView({block:'nearest'});
+ }
+ function importTable(rows,current,fileName=''){
+  const review={issues:[],existing:current};
+  const incoming=prepareRows(rows,true,true,review);
+  const count=incoming.list.length;
+  if(!count&&!review.issues.length&&!incoming.skipped)throw Error('表格中没有题目');
+  if(count){
+   const all=current.concat(incoming.list);
+   if(all.length>5000)throw Error('合并后超过 5000 道题，请分批导入其他题库');
+   raw.value=asText(all);imported=true;cachedText=null;
+   if(fileName&&!name.value.trim())name.value=fileName.replace(/\.[^.]+$/,'').slice(0,30);
+   parse();
+  }
+  if(review.issues.length)showIssues(review,count);
+  else say('已加入 '+count+' 道题'+(incoming.skipped?'，已合并 '+incoming.skipped+' 道重复题':''));
+ }
  const controller=new AbortController();
  let timer=0,cachedText=null,cachedList=null,loading=false,imported=false;
- raw.onpaste=event=>{if(/[\n\r\t]/.test(event.clipboardData?.getData('text/plain')||''))imported=true};
+ raw.onpaste=event=>{
+  const text=event.clipboardData?.getData('text/plain')||'';
+  if(!/[\n\r\t]/.test(text))return;
+  imported=true;
+  if(loading||raw.value.trim()||!text.trim().includes('\n')||event.clipboardData?.files.length)return;
+  try{
+   const rows=parseText(text);
+   event.preventDefault();hideReview();importTable(rows,[]);
+  }catch(e){say(e.message,5000)}
+ };
  // Do not keep the detached textarea and its parsed 5000 rows alive in act.
  function disposeEditor(){
   clearTimeout(timer);controller.abort();
@@ -181,7 +254,9 @@ function editor(){
   clearTimeout(timer);
   const text=raw.value;
   if(cachedText===text)return cachedList;
-  try{return validated(text,prepareRows(parseText(text)))}
+  try{
+   return validated(text,prepareRows(parseText(text)));
+  }
   catch(err){
    cachedText=text;cachedList=null;
    status.className='note problem';status.textContent=err.message;
@@ -190,10 +265,10 @@ function editor(){
  }
  // A save always checks the current value, including a paste followed by an immediate click.
  raw.oninput=event=>{
-  clearTimeout(timer);
+  clearTimeout(timer);cachedText=null;
   if(!raw.value.trim()){
    status.className='note';
-   status.textContent='每个题库 2 至 5000 道题。支持 XLSX、XLS、CSV、TSV、TXT，文件不超过 8 MB。';
+   status.textContent='每库 2 至 5000 题。题目、单个选项、解析分别最多 2000、500、3000 个字符。支持 XLSX、XLS、CSV、TSV、TXT，文件不超过 8 MB。';
    cachedText=cachedList=null;
   }else if(event&&(event.isComposing||raw.value.length>4096)){
    status.className='note';status.textContent='正在核对题目…';
@@ -203,7 +278,7 @@ function editor(){
  if(mode!=='pairs')wireCreator(raw,images,()=>{changedArt=imported=true;cachedText=null;raw.oninput()},setLoading);
  raw.oninput();
  act.sample=()=>{raw.value+=(raw.value.trim()?'\n':'')+asText(examples);if(!name.value)name.value='示例挑战';parse()};
- act.clearRaw=()=>{raw.value='';imported=false;raw.oninput()};
+ act.clearRaw=()=>{raw.value='';imported=false;hideReview();raw.oninput()};
  act.readFile=()=>fileInput.click();
  function setLoading(active){
   loading=active;raw.readOnly=active;fileInput.disabled=active;if($('#batchPictures'))$('#batchPictures').disabled=active;
@@ -214,25 +289,19 @@ function editor(){
   const file=fileInput.files[0];fileInput.value='';
   if(loading||!file)return;
   if(file.size>8*1024*1024)return say('文件超过 8 MB，请仅保留题目后重试');
-  const current=raw.value.trim()?parse():[];
-  if(!current)return say('请先修正或清空输入区，再追加新题');
-  const previous=status.textContent,style=status.className;
-  setLoading(true);status.className='note';status.textContent='正在读取表格…';
+  let current=[];
+  try{if(raw.value.trim())current=prepareRows(parseText(raw.value),true,true).list}
+  catch{return say('请先修正或清空输入区，再追加新题')}
+  clearTimeout(timer);
+  hideReview();setLoading(true);
   try{
    const rows=await importRows(file,controller.signal);
    if(!fileInput.isConnected||!rows)return;
-   const incoming=prepareRows(rows);
-   const merged=current.length?prepareRows(current.concat(incoming.list),false):incoming;
-   if(merged.list.length>current.length)imported=true;
-   raw.value=asText(merged.list);
-   validated(raw.value,merged);
-   if(!name.value.trim())name.value=file.name.replace(/\.[^.]+$/,'').slice(0,30);
-   const skipped=incoming.skipped+(current.length?merged.skipped:0);
-   say(`已读入 ${merged.list.length-current.length} 道题${skipped?'，已合并重复题':''}`);
+   importTable(rows,current,file.name);
   }catch(err){
    if(!fileInput.isConnected)return;
-   status.textContent=previous;status.className=style;
    say(/[\u4e00-\u9fff]/.test(err.message)?err.message:'无法读取文件，请检查工作表或使用模板',4000);
+
   }finally{if(fileInput.isConnected)setLoading(false)}
  };
  act.saveDeck=()=>{

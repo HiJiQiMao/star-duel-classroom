@@ -21,12 +21,35 @@ function fitLabels(elements,minimum,slack){
  // A neighbour changing its wrapping can alter the remaining space.
  return elements.filter(overflow);
 }
+const collapsedLayouts=new WeakMap();
+function toggleReading(board,open){
+ // Restore the already fitted sizes on collapse. The label nodes change on
+ // every new question and fitText invalidates the snapshot on viewport changes.
+ const labels=board.querySelectorAll('.questionText,.ans>span,.mixChoice');
+ if(open){
+  collapsedLayouts.set(board,{first:labels[0],reading:board.classList.contains('reading'),sizes:Array.from(labels,el=>el.style.fontSize)});
+  board.classList.add('reading');
+  for(const el of labels)if(el.style.fontSize)el.style.fontSize='';
+ }else{
+  const saved=collapsedLayouts.get(board);
+  collapsedLayouts.delete(board);
+  if(!saved||saved.first!==labels[0])return fitText([board]);
+  board.classList.toggle('reading',saved.reading);
+  labels.forEach((el,i)=>{if(saved.sizes[i])el.style.fontSize=saved.sizes[i]});
+ }
+}
 function fitText(boards){
  const labels=[];
- const shared=boards.length===2&&game?.mode==='rush'&&game.hasCenter;
+ const shared=game?.mode==='rush'&&game.hasCenter;
  for(const root of boards){
+  collapsedLayouts.delete(root);
+  if(root.classList.contains('readingOpen')){
+   root.classList.add('reading');
+   for(const el of root.querySelectorAll('.questionText,.ans>span,.mixChoice'))el.style.fontSize='';
+   continue;
+  }
   root.classList.remove('reading');
-  const targets=shared?'.ans>span':'.questionText,.ans>span';
+  const targets=(shared||root.classList.contains('passage')?'':'.questionText,')+'.ans>span,.mixChoice';
   for(const el of root.querySelectorAll(targets)){
    if(el.style.fontSize)el.style.fontSize='';
    labels.push(el);
@@ -35,7 +58,7 @@ function fitText(boards){
  const reading=new Set(fitLabels(labels,13,2).map(el=>el.closest('.board')));
  for(const root of reading){
   root.classList.add('reading');
-  for(const el of root.querySelectorAll('.questionText,.ans>span'))el.style.fontSize='';
+  for(const el of root.querySelectorAll('.questionText,.ans>span,.mixChoice'))el.style.fontSize='';
  }
 }
 function fitPairText(boards){

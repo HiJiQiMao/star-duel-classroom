@@ -116,3 +116,62 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .partyLane .mixBar output{min-height:20px}
 .partyLane .hasArt .question{flex-direction:row}
 .partyLane .hasArt .questionText{max-width:54%;max-height:100%}
+.importReview{background:#101d34;border:1px solid #825e45;border-radius:12px;padding:12px 16px;margin-top:8px}
+.importIssues{white-space:pre-wrap;overflow:auto;max-height:19vh;font-size:15px;line-height:1.7;color:#ffdda1}
+.reviewActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;color:#ffebc4}
+.reviewActions .btn{background:#14433f;color:#abffed;border-color:#51b99d}
+.importReview small{color:#c2d4ec}
+.board .qTop .readPassage{background:#123d51;border:1px solid #69d4cd;color:#acfff0;font-size:clamp(12px,1.9vmin,22px);min-height:2em;padding:.2em .65em;border-radius:.5em;white-space:nowrap}
+.arena .quizArea .board.passage:not(.reading) .questionText{font-size:clamp(15px,2.35vmin,29px);line-height:1.58;text-align:left;text-wrap:wrap;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--team) #111b32;padding-right:.5em;touch-action:pan-y;overscroll-behavior:contain}
+.arena .board.reading .answers,.arena .board.reading .mixInput:not(.digits){height:auto;flex:none;grid-template-rows:auto;grid-auto-rows:auto}
+.arena .board.reading .mixInput:not(.digits) .mixKeys{grid-template-columns:1fr;grid-auto-rows:auto}
+.arena .board.reading .mixChoice{min-height:3em;line-height:1.48;text-align:left;justify-content:flex-start;touch-action:pan-y}
+.arena .board.reading .mixChoice span{min-width:0;overflow-wrap:anywhere}
+.arena .board.reading .digits{flex:none;min-height:175px}
+.arena .board.reading.hasArt .questionText{max-height:none;max-width:100%}
+.arena .board.reading.hasArt .question{flex-direction:column-reverse}
+.arena .board.reading .problemArt{min-height:18vh}
+.arena .board.readingOpen{padding-top:0;scroll-padding-top:3.4em;scrollbar-width:thin}
+.arena .board.readingOpen .qTop{position:sticky;top:0;z-index:3;background:var(--deep,#101c36);padding:.5em 0;flex:none;border-bottom:1px solid #ffffff33}
+.arena .board.readingOpen .track{display:none}
+.arena .board.readingOpen .question{display:flex;flex:none;margin:0;padding:.8em 0}
+.arena .board.readingOpen .questionText{font-size:clamp(19px,3.05vmin,42px);font-weight:600;line-height:1.6;text-align:left;max-height:none;white-space:normal;text-wrap:wrap}
+.arena .board.readingOpen .answers{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:.68em;margin:0;padding-bottom:1em}
+.arena .board.readingOpen .ans,.arena .board.readingOpen .mixChoice{min-height:2.5em;padding:.38em .65em;gap:.62em;align-items:flex-start}
+.arena .board.readingOpen .ans>span,.arena .board.readingOpen .mixChoice{font-size:clamp(18px,2.66vmin,38px);line-height:1.42;text-align:left;overflow-wrap:anywhere}
+.arena .board.readingOpen .mixBar{position:sticky;bottom:0;background:var(--deep,#101c36);padding-block:6px;z-index:2}
+.arena .board.readingOpen .qTop .readPassage{background:#1c615b;color:white}
+.arena .board.readingOpen .qTop .jumpAnswer{background:#152d49;color:#d2f3ff;border-color:#648ba8}
+.arena .board.readingOpen .qTop .jumpAnswer+strong{display:none}
+.arena .board.readingOpen .qTop .turn{min-width:0;flex-shrink:1}
+.arena .board.readingOpen .mixChoice kbd,.arena .board.readingOpen .ans kbd{flex:none}
+.arena .partyLane .board.passage:not(.reading) .questionText{font-size:clamp(14px,4.8cqmin,24px);text-wrap:wrap;text-align:left;touch-action:pan-y}
+.arena .partyLane .readPassage{font-size:clamp(12px,4cqmin,18px);padding-inline:.35em}
+/* Expand inside the original grid column. Leave the score strip and the
+   opposite column in place. Stacked boards and the shared raid keep their own space. */
+@media (orientation:landscape), (min-width:661px){
+ .arena:not(.arena-boss) .quizArea>.board.readingOpen{
+  margin-top:calc((14 - var(--ring-height,34)) * var(--h));
+  z-index:4;isolation:isolate;
+  border:1px solid var(--seatText,var(--team));
+  box-shadow:0 8px 24px #03081c80;
+  background:linear-gradient(148deg,var(--field,var(--soft)),var(--deep,#101931) 68%);
+ }
+ .arena .quizArea>.board.readingOpen .qTop{
+  background:var(--deep,#101c36);padding-block:.62em;gap:.65em;
+ }
+ .arena .quizArea>.board.readingOpen .qTop .turn{margin-left:auto}
+ .arena .quizArea>.board.readingOpen .qTop .passagePause{
+  flex:none;color:#fff1d2;background:#ffffff10;border-color:#ffffff45;min-width:2.2em;padding:.35em;
+ }
+ .arena .quizArea>.board.readingOpen .questionText{
+  font-size:clamp(18px,2.8vmin,38px);font-weight:500;line-height:1.54;text-shadow:none;
+ }
+ .arena .quizArea>.board.readingOpen .question{padding-block:.75em 1em}
+}
+@media (min-width:980px){
+ .arena .quizArea:not(.withPicture)>.board.readingOpen .jumpAnswer+strong{display:inline;color:#c6cfe4;font-weight:500}
+}
+@media (max-width:660px) and (orientation:portrait){
+ .arena .board .passagePause{display:none}
+}

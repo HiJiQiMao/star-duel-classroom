@@ -48,6 +48,7 @@ function home(){
  <div class="lineUp">${S.teams.map(teamMarkup).join('')}<div class="cross" aria-hidden="true"><i></i><b>VS</b></div></div>${dock()}</div>`);
  syncPick(0,false);
  if(mode!=='solo')syncPick(1,false);
+ ringStage.warmDraft();
 }
 act.home=home;
 act.pickStyle=v=>{if(+v===+distinctPick())return;S.rules.draft=+v?'turn':'free';playCue('switch',+v);save();refreshSetup()};
@@ -73,6 +74,7 @@ function choose(i,id,cue='hero'){
   bar.querySelector('[data-do="moreHeroes"]')?.classList.toggle('pickedCustom',!!heroOf(t,i).img);
  }
  if(cue)playCue(cue,heroOf(t,i).kit);sparkAt(parent.querySelector('.rig'),i,heroOf(t,i).kit);
+ ringStage.warmDraft();
 }
 act.pick=v=>{const [s,id]=v.split(':');choose(+s,id)};
 function syncPick(i,redraw=true){

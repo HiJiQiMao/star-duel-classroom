@@ -8,11 +8,11 @@ document.addEventListener('pointercancel',e=>held.delete(e.pointerId));
 document.addEventListener('pointerup',e=>{
  const h=held.get(e.pointerId);held.delete(e.pointerId);
  if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
- if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
+ if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile,.mixChoice')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
 });
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;
- if(b.matches('.reading .ans,.pairTile.scrollText,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
+ if(b.matches('.reading .ans,.reading .mixChoice,.pairTile.scrollText,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
  e.preventDefault();act[b.dataset.do]?.(b.dataset.v,b,e);
 });
 document.addEventListener('click',e=>{

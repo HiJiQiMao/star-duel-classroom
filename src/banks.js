@@ -216,7 +216,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  if(viewed.subjects)initial.push(viewed.subjects[i]||'自选');
  const values=draft||initial;
  const field=(j,name,max,placeholder='',lines=0)=>`<label class="qField qField${j}"><span>${name}${j<2?'<em>必填</em>':''}</span>
- ${lines?`<textarea rows="${lines}" id="qField${j}" maxlength="${max}" placeholder="${placeholder}">${esc(values[j])}</textarea>`:`<input type="text" id="qField${j}" maxlength="${max}" placeholder="${placeholder}" value="${esc(values[j])}">`}</label>`;
+ ${lines?`<textarea rows="${lines}" id="qField${j}" placeholder="${placeholder}">${esc(values[j])}</textarea>`:`<input type="text" id="qField${j}" maxlength="${max}" placeholder="${placeholder}" value="${esc(values[j])}">`}</label>`;
  const read=()=>initial.map((_,k)=>$('#qField'+k).value);
  const back=()=>{
   const current=read();
@@ -225,11 +225,11 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  };
  panel(icon('edit')+(adding?'添加题目':'编辑第 '+(i+1)+' 题'),
  `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
- ${field(0,'题目',160,'输入题干，最多 160 字',2)}
- ${field(1,'正确答案',243,'输入正确答案')+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
+ ${field(0,'题目',null,'输入题干，最多 2000 个字符',3)}
+ ${field(1,'正确答案',null,'每个选项最多 500 个字符',2)+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
  <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}数字填空、排序和截图题无需干扰项。</p>
- ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),60,'选填')).join('')}
- ${field(5,'解析',400,'选填，逐题回顾时显示',2)}</div><p class="note problem" id="rowError" role="alert"></p>`,
+ ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),null,'选填，最多 500 个字符',2)).join('')}
+ ${field(5,'解析',null,'选填，最多 3000 个字符',3)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});
  const info=wireRich(idxList(6).map(j=>$('#qField'+j)),images,pic??original[7],$('[data-do="saveQuestion"]'));
  act.saveQuestion=()=>{

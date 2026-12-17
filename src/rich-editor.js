@@ -89,7 +89,7 @@ function wireRich(fields,images,initial,saveButton){
 }
 function rowCreator(){
  return `<details class="rowMaker"><summary>逐题添加 · 贴截图 / 写公式</summary>${richToolbar('')}
- <div class="quickFields">${['题目（整题截图可留空）','正确答案','干扰项 1','干扰项 2','干扰项 3','解析（选填）'].map((name,j)=>`<input class="quickInput" aria-label="${name}" placeholder="${name}" maxlength="${[160,243,60,60,60,400][j]}">`).join('')}</div>
+ <div class="quickFields">${['题目（整题截图可留空）','正确答案','干扰项 1','干扰项 2','干扰项 3','解析（选填）'].map(name=>`<input class="quickInput" aria-label="${name}" placeholder="${name}">`).join('')}</div>
  <button type="button" id="appendRow" class="btn primary sm">添加到下方题库</button></details>`;
 }
 function wireCreator(raw,images,onChange,setLoading){

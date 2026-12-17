@@ -109,9 +109,11 @@ function showBatch(players,matching=false){
 function showQuestion(p){showBatch([p])}
 function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
- if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','lostRace');
+ if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','lostRace','readingOpen','passage');
  if(!q){board.innerHTML=`<div class="complete">${icon('trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>为其他选手加油吧</small></div>`;return}
  const shared=mode==='rush'&&q.pic;
+ const passage=q.prompt.length>160;
+ board.classList.toggle('passage',passage&&!shared&&!q.pic);
  if(mode==='rush'&&i===0&&(shared||game.hasCenter)){drawCenter(q);game.hasCenter=!!shared}
  board.classList.toggle('hasArt',!!q.pic&&!shared);
  board.classList.toggle('isMixed',compound(q));
@@ -119,7 +121,8 @@ function populateQuestion(p){
  const ai=mode==='solo'&&i===1;board.classList.toggle('aiBoard',ai);
  const turn=player(i,n),serial=++p.stamp;
  const member=['multi','solo','randomOne','boss'].includes(mode)?null:S.teams[i].members[n%S.teams[i].members.length],hints=mode==='multi'?['A','B','C','D']:keys[i];
- board.innerHTML=`<div class="qTop"><div><b class="topic">${esc(q.kind||q.tag)}</b><strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
+ const topic=passage||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+n,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
+ board.innerHTML=`<div class="qTop"><div>${topic}<strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
  ${questionProgress(questions.length,log)}
  <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
  ${compound(q)?inputPanel(q,p):`<div class="answers count${q.options.length}">${q.options.map((text,j)=>`<button class="ans" data-do="respond" data-v="${i}:${j}:${serial}" aria-label="${hints[j]} ${esc(text)}" ${ai?'disabled':''}>${q.kind==='整题截图'?'':`<kbd>${hints[j]}</kbd>`}<span>${typeset(text)}</span><i></i></button>`).join('')}</div>`}`;
@@ -128,6 +131,30 @@ function populateQuestion(p){
  if(ai){board.querySelector('.status').textContent='星核守卫思考中…';scheduleSoloAI(game,p)}
  return board;
 }
+act.readPassage=(v,button)=>{
+ const [side,index]=v.split(':'),p=game?.sides[side];
+ if(!p||p.log.length!==+index||modal.open||game.state!=='play')return;
+ const board=button.closest('.board');
+ const open=board.classList.toggle('readingOpen');
+ button.textContent=open?'收起':'展开答题';
+ button.setAttribute('aria-expanded',String(open));
+ if(open){
+  button.insertAdjacentHTML('afterend',btn('jumpAnswer',p.questions[index].kind==='数字填空'?'去填写 ↓':'看选项 ↓','readPassage jumpAnswer'));
+  if(p.i===1&&board.closest('.ringMatch'))board.querySelector('.qTop').insertAdjacentHTML('beforeend',ib('pause','pause','暂停对局','','readPassage passagePause'));
+ }else board.querySelectorAll('.jumpAnswer,.passagePause').forEach(el=>el.remove());
+ toggleReading(board,open);board.scrollTop=0;
+};
+act.jumpAnswer=(_,button)=>{
+ const board=button.closest('.board');
+ const target=board.querySelector('.answers,.mixInput');
+ if(!target)return;
+ if(button.dataset.back){
+  board.scrollTop=0;button.textContent=button.dataset.back;delete button.dataset.back;
+ }else{
+  board.scrollTop=target.offsetTop-board.querySelector('.qTop').offsetHeight;
+  button.dataset.back=button.textContent;button.textContent='回题干 ↑';
+ }
+};
 function scheduleSoloAI(g,p){
  if(!g||g.mode!=='solo'||p?.i!==1||g.state!=='play'||p.until!==null||!p.questions[p.log.length])return;
  clearTimeout(soloTimer);

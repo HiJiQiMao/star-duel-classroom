@@ -90,6 +90,7 @@ function drawCenter(q){
   card.dataset.pic=q.pic;showArt(card,deck().images,q.pic);
  }
  card.firstElementChild.innerHTML=typeset(q.prompt);
+ card.firstElementChild.scrollTop=0;
 }
 act.zoomProblem=(_,button)=>{
  if(game?.state!=='play')return;

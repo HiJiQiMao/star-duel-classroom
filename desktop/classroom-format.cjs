@@ -7,9 +7,13 @@ function classroomFormat(){
  function verifyBank(d){
   if(!d||!idOK(d.id)||!text(d.name,100)||!d.name.trim()||!text(d.tag??'自选',40)
      ||!Array.isArray(d.list)||d.list.length<2||d.list.length>5000)throw Error('bank');
+  const limits=[2000,500,500,500,500,3000,400,400];
   for(const row of d.list){
-   if(!Array.isArray(row)||row.length<2||row.length>8||!row.every(s=>text(s,400))
+   if(!Array.isArray(row)||row.length<2||row.length>8)throw Error('question');
+   const combined=row[6]==='多选题'||row[6]==='排序题';
+   if(!row.every((s,i)=>text(s,combined&&i===1?4*limits[1]+3:limits[i]))
       ||!row[0].trim()||!row[1].trim())throw Error('question');
+   if(combined&&row[1].split(/[、|｜]/).some(s=>s.length>limits[1]))throw Error('option');
   }
   if(d.subjects!==undefined&&(!Array.isArray(d.subjects)||d.subjects.length!==d.list.length
      ||!d.subjects.every(s=>text(s,40))))throw Error('subjects');

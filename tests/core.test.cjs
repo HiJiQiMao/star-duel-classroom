@@ -18,6 +18,35 @@ const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('
  return {bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
+test('Material questions survive editor, text, drawing and portable storage at the same limits',()=>{
+ const a='甲'.repeat(500),b='乙'.repeat(500),c='丙'.repeat(500),d='丁'.repeat(500);
+ const rows=[['题'.repeat(2000),a,b,c,d,'析'.repeat(3000)],['顺序',[a,b,c,d].join('、'),'','','','','排序题','']];
+ const {list}=prepareRows(rows);
+ assert.deepEqual(json(prepareRows(parseText(asText(list))).list),rows);
+ const bank={id:'long',name:'长材料',list};
+ assert.deepEqual(json(api.changeQuestion(bank,0,rows[0]).list),rows);
+ assert.equal(drawQuestions(bank,1).flat().find(q=>q.kind==='排序题').options.length,4);
+ const verify=()=>require('../desktop/classroom-format.cjs')().banksOnly({decks:[bank],current:'long',unitChanges:{}});
+ assert.deepEqual(json(verify().decks[0].list),rows);
+ for(const [i,j] of [[0,0],[0,1],[0,3],[0,5],[1,1]]){
+  const old=list[i][j];list[i][j]+='长';
+  assert.throws(()=>prepareRows(list,false),/超出 1 个/);
+  assert.throws(verify);list[i][j]=old;
+ }
+});
+test('File review preserves original spreadsheet lines, columns and rejected records without silently discarding them',()=>{
+ const head=['题目','A','B','C','D','答案','解析'];
+ const demo=['案例','甲','乙','丙','丁','B','说明'];
+ const rows=[head,[],demo,[],[],[],[],['案例二','甲','乙','丙'.repeat(501),'丁','D','说明'],['案例三','甲','乙','丙','丁','A','析'.repeat(3020)]];
+ assert.throws(()=>prepareRows(rows),/第 8 行 · D 列「选项 C」.*超出 1 个/);
+ const review={issues:[]},result=prepareRows(rows,true,false,review);
+ assert.equal(result.list.length,1);assert.equal(result.list[0][1],'乙');
+ assert.equal(review.header,head);assert.equal(review.issues[0].row,rows[7]);
+ assert.match(review.issues[1].message,/第 9 行 · G 列「解析」.*超出 20 个/);
+ const more={issues:[],existing:result.list};
+ const append=prepareRows([['案例','另一答案'],['新题','新答案'],['新题','新答案']],true,true,more);
+ assert.equal(more.issues.length,1);assert.equal(append.list.length,1);assert.equal(append.skipped,1);
+});
 
 test('Question pagination is bounded and keeps the current page, its neighbours and both ends',()=>{
  for(const count of [1,2,4,5,6,7,157]){

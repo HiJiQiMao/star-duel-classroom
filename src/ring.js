@@ -123,6 +123,36 @@ const ringStage=(()=>{
   if(palettes.size>2)palettes.delete(palettes.keys().next().value);
   return cache;
  }
+ // A draft never owns a second renderer. Fill the same two palette caches
+ // used by enter(), only when the selection has settled and the main thread is idle.
+ let draft=null;
+ function cancelDraft(){
+  if(!draft)return;
+  draft.detached=true;
+  clearTimeout(draft.timer);
+  if(draft.work)window.cancelIdleCallback?.(draft.work);
+  draft=null;
+ }
+ function warmDraft(){
+  cancelDraft();
+  if(!window.requestIdleCallback||lowFX()||S.rules.stageStyle!=='ring'||screen!=='home')return;
+  const s=draft={work:0,detached:false,units:[]};
+  s.timer=setTimeout(()=>{
+   if(s.detached||document.hidden||screen!=='home'||lowFX()||S.rules.stageStyle!=='ring')return;
+   s.work=window.requestIdleCallback(()=>{
+    if(s.detached||document.hidden||screen!=='home'||lowFX()||modal.open)return;
+    s.work=0;
+    s.units=[0,1].map(i=>arcade.build(heroOf(sideData(i),i),i));
+    s.units[1].twin=s.units[0].hero.id===s.units[1].hero.id;
+    for(const a of s.units){
+     a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);a.combo=preload(3);
+     a.cache=paletteCache(a);
+     wardrobe.equip(a,()=>{});
+    }
+    warmUniforms(s);
+   });
+  },240);
+ }
  const specials=createUltimateMoves({u,smooth,dust,shock});
  function start(s,i,m){
   const a=s.units[i];
@@ -164,7 +194,8 @@ const ringStage=(()=>{
    });
   }
   function prep(slot){
-   s.work=0;if(s.detached||document.hidden||!jobs.length)return;
+   s.work=0;if(s.detached||document.hidden||!jobs.length||lowFX())return;
+   if(s===draft&&(screen!=='home'||modal.open||S.rules.stageStyle!=='ring'))return;
    const [a,id]=jobs[0];
    const sheet=id>=9?a.combo:a.sheet;
    if(s.units.some(u=>u.move||u.hit))return;
@@ -172,7 +203,7 @@ const ringStage=(()=>{
    else if(!sheet.naturalWidth||a.material&&!a.material.complete){
     // A pending portrait must not block the opponent or cause a second dye pass.
     jobs.push(jobs.shift());
-   }else if(slot.timeRemaining()>5){
+   }else if(slot.timeRemaining()>(s===draft?8:5)){
     wardrobe.cel(a,id);jobs.shift();
    }
    if(jobs.length)s.work=window.requestIdleCallback(prep);
@@ -487,5 +518,5 @@ const ringStage=(()=>{
   }
   later();
  }
- return {enter,size,leave,start,paint,syncScore,playerCard,warm,replace,prepareAssist};
+ return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();

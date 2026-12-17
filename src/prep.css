@@ -198,3 +198,5 @@ dialog::backdrop{background:#050b1ebb}
 }
 @media(max-width:400px){nav button{font-size:13px}.galleryHead h1{font-size:18px}}
 
+#status:has(.rejected){flex-wrap:wrap;max-height:15vh;overflow:auto;padding:4px 0}
+.rejected.smallbtn{background:#493823;color:#ffdf99;border:1px solid #937446;border-radius:7px;padding:4px 10px;font-size:13px;cursor:pointer}

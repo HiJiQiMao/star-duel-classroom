@@ -33,6 +33,16 @@ if(!banks.length)banks.push(bank('新题库',[]));
 let active=banks.find(b=>b.id===S.current)||banks[0],view='desk',only=false,batch=false,selected=new Set(),visible=[],issues=[],reveal=true,limit=75;
 let trial=false,checked=false,picks=[],typing='',dirty=false,timer,undo=null,images=new Map(),warnings=[],working=false,localOK=true;
 const loose=prepSession.loose;
+let rejectBatches=[];
+function rejectLinks(container){
+ for(const item of rejectBatches){
+  const button=document.createElement('button');
+  button.type='button';button.className='smallbtn rejected';
+  button.textContent='下载待修改题目（'+item.issues.length+' 行）'+(rejectBatches.length>1?' · '+item.name:'');
+  button.title=item.issues[0].message;
+  button.onclick=()=>downloadIssues(item);container.appendChild(button);
+ }
+}
 const libraryNotice=()=>portableBanks?.status().warning||(!sourceData&&!portableBanks&&!localOK?'浏览器空间不足，请立即导出课件。':'');
 function status(){
  const issue=libraryNotice(),message=active.problem||issue;
@@ -43,7 +53,8 @@ function status(){
   loose.size?loose.size+' 张未配图仅本次打开保留':'',
   sourceData?sourceData.status():portableBanks?'与游戏共用题库 · 保存至课堂数据文件夹':
   webSave.handle||webSave.failed?htmlStatus():'与当前游戏共用题库 · 换电脑前请导出课件'
- ].filter(Boolean).join('　·　')
+ ].filter(Boolean).join('　·　');
+ rejectLinks($('#status'));
 }
 function syncBank(subjectSource=active.original){
  const b=active;
@@ -256,8 +267,8 @@ function edit(mode){
  const isEdit=mode==='edit';oldRow=isEdit?active.at:-1;
  edits=mode==='add'?Array(8).fill(''):[...row()];draftPic=picSrc(edits)||null;
  popup((isEdit?'编辑第 '+(active.at+1)+' 题':mode==='copy'?'复制为新题':'添加题目'),`<div class="row"><label>题型</label><select class="field" id="kind">${questionKinds.map((x,i)=>`<option ${(edits[6]||'单选题')===x?'selected':''}>${x}</option>`).join('')}</select></div>
- <label>题目<textarea class="field" rows="2" id="q0" maxlength="160" placeholder="输入题目内容">${esc(edits[0])}</textarea></label><div id="slot"></div>
- <div id="answers"></div><label>答案解析 <small>选填</small><textarea class="field" rows="2" id="q5" maxlength="400" placeholder="可以写下提示或解题思路">${esc(edits[5])}</textarea></label>`,'保存题目',applyEdit,true);
+ <label>题目 <small>最多 2000 个字符</small><textarea class="field" rows="3" id="q0" placeholder="输入题目内容">${esc(edits[0])}</textarea></label><div id="slot"></div>
+ <div id="answers"></div><label>答案解析 <small>选填，最多 3000 个字符</small><textarea class="field" rows="3" id="q5" placeholder="可以写下提示或解题思路">${esc(edits[5])}</textarea></label>`,'保存题目',applyEdit,true);
  hookImage();
  $('#kind').onchange=()=>{edits[1]=$('#q1')?.value||'';edits[2]=edits[3]=edits[4]='';answerFields()};answerFields();
  if(!edits[1]&&edits[0])$('#q1').focus();else $('#q0').focus()
@@ -580,23 +591,21 @@ function addPhoto(name,src){
  images.set(name,src);return name
 }
 function loadRows(rows,name,kind=''){
- rows=rows.filter(r=>r.some(clean)).map(r=>r.map(clean));if(!rows.length)return;
+ if(!rows.some(r=>r.some(clean)))return;
  autoName||=name;
  if(kind==='c'||detectRoster(rows).head>=0)throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
- const header=rows[0],indexed=/^(?:a|选项\s*a)$/i.test(header[1])&&/^(?:b|选项\s*b)$/i.test(header[2]);
- if(indexed||/^(题目|问题|题干|单词|英文|question|word|prompt)$/i.test(header[0])&&/答案|释义|^中文$|^含义$|^answer$|^meaning$/i.test(header[1]))rows.shift();
- if(rows.some(r=>r.slice(indexed?7:8).some(Boolean)))throw Error('发现多余的列。请使用混合模板，或直接复制 Excel 中对应的列。');
- for(let r of rows){
-  if(indexed){const opts=idxList(4).map(j=>r[j+1]||''),letter=norm(r[5]).toUpperCase(),n=/^[A-D]$/.test(letter)?letters.indexOf(letter):opts.findIndex(x=>norm(x)===norm(letter));if(n<0||!opts[n])throw Error('选择题答案请填 A 至 D 或选项原文');const a=opts.splice(n,1)[0];r=[r[0],a,...opts,r[6]||'']}
-  try{r=prepareRows([r],false,true).list[0]}catch{r=idxList(8).map(i=>r[i]||'');try{r[6]=typeName(r[6],()=>{throw Error()})}catch{}}
-  if(r)pending.push(r)
- }
+ const existing=intent==='append'?active.rows.concat(pending):pending;
+ const review={name,issues:[],existing};
+ const {list,skipped}=prepareRows(rows,true,true,review);
+ if(review.issues.length)rejectBatches.push(review);
+ if(skipped)issue('已合并 '+skipped+' 道重复题');
+ pending.push(...list);
 }
 async function accept(){
  if(working)return;
  const raw=$('#raw').value.trim(),name=clean($('#customName')?.value),files=[...pendingFiles],append=intent==='append';
  if(!raw&&!files.length)return err('请选择文件或粘贴内容');
- resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;
+ resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];
  const submit=$('[data-a="commit"]'),old=submit.textContent;submit.disabled=true;submit.textContent='整理中…';
  const stamp=$('#raw');
  try{
@@ -629,7 +638,7 @@ async function accept(){
  if(stamp!==$('#raw'))return;
  if(!pending.length&&!fixed.size){
   if(unlinked){dismiss();action('gallery');return say('未找到同名题目，请选择图片配给题目。')}
-  throw Error('没有找到题目，请检查表格。')
+  throw Error(rejectBatches[0]?.issues[0].message||'没有找到题目，请检查表格。')
  }
  if(pending.length+(append?active.rows.length:0)>5000)throw Error('一套题库最多 5000 道题。');
  if(unlinked)issue(unlinked+' 张图已放入图片管理。');
@@ -648,9 +657,10 @@ async function accept(){
  }
  b.rows.push(...pending);b.at=first;if(!append)banks.unshift(b);
  dismiss();b.notice=true;changed();openBank(b);
- const missing=issues.filter(Boolean).length;
- say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':'格式检查通过')+(warnings.length?'　'+warnings.join(' '):''),3900)
- }catch(e){err(e.message)}
+ const missing=issues.filter(Boolean).length,excluded=rejectBatches.reduce((n,r)=>n+r.issues.length,0);
+ say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':excluded?'':'格式检查通过')+
+  (excluded?excluded+' 行未导入，可在底部下载检查':'')+(warnings.length?'　'+warnings.join(' '):''),3900)
+ }catch(e){err(e.message);if($('#error'))rejectLinks($('#error'))}
  finally{pending=[];images.clear();working=false;submit.disabled=false;submit.textContent=old}
 }
 function template(){act.mixedTemplate()}

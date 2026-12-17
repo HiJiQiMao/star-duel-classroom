@@ -12,7 +12,8 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .ringZone #dojoLive{z-index:2}
 .ringZone:before,.ringZone:after,.ringMatch .power:before,.ringMatch .power:after{display:none}
 .arena.ringMatch{background:linear-gradient(135deg,#351629,#100e25 47%,#112842)}
-.arena.ringMatch .skyline{height:48%;border-bottom:1px solid #f7c07b8c}
+.arena.ringMatch{--ring-height:48}
+.arena.ringMatch .skyline{height:calc(var(--ring-height)*1%);border-bottom:1px solid #f7c07b8c}
 .arena.ringMatch .arenaBar{position:absolute;inset:auto 0 0;height:11.4%;min-height:29px;background:linear-gradient(#09071f47,#0d0c20ef 61%);padding:0 1.4vw;gap:.5vw}
 .ringTitle{color:#ffeac5;font-size:clamp(13px,min(1.32cqw,4.9cqh),36px);font-weight:800;letter-spacing:.07em}
 .ringTitle svg{height:1.55em;width:1.55em}
@@ -66,7 +67,7 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .dojoCommands .tools span,.coverCommands .tools span,.arena.ringMatch .arenaBar .tools .tools span{display:none}
 }
 @media(max-aspect-ratio:1/1){
- .arena.ringMatch .skyline{height:37%}
+ .arena.ringMatch{--ring-height:37}
  .arena.ringMatch .duelist{--face:0px}
  .ringMatch .matchFace,.arena.ringMatch .gems,.ringTitle i,.dojoCommands .hypeButton span,.ringMatch .arenaBar .btn:not(.hypeButton) span{display:none}
  .arena.ringMatch .power small{grid-column:1/4;max-width:100%;padding:0;font-size:clamp(9px,2.55cqw,16px)}
@@ -84,7 +85,7 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .coverCommands .hypeButton i,.ringTitle svg{display:none}
 }
 @media(max-height:560px) and (orientation:landscape){
- .arena.ringMatch .skyline{height:46%}
+ .arena.ringMatch{--ring-height:46}
  .arena.ringMatch .arenaBar{min-height:26px}
  .arena.ringMatch .arenaBar button{height:24px;min-width:24px}
 }
