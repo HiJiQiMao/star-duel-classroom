@@ -66,24 +66,24 @@ test('Expanded reading still toggles after a rush miss without accepting stale b
  env.act.readPassage(serial,button);assert.equal(button.textContent,'收起');
  assert.equal(p.log.length,1);assert.equal(g.state,'play');
 });
-test('Linked specials use both portraits, pause on the active frame and disappear on undo',()=>{
- const classes=new Set(),bands=[];
- const banner={classList:{add:idle},set textContent(v){bands.length=0},appendChild:b=>bands.push(b),remove:()=>{bands.length=0}};
- const root={querySelector:()=>banner,classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)}};
+test('Ring stage pauses CSS animations cleanly and survives undo without Web Animations',()=>{
+ const classes=new Set(),sparks=[];
+ const spark={remove:()=>{sparks.length=0}};
+ const root={classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)}};
  const el={getContext:()=>({})}; // No getAnimations on this older WebView.
- const env={document:{addEventListener:idle,createElement:()=>({style:{setProperty:idle}})},window:{},act:{},
-  $:()=>el,$$:sel=>sel.includes('.ringCutin')?[banner]:[el],actors:{design:()=>({k:{name:'招式'}})},
+ const env={document:{addEventListener:idle},window:{},act:{},
+  $:()=>el,$$:sel=>sel.includes('.sparkRoute')?sparks:[el],actors:{design:()=>({k:{name:'招式'}})},
   lowFX:()=>false,createUltimateMoves:()=>({start:idle}),esc:String,portrait:h=>h.name,spellOf:h=>h,
   performance:{now:()=>200},requestAnimationFrame:()=>1,cancelAnimationFrame:idle,clearTimeout:idle,
   S:{rules:{stageStyle:'ring',pace:1}},game:{},cinema:{sound:idle},highlights:{clash:idle}};
  const {theatre,ringStage}=vm.runInNewContext(readSource('ring')+'\n'+readSource('theatre')+'\n({theatre,ringStage})',env);
  ringStage.enter=s=>{s.root=root;s.units.forEach((a,i)=>{a.index=i;a.n=0})};
  theatre.mount([{name:'左'},{name:'右'}]);
- theatre.strikeAt(1,true,100);assert.equal(bands.length,1);assert.match(bands[0].innerHTML,/右/);
- theatre.strikeAt(0,true,110);assert.equal(bands.length,2);
- assert.match(bands[0].innerHTML,/左/);assert.match(bands[1].innerHTML,/右/);
+ theatre.strikeAt(1,true,100);
+ theatre.strikeAt(0,true,110);
+ sparks.push(spark);
  theatre.freeze(true);assert.ok(classes.has('stagePaused'));
- assert.match(fs.readFileSync(path.join(src,'ring.css'),'utf8'),/\.stagePaused \.ringCutin\.on[^{}]*\{animation-play-state:paused/);
+ assert.match(fs.readFileSync(path.join(src,'ring.css'),'utf8'),/\.stagePaused \.ashCloud i[^{}]*\{animation-play-state:paused/);
  theatre.freeze(false);assert.ok(!classes.has('stagePaused'));
- theatre.freeze(true);theatre.rewind();theatre.freeze(false);assert.equal(bands.length,0);
+ theatre.freeze(true);theatre.rewind();theatre.freeze(false);assert.equal(sparks.length,0);
 });

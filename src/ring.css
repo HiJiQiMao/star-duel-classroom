@@ -93,23 +93,4 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .ringMatch .forceTrack.danger{background:linear-gradient(180deg,#ff9a9a,#ff2e2e 55%,#ffd0a0)}
 body:not(.lite) .ringMatch .forceTrack.danger{animation:forceDanger .75s ease-in-out infinite alternate}
 @keyframes forceDanger{from{opacity:.82}to{opacity:1}}
-.ringCutin{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0}
-body.lite .ringCutin{display:none}
-.ringCutin.on{animation:cutinSlide .72s cubic-bezier(.16,1,.3,1) forwards}
-.ringCutin .cutinBand{width:116%;height:min(42cqh,158px);display:flex;align-items:center;justify-content:center;gap:min(3cqw,28px);background:linear-gradient(90deg,rgba(7,10,22,.15),rgba(12,16,34,.92) 22%,var(--aura,#ff5b23) 56%,rgba(12,16,34,.92) 84%,rgba(7,10,22,.15));border-block:2px solid var(--glint,#ffe29f);box-shadow:0 8px 34px rgba(0,0,0,.72);transform:skewX(-12deg)}
-.ringCutin .cutinBand.side1{flex-direction:row-reverse}
-.ringCutin .cutinArt{flex:none;width:min(20cqw,180px);height:132%;overflow:hidden;transform:skewX(12deg);-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
-.ringCutin .cutinArt>*{display:block;width:100%;height:100%;object-fit:cover;background-size:var(--zoom,140%) auto;background-position:var(--fx,50%) var(--fy,20%)}
-.ringCutin .cutinTxt{transform:skewX(12deg);text-shadow:0 3px 12px rgba(0,0,0,.85)}
-.ringCutin .side1 .cutinTxt{text-align:right}
-.ringCutin .cutinTxt small{display:block;font-size:clamp(10px,min(1.15cqw,4.2cqh),16px);letter-spacing:.22em;color:var(--glint,#ffe29f);font-weight:800}
-.ringCutin .cutinTxt b{display:block;font-size:clamp(18px,min(3.1cqw,11cqh),44px);font-style:italic;letter-spacing:.1em;color:#fff}
-@keyframes cutinSlide{0%{opacity:0;transform:translate3d(-14%,0,0) scale(1.04)}16%{opacity:1;transform:translate3d(0,0,0) scale(1)}78%{opacity:1;transform:translate3d(1.5%,0,0) scale(1.01)}100%{opacity:0;transform:translate3d(14%,0,0) scale(1.04)}}
-.ringCutin.side1.on{animation-name:cutinSlideR}
-.ringCutin.paired .cutinBand{width:50%;min-width:0;gap:min(2cqw,24px)}
-.ringCutin.paired .cutinArt{width:min(16cqw,168px)}
-.ringCutin.paired .cutinTxt{max-width:25cqw}
-.ringCutin.paired .cutinTxt>*{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:.14em}
-.ringCutin.paired .cutinTxt b{font-size:min(4cqw,11cqh,44px)}
-.ringZone.stagePaused .ringCutin.on,.ringZone.stagePaused .ashCloud i,.ringMatch .ringZone.stagePaused .forceTrack.danger,.ringZone.stagePaused .gems i,.ringZone.stagePaused .gems i::before{animation-play-state:paused}
-@keyframes cutinSlideR{0%{opacity:0;transform:translate3d(14%,0,0) scale(1.04)}16%{opacity:1;transform:translate3d(0,0,0) scale(1)}78%{opacity:1;transform:translate3d(-1.5%,0,0) scale(1.01)}100%{opacity:0;transform:translate3d(-14%,0,0) scale(1.04)}}
+.ringZone.stagePaused .ashCloud i,.ringMatch .ringZone.stagePaused .forceTrack.danger,.ringZone.stagePaused .gems i,.ringZone.stagePaused .gems i::before{animation-play-state:paused}

@@ -338,7 +338,6 @@ const theatre=(()=>{
     s.mix={at:at+next.life*.59,life:next.life*.36};
     if(s.ring&&!s.demo)highlights.clash(game,at+next.life*.52-now);
    }
-   if(s.ring)ringStage.showCutin(s,a);
   }else if(s.demo)play(i?'blue':'red');
   wake(s);return true;
  }
@@ -527,7 +526,7 @@ const theatre=(()=>{
   if(!stage)return;
   for(const a of stage.units){a.move=null;a.hit=null;a.flash=0}
   stage.mix=null;stage.wasIdle=false;
-  $$('.sparkRoute,.ringCutin').forEach(el=>el.remove());
+  $$('.sparkRoute').forEach(el=>el.remove());
   stageAnimations('cancel');
   wake(stage);
  }

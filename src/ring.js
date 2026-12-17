@@ -33,25 +33,6 @@ const ringStage=(()=>{
   el.style.transform=`scaleX(${ratio})`;
   el.closest('.forceTrack')?.classList.toggle('danger',ratio>0&&ratio<=.28);
  }
- function showCutin(s,a){
-  if(lowFX()||!s.root)return;
-  let el=s.root.querySelector('.ringCutin');
-  if(!el){el=document.createElement('div');el.className='ringCutin';el.setAttribute('aria-hidden','true');s.root.appendChild(el)}
-  // The second linked cast replaces the solo banner with both heroes in seat order.
-  const pair=a.move.linked;
-  el.className=pair?'ringCutin paired':'ringCutin side'+a.index;
-  el.textContent='';
-  for(const unit of pair?s.units:[a]){
-   const sp=spellOf(unit.hero),band=document.createElement('div');
-   band.className='cutinBand side'+unit.index;
-   band.style.setProperty('--aura',sp.color);
-   band.style.setProperty('--glint',sp.light);
-   band.innerHTML=`<span class="cutinArt">${portrait(unit.hero)}</span><div class="cutinTxt"><small>${esc(unit.hero.name)} · ${pair?(unit.index+1)+'P':'ULTIMATE'}</small><b>${esc(sp.name)}</b></div>`;
-   el.appendChild(band);
-  }
-  void el.offsetWidth;
-  el.classList.add('on');
- }
  function enter(s,wake){
   streaks[0]=streaks[1]=0;
   s.root=s.canvas.parentNode;s.root.classList.add('ringZone');
@@ -108,7 +89,7 @@ const ringStage=(()=>{
   s.ash?.remove();
   if(s.work)window.cancelIdleCallback?.(s.work);s.detached=true;
   for(const img of sheets)img?.removeEventListener('load',s.loaded);
-  s.root.querySelectorAll('.streak,.ringCutin').forEach(e=>e.remove());
+  s.root.querySelectorAll('.streak').forEach(e=>e.remove());
   s.root.classList.remove('ringZone','stagePaused');delete s.root.dataset.engine;
   if(s.gpu)cinema.detach();
  }
@@ -679,5 +660,5 @@ const ringStage=(()=>{
   }
   later();
  }
- return {enter,size,leave,start,showCutin,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
+ return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();
