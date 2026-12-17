@@ -15,9 +15,54 @@ const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
+test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
+ const rows=[['题目','正确答案','干扰项1'],['apple','苹果','梨子'],['name','姓名','国家']];
+ for(const label of ['说明文阅读','学习指南阅读','说明','题库'])assert.equal(api.prepImportKind([[],...rows],label),'q');
+ assert.equal(api.prepImportKind(rows.slice(1),'英语'),'q');
+ assert.equal(api.prepImportKind([['题型','填写方法']],'填写说明'),'');
+ assert.equal(api.prepImportKind([['待修改表行号','原表行号']],'检查说明'),'');
+ assert.equal(api.prepImportKind([['学号','姓名'],['01','示例同学']]),'c');
+ assert.equal(api.prepImportKind([[],['']]),'');
+});
+test('A missing answer stays a single rejected field, including quoted punctuation or a bad first row',()=>{
+ const prompt='如果今天下雨，应该带什么？';
+ for(const [text,line,question] of [
+  ['题目,正确答案\n'+prompt+'\n问题二,甲\n问题三,乙',2,prompt],
+  ['题目\t正确答案\n'+prompt+'\n问题二\t甲\n问题三\t乙',2,prompt],
+  ['题目,正确答案\n"甲,乙"\n问题二,甲\n问题三,乙',2,'甲,乙'],
+  [prompt+'\n问题二,甲\n问题三,乙',1,prompt]
+ ]){
+  const review={issues:[]},result=prepareRows(parseText(text),true,true,review);
+  assert.deepEqual(json(result.list.map(r=>r[0])),['问题二','问题三']);
+  assert.equal(review.issues.length,1);assert.equal(review.issues[0].line,line);
+  assert.deepEqual(json(review.issues[0].row),[question]);
+ }
+ assert.equal(prepareRows(parseText('一，甲\n二，乙')).list.length,2);
+});
+test('Batch picture matching checks normalized names before modifying any bank',()=>{
+ const file=name=>({name}),embedded=new Map([['题图.png','image']]);
+ assert.throws(()=>api.checkPictureNames([file('Map.PNG'),file('map.png')],embedded),/重名/);
+ assert.throws(()=>api.checkPictureNames([file('题图.PNG')],embedded),/重名/);
+ assert.doesNotThrow(()=>api.checkPictureNames([file('map.png'),file('map2.png')],embedded));
+ assert.equal(embedded.size,1);
+});
+test('Password copies use independent class and team choices and omit old data by default',()=>{
+ const {S}=api,old={teams:S.teams,classes:S.classes};
+ try{
+  S.teams=old.teams.map((t,i)=>({...t,name:'专属队'+i,members:[{name:'阵容同学'+i,face:0}]}));
+  S.classes=[{id:'class1',label:'示例班',people:['班级同学'],progress:{used:['班级同学']}}];
+  const plain=api.protectedLesson(false);
+  assert.doesNotMatch(plain,/专属队|阵容同学|班级同学|示例班/);
+  const roster=api.protectedLesson(true);
+  assert.match(roster,/班级同学/);assert.doesNotMatch(roster,/专属队|阵容同学|progress/);
+  const teams=api.protectedLesson(false,true);
+  assert.match(teams,/阵容同学/);assert.doesNotMatch(teams,/班级同学/);
+  assert.deepEqual(JSON.parse(plain).library.decks,json(S.decks));
+ }finally{Object.assign(S,old)}
+});
 test('Material questions survive editor, text, drawing and portable storage at the same limits',()=>{
  const a='甲'.repeat(500),b='乙'.repeat(500),c='丙'.repeat(500),d='丁'.repeat(500);
  const rows=[['题'.repeat(2000),a,b,c,d,'析'.repeat(3000)],['顺序',[a,b,c,d].join('、'),'','','','','排序题','']];
@@ -281,6 +326,19 @@ test('Party lessons carry only playable heroes and reset names and locks',()=>{
  const seats=api.partySetup(['nova09','custom1','missing'],[{id:'custom1'}]);
  assert.equal(seats.length,12);assert.equal(seats[0].hero,'nova09');assert.equal(seats[1].hero,'custom1');assert.equal(seats[2].hero,'nova21');assert(seats.every(s=>!s.name&&!s.locked));
 });
+test('Tug rechecks the finish line after each undo while paused, for either team',()=>{
+ for(const winner of [0,1]){
+  const g=battleFor('tug',winner?1:3,winner?3:1);
+  const undo=p=>{p.log.pop();api.getScores(p)};
+  assert.ok(!api.pausedFinish(g));
+  undo(g.sides[1-winner]);
+  assert.equal(api.pausedFinish(g),'旗帜到达终点');
+  assert.equal(api.outcome(g),winner);
+  undo(g.sides[winner]);
+  assert.ok(!api.pausedFinish(g));
+ }
+ assert.ok(!api.pausedFinish(battleFor('classic',3,0)));
+});
 test('Tug respects ultimate distance, grid respects lines over points, classic can draw',()=>{
  const g=battleFor('tug',0,3);assert.equal(api.objective(g).pull,-4);assert.equal(api.outcome(g),1);
  assert.equal(api.objective(g).finish,'旗帜到达终点');assert.equal(api.outcome(battleFor('classic',2,2)),-1);
@@ -422,6 +480,18 @@ test('Sampling never mutates the teacher bank, repeats a question, or keeps an e
  assert.equal(api.pairPool(next)[0][0].answer,'新答案');
  assert.equal(api.pairPool(d)[0][0].answer,'解0');
  assert.equal(drawQuestions(next,5000,'randomOne')[0].find(q=>q.prompt==='新题').answer,'新答案');
+});
+test('Solo practice excludes AI mistakes while full review and dual-player practice retain them',()=>{
+ const correct={prompt:'学生答对',right:true},wrong={prompt:'对手答错',right:false};
+ const solo={mode:'solo',sides:[{log:[correct]},{log:[wrong]}]};
+ const index=api.reportIndex(solo);
+ assert.equal(index.all.length,2);assert.equal(index.studentErrors,0);
+ assert.equal(index.wrong.length,0);assert.equal(api.misses(solo).length,0);
+ assert.equal(api.teachingList(solo).length,0);
+ const student={prompt:'学生答错',right:false};
+ const mixed={mode:'solo',sides:[{log:[correct,student]},solo.sides[1]]};
+ assert.deepEqual(json(api.misses(mixed)),[student]);
+ assert.deepEqual(json(api.misses({...mixed,mode:'classic'})),[student,wrong]);
 });
 test('Teacher review merges repeated wrong answers without leaking names or including the AI',()=>{
  const w={prompt:'作者',answer:'甲',chosen:'乙',player:'测试学员',options:['甲','乙','丙','丁']},v={...w,prompt:'新题'};
@@ -743,6 +813,17 @@ test('Expedition offers an independent default roll and keeps number positions a
  }
  assert.equal(api.bossNumberClass({first:8,last:8}).people.length,1);
  assert.equal(api.bossNumberClass({first:1,last:200}).people.length,200);
+});
+test('Boss manual call disappears when answering and replacement requires a second student',()=>{
+ const controls=(phase,c)=>api.bossCallButtons({phase,boss:{c,roll:api.bossRoster(c,{})}});
+ assert.match(controls('think',null),/开始作答/);
+ assert.equal(controls('answer',null),'');
+ const c={id:'one',people:['甲','乙'],progress:{absent:'乙'}};
+ assert.match(controls('think',c),/data-do="bossCall"/);
+ assert.equal(controls('answer',c),'');
+ const change=controls('answer',{...c,progress:{}});
+ assert.match(change,/data-do="bossChange"/);assert.match(change,/data-do="bossChoose"/);
+ assert.doesNotMatch(change,/data-do="bossCall"/);
 });
 test('Boss manual picks retain class positions and share the random attendance round',()=>{
  const state=api.S,prior={classes:state.classes,bossProgress:state.bossProgress};

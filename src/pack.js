@@ -3,16 +3,26 @@ act.packDeck=()=>packDialog(library);
 function courseText(data){
  return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 }
-// When the teacher saves a new HTML with a password, include the current
-// classroom snapshot and preserve any original lesson-specific options.
-function protectedLesson(withNames){
- return courseText({...bundle,id:uid(),library:bankFields(S),roster:withNames?rosterFields(S):undefined,
-  rules:S.rules,coverArt:coverPair().map(h=>h.id)});
+function lessonCast(assigned,withTeams,heroes){
+ const present=new Set([...starters,...heroes].map(h=>h.id));
+ const teams=S.teams.map((t,i)=>({...(withTeams?t:defaults(i)),hero:t.hero}));
+ teams.forEach((t,i)=>{if(!present.has(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
+ return {teams,heroes,partyHeroes:assigned.map((id,i)=>present.has(id)?id:seatDefaults[i])};
+}
+function selectedHeroes(assigned){
+ return gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
+}
+// Never merge in the original lesson. Deleted students, photos and older decks must stay out.
+function protectedLesson(withNames,withTeams=false,withHeroes=false){
+ const assigned=party.map(p=>p.hero);
+ return courseText({id:uid(),startMode:bundle?.startMode,rules:S.rules,coverArt:coverPair().map(h=>h.id),
+  ...lessonCast(assigned,withTeams,withHeroes?selectedHeroes(assigned):[]),
+  library:bankFields(S),roster:withNames?rosterFields(S):undefined});
 }
 function packDialog(back){
  stopVoice();
  const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
- const custom=gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
+ const custom=selectedHeroes(assigned);
  const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
  const include=(id,text)=>'<label class="agree"><input type="checkbox" id="'+id+'">'+text+'</label>';
  const body='<div class="exportForm">'+
@@ -51,10 +61,8 @@ function packDialog(back){
  act.exportGame=()=>{
   if(checked('linkHTML'))return linkHTML(back);
   const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
-  const heroes=checked('withHeroes')?custom:[],teams=S.teams.map((t,i)=>({...(checked('withRoster')?t:defaults(i)),hero:t.hero}));
-  const present=[...starters,...heroes].map(h=>h.id);
-  teams.forEach((t,i)=>{if(!present.includes(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
-  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
+  const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
+  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
   if(checked('withClasses'))data.roster=rosterFields(S);
   if(full)data.library={...bankFields(S),current:selected.id||S.current};
   else{
@@ -63,7 +71,7 @@ function packDialog(back){
    else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
   }
   const json=courseText(data);
-  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster?'-含名单':'');
+  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster||checked('withRoster')?'-含名单':'')+(cast.heroes.length?'-含自定义图':'');
   if(asJSON){
    if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
    download(title+'.json',json,'application/json');

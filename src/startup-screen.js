@@ -29,12 +29,28 @@ async function startWithPassword(startGame){
   host.innerHTML='<section class="pinScreen"><div class="pinCard" aria-labelledby="pinTitle"><div class="pinBrand">星穹对决　·　NOVA</div>'+lockMark+'<div class="pinBody"></div></div></section>';
   return host.querySelector('.pinBody');
  }
- function saveHTML(text,withNames){
+ // At the initial recovery screen the game has not started. Only inspect the
+ // embedded lesson after the recovery code has been verified.
+ function recoveredLesson(){
+  return JSON.parse(document.getElementById('pack').textContent);
+ }
+ function saveHTML(text,withNames,withTeams,withHeroes){
   const encoded=text?btoa(text):'';
-  const lesson=control.lesson?control.lesson(withNames):document.getElementById('pack').textContent;
+  let lesson;
+  if(control.lesson)lesson=control.lesson(withNames,withTeams,withHeroes);
+  else{
+   const data=recoveredLesson();
+   if(data){
+    data.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    if(!withNames)delete data.roster;
+    if(!withTeams)delete data.teams;
+    if(!withHeroes)delete data.heroes;
+   }
+   lesson=JSON.stringify(data).replace(/</g,'\\u003c');
+  }
   const file=new Blob(courseHTML(lesson,encoded),{type:'text/html;charset=utf-8'});
   const link=document.createElement('a');
-  link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames?'-含名单':'')+'.html';
+  link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames||withTeams?'-含名单':'')+(withHeroes?'-含自定义图':'')+'.html';
   link.href=URL.createObjectURL(file);
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),20000);
@@ -91,7 +107,14 @@ async function startWithPassword(startGame){
   const next=(caption,style='main')=>button('submit',caption,style);
   const note=text=>'<p class="pinNote">'+text+'</p>';
   const help=html?'密码随新下载的 HTML 保存，原文件不变。换电脑时请带上新文件。':'设置保存在「游戏文件 → 课堂数据」里，换电脑时复制整个游戏文件夹。';
-  const privacy=html&&control.hasNames?.()?'<label class="pinNames"><input type="checkbox" id="pin-names" '+(control.hadNames?'checked':'')+'>随新文件保存班级名单（含姓名，请勿公开分享）</label>':'';
+  let privacy='';
+  if(html&&(step==='code'||step==='remove')){
+   const saved=control.options?null:recoveredLesson();
+   const options=control.options?.()||{names:saved?.roster?.classes?.length,teams:saved?.teams?.length,heroes:saved?.heroes?.length};
+   const choice=(key,label)=>options[key]?'<label class="pinNames"><input type="checkbox" id="pin-'+key+'">'+label+'</label>':'';
+   privacy=choice('names','随新文件保存班级名单')+choice('teams','保存两队队名、成员姓名和头像')+choice('heroes','保存已选自定义英雄图片和名称');
+   if(privacy)privacy+=note('只带走勾选的个人资料。含姓名或照片的文件请勿公开分享。');
+  }
   const ahead=note('下一步会显示恢复码，请先避开投屏。');
   const credentials=field('new','新密码')+field('repeat','再次输入新密码');
   let body;
@@ -106,7 +129,7 @@ async function startWithPassword(startGame){
    case 'remove':
     body=note('关闭后，任何人都可以直接打开游戏。'+(html?help:''))+privacy+field('current','当前密码')+feedback+row(back,next(html?'下载无密码版':'确认关闭','danger'))+forgot;break;
    case 'recover':
-    body=note('使用上次保存的恢复码重设密码，题库和名单会保留。')+field('current','恢复码',true)+credentials+ahead+feedback+row(back,next('下一步'));break;
+    body=note('使用上次保存的恢复码重设密码。'+(html?'下一步可选择是否保留名单。':'题库和名单会保留。'))+field('current','恢复码',true)+credentials+ahead+feedback+row(back,next('下一步'));break;
    case 'change':
     body=field('current','当前密码')+credentials+ahead+feedback+row(back,next('下一步'))+forgot;break;
    case 'code':
@@ -133,7 +156,8 @@ async function startWithPassword(startGame){
    if(step==='done'){if(locked)show(box,'unlock');else box.close();return}
    if(step==='unlock'){await auth.verify(value('current'));enter();return}
    if(step==='remove'||step==='code'){
-    const copy=html?raw=>saveHTML(raw,box.querySelector('#pin-names')?.checked):null;
+    const checked=key=>!!box.querySelector('#pin-'+key)?.checked;
+    const copy=html?raw=>saveHTML(raw,checked('names'),checked('teams'),checked('heroes')):null;
     if(step==='remove')await auth.disable(value('current'),copy);
     else await pending.confirm(copy);
     control.refresh?.();

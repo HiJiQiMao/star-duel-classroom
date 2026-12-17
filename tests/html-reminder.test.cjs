@@ -21,6 +21,28 @@ function browser(options={}){
  return ui;
 }
 
+test('A full browser keeps linked roster deletion and undo in sync with HTML, with no false success when unlinked',async()=>{
+ const app=fs.readFileSync(path.join(__dirname,'../src/app.js'),'utf8');
+ const saveCode=app.slice(app.indexOf('const savedBlocks='),app.indexOf('function say('));
+ const S={decks:[],current:'mix',unitChanges:{},classes:[{id:'one',label:'一班',people:['示例甲','示例乙']}],history:[]};
+ const original=S.classes,files=[],tick=()=>new Promise(resolve=>setImmediate(resolve));
+ const window={addEventListener(){},showSaveFilePicker:async()=>({name:'最新.html',createWritable:async()=>({
+  async write(blob){files.push(JSON.parse(await blob.text()))},async close(){}
+ })})};
+ const api=vm.runInNewContext([script,saveCode,'({save,linkHTML,htmlStatus,act})'].join('\n'),{
+  S,window,bundle:null,act:{},Blob,uid:()=>'id',coverPair:()=>[],courseText:JSON.stringify,courseHTML:s=>[s],
+  localStorage:{setItem(){throw Error('full')}},storeKey:'demo',selectionSave:0,clearTimeout,queueMicrotask,
+  modal:{open:false},say(){},$$:()=>[]
+ });
+ await api.linkHTML(()=>{});
+ S.classes=[];assert.equal(api.save(),true);await tick();
+ assert.deepEqual(files[1].roster.classes,[]);
+ assert.match(api.htmlStatus(),/已写入.*浏览器空间不足/);
+ S.classes=original;assert.equal(api.save(),true);await tick();
+ assert.deepEqual(files[2].roster.classes,original);
+ api.act.unlinkHTML();S.classes=[];assert.equal(api.save(),false);await tick();
+ assert.equal(files.length,3);
+});
 test('Source folders and desktop apps never offer an HTML save after importing',()=>{
  const bridge={load:()=>({status:'new',token:'new'}),save:()=>({status:'ok',token:'ok'})};
  for(const config of [{sourceMarker:true},{sourceID:'local'},{window:{starDuelBanks:bridge}},

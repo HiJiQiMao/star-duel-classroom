@@ -83,25 +83,45 @@ function rosterFields(s){
  const classes=(s.classes||[]).map(({id,label,people})=>({id,label,people}));
  return {classes,lastClass:classes.some(c=>c.id===s.lastClass)?s.lastClass:classes[0]?.id||''};
 }
-// Keep draw progress local. Indices let a folder reopen without caching a second list of names.
+// Share the existing BOSS stamp. One marker covers the ordered class, not individual names.
+function rosterStamp(people){
+ let stamp=2166136261;
+ for(const name of people)for(let j=0;j<=name.length;j++)stamp=Math.imul(stamp^(name.charCodeAt(j)||0),16777619)>>>0;
+ return stamp;
+}
+// A second PC can edit a folder without changing class IDs or head counts.
+// Only use local indices when the entire ordered roster still matches.
 function restoreClassProgress(state,id){
  if(state.roll?.classId)state.roll=undefined;
  const memory=state.portableProgress;
- if(memory?.id!==id)return;
+ if(memory?.id!==id)return '';
+ let reset=false;
  for(const c of state.classes){
-  const p=memory.records?.[c.id];if(!p||p.count!==c.people.length)continue;
-  const names=indices=>indices.map(i=>c.people[i]).filter(Boolean);
-  c.progress={round:p.round,used:names(p.used),absent:names(p.absent).join('、')};
-  if(p.playing)state.roll={...c.progress,single:p.single,type:'names',first:1,last:40,names:c.people.join('\n'),classId:c.id,classTitle:c.label};
+  const p=memory.records?.[c.id];if(!p)continue;
+  if(p.count===c.people.length&&p.stamp===rosterStamp(c.people)&&Array.isArray(p.used)&&Array.isArray(p.absent)){
+   const names=indices=>indices.filter(i=>Number.isInteger(i)&&i>=0&&i<c.people.length).map(i=>c.people[i]);
+   c.progress={round:p.round,used:names(p.used),absent:names(p.absent).join('、')};
+  }else{
+   delete c.progress;
+   if(p.used?.length||p.absent?.length||p.round>1)reset=true;
+  }
+  if(p.playing)state.roll={round:1,used:[],absent:'',...c.progress,single:!!p.single||c.people.length===1,
+   type:'names',first:1,last:40,names:c.people.join('\n'),classId:c.id,classTitle:c.label};
  }
+ return reset?'名单有变动或来自旧版，相关班级已重新开始抽签，请核对排除名单。':'';
 }
 function classProfile(s,id,host){
  const records={};
  for(const c of s.classes||[]){
   const playing=s.roll?.classId===c.id,p=playing?s.roll:c.progress;
   if(!p)continue;
-  const ids=names=>names.map(n=>c.people.indexOf(n)).filter(i=>i>=0);
-  records[c.id]={count:c.people.length,round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
+  const ids=names=>names.map(n=>{
+   const i=c.people.indexOf(n);
+   if(i>=0)return i;
+   const key=norm(n);
+   return c.people.findIndex(name=>norm(name)===key);
+  }).filter(i=>i>=0);
+  records[c.id]={count:c.people.length,stamp:rosterStamp(c.people),round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
  }
  return {...s,classes:host.classes,lastClass:host.lastClass,roll:s.roll?.classId?host.roll:s.roll,
   portableProgress:{id,records}};
@@ -123,7 +143,8 @@ function openPortableClasses(bridge,state){
    }
   }catch{}
   Object.assign(state,rosterFields(incoming));previous=state.classes;selected=state.lastClass;
-  restoreClassProgress(state,disk.id);
+  const notice=restoreClassProgress(state,disk.id);
+  if(notice&&!warning&&!portableBanks?.status().warning)queueMicrotask(()=>say(notice,6500));
  }
  function profile(s){
   return active?classProfile(s,disk.id,host):s;

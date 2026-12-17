@@ -4,7 +4,10 @@ function parseText(raw){
  let source=raw.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');
  const start=source.search(/\S/),end=source.indexOf('\n',start);
  const sample=start<0?'':source.slice(source.lastIndexOf('\n',start)+1,end<0?source.length:end);
- const sep=sample.includes('\t')?'\t':sample.includes(',')?',':sample.includes('，')?'，':null;
+ // A missing answer on the first line can leave only punctuation in the question.
+ const example=sample.includes('\t')||sample.includes(',')?sample:
+  source.slice(end+1,end+8193).split('\n',5).find(s=>/[\t,]/.test(s))||sample;
+ const sep=example.includes('\t')?'\t':example.includes(',')?',':sample.includes('，')?'，':null;
  if(!sep)return source.split('\n').map(s=>s.trim().split(/\s*(?:[|｜：:]|—| - |\s{2,}|\s+(?=[\u3400-\u9fff]))\s*/u));
  const rows=[];let line=[],field='',quoted=false;
  for(let i=0;i<=source.length;i++){
@@ -14,9 +17,8 @@ function parseText(raw){
   if(!quoted&&(c===sep||c==='\n')){
    line.push(field);field='';
    if(c==='\n'){
-    if(line.length===1&&(sep===','||sep==='，'||sep==='\t')){
-     const m=line[0].match(/^(.+?)[，,\t](.+)$/);if(m)line=[m[1],m[2]];
-    }
+    // A single-field row may be a complete reading question containing
+    // punctuation. Real delimiters have already been split above.
     rows.push(line);line=[];
    }
   }else field+=c;

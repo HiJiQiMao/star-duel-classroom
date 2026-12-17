@@ -183,7 +183,7 @@ act.classroomList=where=>{
   S.classes=editing?prev.map(c=>c===editing?chosen:c):[...prev,chosen];
   const prior=S.lastClass;S.lastClass=chosen.id;
   const saved=save(),added=!editing;
-  if(!saved&&!(standaloneHTML()&&(added||webSave.handle))){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  if(!saved&&!(standaloneHTML()&&added)){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
   undoClasses=null;
   if(current&&draw){pair=null;pairCounted=false;rollForm={...S.roll};drawRoom()}
   session=null;picked.length=0;

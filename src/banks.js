@@ -42,7 +42,7 @@ function leaveLibrary(){
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
 act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
-function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
+function commitDeck(next,message,{reset=false,restore=false,imported=false,focusRow}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
  const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
@@ -51,9 +51,16 @@ function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
  viewed=deckById(id)||deck();
  checkedRows=null;
  if(reset||restore||!next)resetPage();
+ if(reset&&focusRow!=null)pageNo=Math.floor(focusRow/pageSize);
+ function reopen(){
+  library();
+  if(focusRow==null)return;
+  const target=$('[data-do="editQuestion"][data-v="'+focusRow+'"]');
+  if(target){target.closest('tr').classList.add('justEdited');target.scrollIntoView({block:'nearest'})}
+ }
  const saved=save();
- if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',library,saved))return;
- library();say(message);
+ if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',reopen,saved))return;
+ reopen();say(message);
 }
 act.undoBank=()=>{
  if(!undoBank)return;
@@ -242,9 +249,6 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
   catch(e){$('#rowError').textContent=e.message;$('#rowError').scrollIntoView({block:'nearest'});return}
   const match=norm(next.list[i].slice(0,2).join(' ')).includes(norm(search));
   const reveal=adding||!match;
-  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal,imported:!!info.pic&&info.pic!==original[7]});
-  if(reveal){pageNo=Math.floor(i/pageSize);displayRows()}
-  const target=$(`[data-do="editQuestion"][data-v="${i}"]`);
-  if(target){target.closest('tr').classList.add('justEdited');target.scrollIntoView({block:'nearest'})}
+  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal,imported:!!info.pic&&info.pic!==original[7],focusRow:i});
  };
 }

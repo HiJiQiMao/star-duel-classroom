@@ -3170,12 +3170,28 @@ async function startWithPassword(startGame){
   host.innerHTML='<section class="pinScreen"><div class="pinCard" aria-labelledby="pinTitle"><div class="pinBrand">星穹对决　·　NOVA</div>'+lockMark+'<div class="pinBody"></div></div></section>';
   return host.querySelector('.pinBody');
  }
- function saveHTML(text,withNames){
+ // At the initial recovery screen the game has not started. Only inspect the
+ // embedded lesson after the recovery code has been verified.
+ function recoveredLesson(){
+  return JSON.parse(document.getElementById('pack').textContent);
+ }
+ function saveHTML(text,withNames,withTeams,withHeroes){
   const encoded=text?btoa(text):'';
-  const lesson=control.lesson?control.lesson(withNames):document.getElementById('pack').textContent;
+  let lesson;
+  if(control.lesson)lesson=control.lesson(withNames,withTeams,withHeroes);
+  else{
+   const data=recoveredLesson();
+   if(data){
+    data.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    if(!withNames)delete data.roster;
+    if(!withTeams)delete data.teams;
+    if(!withHeroes)delete data.heroes;
+   }
+   lesson=JSON.stringify(data).replace(/</g,'\\u003c');
+  }
   const file=new Blob(courseHTML(lesson,encoded),{type:'text/html;charset=utf-8'});
   const link=document.createElement('a');
-  link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames?'-含名单':'')+'.html';
+  link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames||withTeams?'-含名单':'')+(withHeroes?'-含自定义图':'')+'.html';
   link.href=URL.createObjectURL(file);
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),20000);
@@ -3232,7 +3248,14 @@ async function startWithPassword(startGame){
   const next=(caption,style='main')=>button('submit',caption,style);
   const note=text=>'<p class="pinNote">'+text+'</p>';
   const help=html?'密码随新下载的 HTML 保存，原文件不变。换电脑时请带上新文件。':'设置保存在「游戏文件 → 课堂数据」里，换电脑时复制整个游戏文件夹。';
-  const privacy=html&&control.hasNames?.()?'<label class="pinNames"><input type="checkbox" id="pin-names" '+(control.hadNames?'checked':'')+'>随新文件保存班级名单（含姓名，请勿公开分享）</label>':'';
+  let privacy='';
+  if(html&&(step==='code'||step==='remove')){
+   const saved=control.options?null:recoveredLesson();
+   const options=control.options?.()||{names:saved?.roster?.classes?.length,teams:saved?.teams?.length,heroes:saved?.heroes?.length};
+   const choice=(key,label)=>options[key]?'<label class="pinNames"><input type="checkbox" id="pin-'+key+'">'+label+'</label>':'';
+   privacy=choice('names','随新文件保存班级名单')+choice('teams','保存两队队名、成员姓名和头像')+choice('heroes','保存已选自定义英雄图片和名称');
+   if(privacy)privacy+=note('只带走勾选的个人资料。含姓名或照片的文件请勿公开分享。');
+  }
   const ahead=note('下一步会显示恢复码，请先避开投屏。');
   const credentials=field('new','新密码')+field('repeat','再次输入新密码');
   let body;
@@ -3247,7 +3270,7 @@ async function startWithPassword(startGame){
    case 'remove':
     body=note('关闭后，任何人都可以直接打开游戏。'+(html?help:''))+privacy+field('current','当前密码')+feedback+row(back,next(html?'下载无密码版':'确认关闭','danger'))+forgot;break;
    case 'recover':
-    body=note('使用上次保存的恢复码重设密码，题库和名单会保留。')+field('current','恢复码',true)+credentials+ahead+feedback+row(back,next('下一步'));break;
+    body=note('使用上次保存的恢复码重设密码。'+(html?'下一步可选择是否保留名单。':'题库和名单会保留。'))+field('current','恢复码',true)+credentials+ahead+feedback+row(back,next('下一步'));break;
    case 'change':
     body=field('current','当前密码')+credentials+ahead+feedback+row(back,next('下一步'))+forgot;break;
    case 'code':
@@ -3274,7 +3297,8 @@ async function startWithPassword(startGame){
    if(step==='done'){if(locked)show(box,'unlock');else box.close();return}
    if(step==='unlock'){await auth.verify(value('current'));enter();return}
    if(step==='remove'||step==='code'){
-    const copy=html?raw=>saveHTML(raw,box.querySelector('#pin-names')?.checked):null;
+    const checked=key=>!!box.querySelector('#pin-'+key)?.checked;
+    const copy=html?raw=>saveHTML(raw,checked('names'),checked('teams'),checked('heroes')):null;
     if(step==='remove')await auth.disable(value('current'),copy);
     else await pending.confirm(copy);
     control.refresh?.();
@@ -4309,7 +4333,9 @@ function save(){
  try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
  catch{
   sourceData?.cached(false);
-  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
+  // A linked file is a separate save destination. Keep exactly the snapshot
+  // queued for it, including deletes, undo, imports and edits.
+  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function'&&trackHTMLChanges(false))return true;
   queueMicrotask(()=>{
    if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
   });
@@ -4477,25 +4503,45 @@ function rosterFields(s){
  const classes=(s.classes||[]).map(({id,label,people})=>({id,label,people}));
  return {classes,lastClass:classes.some(c=>c.id===s.lastClass)?s.lastClass:classes[0]?.id||''};
 }
-// Keep draw progress local. Indices let a folder reopen without caching a second list of names.
+// Share the existing BOSS stamp. One marker covers the ordered class, not individual names.
+function rosterStamp(people){
+ let stamp=2166136261;
+ for(const name of people)for(let j=0;j<=name.length;j++)stamp=Math.imul(stamp^(name.charCodeAt(j)||0),16777619)>>>0;
+ return stamp;
+}
+// A second PC can edit a folder without changing class IDs or head counts.
+// Only use local indices when the entire ordered roster still matches.
 function restoreClassProgress(state,id){
  if(state.roll?.classId)state.roll=undefined;
  const memory=state.portableProgress;
- if(memory?.id!==id)return;
+ if(memory?.id!==id)return '';
+ let reset=false;
  for(const c of state.classes){
-  const p=memory.records?.[c.id];if(!p||p.count!==c.people.length)continue;
-  const names=indices=>indices.map(i=>c.people[i]).filter(Boolean);
-  c.progress={round:p.round,used:names(p.used),absent:names(p.absent).join('、')};
-  if(p.playing)state.roll={...c.progress,single:p.single,type:'names',first:1,last:40,names:c.people.join('\n'),classId:c.id,classTitle:c.label};
+  const p=memory.records?.[c.id];if(!p)continue;
+  if(p.count===c.people.length&&p.stamp===rosterStamp(c.people)&&Array.isArray(p.used)&&Array.isArray(p.absent)){
+   const names=indices=>indices.filter(i=>Number.isInteger(i)&&i>=0&&i<c.people.length).map(i=>c.people[i]);
+   c.progress={round:p.round,used:names(p.used),absent:names(p.absent).join('、')};
+  }else{
+   delete c.progress;
+   if(p.used?.length||p.absent?.length||p.round>1)reset=true;
+  }
+  if(p.playing)state.roll={round:1,used:[],absent:'',...c.progress,single:!!p.single||c.people.length===1,
+   type:'names',first:1,last:40,names:c.people.join('\n'),classId:c.id,classTitle:c.label};
  }
+ return reset?'名单有变动或来自旧版，相关班级已重新开始抽签，请核对排除名单。':'';
 }
 function classProfile(s,id,host){
  const records={};
  for(const c of s.classes||[]){
   const playing=s.roll?.classId===c.id,p=playing?s.roll:c.progress;
   if(!p)continue;
-  const ids=names=>names.map(n=>c.people.indexOf(n)).filter(i=>i>=0);
-  records[c.id]={count:c.people.length,round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
+  const ids=names=>names.map(n=>{
+   const i=c.people.indexOf(n);
+   if(i>=0)return i;
+   const key=norm(n);
+   return c.people.findIndex(name=>norm(name)===key);
+  }).filter(i=>i>=0);
+  records[c.id]={count:c.people.length,stamp:rosterStamp(c.people),round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
  }
  return {...s,classes:host.classes,lastClass:host.lastClass,roll:s.roll?.classId?host.roll:s.roll,
   portableProgress:{id,records}};
@@ -4517,7 +4563,8 @@ function openPortableClasses(bridge,state){
    }
   }catch{}
   Object.assign(state,rosterFields(incoming));previous=state.classes;selected=state.lastClass;
-  restoreClassProgress(state,disk.id);
+  const notice=restoreClassProgress(state,disk.id);
+  if(notice&&!warning&&!portableBanks?.status().warning)queueMicrotask(()=>say(notice,6500));
  }
  function profile(s){
   return active?classProfile(s,disk.id,host):s;
@@ -5867,7 +5914,10 @@ function parseText(raw){
  let source=raw.replace(/^\ufeff/,'').replace(/\r\n?/g,'\n');
  const start=source.search(/\S/),end=source.indexOf('\n',start);
  const sample=start<0?'':source.slice(source.lastIndexOf('\n',start)+1,end<0?source.length:end);
- const sep=sample.includes('\t')?'\t':sample.includes(',')?',':sample.includes('，')?'，':null;
+ // A missing answer on the first line can leave only punctuation in the question.
+ const example=sample.includes('\t')||sample.includes(',')?sample:
+  source.slice(end+1,end+8193).split('\n',5).find(s=>/[\t,]/.test(s))||sample;
+ const sep=example.includes('\t')?'\t':example.includes(',')?',':sample.includes('，')?'，':null;
  if(!sep)return source.split('\n').map(s=>s.trim().split(/\s*(?:[|｜：:]|—| - |\s{2,}|\s+(?=[\u3400-\u9fff]))\s*/u));
  const rows=[];let line=[],field='',quoted=false;
  for(let i=0;i<=source.length;i++){
@@ -5877,9 +5927,8 @@ function parseText(raw){
   if(!quoted&&(c===sep||c==='\n')){
    line.push(field);field='';
    if(c==='\n'){
-    if(line.length===1&&(sep===','||sep==='，'||sep==='\t')){
-     const m=line[0].match(/^(.+?)[，,\t](.+)$/);if(m)line=[m[1],m[2]];
-    }
+    // A single-field row may be a complete reading question containing
+    // punctuation. Real delimiters have already been split above.
     rows.push(line);line=[];
    }
   }else field+=c;
@@ -6317,7 +6366,7 @@ function leaveLibrary(){
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
 act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
-function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
+function commitDeck(next,message,{reset=false,restore=false,imported=false,focusRow}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
  const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
@@ -6326,9 +6375,16 @@ function commitDeck(next,message,{reset=false,restore=false,imported=false}={}){
  viewed=deckById(id)||deck();
  checkedRows=null;
  if(reset||restore||!next)resetPage();
+ if(reset&&focusRow!=null)pageNo=Math.floor(focusRow/pageSize);
+ function reopen(){
+  library();
+  if(focusRow==null)return;
+  const target=$('[data-do="editQuestion"][data-v="'+focusRow+'"]');
+  if(target){target.closest('tr').classList.add('justEdited');target.scrollIntoView({block:'nearest'})}
+ }
  const saved=save();
- if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',library,saved))return;
- library();say(message);
+ if(imported&&offerHTMLSave('已更新「'+viewed.name+'」 · '+viewed.list.length+' 道题',reopen,saved))return;
+ reopen();say(message);
 }
 act.undoBank=()=>{
  if(!undoBank)return;
@@ -6517,10 +6573,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
   catch(e){$('#rowError').textContent=e.message;$('#rowError').scrollIntoView({block:'nearest'});return}
   const match=norm(next.list[i].slice(0,2).join(' ')).includes(norm(search));
   const reveal=adding||!match;
-  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal,imported:!!info.pic&&info.pic!==original[7]});
-  if(reveal){pageNo=Math.floor(i/pageSize);displayRows()}
-  const target=$(`[data-do="editQuestion"][data-v="${i}"]`);
-  if(target){target.closest('tr').classList.add('justEdited');target.scrollIntoView({block:'nearest'})}
+  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal,imported:!!info.pic&&info.pic!==original[7],focusRow:i});
  };
 }
 
@@ -6583,16 +6636,26 @@ act.packDeck=()=>packDialog(library);
 function courseText(data){
  return JSON.stringify(data).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 }
-// When the teacher saves a new HTML with a password, include the current
-// classroom snapshot and preserve any original lesson-specific options.
-function protectedLesson(withNames){
- return courseText({...bundle,id:uid(),library:bankFields(S),roster:withNames?rosterFields(S):undefined,
-  rules:S.rules,coverArt:coverPair().map(h=>h.id)});
+function lessonCast(assigned,withTeams,heroes){
+ const present=new Set([...starters,...heroes].map(h=>h.id));
+ const teams=S.teams.map((t,i)=>({...(withTeams?t:defaults(i)),hero:t.hero}));
+ teams.forEach((t,i)=>{if(!present.has(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
+ return {teams,heroes,partyHeroes:assigned.map((id,i)=>present.has(id)?id:seatDefaults[i])};
+}
+function selectedHeroes(assigned){
+ return gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
+}
+// Never merge in the original lesson. Deleted students, photos and older decks must stay out.
+function protectedLesson(withNames,withTeams=false,withHeroes=false){
+ const assigned=party.map(p=>p.hero);
+ return courseText({id:uid(),startMode:bundle?.startMode,rules:S.rules,coverArt:coverPair().map(h=>h.id),
+  ...lessonCast(assigned,withTeams,withHeroes?selectedHeroes(assigned):[]),
+  library:bankFields(S),roster:withNames?rosterFields(S):undefined});
 }
 function packDialog(back){
  stopVoice();
  const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
- const custom=gallery.filter(h=>assigned.includes(h.id)||S.teams.some(t=>t.hero===h.id));
+ const custom=selectedHeroes(assigned);
  const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
  const include=(id,text)=>'<label class="agree"><input type="checkbox" id="'+id+'">'+text+'</label>';
  const body='<div class="exportForm">'+
@@ -6631,10 +6694,8 @@ function packDialog(back){
  act.exportGame=()=>{
   if(checked('linkHTML'))return linkHTML(back);
   const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
-  const heroes=checked('withHeroes')?custom:[],teams=S.teams.map((t,i)=>({...(checked('withRoster')?t:defaults(i)),hero:t.hero}));
-  const present=[...starters,...heroes].map(h=>h.id);
-  teams.forEach((t,i)=>{if(!present.includes(t.hero))t.hero=starters.find(s=>s.id!==teams[1-i].hero).id});
-  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,partyHeroes:assigned.map((id,i)=>present.includes(id)?id:seatDefaults[i]),coverArt:coverPair().map(h=>h.id),teams,heroes};
+  const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
+  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
   if(checked('withClasses'))data.roster=rosterFields(S);
   if(full)data.library={...bankFields(S),current:selected.id||S.current};
   else{
@@ -6643,7 +6704,7 @@ function packDialog(back){
    else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
   }
   const json=courseText(data);
-  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster?'-含名单':'');
+  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster||checked('withRoster')?'-含名单':'')+(cast.heroes.length?'-含自定义图':'');
   if(asJSON){
    if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
    download(title+'.json',json,'application/json');
@@ -6657,7 +6718,7 @@ function packDialog(back){
 
 // The browser can update a chosen file only after a teacher grants access.
 // The handle is deliberately kept in memory for this tab, never in an export.
-const webSave={handle:null,revision:0,written:0,writing:false,failed:false};
+const webSave={handle:null,revision:0,written:0,writing:false,failed:false,localFull:false};
 function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass]}
 let lastWebRefs=classroomRefs();
 const sourceData=typeof sourceID==='string'&&sourceID?openSourceData(sourceID):null;
@@ -6721,7 +6782,7 @@ function offerHTMLSave(summary,back,localOK){
   saving=true;button.disabled=toggle.disabled=true;problem.hidden=true;
   try{
    webSave.handle=await chooseHTMLFile();
-   webSave.revision++;
+   lastWebRefs=classroomRefs();webSave.revision++;
    button.textContent='正在保存…';
    await writeLinkedHTML(false);
    if(webSave.failed)throw Error('write');
@@ -6743,7 +6804,7 @@ function htmlStatus(){
  if(sourceData)return sourceData.status();
  if(webSave.failed)return '写入失败。请检查存储空间并重新导出，原网页未更新。';
  if(webSave.writing)return '正在保存题库和班级名单，请等到保存完成再关窗口。';
- if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。换电脑时请复制这份文件。'+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
+ if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。'+(webSave.localFull?'浏览器空间不足，下次请打开这份文件。':'换电脑时请复制这份文件。')+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
  return '修改已保存在本机';
 }
 function htmlStorageBanner(inClass=false,where='library'){
@@ -6759,16 +6820,21 @@ function showWebStatus(){
   el.textContent=htmlStatus();el.parentElement.classList.toggle('warning',webSave.failed);
  }
  for(const el of $$('[data-stop-web]')){el.hidden=!webSave.handle;el.disabled=webSave.writing}
+ for(const host of $$('#prepHost'))host.dispatchEvent(new Event('websave'));
 }
 act.unlinkHTML=()=>{
  if(webSave.writing)return;
  webSave.handle=null;webSave.failed=false;showWebStatus();say('已停止自动保存，已写入的文件保留');
 };
-function trackHTMLChanges(){
+function trackHTMLChanges(localOK=true){
+ webSave.localFull=!localOK;
  const refs=classroomRefs();
- if(refs.every((x,i)=>x===lastWebRefs[i]))return;
+ if(refs.every((x,i)=>x===lastWebRefs[i]))return false;
+ if(!localOK&&!webSave.handle)return false;
  lastWebRefs=refs;webSave.revision++;
- if(webSave.handle)writeLinkedHTML();
+ if(!webSave.handle)return false;
+ writeLinkedHTML();
+ return !!webSave.handle;
 }
 async function writeLinkedHTML(announce=true){
  if(webSave.writing||!webSave.handle)return;
@@ -6792,7 +6858,7 @@ async function linkHTML(back){
  if(webSave.writing)return say('请先等本次文件写入完成');
  try{
   const handle=await chooseHTMLFile();
-  webSave.handle=handle;webSave.revision++;back();await writeLinkedHTML();
+  webSave.handle=handle;lastWebRefs=classroomRefs();webSave.revision++;back();await writeLinkedHTML();
  }catch(err){if(err.name!=='AbortError')say('无法选择写入位置，请取消自动保存并直接导出 HTML。',4800)}
 }
 window.addEventListener('beforeunload',event=>{
@@ -7348,14 +7414,19 @@ function pauseForPanel(openPanel){
  const g=game;g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
  g.state='paused';highlights.clear();rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();openPanel();
 }
+// A teacher may undo both teams in one pause. Check the final scores before accepting any new input.
+const pausedFinish=g=>g.mode==='tug'&&objective(g).finish;
 function pausePanel(){
  if(game.mode==='boss')return bossPause(game);
  if(game.mode==='pairs')return pausePairs(game);
  const g=game,both=g.mode==='rush'||g.mode==='grid';
+ const finish=pausedFinish(g);
  const controls=(v,undo,skip)=>`<div class="row">${btn('undo','撤回上题','sm',v,undo?'':'disabled')}${g.finish==='first'?'':btn('skip','跳过本题','sm',v,skip?'':'disabled')}</div>`;
  const common=both?controls('both',g.sides.some(p=>p.log.length),g.phase==='answer'):'';
  const note=g.finish==='first'?'先答完获胜，答错也计进度。竞速中可撤回，不能跳题。':g.mode==='grid'?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
- panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,p.log.length,p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${note}按空格继续。</p>`,btn('quit','退出')+btn('end','提前结算')+'<i class="fill"></i>'+btn('resume',icon('play')+'继续游戏','primary'),{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
+ const tip=finish?'旗帜已到终点。可继续撤回，或按空格结算。':note+'按空格继续。';
+ const actions=btn('quit','退出')+(finish?'':btn('end','提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
+ panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,p.log.length,!finish&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
 }
 act.pause=paused;
 act.undo=v=>{
@@ -7363,11 +7434,17 @@ act.undo=v=>{
  const p=g.sides[+v];if(!p.log.length)return;p.log.pop();p.until=null;getScores(p);scoreView(p);showQuestion(p);updateMission(g);pausePanel();
 };
 act.skip=v=>{
- const g=game;if(g?.state!=='paused'||g.finish==='first')return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
+ const g=game;if(g?.state!=='paused'||g.finish==='first'||pausedFinish(g))return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
  const p=g.sides[+v];if(!p.questions[p.log.length]||p.until!==null)return;appendSkip(p);showQuestion(p);
  if(queuesDone(g))return finishEarly(completedLabel(g));pausePanel();
 };
-act.resume=()=>{if(!game||game.state!=='paused')return;dismiss();game.start=performance.now()-game.elapsed;game.state='play';theatre.freeze(false);syncMix();if(game.mode==='solo')scheduleSoloAI(game,game.sides[1]);play('go');tick()};
+act.resume=()=>{
+ const g=game;if(!g||g.state!=='paused')return;
+ const finish=pausedFinish(g);
+ if(finish)return finishEarly(finish);
+ dismiss();g.start=performance.now()-g.elapsed;g.state='play';theatre.freeze(false);syncMix();
+ if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);play('go');tick();
+};
 function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reason=reason;settle()}
 act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':game.finish==='first'?'<p>尚无人答完，按已答题数排名。题数相同再比总分。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
 act.quit=()=>confirmBox('退出对战','<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
@@ -7535,22 +7612,23 @@ function resultDetail(r){
 let reportDate;
 const fmtDate=n=>(reportDate??=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})).format(new Date(n));
 // Reports are immutable snapshots. Store references, not expanded copies of every answer.
-// A review window needs only one page. Export and practice still use every record.
+// Full reviews keep both sides. Only student mistakes belong in practice and teaching.
 const reportIndexes=new WeakMap();
 function reportIndex(r){
  let cached=reportIndexes.get(r);if(cached)return cached;
- const all=[],wrong=[];let studentErrors=0;
+ const all=[],wrong=[];
  r.sides.forEach((s,i)=>{
   for(let n=0;n<s.log.length;n++){
    const q=s.log[n];if(q.missed)continue;
    const ref={i,n};all.push(ref);
-   if(!q.right){wrong.push(ref);if(r.mode!=='solo'||i===0)studentErrors++}
+   if(!q.right&&(r.mode!=='solo'||i===0))wrong.push(ref);
   }
  });
- cached={all,wrong,studentErrors};reportIndexes.set(r,cached);return cached;
+ cached={all,wrong,studentErrors:wrong.length};reportIndexes.set(r,cached);return cached;
 }
 function answerRecord(r,{i,n}){const side=r.sides[i];return {...side.log[n],team:side.name,i,n}}
 const misses=r=>reportIndex(r).wrong.map(({i,n})=>r.sides[i].log[n]);
+const soloPractice=r=>r.mode==='randomOne'||r.mode==='solo';
 act.review=()=>review(false);
 function review(only,page=0){
  const r=lastReport,{all,wrong}=reportIndex(r),refs=only?wrong:all;
@@ -7561,7 +7639,7 @@ function review(only,page=0){
  act.flipReview=v=>review(only,page+Number(v));
  act.lecture=()=>openLecture(r,()=>review(only,page));
  panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''))}${btn('wrongOnly','错题 '+wrong.length,'sm '+(only?'primary':''))}</div></div>
- ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+typeset(q.chosen):'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',r.mode==='randomOne'?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
+ ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+typeset(q.chosen):'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',soloPractice(r)?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
 }
 act.wrongOnly=()=>review(true);
 // Export directly from the original logs. Avoid cloning answers, hero data and
@@ -7619,7 +7697,7 @@ function practiceCard(){
   p.picks=[];p.pad=null;p.i=0;p.stamp=p.n;
  }
  const done=p.chosen>=0;
- panel(icon('bolt')+`${lastReport.mode==='randomOne'?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:lastReport.mode==='randomOne'?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
+ panel(icon('bolt')+`${soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
 }
 act.practiceInput=v=>{
  const p=practice;if(!p||p.chosen!==-1)return;
@@ -7973,8 +8051,7 @@ function bossRoster(c,state=S){
  const blocked=new Set(splitNames(absent||'').map(norm));
  const eligible=idxList(c.people.length).filter(i=>!blocked.has(norm(c.people[i])));
  // Keep only indices in the local profile. Reordered or edited rosters restart fairly.
- let stamp=2166136261;
- for(const name of c.people)for(let j=0;j<=name.length;j++)stamp=Math.imul(stamp^(name.charCodeAt(j)||0),16777619)>>>0;
+ const stamp=rosterStamp(c.people);
  const saved=state.bossProgress?.find?.(x=>x.id===c.id&&x.stamp===stamp);
  const used=Array.isArray(saved?.used)?saved.used.filter(i=>eligible.includes(i)):[];
  return {id:c.id,stamp,eligible,used,last:saved?.last??-1,absent:c.people.length-eligible.length};
@@ -8085,7 +8162,7 @@ function bossQuestion(g){
  if(h!==b.hero){b.hero=h;theatre.replace(0,h);$('#expFace').innerHTML=portrait(h)}
  bossHud(g);theatre.prepareAssist(bossStrike(b,p.chain,true).action);showQuestion(p);
  bossLockBoard(b.roll.eligible.length?'先想好答案，倒计时结束自动抽签':'先想好答案，倒计时后请老师点名');
- $('#expCall').innerHTML=bossCallButtons(b);
+ $('#expCall').innerHTML=bossCallButtons(g);
  $('#expPhase').textContent='独立思考';bossClock(g);
 }
 function bossLockBoard(message){
@@ -8093,10 +8170,10 @@ function bossLockBoard(message){
  board.querySelectorAll('.ans,.mixKey').forEach(el=>el.disabled=true);
  board.querySelector('.turn').textContent=message;
 }
-function bossCallButtons(b){
- const count=b.roll.eligible.length,change=b.pick>=0;
+function bossCallButtons(g){
+ const b=g.boss,count=b.roll.eligible.length,change=g.phase==='answer';
+ if(change&&count<2)return '';
  if(!count)return btn('bossCall','开始作答','expPick');
- if(change&&count===1)return '';
  const random=change?btn('bossChange',icon('swap')+'重新抽签','expPick'):btn('bossCall',icon('spark')+'随机抽签','expPick expRandom');
  return '<div class="expCallActions">'+random+btn('bossChoose',icon('people')+(b.c.byId?'指定学号':'指定同学'),'expPick')+'</div>';
 }
@@ -8152,7 +8229,7 @@ function bossReveal(g,pick){
  }
  board.querySelector('.turn').textContent=b.player?'请 '+b.player+' 作答':'请老师指定一位同学作答';
  $('#clock').textContent='答';$('#expPhase').textContent='请作答';
- const call=$('#expCall');call.innerHTML=`<strong>${esc(b.player||'老师点名')}</strong>${bossCallButtons(b)}`;
+ const call=$('#expCall');call.innerHTML=`<strong>${esc(b.player||'老师点名')}</strong>${bossCallButtons(g)}`;
  play('join');bump(call.querySelector('strong'),1.15);
 }
 function bossCallNow(phase){
@@ -9411,7 +9488,6 @@ function teachingList(r){
  if(index.lessons)return index.lessons;
  const groups=new Map();
  for(const {i,n} of index.wrong){
-  if(r.mode==='solo'&&i===1)continue;
   const q=r.sides[i].log[n],key=JSON.stringify([q.prompt,q.answer,q.pic,q.kind]);
   let row=groups.get(key);
   if(!row){
@@ -18108,7 +18184,7 @@ act.classroomList=where=>{
   S.classes=editing?prev.map(c=>c===editing?chosen:c):[...prev,chosen];
   const prior=S.lastClass;S.lastClass=chosen.id;
   const saved=save(),added=!editing;
-  if(!saved&&!(standaloneHTML()&&(added||webSave.handle))){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  if(!saved&&!(standaloneHTML()&&added)){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
   undoClasses=null;
   if(current&&draw){pair=null;pairCounted=false;rollForm={...S.roll};drawRoom()}
   session=null;picked.length=0;
@@ -18157,6 +18233,28 @@ act.classroomList=where=>{
 // The workbench is mounted after the normal startup gate. Every valid change
 // publishes a new immutable deck via the same catalogue and storage as a match.
 const prepSession={drafts:new Map(),loose:new Map()};
+function prepImportKind(rows,label=''){
+ const first=rows.find(r=>r.some(clean));
+ if(!first)return '';
+ // A question header takes precedence over vocabulary like "name" in later rows.
+ if(questionHeader(first))return 'q';
+ if(/^(?:填写|检查|操作|导入|使用|模板|题库)?(?:说明|指南)$/.test(clean(label)))return '';
+ const meta=detectRoster(rows);
+ if(meta.head<0)return 'q';
+ // Two-column vocabulary may itself contain the pair "name / 姓名".
+ const row=rows[meta.head];
+ if(meta.num<0&&norm(row[0])==='name'&&/^(姓名|名字)$/.test(norm(row[1])))return 'q';
+ return 'c';
+}
+function checkPictureNames(files,images){
+ // One file can serve several rows. Several files with the same key are ambiguous.
+ const names=new Set([...images.keys()].map(norm));
+ for(const f of files){
+  const key=norm(f.name);
+  if(names.has(key))throw Error('图片文件重名「'+clean(f.name)+'」。请改名并更新表格 H 列后再导入。');
+  names.add(key);
+ }
+}
 act.prepare=()=>{
  if(screen!=='modes')return;
  stopGame();stopVoice();stopRolling();mode='classic';
@@ -18199,7 +18297,12 @@ function rejectLinks(container){
   button.onclick=()=>downloadIssues(item);container.appendChild(button);
  }
 }
-const libraryNotice=()=>portableBanks?.status().warning||(!sourceData&&!portableBanks&&!localOK?'浏览器空间不足，请立即导出课件。':'');
+function libraryNotice(){
+ if(portableBanks)return portableBanks.status().warning;
+ if(webSave.failed)return htmlStatus();
+ return !webSave.handle&&!sourceData&&!localOK?'浏览器空间不足，请立即导出课件。':'';
+}
+root.host.addEventListener('websave',status);
 function status(){
  const issue=libraryNotice(),message=active.problem||issue;
  const pending=prepSession.drafts.size;
@@ -18534,17 +18637,18 @@ async function sheetFile(file){
  const book=sheetAPI().read(bytes,{type:'array',cellHTML:false,cellFormula:false,sheetRows:5002});
  let any=false,art;
  for(const [index,label] of book.SheetNames.entries()){
-  if(book.Workbook?.Sheets?.[index]?.Hidden||/说明|指南/.test(label))continue;
+  if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
   const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
   const end=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
   if(end.r>5000)throw Error('单张表最多 5000 道题');
   const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:true,range:{s:{r:0,c:0},e:{r:end.r,c:Math.min(31,end.c)}}});
-  if(!rows.some(r=>r.some(clean)))continue;
-  const meta=detectRoster(rows),isClass=meta.head>=0;
+  const kind=prepImportKind(rows,label);
+  if(!kind)continue;
+  const isClass=kind==='c';
   if(!isClass&&/\.xlsx$/i.test(file.name)){
    try{art??=xmlTools(bytes);await art(sheet,index,rows)}catch{issue('表格中的图片未能全部读取，可手动把图片拖到页面中。')}
   }
-  loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,isClass?'c':'q');any=true;
+  loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,kind);any=true;
  }
  if(!any)throw Error('没有可用的题目或姓名。');
 }
@@ -18746,10 +18850,10 @@ function addPhoto(name,src){
  if([...images.values()].reduce((n,v)=>n+v.length,0)+src.length>48*1024*1024)throw Error('图片总量过大，请分批处理');
  images.set(name,src);return name
 }
-function loadRows(rows,name,kind=''){
- if(!rows.some(r=>r.some(clean)))return;
+function loadRows(rows,name,kind=prepImportKind(rows)){
+ if(!kind)return;
  autoName||=name;
- if(kind==='c'||detectRoster(rows).head>=0)throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
+ if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
  const existing=intent==='append'?active.rows.concat(pending):pending;
  const review={name,issues:[],existing};
  const {list,skipped}=prepareRows(rows,true,true,review);
@@ -18781,6 +18885,7 @@ async function accept(){
  if(raw)loadRows(parseText(raw),'随堂练习');
  if(stamp!==$('#raw'))return;
  const photoMode=!tables.length&&!raw&&!append;let used=0,unlinked=0;
+ if(!photoMode)checkPictureNames(pics,images);
  const fixed=new Map();
  for(const f of pics){
  const img=await importPicture(f),key=addPhoto(clean(f.name),img);
@@ -18957,9 +19062,14 @@ document.addEventListener('click',e=>{
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
-if(typeof protectedLesson==='function')startupGate.lesson=protectedLesson;
-startupGate.hasNames=()=>S.classes?.some(c=>c.people?.length);
-startupGate.hadNames=!!bundle?.roster?.classes?.length;
+if(typeof protectedLesson==='function'){
+ startupGate.lesson=protectedLesson;
+ startupGate.options=()=>({
+  names:S.classes?.some(c=>c.people?.length),
+  teams:S.teams.some((t,i)=>t.name!==defaults(i).name||t.members.some(m=>m.name)),
+  heroes:selectedHeroes(party.map(p=>p.hero)).length>0
+ });
+}
 startupGate.refresh=updatePasswordLock;
 startupGate.audio=syncMix;
 if(desktopArena)initialClassDraw(S);

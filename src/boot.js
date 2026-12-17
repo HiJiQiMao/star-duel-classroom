@@ -21,9 +21,14 @@ document.addEventListener('click',e=>{
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
-if(typeof protectedLesson==='function')startupGate.lesson=protectedLesson;
-startupGate.hasNames=()=>S.classes?.some(c=>c.people?.length);
-startupGate.hadNames=!!bundle?.roster?.classes?.length;
+if(typeof protectedLesson==='function'){
+ startupGate.lesson=protectedLesson;
+ startupGate.options=()=>({
+  names:S.classes?.some(c=>c.people?.length),
+  teams:S.teams.some((t,i)=>t.name!==defaults(i).name||t.members.some(m=>m.name)),
+  heroes:selectedHeroes(party.map(p=>p.hero)).length>0
+ });
+}
 startupGate.refresh=updatePasswordLock;
 startupGate.audio=syncMix;
 if(desktopArena)initialClassDraw(S);

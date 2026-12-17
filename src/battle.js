@@ -255,14 +255,19 @@ function pauseForPanel(openPanel){
  const g=game;g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
  g.state='paused';highlights.clear();rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();openPanel();
 }
+// A teacher may undo both teams in one pause. Check the final scores before accepting any new input.
+const pausedFinish=g=>g.mode==='tug'&&objective(g).finish;
 function pausePanel(){
  if(game.mode==='boss')return bossPause(game);
  if(game.mode==='pairs')return pausePairs(game);
  const g=game,both=g.mode==='rush'||g.mode==='grid';
+ const finish=pausedFinish(g);
  const controls=(v,undo,skip)=>`<div class="row">${btn('undo','撤回上题','sm',v,undo?'':'disabled')}${g.finish==='first'?'':btn('skip','跳过本题','sm',v,skip?'':'disabled')}</div>`;
  const common=both?controls('both',g.sides.some(p=>p.log.length),g.phase==='answer'):'';
  const note=g.finish==='first'?'先答完获胜，答错也计进度。竞速中可撤回，不能跳题。':g.mode==='grid'?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
- panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,p.log.length,p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${note}按空格继续。</p>`,btn('quit','退出')+btn('end','提前结算')+'<i class="fill"></i>'+btn('resume',icon('play')+'继续游戏','primary'),{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
+ const tip=finish?'旗帜已到终点。可继续撤回，或按空格结算。':note+'按空格继续。';
+ const actions=btn('quit','退出')+(finish?'':btn('end','提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
+ panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,p.log.length,!finish&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
 }
 act.pause=paused;
 act.undo=v=>{
@@ -270,11 +275,17 @@ act.undo=v=>{
  const p=g.sides[+v];if(!p.log.length)return;p.log.pop();p.until=null;getScores(p);scoreView(p);showQuestion(p);updateMission(g);pausePanel();
 };
 act.skip=v=>{
- const g=game;if(g?.state!=='paused'||g.finish==='first')return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
+ const g=game;if(g?.state!=='paused'||g.finish==='first'||pausedFinish(g))return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
  const p=g.sides[+v];if(!p.questions[p.log.length]||p.until!==null)return;appendSkip(p);showQuestion(p);
  if(queuesDone(g))return finishEarly(completedLabel(g));pausePanel();
 };
-act.resume=()=>{if(!game||game.state!=='paused')return;dismiss();game.start=performance.now()-game.elapsed;game.state='play';theatre.freeze(false);syncMix();if(game.mode==='solo')scheduleSoloAI(game,game.sides[1]);play('go');tick()};
+act.resume=()=>{
+ const g=game;if(!g||g.state!=='paused')return;
+ const finish=pausedFinish(g);
+ if(finish)return finishEarly(finish);
+ dismiss();g.start=performance.now()-g.elapsed;g.state='play';theatre.freeze(false);syncMix();
+ if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);play('go');tick();
+};
 function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reason=reason;settle()}
 act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':game.finish==='first'?'<p>尚无人答完，按已答题数排名。题数相同再比总分。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
 act.quit=()=>confirmBox('退出对战','<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');

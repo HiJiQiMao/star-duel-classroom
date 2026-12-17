@@ -41,6 +41,44 @@ test('Source reads the folder without duplicating banks or a class draw in local
  assert.deepEqual(writes,[]);assert.equal(sourceData.banner(),'');
 });
 
+test('Source reopens a draw on the same roster and clears legacy or mismatched positions',async()=>{
+ const original=launch();
+ await original.sourceData.start();
+ original.S.roll={classId:'test',single:true,round:2,used:['甲'],absent:'乙'};
+ original.save();
+ const local=original.profile(),same=launch({local});
+ assert.equal(await same.sourceData.start(),true);
+ assert.deepEqual(clone(same.S.roll.used),['甲']);assert.equal(same.S.roll.absent,'乙');
+ assert.equal(same.S.roll.single,true);assert.equal(same.S.roll.round,2);
+
+ const legacy=clone(local);
+ delete legacy.portableProgress.records.test.stamp;
+ for(const [profile,people] of [[legacy,['甲','乙']],[local,['乙','甲']],[local,['丙','乙']],[local,['丁']]]){
+  const disk={banks,roster:{...roster,classes:[{...roster.classes[0],people}]}};
+  const reopened=launch({local:profile,disk});
+  assert.equal(await reopened.sourceData.start(),true);
+  const {roll}=reopened.S;
+  assert.equal(roll.classId,'test');assert.equal(roll.names,people.join('\n'));
+  assert.equal(roll.single,true);assert.equal(roll.round,1);
+  assert.equal(roll.used.length,0);assert.equal(roll.absent,'');
+  assert.deepEqual(reopened.writes,[]);
+  const next=reopened.profile().portableProgress.records.test;
+  assert.equal(typeof next.stamp,'number');assert.deepEqual(next.used,[]);assert.deepEqual(next.absent,[]);
+ }
+});
+
+test('A two-player source draw switches to single when the class shrinks to one student',async()=>{
+ const original=launch();
+ await original.sourceData.start();
+ original.S.roll={classId:'test',single:false,round:2,used:['甲','乙'],absent:''};
+ original.save();
+ const disk={banks,roster:{...roster,classes:[{...roster.classes[0],people:['乙']}]}};
+ const reopened=launch({local:original.profile(),disk});
+ assert.equal(await reopened.sourceData.start(),true);
+ assert.equal(reopened.S.roll.type,'names');assert.equal(reopened.S.roll.names,'乙');
+ assert.equal(reopened.S.roll.single,true);assert.equal(reopened.S.roll.used.length,0);
+});
+
 for(const key of ['banks','roster'])test('Failed source save preserves only the unsaved '+key+' draft',async()=>{
  const {sourceData,S,save,profile}=launch({write:async()=>{throw Error('写入失败')}});
  await sourceData.start();

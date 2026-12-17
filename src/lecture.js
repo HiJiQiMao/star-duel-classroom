@@ -4,7 +4,6 @@ function teachingList(r){
  if(index.lessons)return index.lessons;
  const groups=new Map();
  for(const {i,n} of index.wrong){
-  if(r.mode==='solo'&&i===1)continue;
   const q=r.sides[i].log[n],key=JSON.stringify([q.prompt,q.answer,q.pic,q.kind]);
   let row=groups.get(key);
   if(!row){

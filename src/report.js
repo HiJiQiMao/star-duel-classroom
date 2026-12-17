@@ -29,22 +29,23 @@ function resultDetail(r){
 let reportDate;
 const fmtDate=n=>(reportDate??=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})).format(new Date(n));
 // Reports are immutable snapshots. Store references, not expanded copies of every answer.
-// A review window needs only one page. Export and practice still use every record.
+// Full reviews keep both sides. Only student mistakes belong in practice and teaching.
 const reportIndexes=new WeakMap();
 function reportIndex(r){
  let cached=reportIndexes.get(r);if(cached)return cached;
- const all=[],wrong=[];let studentErrors=0;
+ const all=[],wrong=[];
  r.sides.forEach((s,i)=>{
   for(let n=0;n<s.log.length;n++){
    const q=s.log[n];if(q.missed)continue;
    const ref={i,n};all.push(ref);
-   if(!q.right){wrong.push(ref);if(r.mode!=='solo'||i===0)studentErrors++}
+   if(!q.right&&(r.mode!=='solo'||i===0))wrong.push(ref);
   }
  });
- cached={all,wrong,studentErrors};reportIndexes.set(r,cached);return cached;
+ cached={all,wrong,studentErrors:wrong.length};reportIndexes.set(r,cached);return cached;
 }
 function answerRecord(r,{i,n}){const side=r.sides[i];return {...side.log[n],team:side.name,i,n}}
 const misses=r=>reportIndex(r).wrong.map(({i,n})=>r.sides[i].log[n]);
+const soloPractice=r=>r.mode==='randomOne'||r.mode==='solo';
 act.review=()=>review(false);
 function review(only,page=0){
  const r=lastReport,{all,wrong}=reportIndex(r),refs=only?wrong:all;
@@ -55,7 +56,7 @@ function review(only,page=0){
  act.flipReview=v=>review(only,page+Number(v));
  act.lecture=()=>openLecture(r,()=>review(only,page));
  panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''))}${btn('wrongOnly','错题 '+wrong.length,'sm '+(only?'primary':''))}</div></div>
- ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+typeset(q.chosen):'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',r.mode==='randomOne'?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
+ ${usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+typeset(q.chosen):'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',soloPractice(r)?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
 }
 act.wrongOnly=()=>review(true);
 // Export directly from the original logs. Avoid cloning answers, hero data and
@@ -113,7 +114,7 @@ function practiceCard(){
   p.picks=[];p.pad=null;p.i=0;p.stamp=p.n;
  }
  const done=p.chosen>=0;
- panel(icon('bolt')+`${lastReport.mode==='randomOne'?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:lastReport.mode==='randomOne'?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
+ panel(icon('bolt')+`${soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
 }
 act.practiceInput=v=>{
  const p=practice;if(!p||p.chosen!==-1)return;

@@ -111,7 +111,9 @@ function save(){
  try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
  catch{
   sourceData?.cached(false);
-  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
+  // A linked file is a separate save destination. Keep exactly the snapshot
+  // queued for it, including deletes, undo, imports and edits.
+  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function'&&trackHTMLChanges(false))return true;
   queueMicrotask(()=>{
    if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
   });

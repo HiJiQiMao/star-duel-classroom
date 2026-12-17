@@ -1,6 +1,28 @@
 // The workbench is mounted after the normal startup gate. Every valid change
 // publishes a new immutable deck via the same catalogue and storage as a match.
 const prepSession={drafts:new Map(),loose:new Map()};
+function prepImportKind(rows,label=''){
+ const first=rows.find(r=>r.some(clean));
+ if(!first)return '';
+ // A question header takes precedence over vocabulary like "name" in later rows.
+ if(questionHeader(first))return 'q';
+ if(/^(?:填写|检查|操作|导入|使用|模板|题库)?(?:说明|指南)$/.test(clean(label)))return '';
+ const meta=detectRoster(rows);
+ if(meta.head<0)return 'q';
+ // Two-column vocabulary may itself contain the pair "name / 姓名".
+ const row=rows[meta.head];
+ if(meta.num<0&&norm(row[0])==='name'&&/^(姓名|名字)$/.test(norm(row[1])))return 'q';
+ return 'c';
+}
+function checkPictureNames(files,images){
+ // One file can serve several rows. Several files with the same key are ambiguous.
+ const names=new Set([...images.keys()].map(norm));
+ for(const f of files){
+  const key=norm(f.name);
+  if(names.has(key))throw Error('图片文件重名「'+clean(f.name)+'」。请改名并更新表格 H 列后再导入。');
+  names.add(key);
+ }
+}
 act.prepare=()=>{
  if(screen!=='modes')return;
  stopGame();stopVoice();stopRolling();mode='classic';
@@ -43,7 +65,12 @@ function rejectLinks(container){
   button.onclick=()=>downloadIssues(item);container.appendChild(button);
  }
 }
-const libraryNotice=()=>portableBanks?.status().warning||(!sourceData&&!portableBanks&&!localOK?'浏览器空间不足，请立即导出课件。':'');
+function libraryNotice(){
+ if(portableBanks)return portableBanks.status().warning;
+ if(webSave.failed)return htmlStatus();
+ return !webSave.handle&&!sourceData&&!localOK?'浏览器空间不足，请立即导出课件。':'';
+}
+root.host.addEventListener('websave',status);
 function status(){
  const issue=libraryNotice(),message=active.problem||issue;
  const pending=prepSession.drafts.size;
@@ -378,17 +405,18 @@ async function sheetFile(file){
  const book=sheetAPI().read(bytes,{type:'array',cellHTML:false,cellFormula:false,sheetRows:5002});
  let any=false,art;
  for(const [index,label] of book.SheetNames.entries()){
-  if(book.Workbook?.Sheets?.[index]?.Hidden||/说明|指南/.test(label))continue;
+  if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
   const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
   const end=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
   if(end.r>5000)throw Error('单张表最多 5000 道题');
   const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:true,range:{s:{r:0,c:0},e:{r:end.r,c:Math.min(31,end.c)}}});
-  if(!rows.some(r=>r.some(clean)))continue;
-  const meta=detectRoster(rows),isClass=meta.head>=0;
+  const kind=prepImportKind(rows,label);
+  if(!kind)continue;
+  const isClass=kind==='c';
   if(!isClass&&/\.xlsx$/i.test(file.name)){
    try{art??=xmlTools(bytes);await art(sheet,index,rows)}catch{issue('表格中的图片未能全部读取，可手动把图片拖到页面中。')}
   }
-  loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,isClass?'c':'q');any=true;
+  loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,kind);any=true;
  }
  if(!any)throw Error('没有可用的题目或姓名。');
 }
@@ -590,10 +618,10 @@ function addPhoto(name,src){
  if([...images.values()].reduce((n,v)=>n+v.length,0)+src.length>48*1024*1024)throw Error('图片总量过大，请分批处理');
  images.set(name,src);return name
 }
-function loadRows(rows,name,kind=''){
- if(!rows.some(r=>r.some(clean)))return;
+function loadRows(rows,name,kind=prepImportKind(rows)){
+ if(!kind)return;
  autoName||=name;
- if(kind==='c'||detectRoster(rows).head>=0)throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
+ if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
  const existing=intent==='append'?active.rows.concat(pending):pending;
  const review={name,issues:[],existing};
  const {list,skipped}=prepareRows(rows,true,true,review);
@@ -625,6 +653,7 @@ async function accept(){
  if(raw)loadRows(parseText(raw),'随堂练习');
  if(stamp!==$('#raw'))return;
  const photoMode=!tables.length&&!raw&&!append;let used=0,unlinked=0;
+ if(!photoMode)checkPictureNames(pics,images);
  const fixed=new Map();
  for(const f of pics){
  const img=await importPicture(f),key=addPhoto(clean(f.name),img);

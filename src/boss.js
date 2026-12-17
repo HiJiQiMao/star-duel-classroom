@@ -12,8 +12,7 @@ function bossRoster(c,state=S){
  const blocked=new Set(splitNames(absent||'').map(norm));
  const eligible=idxList(c.people.length).filter(i=>!blocked.has(norm(c.people[i])));
  // Keep only indices in the local profile. Reordered or edited rosters restart fairly.
- let stamp=2166136261;
- for(const name of c.people)for(let j=0;j<=name.length;j++)stamp=Math.imul(stamp^(name.charCodeAt(j)||0),16777619)>>>0;
+ const stamp=rosterStamp(c.people);
  const saved=state.bossProgress?.find?.(x=>x.id===c.id&&x.stamp===stamp);
  const used=Array.isArray(saved?.used)?saved.used.filter(i=>eligible.includes(i)):[];
  return {id:c.id,stamp,eligible,used,last:saved?.last??-1,absent:c.people.length-eligible.length};
@@ -124,7 +123,7 @@ function bossQuestion(g){
  if(h!==b.hero){b.hero=h;theatre.replace(0,h);$('#expFace').innerHTML=portrait(h)}
  bossHud(g);theatre.prepareAssist(bossStrike(b,p.chain,true).action);showQuestion(p);
  bossLockBoard(b.roll.eligible.length?'先想好答案，倒计时结束自动抽签':'先想好答案，倒计时后请老师点名');
- $('#expCall').innerHTML=bossCallButtons(b);
+ $('#expCall').innerHTML=bossCallButtons(g);
  $('#expPhase').textContent='独立思考';bossClock(g);
 }
 function bossLockBoard(message){
@@ -132,10 +131,10 @@ function bossLockBoard(message){
  board.querySelectorAll('.ans,.mixKey').forEach(el=>el.disabled=true);
  board.querySelector('.turn').textContent=message;
 }
-function bossCallButtons(b){
- const count=b.roll.eligible.length,change=b.pick>=0;
+function bossCallButtons(g){
+ const b=g.boss,count=b.roll.eligible.length,change=g.phase==='answer';
+ if(change&&count<2)return '';
  if(!count)return btn('bossCall','开始作答','expPick');
- if(change&&count===1)return '';
  const random=change?btn('bossChange',icon('swap')+'重新抽签','expPick'):btn('bossCall',icon('spark')+'随机抽签','expPick expRandom');
  return '<div class="expCallActions">'+random+btn('bossChoose',icon('people')+(b.c.byId?'指定学号':'指定同学'),'expPick')+'</div>';
 }
@@ -191,7 +190,7 @@ function bossReveal(g,pick){
  }
  board.querySelector('.turn').textContent=b.player?'请 '+b.player+' 作答':'请老师指定一位同学作答';
  $('#clock').textContent='答';$('#expPhase').textContent='请作答';
- const call=$('#expCall');call.innerHTML=`<strong>${esc(b.player||'老师点名')}</strong>${bossCallButtons(b)}`;
+ const call=$('#expCall');call.innerHTML=`<strong>${esc(b.player||'老师点名')}</strong>${bossCallButtons(g)}`;
  play('join');bump(call.querySelector('strong'),1.15);
 }
 function bossCallNow(phase){

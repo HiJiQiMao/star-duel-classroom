@@ -29,7 +29,7 @@ function openSourceData(id){
  function apply(key,next){
   if(key==='banks')Object.assign(S,next);
   else{
-   Object.assign(S,next);restoreClassProgress(S,id);
+   Object.assign(S,next);notice+=restoreClassProgress(S,id);
    pair=null;pairCounted=false;rollForm=undefined;
   }
  }
@@ -91,7 +91,7 @@ function openSourceData(id){
   }
   if(disk.backup&&!writes.banks)writes.banks=disk.banks;
   if(Object.keys(writes).length)await files.save(writes);
-  if(disk.backup)notice='题库主文件异常，已修复。请核对题目。';
+  notice=disk.backup?'题库主文件异常，已修复。请核对题目。':'';
   for(const key of keys)if(incoming[key])apply(key,incoming[key]);
   ready=true;pending=null;warning='';dirty={};refs=classroomRefs();misses=0;
   persistDraft();return true;
@@ -140,10 +140,10 @@ function openSourceData(id){
  function waitForData(){
   panel('课堂数据','<p>正在核对题库和班级名单…</p>','',{size:'small',block:true,nox:true,close:()=>{}});
  }
- act.retrySource=async where=>{waitForData();const ok=await start();refreshView(where);say(status(),ok?3000:6500)};
+ act.retrySource=async where=>{waitForData();const ok=await start();refreshView(where);say(ok&&notice||status(),ok&&!notice?3000:6500)};
  act.sourceChoice=async input=>{
   const split=input.lastIndexOf(':'),where=input.slice(0,split),choice=input.slice(split+1);
-  waitForData();const ok=await choosePending(choice);refreshView(where);say(status(),ok?3500:6500);
+  waitForData();const ok=await choosePending(choice);refreshView(where);say(ok&&notice||status(),ok&&!notice?3500:6500);
  };
  function announce(){if(warning||notice)setTimeout(()=>say(warning?status():notice,warning?7500:5000),80)}
  function cached(ok){unsaved=!ok&&!ready&&changed()}

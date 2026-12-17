@@ -1,6 +1,6 @@
 // The browser can update a chosen file only after a teacher grants access.
 // The handle is deliberately kept in memory for this tab, never in an export.
-const webSave={handle:null,revision:0,written:0,writing:false,failed:false};
+const webSave={handle:null,revision:0,written:0,writing:false,failed:false,localFull:false};
 function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass]}
 let lastWebRefs=classroomRefs();
 const sourceData=typeof sourceID==='string'&&sourceID?openSourceData(sourceID):null;
@@ -64,7 +64,7 @@ function offerHTMLSave(summary,back,localOK){
   saving=true;button.disabled=toggle.disabled=true;problem.hidden=true;
   try{
    webSave.handle=await chooseHTMLFile();
-   webSave.revision++;
+   lastWebRefs=classroomRefs();webSave.revision++;
    button.textContent='正在保存…';
    await writeLinkedHTML(false);
    if(webSave.failed)throw Error('write');
@@ -86,7 +86,7 @@ function htmlStatus(){
  if(sourceData)return sourceData.status();
  if(webSave.failed)return '写入失败。请检查存储空间并重新导出，原网页未更新。';
  if(webSave.writing)return '正在保存题库和班级名单，请等到保存完成再关窗口。';
- if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。换电脑时请复制这份文件。'+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
+ if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。'+(webSave.localFull?'浏览器空间不足，下次请打开这份文件。':'换电脑时请复制这份文件。')+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
  return '修改已保存在本机';
 }
 function htmlStorageBanner(inClass=false,where='library'){
@@ -102,16 +102,21 @@ function showWebStatus(){
   el.textContent=htmlStatus();el.parentElement.classList.toggle('warning',webSave.failed);
  }
  for(const el of $$('[data-stop-web]')){el.hidden=!webSave.handle;el.disabled=webSave.writing}
+ for(const host of $$('#prepHost'))host.dispatchEvent(new Event('websave'));
 }
 act.unlinkHTML=()=>{
  if(webSave.writing)return;
  webSave.handle=null;webSave.failed=false;showWebStatus();say('已停止自动保存，已写入的文件保留');
 };
-function trackHTMLChanges(){
+function trackHTMLChanges(localOK=true){
+ webSave.localFull=!localOK;
  const refs=classroomRefs();
- if(refs.every((x,i)=>x===lastWebRefs[i]))return;
+ if(refs.every((x,i)=>x===lastWebRefs[i]))return false;
+ if(!localOK&&!webSave.handle)return false;
  lastWebRefs=refs;webSave.revision++;
- if(webSave.handle)writeLinkedHTML();
+ if(!webSave.handle)return false;
+ writeLinkedHTML();
+ return !!webSave.handle;
 }
 async function writeLinkedHTML(announce=true){
  if(webSave.writing||!webSave.handle)return;
@@ -135,7 +140,7 @@ async function linkHTML(back){
  if(webSave.writing)return say('请先等本次文件写入完成');
  try{
   const handle=await chooseHTMLFile();
-  webSave.handle=handle;webSave.revision++;back();await writeLinkedHTML();
+  webSave.handle=handle;lastWebRefs=classroomRefs();webSave.revision++;back();await writeLinkedHTML();
  }catch(err){if(err.name!=='AbortError')say('无法选择写入位置，请取消自动保存并直接导出 HTML。',4800)}
 }
 window.addEventListener('beforeunload',event=>{

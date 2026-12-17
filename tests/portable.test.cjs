@@ -89,6 +89,12 @@ test('Standalone lessons and web builds never write the portable library',()=>{
 });
 
 const {openClasses,classesOnly,portableFolder}=require('../desktop/portable.cjs');
+function attachClasses(dir,S,say=()=>{}){
+ return vm.runInNewContext(script+'\nportableClasses',{
+  window:{starDuelClasses:openClasses(dir)},bundle:null,S,localStorage:{getItem:()=>null},
+  act:{},queueMicrotask,say,norm:s=>s.normalize('NFKC').toLowerCase(),splitNames:text=>text.split('、').filter(Boolean)
+ });
+}
 test('Mac and Windows share the same data subfolder, while existing flat installations retain their files',t=>{
  const folder=directory(t),data=path.join(folder,'游戏文件','课堂数据');
  assert.equal(portableFolder(path.join(folder,'启动星穹对决.app','Contents','MacOS','StarDuel'),'darwin'),data);
@@ -109,7 +115,7 @@ test('Class files exclude draw progress, scores, images and extra fields; delete
 });
 test('Saved classes travel by default and a copied roster stays separate from the classroom PC',t=>{
  const dir=directory(t),original={...state(),classes:[{id:'first',label:'一班',people:['甲','乙']}]};
- const use=S=>vm.runInNewContext(script+'\nportableClasses',{window:{starDuelClasses:openClasses(dir)},bundle:null,S,localStorage:{getItem:()=>null},act:{},queueMicrotask,say(){}});
+ const use=S=>attachClasses(dir,S);
  const a=use(original);assert.equal(a.status().active,true);assert.equal(fs.readdirSync(dir).length,1);
  original.classes=[...original.classes,{id:'new',label:'三班',people:['丁','戊']}];
  a.write();assert.equal(JSON.parse(openClasses(dir).load().data).classes.length,2);
@@ -118,6 +124,48 @@ test('Saved classes travel by default and a copied roster stays separate from th
  assert.equal(host.classes[1].people[1],'戊');
  assert.equal(b.profile(host).classes[0].label,'二班');
  host.classes=[];b.write();assert.equal(JSON.parse(openClasses(dir).load().data).classes.length,0);
+});
+test('Only an unchanged portable class restores local draw indices after a round trip to another PC',async t=>{
+ const a=directory(t),b=directory(t),file='随身班级.json',first={classes:[]};
+ const original=attachClasses(a,first);
+ first.classes=[
+  {id:'one',label:'一班',people:['甲同学','乙同学','丙同学']},
+  {id:'two',label:'二班',people:['丁同学','戊同学'],progress:{round:3,used:['戊同学'],absent:''}}
+ ];
+ first.lastClass='one';
+ first.roll={classId:'one',single:true,round:2,used:['甲同学'],absent:'乙同学'};
+ assert.equal(original.write(),true);
+ const cache=JSON.parse(JSON.stringify(original.profile(first)));
+ assert.doesNotMatch(JSON.stringify(cache),/同学|一班|二班/);
+ const same=structuredClone(cache);
+ attachClasses(a,same);
+ assert.equal(same.roll.single,true);assert.equal(same.roll.round,2);
+ assert.deepEqual(Array.from(same.roll.used),['甲同学']);assert.equal(same.roll.absent,'乙同学');
+
+ fs.copyFileSync(path.join(a,file),path.join(b,file));
+ const other={classes:[]},second=attachClasses(b,other);
+ assert.equal(other.roll,undefined);
+ other.classes=[{...other.classes[0],people:['丙同学','甲同学','乙同学']},other.classes[1]];
+ assert.equal(second.write(),true);
+ fs.copyFileSync(path.join(b,file),path.join(a,file));
+ const notices=[];
+ attachClasses(a,cache,message=>notices.push(message));
+ await Promise.resolve();
+ assert.equal(cache.roll.classId,'one');assert.equal(cache.roll.single,true);
+ assert.equal(cache.roll.names,'丙同学\n甲同学\n乙同学');
+ assert.equal(cache.roll.round,1);assert.equal(cache.roll.absent,'');assert.equal(cache.roll.used.length,0);
+ assert.equal(cache.classes[0].progress,undefined);
+ assert.deepEqual(structuredClone(cache.classes[1].progress),first.classes[1].progress);
+ assert.match(notices.join(''),/核对排除名单/);
+});
+test('Draw exclusions use the same spelling rules when saving and reopening',t=>{
+ const dir=directory(t),state={classes:[]},service=attachClasses(dir,state);
+ state.classes=[{id:'demo',label:'测试',people:['Alice','Bob','Carol']}];
+ state.roll={classId:'demo',round:1,used:[],absent:'alice'};
+ assert.equal(service.write(),true);
+ const cache=structuredClone(service.profile(state));
+ attachClasses(dir,cache);
+ assert.equal(cache.roll.absent,'Alice');
 });
 test('Bulk removal preserves unselected custom and built-in banks, supports a completely empty library and leaves the snapshot intact',()=>{
  const units=[deck('mix'),deck('math')];
