@@ -85,20 +85,22 @@ def launcher(tmp, win7):
     return exe
 
 
-def materials(bundle):
+def materials(bundle, workbench=False):
     folder = FILES_DIR + '模板与说明/'
     text = (ROOT / '使用说明.txt').read_text('utf-8').replace('\n','\r\n')
+    if workbench:
+        text = (ROOT / 'desktop/workbench-guide.txt').read_text('utf-8').replace('\n','\r\n')
     bundle.writestr(folder + '使用说明.txt', text.encode('utf-8-sig'))
     for name in TEMPLATES:
         bundle.write(ROOT / name, folder + name)
 
 
-def windows(runtime, dest, tmp, files, win7):
+def windows(runtime, dest, tmp, files, win7, workbench=False):
     prefix = RUNTIME_DIR
     out = tmp / 'bundle.zip'
     with ZipFile(runtime) as raw, ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=6) as bundle:
         bundle.write(launcher(tmp, win7), APP_DIR + LAUNCHER)
-        materials(bundle)
+        materials(bundle, workbench)
         for item in raw.infolist():
             if item.is_dir() or item.filename == 'resources/default_app.asar':
                 continue
@@ -171,6 +173,7 @@ def main():
     parser.add_argument('target', choices=RUNTIMES)
     parser.add_argument('--runtime', type=Path, help='Path to the matching official Electron ZIP')
     parser.add_argument('--preview', action='store_true', help='Use dist/index.html from npm run dev (win7 only)')
+    parser.add_argument('--workbench', action='store_true', help='Windows x64 two-page preview from dist/desktop')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     win7 = args.target == 'win7'
@@ -178,8 +181,19 @@ def main():
         parser.error('--preview is only supported for win7')
     filename = {'windows': 'StarDuel-Windows-x64.zip', 'win7': 'StarDuel-Windows7-x86.zip',
                 'mac': '星穹对决/启动星穹对决.app'}[args.target]
+    if args.workbench:
+        if args.target != 'windows' or args.preview:
+            parser.error('--workbench is for the x64 Windows preview only')
+        filename = 'StarDuel-Workbench-Preview-x64.zip'
     dest = (args.out or ROOT / 'release' / filename).resolve()
     files = [ROOT / 'dist/index.html', *FILES[1:]] if args.preview else FILES
+    if args.workbench:
+        if dest.exists():
+            parser.error('The preview already exists. Choose another --out path.')
+        files = [*(ROOT / 'dist' / 'desktop' / f for f in ('index.html', 'workbench.html', 'course.html.gz')),
+                 ROOT / 'desktop' / 'workspace.cjs', *FILES[1:]]
+        if not all(f.is_file() for f in files):
+            parser.error('Build the preview first with node scripts/build.cjs --preview --split.')
     if win7:
         if dest.exists():
             parser.error('The output already exists. Choose another --out path.')
@@ -195,7 +209,7 @@ def main():
         if args.target == 'mac':
             mac(runtime, dest, tmp)
         else:
-            windows(runtime, dest, tmp, files, win7)
+            windows(runtime, dest, tmp, files, win7, args.workbench)
     print(dest)
 
 

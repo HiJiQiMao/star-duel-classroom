@@ -1,6 +1,6 @@
 {
   "name": "star-duel-classroom",
-  "version": "5.3.1",
+  "version": "5.4.0",
   "private": true,
   "description": "星穹对决 · 同屏多人课堂答题游戏",
   "scripts": {
@@ -10,6 +10,8 @@
     "check": "npm run build && npm test",
     "release:source": "node scripts/source.cjs",
     "desktop": "electron desktop",
+    "preview:workbench": "node scripts/preview.cjs --split",
+    "windows:workbench": "npm run preview:workbench && python scripts/desktop.py windows --workbench",
     "desktop:check": "electron desktop --star-duel-check",
     "windows": "npm run check && python3 scripts/desktop.py windows",
     "win7": "npm run dev && python scripts/desktop.py win7 --preview",

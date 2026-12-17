@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("启动星穹对决")]
 [assembly: AssemblyProduct("星穹对决 NOVA")]
-[assembly: AssemblyVersion("5.3.1.0")]
+[assembly: AssemblyVersion("5.4.0.0")]
 
 internal static class Launcher
 {

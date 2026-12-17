@@ -1,6 +1,3 @@
-// Opening the game never starts the lesson or the timer.
-const coverDefault=['nova00','nova03'];
-function coverPair(){return coverDefault.map((id,i)=>starterById.get(S.coverArt?.[i])||starterById.get(id))}
 function celestialDial(){
  const marks=idxList(72).map(n=>`<path transform="rotate(${n*5})" d="M0 -236v${n%6?4:12}"/>`).join('');
  const gems=idxList(8).map(n=>`<path transform="rotate(${n*45})" d="M0 -265 5 -243 0 -218 -5 -243Z"/>`).join('');
@@ -21,7 +18,7 @@ function cover(){
  </button>`;
  const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="查看${h.name}的英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||h.spell}</small>${icon('right')}</button>`;
  setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
- <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${rally.button()}${toolsBar(false)}</div></header>
+ <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>

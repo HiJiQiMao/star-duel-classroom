@@ -23,9 +23,11 @@ function fitLabels(elements,minimum,slack){
 }
 function fitText(boards){
  const labels=[];
+ const shared=boards.length===2&&game?.mode==='rush'&&game.hasCenter;
  for(const root of boards){
   root.classList.remove('reading');
-  for(const el of root.querySelectorAll('.questionText,.ans span')){
+  const targets=shared?'.ans>span':'.questionText,.ans>span';
+  for(const el of root.querySelectorAll(targets)){
    if(el.style.fontSize)el.style.fontSize='';
    labels.push(el);
   }
@@ -33,7 +35,7 @@ function fitText(boards){
  const reading=new Set(fitLabels(labels,13,2).map(el=>el.closest('.board')));
  for(const root of reading){
   root.classList.add('reading');
-  for(const el of root.querySelectorAll('.questionText,.ans span'))el.style.fontSize='';
+  for(const el of root.querySelectorAll('.questionText,.ans>span'))el.style.fontSize='';
  }
 }
 function fitPairText(boards){

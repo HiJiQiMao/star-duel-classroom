@@ -1,4 +1,8 @@
 
+.hallActions{display:flex;align-items:center;gap:clamp(5px,.8vw,16px)}
+.hallActions .prepEntry{color:#ffe1a1}
+@media(max-width:730px){.hallActions .prepEntry span{display:none}.hallActions .prepEntry{padding-inline:.55em}}
+body[data-view="prep"] #stars{display:none}
 .hall,.drawRoom{min-height:470px}.hall .topbar{height:15%}.hall .dock{margin-top:3.6vh;height:10%}.btn.toolbar-btn.backBtn{border-radius:3em;padding-inline:1em}
 .portals{width:min(92%,167vh);align-self:center;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:2.85vh 1.55vw;min-height:0;flex:1;position:relative;margin-top:.7vh}
 .portal{--shine:#ffda81;--lit:#de5040;--mid:#99294d;--tint:#451932;--skyline:#ffa463;position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:0;border-radius:clamp(15px,2.6 * var(--u),35px);text-align:left;transition:transform .25s,filter .25s,box-shadow .25s;border:1.6px solid var(--shine);box-shadow:0 .55vh 0 #101332,0 .65vh 0 #94b3eb66,0 1.7vh 2.5vh #07092087,inset 0 0 0 3px #ffffff18;background:radial-gradient(ellipse at 82% 44%,var(--skyline),transparent 55%),linear-gradient(120deg,var(--tint) 8%,var(--mid) 55%,var(--lit));animation:risePortal .55s cubic-bezier(.19,.84,.24,1) calc(var(--n)*52ms) backwards}
@@ -54,6 +58,8 @@
 .studentGrid .studentChoice{display:flex;flex-direction:column;gap:.08em;min-height:3.05em;padding:.46em .32em;color:#fff4cf;border:1px solid #e7c77878;background:linear-gradient(145deg,#423b63,#1a2649);white-space:normal;overflow-wrap:anywhere}
 .studentGrid .studentChoice:is(:hover,:focus-visible){color:white;border-color:#ffdf89;background:linear-gradient(135deg,#774954,#443352)}
 .studentChoice small{font-size:.69em;color:#b3e5ef}
+.studentGrid.numberGrid{grid-template-columns:repeat(auto-fill,minmax(min(6em,30%),1fr))}
+@media(min-width:900px){.studentGrid.numberGrid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:48vh}}
 .studentGrid .note{grid-column:1/-1;text-align:center}
 @media (max-width:640px){
  .singleDrawRoom .rollLinks .btn{font-size:clamp(10px,2.86vw,15px);padding-inline:.38em}

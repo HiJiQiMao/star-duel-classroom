@@ -77,26 +77,30 @@ function drawRoom(){
 act.designate=()=>{
  if(rolling||mode!=='randomOne'||!['draw','result'].includes(screen))return;
  const r=rollData(),{list}=rollStatus(r),used=new Set(r.used),byId=r.type==='id';
- panel(icon('people')+'指定一人',`<label class="fieldTitle" for="findStudent">${byId?'按学号查找':'按姓名查找'}</label>
+ studentPicker({list,byId,tag:i=>used.has(list[i])?'已上场':'',onPick:i=>{
+  pair=[list[i]];pairCounted=false;drawRoom();play('join');
+  const card=$('.drawCard');card.classList.add('revealed');if(!lowFX())burst(card,0,22);
+ }});
+};
+function studentPicker({list,byId=false,tag,onPick,close=dismiss,title='指定一人',note='开始答题才计入本轮。已上场的同学可再次指定，不重复计数。'}){
+ panel(icon('people')+esc(title),`<label class="fieldTitle" for="findStudent">${byId?'按学号查找':'按姓名查找'}</label>
  <input type="search" id="findStudent" ${byId?'inputmode="numeric"':''} autocomplete="off" placeholder="${byId?'输入学号，也可以直接点选':'输入姓名，也可以直接点选'}">
- <p class="note">开始答题才计入本轮。已上场的同学可再次指定，不重复计数。</p>
- <div class="studentGrid"></div>`,btn('close','取消'),{size:'wide'});
+ <p class="note">${esc(note)}</p>
+ <div class="studentGrid${byId?' numberGrid':''}"></div>`,btn('close','取消'),{size:'wide',close});
  const search=$('#findStudent'),grid=$('.studentGrid');
+ const choices=list.map((n,i)=>({n,i,key:norm(n.normalize('NFKC')).replace(/\s/g,''),status:tag(i)}));
  function filter(){
   const term=norm(search.value.normalize('NFKC')).replace(/\s/g,'');
-  const matches=list.map((n,i)=>({n,i,key:norm(n).replace(/\s/g,'')}))
-   .filter(t=>t.key.includes(term));
+  const matches=choices.filter(t=>t.key.includes(term));
   if(byId&&term)matches.sort((a,b)=>Number(b.key===term+'号')-Number(a.key===term+'号'));
-  grid.innerHTML=matches.map(({n,i})=>btn('chooseStudent','<b>'+esc(n)+'</b>'+(used.has(n)?'<small>已上场</small>':''),'studentChoice',i)).join('')||'<p class="note">未找到参与本轮的同学</p>';
+  grid.innerHTML=matches.map(({n,i,status})=>btn('chooseStudent','<b>'+esc(n)+'</b>'+(status?'<small>'+esc(status)+'</small>':''),'studentChoice',i)).join('')||'<p class="note">未找到参与本轮的同学</p>';
   grid.scrollTop=0;
  }
  search.oninput=filter;filter();
- act.chooseStudent=v=>{
-  if(!grid.isConnected||!list[+v])return;
-  pair=[list[+v]];pairCounted=false;drawRoom();play('join');
-  const card=$('.drawCard');card.classList.add('revealed');if(!lowFX())burst(card,0,22);
- };
-};
+ // Keep the picker callback on this dialog only. Dismissing it releases the roster and match.
+ grid.choose=i=>{if(list[i])onPick(i)};
+}
+act.chooseStudent=v=>modal.querySelector('.studentGrid')?.choose(+v);
 act.rollSize=v=>{
  const r=rollData(),single=v==='1';
  if(rolling||screen!=='draw'||single===!!r.single)return;

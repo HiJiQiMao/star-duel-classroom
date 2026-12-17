@@ -6,23 +6,24 @@ function openPortableBanks(bridge,state){
  let disk;
  try{disk=bridge.load()}catch{disk={status:'unavailable'}}
  const recoveryKey=disk.id?'starDuel.pending.'+disk.id:null;
- let last=null,warning='',pending=false,retry=false;
+ let last=null,warning='',pending=false,retry=false,unsaved=false;
  const notify=()=>queueMicrotask(()=>say(warning,7000));
  function remember(){
   last=bankFields(state);
  }
  function write(force=false){
   if(!force&&last&&last.decks===state.decks&&last.unitChanges===state.unitChanges&&last.current===state.current)return;
+  if(last&&(last.decks!==state.decks||last.unitChanges!==state.unitChanges))unsaved=true;
   remember();
   if(!disk.token)return; // Unreadable files must not be replaced with a fresh local library.
-  const json=JSON.stringify(last);
+  const json=JSON.stringify(last,typeof pictureReplacer==='function'?pictureReplacer:undefined);
   let result;
   try{result=bridge.save(json)}catch{result={status:'unavailable'}}
   retry=result.status==='unavailable';
   if(result.status==='ok'){
    disk=result;
    if(pending)try{localStorage.removeItem(recoveryKey)}catch{}
-   pending=false;warning='';
+   pending=unsaved=false;warning='';
    return;
   }
   const reason=result.status==='changed'?'其他窗口已更改题库，请先导出课件再重开游戏。':
@@ -38,6 +39,7 @@ function openPortableBanks(bridge,state){
  }
  if(disk.data){
   const incoming=JSON.parse(disk.data);
+  if(disk.lazyPictures)hydratePictureLinks(incoming);
   Object.assign(state,bankFields(incoming));
   if(disk.status==='backup'){
    warning='随身题库异常，已读取上一份备份。请核对题目后重新保存。';retry=true;
@@ -45,12 +47,13 @@ function openPortableBanks(bridge,state){
   try{
    const draft=JSON.parse(localStorage.getItem(recoveryKey));
    if(draft&&draft.token===disk.token&&Array.isArray(draft.banks?.decks)&&draft.banks.unitChanges){
-    Object.assign(state,bankFields(draft.banks));pending=true;retry=true;
+    Object.assign(state,bankFields(draft.banks));pending=unsaved=true;retry=true;
     warning='已恢复本机暂存的修改，尚未写入游戏文件夹。请在题库中重试保存。';
    }
   }catch{}
   remember();
  }else if(disk.status!=='new'){
+  remember();
   warning='随身题库无法读取，已保留原文件。当前仅使用本机题库，请先备份再检查文件。';
  }
  if(warning)notify();
@@ -59,7 +62,7 @@ function openPortableBanks(bridge,state){
   write,
   // Keep the PC's previous banks untouched when opening a USB copy. Other settings remain local.
   profile:()=>disk.data||disk.status==='ok'?{...state,...local}:state,
-  status:()=>({warning,retry})
+  status:()=>({warning,retry,unsaved})
  };
 }
 const portableBanks=openPortableBanks(!bundle&&window.starDuelBanks,S);
@@ -109,14 +112,14 @@ function openPortableClasses(bridge,state){
  try{disk=bridge.load()}catch{disk={status:'unavailable'}}
  const host={classes:state.classes||[],lastClass:state.lastClass,roll:state.roll};
  const localDraft='starDuel.pendingClasses.'+disk.id;
- let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false;
+ let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false,unsaved=false;
  if(!disk.token)warning='随身班级文件无法读取，原文件已保留。当前仅使用本机名单。';
  if(active){
   let incoming=JSON.parse(disk.data);
   try{
    const cached=JSON.parse(localStorage.getItem(localDraft));
    if(cached?.token===disk.token&&Array.isArray(cached.roster?.classes)){
-    incoming=cached.roster;draft=true;warning='已恢复暂存的名单，请重试保存，确认成功后再复制。';
+    incoming=cached.roster;draft=unsaved=true;warning='已恢复暂存的名单，请重试保存，确认成功后再复制。';
    }
   }catch{}
   Object.assign(state,rosterFields(incoming));previous=state.classes;selected=state.lastClass;
@@ -126,13 +129,14 @@ function openPortableClasses(bridge,state){
   return active?classProfile(s,disk.id,host):s;
  }
  function write(force=false){
+  if(previous!==state.classes)unsaved=true;
   if(!disk.token||(!force&&previous===state.classes&&selected===state.lastClass))return;
   const roster=rosterFields(state);let res;
   try{res=bridge.save(JSON.stringify(roster))}catch{res={status:'unavailable'}}
   previous=state.classes;selected=state.lastClass;
   if(res.status==='ok'){
    if(draft)try{localStorage.removeItem(localDraft)}catch{}
-   disk=res;active=true;draft=false;warning='';return true;
+   disk=res;active=true;draft=unsaved=false;warning='';return true;
   }
   warning=res.status==='changed'?'名单已在其他窗口更改，请先导出课件并勾选班级名单。':'名单未写入游戏文件夹，请检查可用空间和写入权限。';
   if(res.status==='unavailable'&&disk.status!=='new'){
@@ -143,6 +147,6 @@ function openPortableClasses(bridge,state){
  }
  // Seed even an empty roster so a copied folder cannot silently pick up a classroom PC's names.
  if(disk.status==='new')write(true);
- return {profile,write,status:()=>({active,warning,ready:!!disk.token})};
+ return {profile,write,status:()=>({active,warning,ready:!!disk.token,unsaved})};
 }
 const portableClasses=openPortableClasses(!bundle&&window.starDuelClasses,S);

@@ -33,11 +33,8 @@ const ringStage=(()=>{
  function enter(s,wake){
   s.root=s.canvas.parentNode;s.root.classList.add('ringZone');
   s.units.forEach((a,i)=>{
-   a.k=a.d.k;a.sig=signature(a.hero,a.hero.kit);
-   a.pos={k:a.k,power:0};a.n=0;a.dir=i?-1:1;a.index=i;
-   a.female=a.d.female;
+   Object.assign(a,arcade.build(a.hero,i));
    a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);
-   a.cache=new Map();
    s.root.insertAdjacentHTML('beforeend',`<div aria-hidden="true" id="streak${i}" class="streak"></div>`);
   });
   s.layers=s.units.map(a=>a.pos);
@@ -57,13 +54,32 @@ const ringStage=(()=>{
   s.combo=lowFX()?null:preload(3);
   for(const a of s.units){
    a.combo=s.combo;
-   a.twin=a.female===s.units[1-a.index].female&&a.hero.kit===s.units[1-a.index].hero.kit&&a.index===1;
+   a.twin=a.hero.id===s.units[1-a.index].hero.id&&a.index===1;
   }
+  s.wakeMaterial=()=>{if(!s.detached){s.wasIdle=false;wake()}};
+  for(const a of s.units){a.cache=paletteCache(a);wardrobe.equip(a,s.wakeMaterial)}
   warmUniforms(s);
   s.sky=preload(0);
   s.loaded=event=>{if(!s.w||s.detached)return;if(event.target===s.sky)size(s);wake()};
-  for(const img of [s.sky,...s.units.map(a=>a.sheet)])if(!img.complete)img.addEventListener('load',s.loaded,{once:true});
+  for(const img of [s.sky,...s.units.map(a=>a.sheet),s.combo])if(img&&!img.complete)img.addEventListener('load',s.loaded,{once:true});
   s.gpu=cinema.hardwareFor(s);s.root.dataset.engine=s.gpu?'three':'canvas';
+ }
+ function replace(s,i,hero){
+  // Keep the existing scene and GPU context. Drop work for the outgoing costume.
+  if(s.work)window.cancelIdleCallback?.(s.work);
+  s.work=0;s.wasIdle=false;
+  const a=arcade.build(hero,i);
+  a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);a.combo=s.combo;
+  if(!a.sheet.complete)a.sheet.addEventListener('load',s.loaded,{once:true});
+  s.units[i]=a;s.layers[i]=a.pos;
+  // A substitution may turn a mirror match into a regular match and vice versa.
+  const right=s.units[1],twin=s.units[0].hero.id===right.hero.id;
+  if(right.twin!==twin){
+   right.twin=twin;
+   if(i===0)right.cache=paletteCache(right);
+  }
+  a.cache=paletteCache(a);wardrobe.equip(a,s.wakeMaterial);
+  if(!s.boss)warmUniforms(s);
  }
  function leave(s){
   s.ash?.remove();
@@ -76,7 +92,7 @@ const ringStage=(()=>{
  function size(s){
   const {w,h,scale,sky}=s;
   s.wasIdle=false;
-  const b=s.focus=s.body=Math.min(h*(s.demo?.71:.635),w*(s.demo?.34:.275));
+  const b=s.focus=s.body=Math.min(h*(s.demo?.695:s.boss?.55:.59),w*(s.demo?.34:.275));
   s.floor=h*(s.demo?.89:.881);s.base=Math.max(w*(s.demo?.247:.252),b*.73);
   const c=s.scenery.getContext('2d');
   c.fillStyle='#451735';c.fillRect(0,0,w,h);
@@ -98,100 +114,99 @@ const ringStage=(()=>{
   c.fillStyle=g;c.fillRect(0,0,w,h);
   if(s.gpu)try{s.gpu.api.resize(w,h,Math.min(scale,Math.sqrt(2300000/(w*h))))}catch{cinema.detach();s.gpu=null;s.root.dataset.engine='canvas'}
  }
- const specials=createUltimateMoves({u,smooth,cel,dust,shock});
+ // A replay needs the same tinted cels. Retain only the last two palettes, never their arenas.
+ const palettes=new Map();
+ function paletteCache(a){
+  const key=a.hero.id+':'+(a.twin?'twin':a.d.coat);
+  const cache=palettes.get(key)||new Map();
+  palettes.delete(key);palettes.set(key,cache);
+  if(palettes.size>2)palettes.delete(palettes.keys().next().value);
+  return cache;
+ }
+ const specials=createUltimateMoves({u,smooth,dust,shock});
  function start(s,i,m){
   const a=s.units[i];
   a.n++;
-  // Cycle independently, so the third-answer skill never masks a particular move.
-  if(m.ult)specials.start(s,i,m);
-  else{
-   const options=[3,11,10,4,12];
-   m.pose=options[(a.attacks||0)%options.length];
-   a.attacks=(a.attacks||0)+1;
-   if(!a.combo?.naturalWidth&&m.pose>8)m.pose=m.pose===10?3:4;
-  }
-  m.kick=m.pose===4||m.pose===11||m.pose===12;m.impact=m.ult?.647:.49;
+  if(m.ult)specials.start(s,i,m);else a.attacks++;
+  m.impact=m.ult?.647:.49;
+  if(s.boss&&i===0&&s.allies?.length)m.allies=s.allies;
   if(s.demo)rally.report(i,a.n,m.ult);
+ }
+ function prepareAssist(s,action){
+  if(s.work)window.cancelIdleCallback?.(s.work);
+  s.work=0;
+  s.allies=[];
+  if(!lowFX()&&['finish','assist'].includes(action)){
+   const a=s.units[0];
+   const n=action==='finish'?4:2;
+   const list=s.boss.lineup,at=list.indexOf(a.hero);
+   s.allies=Array.from({length:n},(_,j)=>{
+    const ally=arcade.build(list[(at-j-1+list.length)%list.length],0);
+    ally.frames=ally.female?blue:red;ally.sheet=preload(ally.female?2:1);ally.combo=s.combo;
+    ally.cache=new Map();ally.id=0;wardrobe.equip(ally,s.wakeMaterial);
+    return ally;
+   });
+  }
+  warmUniforms(s);
  }
  // Keep small frame caches per actor, never download or sample the full arena.
  // Prepare one uniform at a time between lessons or while waiting for input.
- // Per-match caches are discarded when the stage unmounts.
  function warmUniforms(s){
   if(!window.requestIdleCallback||lowFX())return;
   const jobs=[];
-  for(const f of [0,1,2,3,6,7,9,11,5,8,10,4,12])for(const a of s.units){
-   if(a.twin||a.hero.kit!==(a.female?1:0))jobs.push([a,f]);
+  // The thinking period also gives summoned allies time to prepare their two poses.
+  for(const a of s.allies||[])for(const f of [0,3])jobs.push([a,f]);
+  const plans=s.units.map(arcade.poses);
+  for(let i=0;i<Math.max(...plans.map(p=>p.length));i++){
+   s.units.forEach((a,j)=>{
+    const f=plans[j][i];
+    if(f!=null&&!a.cache.has(f))jobs.push([a,f]);
+   });
   }
   function prep(slot){
    s.work=0;if(s.detached||document.hidden||!jobs.length)return;
    const [a,id]=jobs[0];
    const sheet=id>=9?a.combo:a.sheet;
-   if(sheet?.naturalWidth&&slot.timeRemaining()>3&&!s.units.some(u=>u.move||u.hit)){
-    if(!a.cache.has(id))cel(a,id,false,true);
-    jobs.shift()
-   }else if(sheet?.complete&&!sheet.naturalWidth)jobs.shift();
-   if(jobs.length&&!s.units.some(u=>u.move||u.hit))s.work=window.requestIdleCallback(prep);
-   else s.work=0;
+   if(s.units.some(u=>u.move||u.hit))return;
+   if(!sheet||sheet.complete&&!sheet.naturalWidth||a.cache.has(id)&&!a.cache.get(id).plain)jobs.shift();
+   else if(!sheet.naturalWidth||a.material&&!a.material.complete){
+    // A pending portrait must not block the opponent or cause a second dye pass.
+    jobs.push(jobs.shift());
+   }else if(slot.timeRemaining()>5){
+    wardrobe.cel(a,id);jobs.shift();
+   }
+   if(jobs.length)s.work=window.requestIdleCallback(prep);
   }
   s.resumeWarm=()=>{if(!s.work&&jobs.length)s.work=window.requestIdleCallback(prep)};
   s.resumeWarm();
  }
- function cel(a,id,hit,prepare=false){
-  const sheet=id>=9?a.combo:a.sheet;
-  if(!sheet?.naturalWidth){if(id>=9&&!prepare)cel(a,0,hit);return}
-  const [sx,sy,w,h,ox,oy]=a.frames[id];
-  const recolor=a.hero.kit!==(a.female?1:0);
-  const alt=a.twin;const key=id+(hit?32:0);
-  let pic=a.cache.get(key);
-  if(!pic&&(recolor||alt||hit)){
-   pic=document.createElement('canvas');pic.width=w;pic.height=h;
-   const g=pic.getContext('2d',{willReadFrequently:!hit});
-   g.drawImage(sheet,sx,sy,w,h,0,0,w,h);
-   if(hit){
-    g.globalCompositeOperation='source-atop';g.fillStyle='#fffbd8dd';g.fillRect(0,0,w,h);
-   }else{
-    // Uniform palette swap, confined to the cloth. Preserve faces, hair and outlines.
-    const pixels=g.getImageData(0,0,w,h),d=pixels.data;
-    const tint=alt?(a.index?'#34bfff':'#fc4327'):a.k.color;
-    const rgb=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16)/255);
-    for(let i=0;i<d.length;i+=4){
-     const r=d[i],g=d[i+1],b=d[i+2];
-     const chroma=a.female?b-r:r-Math.max(g,b);
-     if(chroma<10||(!a.female&&g>b+11))continue;
-     const l=(r+g+b)/3,v=Math.min(1,(chroma-10)/23);
-     for(let j=0;j<3;j++)d[i+j]+=(l+chroma*(rgb[j]-.35)-d[i+j])*v;
-    }
-    g.putImageData(pixels,0,0);
-   }
-   a.cache.set(key,pic);
-  }
-  if(prepare)return;
-  if(pic)ctx.drawImage(pic,sx-ox,sy-oy);else ctx.drawImage(sheet,sx,sy,w,h,sx-ox,sy-oy,w,h);
- }
  function unit(s,a,now){
   const m=a.move,other=s.units[1-a.index];
   const p=a.p,b=s.body;
-  a.drive=0;a.y=s.floor;a.id=0;a.back=0;a.bright=false;
-
+  a.drive=0;a.y=s.floor;a.id=m?0:arcade.frame(a);a.back=0;a.bright=false;a.recoil=0;
   if(m){
-   if(m.ult){
-    specials.pose(a,s,p,b,m);
-   }else{
-    a.id=p<.056?9:p<.17?1:p<(m.pose===11?.302:.408)?2:p<.655?m.pose:p<.74?9:p<.892?2:p<.965?7:0;
-    a.drive=smooth(p,.137,.49)-smooth(p,.652,.933);
-    const jump=m.pose===11?.36:m.pose===10?.058:0;
-    const flight=u(p,m.pose===10?.365:.275,.741);
-    a.y-=b*(.054*sin(pi*u(p,.171,.421))+4*flight*(1-flight)*jump+.12*sin(pi*u(p,.695,.932)));
-   }
+   if(m.ult)specials.pose(a,s,p,b,m);
+   heroMotion.travel(s,a);
+   a.id=arcade.frame(a);
    if(!m.throwing&&p>=(m.ult?.32:.16)){
     m.throwing=true;cinema.sound(1,a.hero.kit,a.index,!!m.linked,m.style);
    }
   }else if(a.hit){
    const v=clamp((now-a.hit.at)/a.hit.life);
-   a.back=Math.min(s.w*.052,b*.26)*smooth(v,0,.165)*(1-smooth(v,.22,1));
-   a.y-=b*.082*sin(pi*u(v,0,.72));a.id=v<.56?6:v<.84?7:1;
-   a.bright=v<.103&&!a.hit.miss;
+   const weight=a.d.heavy?.73:1,miss=a.hit.miss;
+   const recoil=smooth(v,0,.175)*(1-smooth(v,.24,.97));
+   a.recoil=recoil*weight;
+   a.back=Math.min(s.w*.052,b*(miss?.07:.26))*a.recoil;
+   if(miss){
+    // A wrong answer breaks the guard. Save the knockback for a real hit.
+    a.id=v<.22?9:v<.74?1:arcade.frame(a);
+   }else{
+    a.y-=b*.102*weight*sin(pi*u(v,0,.65));
+    a.id=v<.51?6:v<.72?7:v<.91?1:arcade.frame(a);
+    a.bright=v<.103;
+   }
   }else if(!a.hit&&other.move&&!other.move.hit&&other.p>.14)a.id=9;
+  if(a.id>=9&&!a.combo?.naturalWidth)a.id=m?3:0;
   a.pos.power=0;
  }
 
@@ -206,22 +221,33 @@ const ringStage=(()=>{
   ctx.restore();
  }
  function drawUnit(s,a,t,lite){
-  const b=s.body,{x,y,dir,k,id,move:m,p}=a;
+  const b=s.body,{x,y,dir,k,move:m,p}=a;
+  if(!a.sheet.naturalWidth)return;
   const step=!lite&&!m&&!a.hit;
-  const hover=step?sin(t*4.76+a.index*2):0;
+  const hover=step?sin(t*(2.88+a.d.id%7*.31)+a.index*2):0;
+  const flying=[3,6,21,23,27].includes(a.d.id);
+  const air=clamp((s.floor-y)/b*2.5+(a.id===11?.31:flying?.17:0));
+  // An airborne fighter casts a softer, shorter shadow. Keep it on the floor.
   ctx.save();ctx.translate(x,s.floor);
-  ctx.fillStyle='#1408189d';ctx.beginPath();ctx.ellipse(0,0,b*.399,b*.048,0,0,pi*2);ctx.fill();
+  ctx.globalAlpha*=1-air*.64;
+  const spread=b*(a.id===12?.51:.409)*(1-.29*air);
+  ctx.fillStyle='#15051f55';ctx.beginPath();ctx.ellipse(0,0,spread*1.16,b*.057,0,0,pi*2);ctx.fill();
+  ctx.fillStyle='#12071696';ctx.beginPath();ctx.ellipse(0,0,spread,b*.034,0,0,pi*2);ctx.fill();
   ctx.restore();
   if(a.ready||m?.ult){
    cinema.seal(x,s.floor-b*.02,b*(m?.ult?.51:.39),k,t,.87,.145);
-   if(!lite)for(let j=0;j<24;j++){
-    const f=(t*1.18+j*.127)%1;
-    const dx=sin(j*2.4+t)*b*(.39-f*.14);
-    ctx.save();ctx.globalAlpha*=sin(f*pi);ctx.fillStyle=j%3?k.light:'#fff';
-    ctx.fillRect(x+dx,s.floor-b*f*(.44+j%3*.13),b*.009,b*(.012+j%7*.007));ctx.restore();
+   if(!lite){
+    const alpha=ctx.globalAlpha;
+    for(let j=0;j<24;j++){
+     const f=(t*1.18+j*.127)%1;
+     const dx=sin(j*2.4+t)*b*(.39-f*.14);
+     ctx.globalAlpha=alpha*sin(f*pi);ctx.fillStyle=j%3?k.light:'#fff';
+     ctx.fillRect(x+dx,s.floor-b*f*(.44+j%3*.13),b*.009,b*(.012+j%7*.007));
+    }
+    ctx.globalAlpha=alpha;
    }
   }
-  if(m&&!m.ult&&p>.14&&p<.57){
+  if(m&&!m.ult&&a.drive>.26&&p>.14&&p<.57){
    dust(a.origin,s.floor,b,dir,t,k,(p-.14)/.43);
    const span=sin(pi*u(p,.145,.553));
    ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
@@ -230,50 +256,92 @@ const ringStage=(()=>{
     const xx=-b*(.04+(j*3.49+t*3)%1*.38),yy=-b*(.08+.68*(j*2.38%1));
     ctx.globalAlpha=span*.79;ctx.fillStyle=j%4?k.light:'#fff';ctx.fillRect(xx,yy,-width,b*(.003+j%4*.002));
    }
-   for(let j=3;j>0;j--){
-    ctx.save();ctx.translate(-b*j*.174,0);ctx.scale(b/a.ref,b/a.ref);
-    ctx.globalAlpha=.112*span*(4-j);cel(a,2,false);ctx.restore();
-   }
    ctx.restore();
   }
   if(m?.ult)specials.trail(s,a,t);
-  if(m&&p>.835)dust(x,s.floor,b,-dir,t,k,u(p,.835,1));
-  ctx.save();ctx.translate(x,y);ctx.scale(dir*b/a.ref,b/a.ref);
-  if(step){ctx.translate(0,-hover*1.65);ctx.rotate(.008*hover)}
-  cel(a,id,a.bright);ctx.restore();
+  if(!lite&&m&&p>.835&&heroMotion.closeRange(a)){
+   dust(x,s.floor,b,-dir,t,k,u(p,.835,1));
+  }
+  if(!lite&&a.hit&&!a.hit.miss){
+   const v=(t*1000-a.hit.at)/a.hit.life;
+   if(v>.64&&v<1)dust(x,s.floor,b*.56,dir,t,k,u(v,.64,1));
+  }
+  const boss=s.boss&&a.index,ratio=boss?(s.boss.enraged?1.19:1.12):1;
+  const width=ratio*(.66+.34*a.d.mantle);
+  if(boss&&s.boss.enraged){
+   const r=b*.54;
+   ctx.save();ctx.translate(x,y-r);ctx.globalAlpha=.54;
+   glow(0,0,r*1.22,'#25e6fa',.67);haloDial(0,0,r,t*.3,k);ctx.restore();
+  }
+  if(m?.allies)assist(s,a,t);
+  ctx.save();ctx.translate(x,y);ctx.scale(dir*b*width/206,b*ratio/206);
+  if(step){
+   ctx.translate(hover*(a.d.heavy?.6:1.8),flying?-8-5*hover:-hover);
+   ctx.rotate((a.d.heavy?.004:.009)*hover);
+  }
+  // Pivot through the supporting foot during wind-up and landing. The cast
+  // origin follows the wrist through that same transform, including mirrors.
+  let pitch=0;
+  if(!lite&&m){
+   const hit=m.impact;
+   const load=sin(pi*u(p,.02,hit*.52));
+   const release=sin(pi*u(p,hit-.161,hit+.114));
+   const settle=sin(pi*u(p,.756,.958));
+   pitch=(a.d.heavy?.69:1)*(-.052*load+.043*release-.032*settle);
+   if(a.d.id===24&&a.id===3)pitch=0;
+  }else if(a.hit&&!lite)pitch=(a.hit.miss?.049:-.084)*a.recoil;
+  if(pitch)ctx.rotate(pitch);
+  const pts=drawCel(a,t);
+  const cs=Math.cos(pitch),sn=sin(pitch);
+  a.joints.hand[0]=(pts[6]*cs-pts[7]*sn)*width;
+  a.joints.hand[1]=(pts[7]*cs+pts[6]*sn)*ratio;
+  ctx.restore();
+ }
+ function drawCel(a,t){
+  const cel=wardrobe.cel(a,a.id);
+  wardrobe.draw(ctx,a,cel,t);
+  return cel.points;
+ }
+ function assist(s,a,t){
+  const allies=a.move.allies,p=a.p,b=s.body;
+  for(let i=0;i<allies.length;i++){
+   const ally=allies[i],f=smooth(p,.03+i*.035,.28+i*.03)-smooth(p,.68,.9);
+   if(f<=0||!ally.sheet.naturalWidth)continue;
+   // Leave the lead fighter a clear lane even for stationary, ranged casts.
+   const close=heroMotion.closeRange(a),wide=s.w>4*b;
+   const slots=allies.length===2?(close?[.12,.32]:[.085,.505]):(close?[.075,.204,.335,.465]:[.06,.174,.458,.588]);
+   const x=s.w*slots[i]-b*.10*(1-f),y=s.floor-(i%2?.205:.005)*b,scale=b*(wide?.55:.39)/206;
+   ally.id=p>.325+.028*i?3:0;
+   ctx.save();ctx.globalAlpha*=f*.88;ctx.translate(x,y);ctx.scale(scale,scale);
+   const pts=drawCel(ally,t);ctx.restore();
+   if(p>.29&&p<.76){
+    const progress=smooth(p,.29+i*.032,.647);
+    const sx=x+pts[6]*scale,sy=y+pts[7]*scale;
+    const tx=sx+(s.units[1].x-sx)*progress,ty=sy+(s.floor-b*.6-sy)*progress;
+    const bow=b*(i%2?-.36:.30)*progress;
+    ctx.save();ctx.globalAlpha*=f*.87;ctx.globalCompositeOperation='lighter';
+    ctx.beginPath();ctx.moveTo(sx,sy);
+    ctx.quadraticCurveTo((sx+tx)*.5,(sy+ty)*.5+bow,tx,ty);
+    ctx.strokeStyle=ally.k.color+'77';ctx.lineWidth=b*.034;ctx.stroke();
+    ctx.strokeStyle=ally.k.light;ctx.lineWidth=b*.01;ctx.stroke();
+    for(let j=0;j<6;j++){
+     const u=(j/6+t*2)%1;
+     starShape(sx+(tx-sx)*u,sy+(ty-sy)*u+2*bow*u*(1-u),b*.024,t+j,ally.k.light);
+    }
+    ctx.restore();cinema.gleam(tx,ty,b*.105,ally.k,f);
+   }
+  }
  }
  function drawAttack(s,a,enemy,t){
   const {p,move:m,dir,k}=a,hit=m.impact,b=s.body,duo=!!m.linked;
   const q=u(p,hit,1),target=duo?s.w*.5:enemy.x+dir*enemy.back;
-  const mid=s.floor-b*(m.pose===12?.143:m.pose===10?.874:m.pose===11?.653:m.kick?.795:.651);
+  // The impact stays on the target when the attacker switches to recovery.
+  if(m.contactHeight==null&&p>=hit){
+   m.contactHeight=m.ult?.59:a.id===12||a.id===7?.21:a.id===10?.8:a.id===11||a.id===4?.68:.565;
+  }
+  const mid=s.floor-b*(m.contactHeight??.59);
+  heroMotion.effect(ctx,s,a,enemy,t,b);
   if(!m.ult){
-   const ext=smooth(p,.39,.49);
-   // Fan of tapered speed strokes, with the pivot following the hip of the kicker.
-   if((m.pose===4||m.pose===10)&&p>.365&&p<.68){
-    const f=u(p,.365,.68);
-    ctx.save();ctx.translate(a.x,a.y-b*.51);ctx.scale(dir*b,b);ctx.rotate(.36-.98*smooth(f,0,.42));
-    ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=sin(pi*f)*.86;
-    for(let n=0;n<3;n++){
-     ctx.beginPath();ctx.arc(0,0,.634-n*.045,-.04,1.93-.18*n);
-     ctx.quadraticCurveTo(.59,.36,.49-n*.05,-.022);ctx.closePath();
-     ctx.fillStyle=n===0?k.light:n===1?k.color:'#fff';ctx.fill();
-    }
-    ctx.restore();
-   }
-   const x=a.x+dir*b*(.2+((m.pose===12||m.pose===11)?.558:m.pose===10?.13:.32)*ext),y=mid+b*(1-ext)*.28;
-   if(m.pose===12&&p>.35&&p<.725)dust(x,s.floor,b,dir,t,k,u(p,.35,.725));
-   if(m.pose===10&&p>.34&&p<.715){
-    const g=smooth(p,.34,.536);
-    ctx.save();ctx.globalAlpha*=sin(pi*u(p,.34,.715));ctx.globalCompositeOperation='lighter';
-    stream(v=>pathPoint(a.x+dir*b*(.15+.18*v),s.floor-b*(.23+.94*v)),g,b*.24,t,k,a.hero.kit,false);
-    ctx.restore();
-   }
-   if(p>.37&&p<.67){
-    ctx.save();ctx.globalCompositeOperation='lighter';
-    ctx.globalAlpha*=sin(pi*u(p,.37,.67));
-    const point=v=>pathPoint(x-dir*b*(1-v)*(m.kick?.61:.8),y+b*(1-v)*(1-v)*(m.kick?.56:.08));
-    stream(point,1,b*.155,t,k,a.hero.kit,false);cinema.gleam(x,y,b*.112,k,.86);ctx.restore();
-   }
    if(p>=hit){
     const tx=target-dir*b*.071;
     cinema.explode(s,tx,mid,k,q,S.hype?.57:.41,false,dir,t);
@@ -352,16 +420,15 @@ const ringStage=(()=>{
   if(idle)s.resumeWarm?.();
   s.wasIdle=idle&&!l.ready&&!r.ready;
   // Resolve approach distance in the same time sample for both sides. No crossing.
-  const contact=a=>a.move?.style===2?.85:a.move?.pose===10?.383:a.move?.pose===12?.85:a.move?.pose===11?.788:.588;
+  const contact=heroMotion.contact;
   const span=l.drive+r.drive;
   const gap=span>0?(contact(l)*l.drive+contact(r)*r.drive)/span:.588;
   const travel=Math.max(0,s.w-2*s.base-b*gap)/Math.max(1,span);
   for(const a of s.units){
-   a.ref=a.id===10?439:a.id>=9?(a.female?391:372):(a.female?355:376);
    a.origin=a.index?s.w-s.base:s.base;
    let distance=travel;
    if(a.move?.style&&a.move.linked){
-    const reach=a.move.style===2?.74:a.move.style===1?.58:.38;
+    const reach=contact(a)*.64;
     distance=Math.max(0,s.w*.5-s.base-b*reach);
    }
    a.x=a.origin+(a.drive*distance-a.back)*a.dir;
@@ -403,7 +470,7 @@ const ringStage=(()=>{
    s.c.clearRect(0,0,s.w,s.h);return;
   }
   const b=s.body;
-  for(const x of [s.base,s.w-s.base])s.c.clearRect(x-.465*b,s.floor-b*1.086,.93*b,b*1.17);
+  for(const x of [s.base,s.w-s.base])s.c.clearRect(x-b,0,2*b,s.h);
  }
  let warmed=0,decoding=false;
  function warm(){
@@ -420,5 +487,5 @@ const ringStage=(()=>{
   }
   later();
  }
- return {enter,size,leave,start,paint,syncScore,playerCard,warm};
+ return {enter,size,leave,start,paint,syncScore,playerCard,warm,replace,prepareAssist};
 })();

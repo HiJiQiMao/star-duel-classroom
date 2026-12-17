@@ -35,7 +35,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
@@ -43,23 +43,25 @@ const folderId=sourceEdition?require('./classroom-folder.cjs')(root):'';
 if(require('../desktop/package.json').version!==version)throw Error('Desktop and HTML versions must match');
 // Substitute embedded resources before joining the modules. This scans each
 // source once, without repeatedly searching through megabytes of base64.
+const ringImage=file=>uri('image/png',fs.readFileSync(path.join(root,'src/ring',file)));
 const resources={
  VERSION:version.replace(/\.0$/,''),
  ARTWORK:JSON.stringify(artwork),
- MOMENTUM:uri('image/png',fs.readFileSync(path.join(root,'src/ring/momentum.png'))),
- CRIMSON:uri("image/png",fs.readFileSync(path.join(root,"src/ring/crimson.png"))),
- AZURE:uri("image/png",fs.readFileSync(path.join(root,"src/ring/azure.png"))),
+ MOMENTUM:ringImage('momentum.png'),
+ CRIMSON:ringImage('crimson.png'),
+ AZURE:ringImage('azure.png'),
  TERRACE:uri('image/png',fs.readFileSync(path.join(root,'src/ring/terrace.png'))),
  CALLS:JSON.stringify(Array.from({length:17},(_,i)=>fs.readFileSync(path.join(root,'src/ring/voices',String(i).padStart(3,'0')+'.mp3')).toString('base64'))),
  NOVA:JSON.stringify(heroes).replace(/</g,'\\u003c'),
+ PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')),
  DECKS:r('decks.json'),QUESTIONS:r('questions.json'),AUDIO:r('clips.json'),
  IGNITE:fs.readFileSync(path.join(root,'src/ignite.mp3')).toString('base64'),
  SKYWARD:fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64')
 };
 const modules=[
- 'resources','visuals','app','portable','modes','draw','decks','heroes','voice','teams','fx',
- 'workbook','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
- 'results','party','cover','scene','spells','pairs','soundtrack','motion','classroom','actors','storm.min','cinema','rally','awakening','ring','theatre','trial','highlights','roster','boot'
+ 'resources','visuals','app','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
+ 'download','workbook','rich','rich-editor','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
+ 'report','history','results','party','boss-lobby','boss','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','cinema','rally','hero-motion','arcade','wardrobe','awakening','ring','theatre','trial','highlights','class-play','roster','prep','boot'
 ];
 const used=new Set();
 // The launcher uses a loopback service. Normal HTML previews stay self-contained.
@@ -67,10 +69,11 @@ const folderCode=sourceEdition?[
  require('../desktop/classroom-format.cjs').toString(),
  r('source-files.js'),r('source.js')
 ].join('\n'):'';
-const engine=folderCode+'\n'+modules.map(name=>r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
+const renderModule=name=>r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
  if(!Object.hasOwn(resources,id))throw Error('Unknown resource '+id+' in '+name);
  used.add(id);return resources[id];
-})).join('\n');
+});
+const engine=folderCode+'\n'+modules.map(renderModule).join('\n');
 for(const id of Object.keys(resources))if(!used.has(id))throw Error('Unused resource '+id);
 const sheet=r('xlsx.full.min.js').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,x=>'\\x'+x.charCodeAt(0).toString(16).padStart(2,'0'));
 const license=name=>fs.readFileSync(path.join(root,'licenses',name+'.txt'),'utf8').replace(/--/g,'—');
@@ -99,12 +102,50 @@ const dom=`<div id="landscape" aria-hidden="true"></div><div id="stars" aria-hid
 <noscript>请在桌面版中运行，或使用支持 JavaScript 的浏览器打开。</noscript>`;
 const body=folderId?`<body data-classroom="${folderId}">`:'<body>';
 // No game handlers, roster reads or artwork initialization before authentication.
-const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+r('startup-lock.js')+'\n'+r('startup-screen.js')+
- '\nstartWithPassword(function runGame(startupGate){\n'+engine+'\n});\n})();';
-const html=head+'\n'+body+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n<script id="engine">\n'+program+'\n</script>\n</body>\n</html>';
-new Function(program);new Function(sheet);
-if((html.match(/<\/script/ig)||[]).length!==3)throw Error('Unexpected script tag');
+function pageHTML(pageHead,tag,source,teacher=false,includeSheet=true){
+ const guard=teacher?"if(!window.starDuelPages){document.getElementById('app').textContent='请双击「启动星穹对决」，再点「教师工作台」。';return;}\n":'';
+ const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+guard+r('startup-lock.js')+'\n'+r('startup-screen.js')+
+  '\nstartWithPassword(function runGame(startupGate){\n'+source+'\n});\n})();';
+ const html=pageHead+'\n'+tag+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n'+
+  (includeSheet?'<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n':'')+'<script id="engine">\n'+program+'\n</script>\n</body>\n</html>';
+ new Function(program);
+ if((html.match(/<\/script/ig)||[]).length!==(includeSheet?3:2))throw Error('Unexpected script tag');
+ return html;
+}
+new Function(sheet);
+const html=pageHTML(head,body,engine);
 const output=preview?'dist/index.html':'index.html';
 fs.mkdirSync(path.dirname(path.join(root,output)),{recursive:true});
 fs.writeFileSync(path.join(root,output),html);
 console.log('Built',output,Buffer.byteLength(html),'bytes');
+
+if(process.argv.includes('--split')){
+ if(!preview||sourceEdition)throw Error('Use --preview --split for the two-page desktop trial');
+ const out=path.join(root,'dist','desktop');
+ fs.mkdirSync(out,{recursive:true});
+ const management=new Set(['workbook','rich-editor','library','banks','collections','pack','websave','history','roster','prep']);
+ const game=modules.filter(id=>!management.has(id)&&id!=='boot').concat('desktop-switch','desktop-game','boot');
+ const teacher=['visuals','app','portable','mode-info','draw','decks','heroes','lesson-setup','download',
+  'workbook','rich','rich-editor','library','banks','collections','pack','websave','class-play','roster',
+  'report','lecture','history','prep','desktop-switch','workbench'];
+ resources.TEACHERART=JSON.stringify(artwork.nova05);
+ // Review cards, practice buttons and classroom grids share the game's
+ // dialog styles. No battle code or character sprite sheets are needed.
+ const teacherCSS=['style','lobby','battle','responsive','variants','party','banks','classroom','aurora','dialogs','startup','rich'].map(stylesheet).join('\n')
+  .replace('@TITLE@',asset('title.woff2','font/woff2'))+
+  '\nbody[data-view=prep] #stars,body[data-view=prep] #landscape{display:none}body[data-view=prep]{background:#0c1630}';
+ const teacherHead=head.replace(css,()=>teacherCSS).replace('NOVA 课堂竞技场','教师工作台');
+ const both=html=>html.replace('</style>',()=>stylesheet('desktop-switch')+'</style>');
+ const gameHTML=pageHTML(both(head),body,game.map(renderModule).join('\n'),false,false);
+ const workbench=pageHTML(both(teacherHead),'<body data-teacher>',teacher.map(renderModule).join('\n'),true);
+ const editorOnly=['function mountPreparation','function sheetAPI','function loadCourse','function rosterPreview',
+  'function wireRich','function packDialog','function chooseRemovals','id="sheet" type="text/plain"'];
+ if(!['.classGrid{display:grid','.reviewList{display:grid','.practiceGrid{display:grid'].every(s=>teacherCSS.includes(s)))throw Error('Missing workbench dialog styles');
+ if(editorOnly.some(code=>gameHTML.includes(code)||!workbench.includes(code))||workbench.includes('function startBattle')||
+    workbench.includes(artwork.nova00)||workbench.includes(resources.IGNITE))throw Error('Page modules mixed');
+ fs.writeFileSync(path.join(out,'index.html'),gameHTML);
+ fs.writeFileSync(path.join(out,'workbench.html'),workbench);
+ // Only read on a teacher's explicit export, never on a page transition.
+ fs.writeFileSync(path.join(out,'course.html.gz'),require('node:zlib').gzipSync(html,{level:1}));
+ console.log('Desktop game / workbench',Buffer.byteLength(gameHTML),Buffer.byteLength(workbench));
+}

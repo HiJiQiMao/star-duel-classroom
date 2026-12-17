@@ -1,6 +1,6 @@
-// Pick once on release. A hero keeps its own colors, crest, name and score.
-// Keep a separate rotation on each side, even in a mirror match.
-function createUltimateMoves({u,smooth,cel,dust,shock}){
+// A stance variation is chosen once per side. heroMotion owns each hero's
+// choreography and projection. Three original cinematics have bespoke curves here.
+function createUltimateMoves({u,smooth,dust,shock}){
  const pi=Math.PI,sin=Math.sin;
  const fixed=new Map([['nova00',1],['nova25',2],['nova08',3]]);
  const history=[new Map(),new Map()];
@@ -25,17 +25,15 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
  /* Motion is sampled from the arena clock. The three moves use the same
     contact point and duration as the regular ultimate, including linked casts. */
  function specialPose(a,s,p,b,m){
-  const hasAtlas=!!a.combo?.naturalWidth;
+  if(!fixed.has(a.hero.id))return;
   const launch=(from,to)=>{const f=u(p,from,to);return 4*f*(1-f)};
   const v=(lo,hi)=>smooth(p,lo,hi);
   if(m.style===1){
    // The crouch compresses, the run stays low, then one diagonal launch.
-   a.id=p<.085?9:p<.217?7:p<.315?1:p<.509?2:p<.60?10:p<.743?3:p<.824?9:p<.925?7:0;
    a.drive=(.21*v(.23,.39)+.54*v(.37,.61)-.75*v(.739,.957));
    a.y-=b*(.068*launch(.283,.483)+.102*launch(.476,.663)+.146*launch(.751,.931));
   }else if(m.style===2){
    // Sweep, rise, flying finish. Land first, then spring back to the baseline.
-   a.id=p<.083?1:p<.158?2:p<.274?12:p<.335?7:p<.465?10:p<.518?2:p<.727?11:p<.785?7:p<.888?9:p<.941?1:0;
    const first=.99*v(.075,.185)-.51*v(.242,.309);
    const rise=.51*v(.308,.367)-.81*v(.422,.509);
    const finish=.82*v(.503,.626)-v(.758,.921);
@@ -43,17 +41,9 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
    a.y-=b*(.077*launch(.09,.173)+.16*launch(.326,.455)+.30*launch(.451,.77)+.11*launch(.777,.932));
   }else{
    // Fist raised, sink to one knee. The first ice shard rises at the planted hand.
-   a.id=p<.071?9:p<.141?1:p<.319?8:p<.371?1:p<.716?7:p<.807?1:p<.911?9:0;
    a.drive=.155*(v(.125,.37)-v(.75,.937));
    a.y-=b*(.105*launch(.151,.372)+.048*launch(.76,.923));
   }
-  if(!hasAtlas&&a.id>=9)a.id=a.id===10?8:a.id===11?4:a.id===12?7:0;
- }
- function trailActor(a,b,id,x,y,opacity){
-  if(opacity<=0||!a.sheet.naturalWidth)return;
-  ctx.save();ctx.globalAlpha*=opacity;ctx.translate(x,y);
-  const scale=b/(id===10?439:id>=9?(a.female?391:372):(a.female?355:376));
-  ctx.scale(a.dir*scale,scale);cel(a,id,false);ctx.restore();
  }
  function dashSpirit(s,a,target,t,under){
   const {x,dir,k,p,move:m}=a,b=s.body;
@@ -81,16 +71,14 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
  }
  function signatureBack(s,a,t){
   const {p,x,y,dir,k,origin,move:m}=a,b=s.body,base=s.floor;
-  if(!m?.style)return;
+  if(!m?.style||!fixed.has(a.hero.id))return;
   const fade=1-smooth(p,.66,.83);
   if(!fade)return;
   if(m.style===2){
    const streak=p<.28?[.071,.19,12]:p<.47?[.292,.373,10]:[.466,.62,11];
    const f=u(p,streak[0],streak[1]+.107),amp=sin(pi*f);
    if(amp<=0)return;
-   const step=(x-origin)*.225;
-   for(let i=3;i>=1;i--)trailActor(a,b,a.id,x-step*i,y+(base-y)*i*.21,(.32-.066*i)*amp);
-   const cy=y-b*(a.id===12?.154:.47);
+   const cy=y-b*(p<.28?.154:.47);
    cinema.bolt(origin,base-b*.26,x,cy,t,k,amp*.92);
    cinema.bolt(origin-b*dir*.14,base-b*.78,x,cy+b*.032,t+.09,k,amp*.73);
    ctx.save();ctx.translate(x,cy);ctx.scale(dir*b,b);ctx.globalAlpha*=amp*.81;ctx.globalCompositeOperation='lighter';
@@ -103,7 +91,6 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
    const enemy=s.units[1-a.index];
    dashSpirit(s,a,m.linked?s.w*.5:enemy.x+dir*enemy.back,t,true);
    const lift=smooth(p,.1,.38)*fade;if(!lift)return;
-   if(p>.28&&p<.545)for(let n=1;n<=2;n++)trailActor(a,b,2,x-dir*b*.185*n,y,(.27-.07*n)*lift);
    ctx.save();ctx.translate(x,base);ctx.scale(dir*b,b);ctx.globalAlpha*=lift;
    for(let j=0;j<6;j++){
     const y0=-.06-j*.088,l=.48+Math.min(1.4,Math.abs(x-origin)/b)*(.72+.16*sin(38*p+j*1.6));
@@ -145,7 +132,12 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
   const {x,y,dir,k,p,move:m,origin}=a,b=s.body,base=s.floor,duo=!!m.linked,hit=m.impact;
   const gap=Math.max(0,(target-x)*dir);
   let fx=target,fy=mid,power=0;
-  if(m.style===1){
+  const original=fixed.has(a.hero.id);
+  if(!original){
+   const v=smooth(p,.28,hit),brightness=smooth(p,.13,.38)*(1-smooth(p,.632,.84));
+   fx=x+(target-x)*v;fy=y+(mid-y)*v-b*(1-v)*.57;
+   Object.assign(a.pos,{x:fx,y:fy,power:brightness*.58,drive:v,radius:b*.49,burst:q});
+  }else if(m.style===1){
    dashSpirit(s,a,target,t,false);
    if(p>.15&&p<.63)dust(x,base,b,dir,t,k,u(p,.15,.63));
   }else if(m.style===2){
@@ -203,12 +195,7 @@ function createUltimateMoves({u,smooth,cel,dust,shock}){
    }
    if(p<.6)dust(hand,base,b,dir,t,k,u(p,.349,.61));
   }
-  if(m.style!==1&&a.hero.id!=='nova08'&&a.hero.id!=='nova25'&&p>.17&&p<.57){
-   const light=sin(pi*u(p,.17,.57));
-   ctx.save();ctx.globalAlpha*=light;
-   glyph(a.sig,x-dir*b*.31,base-b*.76,b*.175,k,dir,p);ctx.restore();
-  }
-  if(m.style!==1)Object.assign(a.pos,{x:fx,y:fy,power:power*.83,drive:smooth(p,.31,hit),radius:b*.57,burst:q});
+  if(original&&m.style!==1)Object.assign(a.pos,{x:fx,y:fy,power:power*.83,drive:smooth(p,.31,hit),radius:b*.57,burst:q});
   if(p>=hit){
    shock(target,mid,b,k,m,dir);
    cinema.explode(s,target,mid,k,q,duo?.83:m.style===3?.54:.704,duo,dir,t);

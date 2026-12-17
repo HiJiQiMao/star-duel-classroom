@@ -16,7 +16,7 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bossGoal:10,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
@@ -27,6 +27,15 @@ function initData(){
  const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
+   // A saved course already owns its embedded material. References are local to this unique course ID.
+   if(s.embeddedBanks===bundle?.id&&s.embeddedBanks){
+    for(let i=0;i<s.decks.length;i++)if(s.decks[i]?.embedded===true){
+     const d=start.decks.find(x=>x.id===s.decks[i].id);if(!d)return start;
+     s.decks[i]=d;
+    }
+    for(const [id,d] of Object.entries(s.unitChanges||{}))if(d?.embedded===true)s.unitChanges[id]=start.unitChanges[id];
+    delete s.embeddedBanks;
+   }
    return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};
   }
  }catch{}
@@ -57,6 +66,9 @@ function deckById(id){decks();return catalogue.byID.get(id)}
 function deck(){return deckById(S.current)||catalogue.list[0]||emptyDeck}
 const nameOf=(team,i)=>team.members[i].name||((i+1)+' 号选手');
 const act=Object.create(null);
+const desktopArena=!!window.starDuelPages&&document.body?.dataset?.teacher===undefined;
+const pageSize=32;
+const isBuilt=d=>units.includes(d);
 // Coalesce successive avatar changes, especially with large lesson banks. Other settings still save immediately.
 let selectionSave=0;
 function saveSelection(){
@@ -80,22 +92,32 @@ function classroomJSON(state){
  const rows=list=>list.map(blockJSON).join(',');
  return head.slice(0,-1)+(head.length>2?',':'')+'"decks":['+rows(decks)+'],"unitChanges":'+blockJSON(unitChanges)+',"history":['+rows(history)+']}';
 }
+// Keep browser settings and history writable even when an embedded picture set exceeds localStorage.
+const embeddedDecks=new Set(bundle?.library?.decks||(bundle?.deck?[bundle.deck]:[]));
+const embeddedUnits=bundle?.library?.unitChanges||{};
+function browserProfile(){
+ if(!bundle?.id||!embeddedDecks.size&&!Object.keys(embeddedUnits).length)return S;
+ const decks=S.decks.map(d=>embeddedDecks.has(d)?{id:d.id,embedded:true}:d);
+ const unitChanges={...S.unitChanges};
+ for(const id in unitChanges)if(unitChanges[id]&&unitChanges[id]===embeddedUnits[id])unitChanges[id]={id,embedded:true};
+ return {...S,embeddedBanks:bundle.id,decks,unitChanges};
+}
 function save(){
  clearTimeout(selectionSave);selectionSave=0;
  portableBanks?.write();
  const rosterSaved=portableClasses?.write();
  const queued=sourceData?.track();
- const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():S;
+ const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():browserProfile();
  try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
  catch{
   sourceData?.cached(false);
-  if(!portableBanks&&!sourceData)trackHTMLChanges();
+  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
   queueMicrotask(()=>{
    if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
   });
   return !!(rosterSaved||queued);
  }
- if(!portableBanks&&!sourceData)trackHTMLChanges();
+ if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
  return true;
 }
 function say(text,ms=2600){

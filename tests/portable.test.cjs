@@ -66,6 +66,15 @@ test('An unwritable folder offers a retry after restart without replacing new ed
  retry.write(true);assert.equal(cache.size,0);assert.equal(retry.status().warning,'');
  assert.equal(JSON.parse(openBanks(folder).load().data).current,'work');
 });
+test('Desktop can reach the workbench after a read error, but distinguishes unsaved edits',()=>{
+ const s=state(),bridge={load:()=>({status:'invalid'}),save:()=>assert.fail('must preserve the file')};
+ const service=attach(bridge,s);
+ assert.ok(service.status().warning);assert.equal(service.status().unsaved,false);
+ s.current='mix';service.write();assert.equal(service.status().unsaved,false);
+ s.decks=[deck('edit')];service.write();assert.equal(service.status().unsaved,true);
+ const roster=vm.runInNewContext(script+'\nportableClasses',{window:{starDuelClasses:bridge},bundle:null,S:s,act:{},queueMicrotask,say(){}});
+ assert.equal(roster.status().unsaved,false);s.classes=[];roster.write();assert.equal(roster.status().unsaved,true);
+});
 test('Standalone lessons and web builds never write the portable library',()=>{
  const bridge={load(){throw Error('unexpected bridge')}};
  assert.equal(attach(bridge,state(),new Map(),{id:'lesson'}),null);
@@ -169,4 +178,20 @@ test('Desktop banks only show a storage banner when a save needs attention',t=>{
  S.decks=[deck('next')];view.portableBanks.write();
  assert.match(view.bankStorageBanner(),/bankStorage warning/);assert.match(view.bankStorageBanner(),/重试保存/);
  bridge.save=save;view.portableBanks.write(true);assert.equal(view.bankStorageBanner(),'');
+});
+
+test('Copied picture banks open offline with both questions and one embedded image',t=>{
+ const a=directory(t),b=directory(t),s=state(),d=s.decks[0];
+ d.list=[['选图','B','','','','','整题截图','图.png'],['求面积','12','','','','','数字填空','图.png']];
+ const src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+ d.images={'图.png':src};
+ const service=attach(openBanks(a),s);assert.equal(service.status().warning,'');
+ const file='随身题库.json',bytes=fs.readFileSync(path.join(a,file),'utf8');
+ assert.equal(bytes.split(src).length,2);
+ fs.copyFileSync(path.join(a,file),path.join(b,file));
+ const fresh=state();attach(openBanks(b),fresh);
+ assert.deepEqual(JSON.parse(JSON.stringify(fresh.decks[0])),d);
+ const invalid=JSON.parse(bytes);invalid.decks[0].images['图.png']='https://invalid.example/图.png';
+ const reader=openBanks(b);reader.load();assert.equal(reader.save(JSON.stringify(invalid)).status,'invalid');
+ assert.equal(fs.readFileSync(path.join(b,file),'utf8'),bytes);
 });

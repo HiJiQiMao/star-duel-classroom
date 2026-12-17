@@ -68,7 +68,8 @@ function packDialog(back){
    if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
    download(title+'.json',json,'application/json');
   }else{
-   download(title+'.html',courseHTML(json),'text/html;charset=utf-8');
+   try{download(title+'.html',courseHTML(json),'text/html;charset=utf-8')}
+   catch(error){return say(error.message||'课件保存失败，请重试。',5500)}
   }
   back();say('请保存刚导出的课件文件');
  };

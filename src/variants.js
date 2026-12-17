@@ -1,8 +1,3 @@
-function attempts(p){
- // Old reports did not store the number of questions lost to a faster opponent.
- if(Number.isInteger(p.unclaimed))return p.log.length-p.unclaimed;
- let n=0;for(const q of p.log)if(!q.missed)n++;return n;
-}
 const queuesDone=g=>g.sides.every(p=>p.log.length===p.questions.length);
 const completedLabel=g=>g.mode==='randomOne'?'答题结束':g.mode==='multi'?'全员完成':'双方完成';
 function canAnswer(g,p){
@@ -28,6 +23,7 @@ function updateMission(g){
  return o;
 }
 function advanceBoards(g){
+ if(g.mode==='boss')return advanceBoss(g);
  if(g.mode==='rush'||g.mode==='grid'){
   if(g.advanceAt===null||g.elapsed<g.advanceAt)return;
   g.advanceAt=null;g.phase='answer';stopVoice();
@@ -64,7 +60,8 @@ function resolveRush(g,p,right,delay){
  if(unclaimed){appendSkip(other,true);panel.classList.add('lostRace');panel.querySelector('.track .now').className='lost'}
  const item=other.log.at(-1);
  panel.querySelector('.status').textContent=unclaimed?'对方抢先答对':'再接再厉';
- panel.querySelectorAll('.ans').forEach((b,j)=>{b.disabled=true;if(item.options[j]===item.answer){b.classList.add('correct');b.querySelector('i').innerHTML=icon('check')}});
+ if(compound(item))lockInput(panel,item,false);
+ else panel.querySelectorAll('.ans').forEach((b,j)=>{b.disabled=true;if(item.options[j]===item.answer){b.classList.add('correct');b.querySelector('i').innerHTML=icon('check')}});
  g.phase='wait';g.rushPending=null;g.advanceAt=g.elapsed+Math.max(delay,1050*S.rules.pace);updateMission(g);
  if(queuesDone(g))closeRound('抢答结束');
 }

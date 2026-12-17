@@ -62,6 +62,21 @@ dialog select option{background:#13203b}
  .htmlReminder .dialogFoot .btn{font-size:14px;padding-inline:10px}
 }
 /* Class selection, empty states and import preview */
+#classDrop{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;margin:0 0 16px;padding:12px 16px;text-align:left;line-height:1.55;border:1.5px dashed #6e92c6;border-radius:12px;color:#e6f1ff;background:#1b3151}
+#classDrop>.ico{width:25px;height:25px;color:#98ceff}
+#classDrop b{display:block;font-size:15px;font-weight:700}
+#classDrop small{display:block;font-size:13px;line-height:1.55;color:#b2c9e7}
+#classDrop .dropActive,#classDrop.dragging b:first-child{display:none}
+#classDrop.dragging .dropActive{display:block}
+#classDrop:hover,#classDrop:focus-visible{background:#203d61;border-color:#b5dbff}
+#classDrop.dragging{background:#153f48;border-color:#89efdb;color:#afffea;box-shadow:inset 0 0 0 1px #89efdb}
+#classDrop.dragging>.ico,#classDrop.dragging small{color:#96e8da}
+.classEmpty #classDrop{max-width:500px;margin:10px 0 0;min-height:110px}
+@media(max-width:510px),(max-height:560px){
+ #classDrop{gap:9px;margin-bottom:10px;padding:9px}
+ #classDrop b{font-size:14px}#classDrop small{font-size:12px}
+ .classEmpty #classDrop{min-height:82px;margin-top:3px}
+}
 .classImports{margin-left:auto}
 .classPanel .classImports .btn,.classPanel .classPicker .btn{min-height:38px;font-size:14px}
 .classPanel .classPicker{margin:0 0 16px;gap:6px}

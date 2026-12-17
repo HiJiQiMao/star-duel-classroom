@@ -47,7 +47,8 @@ function openFile(folder,name,validate,keepBackup){
   if(!opened||!opened.token)return {status:'invalid'};
   try{
    if(typeof input!=='string'||Buffer.byteLength(input)>limit)return {status:'invalid'};
-   const data=validate(JSON.parse(input));
+   let data;
+   try{data=validate(JSON.parse(input))}catch{return {status:'invalid'}}
    const raw=JSON.stringify({format:1,id:opened.id,...data});
    if(Buffer.byteLength(raw)>limit)return {status:'invalid'};
    const disk=snapshot();

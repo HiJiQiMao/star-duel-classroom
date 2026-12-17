@@ -79,8 +79,27 @@
  .arena.ringMatch .quizArea .board.c0{--field:#401e33;--deep:#14132a;--tile:#35263c;--glaze:#6a3c4f66;--edge:#af7379;--key:#ab423e}
  .arena.ringMatch .quizArea .board.c1{--field:#113567;--deep:#0b162c;--tile:#192e4c;--glaze:#3f639666;--edge:#648ebb;--key:#235fab}
  .arena.ringMatch .quizArea .board:not(.success):not(.miss){background:linear-gradient(123deg,var(--field),var(--deep) 69%);border-radius:1.4vmin;box-shadow:inset 0 1px #ffffff0a}
- .arena.ringMatch .quizArea .ans:not(.correct):not(.incorrect):not(:hover){background:linear-gradient(122deg,var(--glaze),transparent 60%),var(--tile);border-color:var(--edge);border-radius:1.15vmin;box-shadow:0 3px 0 #07091bb0}
+ .arena.ringMatch .quizArea .ans:not(.correct):not(.incorrect):not(:hover){background:linear-gradient(111deg,#ffffff08 16%,transparent 16.4%),linear-gradient(138deg,var(--glaze),transparent 70%),var(--tile);border-color:var(--edge);border-radius:1.15vmin;box-shadow:inset 0 1px #ffffff21,0 3px 0 #07091bb0}
  .arena.ringMatch .quizArea .ans:not(.correct):not(.incorrect) kbd{background:linear-gradient(150deg,#ffffff26,transparent),var(--key);border-color:#fff7;box-shadow:none}
+}
+
+/* Keep the correction visible at the key itself on a classroom display. */
+.arena.ringMatch .board .answers .ans.correct{border-color:#8fffd2;background:linear-gradient(124deg,#087a5c,#05433e);box-shadow:inset 0 0 0 1px #7effc64a}
+.arena.ringMatch .board .answers .ans.incorrect{border-color:#ff979c;background:linear-gradient(124deg,#9a2841,#521734)}
+.arena.ringMatch .board .answers .ans.correct kbd{background:#a6ffda;color:#064638;text-shadow:none}
+.arena.ringMatch .board .answers .ans.incorrect kbd{background:#ffd2cd;color:#70162b;text-shadow:none}
+.arena.ringMatch .board .answers .ans.correct i,.arena.ringMatch .board .answers .ans.incorrect i{top:.24em;right:.28em;display:grid;place-items:center;color:white}
+.arena.ringMatch .board .answers .ans.correct i{color:#a6ffda}
+.arena.ringMatch .board .answers .ans.incorrect i{color:#ffd2cd}
+.arena.ringMatch .board .answers .ans:focus-visible{outline:2px solid #fff4bd;outline-offset:-4px}
+.arena.ringMatch .board .track .ok{background:linear-gradient(90deg,#26cd97,#90ffcf)}
+.arena.ringMatch .board .track .no{background:repeating-linear-gradient(115deg,#fa7385 0 6px,#ffaf9e 6px 9px)}
+.arena.ringMatch .power .gems.ready+small{background:#46220cd9;color:#ffdf87;box-shadow:inset 0 0 0 1px #ffd57773}
+.arena.ringMatch .power .gems.ready i.full{border-color:#fff9cf;box-shadow:0 0 6px #ffc5528c}
+@media(min-width:821px) and (min-height:561px){
+ .arena.ringMatch .board:not(.reading) .answers .ans:enabled:before{content:'';position:absolute;left:0;top:25%;height:50%;width:3px;background:var(--seatText);border-radius:0 3px 3px 0;opacity:.79}
+ .arena.ringMatch .board.success .qTop .status:not(:empty),.arena.ringMatch .board.miss .qTop .status:not(:empty){border-radius:.33em;padding:0 .44em;line-height:1.62;background:#06372d;color:#97ffd6;box-shadow:inset 0 0 0 1px #54ffad52}
+ .arena.ringMatch .board.miss .qTop .status:not(:empty){background:#491b2c;color:#ffd6ba;box-shadow:inset 0 0 0 1px #ff85756b}
 }
 
 /* Hero selection. */

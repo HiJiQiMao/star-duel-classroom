@@ -1,6 +1,13 @@
 // Rebuild from the clean shell. Never serialize the live dialog, PIN or recovery code.
 function courseHTML(json,encoded=document.body.dataset.startup){
  const end='</scr'+'ipt>';
+ if(window.starDuelPages){
+  const html=window.starDuelPages.template();
+  const marker='<script id="pack" type="application/json">null'+end;
+  const pos=html?.indexOf(marker)??-1;
+  if(pos<0)throw Error('课件模板缺失，请重新完整解压。');
+  return [html.slice(0,pos),'<script id="pack" type="application/json">',json,end,html.slice(pos+marker.length)];
+ }
  const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
  const body=encoded?'<body data-startup="'+encoded+'">':'<body>';
  return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n',body,'\n',shell,
@@ -55,6 +62,7 @@ async function startWithPassword(startGame){
    const dialog=document.getElementById('lockedGate');
    dialog.close();dialog.remove();control.audio();return;
   }
+  if(window.starDuelPages&&!window.starDuelPages.entered())return fail('无法连接课堂数据，请重新打开。');
   started=true;
   clearInterval(heartbeat);
   app.replaceChildren();
@@ -89,7 +97,7 @@ async function startWithPassword(startGame){
   let body;
   switch(step){
    case 'unlock':
-    body=field('current','启动密码')+feedback+next('进入游戏')+forgot;break;
+    body=field('current','启动密码')+feedback+next(document.body.dataset.teacher!==undefined?'进入工作台':'进入游戏')+forgot;break;
    case 'manage':
     body=note('每次打开游戏时验证一次。'+help)+button('change','修改密码','main')+
      button('remove','关闭启动密码')+button('back','返回游戏','quiet');break;
@@ -170,7 +178,8 @@ async function startWithPassword(startGame){
  // Never restore an already unlocked classroom from the back-forward cache.
  window.addEventListener('pagehide',event=>{if(event.persisted&&auth.enabled())document.body.hidden=true});
  window.addEventListener('pageshow',event=>{if(event.persisted&&auth.enabled())location.reload()});
- if(!enabled){enter();return}
+ control.resumed=window.starDuelPages?.arrive()===true;
+ if(!enabled||control.resumed){enter();return}
  if(store.ping)heartbeat=setInterval(store.ping,30000);
  show(gate(),'unlock');
 }

@@ -15,7 +15,7 @@ const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 
@@ -581,6 +581,210 @@ test('Missing idle scheduling still allows full 3D, while an unavailable GPU kee
  assert.ok(!fallback.calls.includes('prepare'));
 });
 
+test('A class expedition uses one queue, its own goal and a winnable boss at every difficulty',()=>{
+ assert.equal(api.modes.length,8);assert.equal(api.canRace('boss'),false);
+ assert.equal(questionCount(units[0],{goal:1},'boss'),10);
+ for(const n of [1,2,3,4,5,8,10,15,29,63]){
+  const d=units.find(d=>d.list.length>=n);
+  const hands=drawQuestions(d,n,'boss');assert.equal(hands.length,1);assert.equal(hands[0].length,n);
+  for(const level of [0,1,2]){
+   const max=api.bossMax(n,level),b={max,left:max,hero:api.starters[0]};
+   for(let j=0;j<n&&b.left;j++){
+    const hit=api.bossStrike(b,j,true);
+    assert.ok(hit.damage>0&&hit.damage<=b.left);b.left-=hit.damage;
+   }
+   assert.equal(b.left,0);
+  }
+ }
+ const b={max:100,left:100,hero:api.starters[0]};
+ assert.deepEqual([0,2,4,14].map(n=>api.bossStrike(b,n,true).action),['normal','ultimate','assist','assist']);
+ assert.equal(api.bossStrike(b,2,false).action,'counter');
+ assert.equal(api.bossStrike({...b,left:10},1,true).action,'finish');
+ assert.equal(api.canAnswer({mode:'boss',phase:'think'},{until:null}),false);
+});
+test('Boss attendance persists between rounds, filters absences and restarts on roster edits',()=>{
+ const state=api.S,prev={classes:state.classes,bossProgress:state.bossProgress};
+ try{
+  for(const n of [1,2,5,60,200]){
+   const people=Array.from({length:n},(_,i)=>'成员'+i);
+   const c={id:'test'+n,people,progress:{absent:n>2?people[1]:''}};
+   state.classes=[c];state.bossProgress=[];
+   const size=n>2?n-1:n,seen=new Set();
+   for(let i=0;i<size;i++){
+    const roll=api.bossRoster(c),pick=api.bossDraw(roll);
+    if(n>2)assert.notEqual(pick,1);
+    assert.ok(!seen.has(pick));seen.add(pick);
+    if(n>1)assert.notEqual(api.bossDraw(roll,pick),pick);
+    api.bossCommit({roll,pick});
+   }
+   const round=api.bossRoster(c),next=api.bossDraw(round);
+   if(n>1)assert.notEqual(next,round.last);
+   api.bossCommit({roll:round,pick:next});
+   assert.equal(api.bossRoster(c).used.length,1);
+   assert.ok(!JSON.stringify(state.bossProgress).includes('成员'));
+   people[0]='转学生';assert.equal(api.bossRoster(c).used.length,0);
+  }
+  assert.equal(api.bossDraw(api.bossRoster(null)),-1);
+ }finally{Object.assign(state,prev)}
+});
+test('Boss draw slows down, stays within the current pool and never consumes a turn',()=>{
+ const r={eligible:[0,2,3,4,5],used:[0],last:0},beats=api.bossBeats;
+ const ms=beats.reduce((sum,d)=>sum+d,0);
+ assert.ok(ms>=2000&&ms<=3000&&beats.at(-1)>beats[0]);
+ assert.equal(api.canAnswer({mode:'boss',phase:'drawing'},{until:null}),false);
+ for(let i=0;i<20;i++){
+  const rows=api.bossReel(r,3);
+  assert.equal(rows.length,beats.length);
+  assert.ok(rows.every((id,j)=>[2,4,5].includes(id)&&id!==rows[j-1]));
+ }
+ assert.deepEqual(r.used,[0]);
+ assert.deepEqual(json(api.bossReel({...r,used:[0,2,3,4]})),[5]);
+ assert.deepEqual(json(api.bossReel(api.bossRoster(null))),[]);
+ assert.ok(!api.bossReel({...r,used:r.eligible}).includes(0));
+});
+test('Expedition offers an independent default roll and keeps number positions across absences',()=>{
+ const state={classes:[],roll:{type:'id',first:2,last:3}};
+ const basic=api.bossClass(state,'auto');
+ assert.equal(basic.people.length,40);
+ assert.equal(basic.people[0],'1 号');assert.equal(basic.people.at(-1),'40 号');
+ state.classes=[{id:'alpha',people:['同学甲'],label:'一班'}];
+ assert.equal(api.bossClass(state,'auto').id,'alpha');
+ assert.equal(api.bossClass(state,'manual'),null);
+ state.bossNumbers={first:5,last:45,absent:'7、9、13-15'};
+ const c=api.bossClass(state,'numbers'),roll=api.bossRoster(c,state);
+ assert.equal(roll.absent,5);assert.equal(roll.eligible.length,36);
+ assert.equal(c.people[40],'45 号');
+ const rows=api.bossCandidates({c,roll,pick:-1});
+ assert.equal(rows.at(-1).pick,40);assert.ok(!rows.some(r=>r.name==='7 号'));
+ state.bossProgress=[{id:c.id,stamp:roll.stamp,used:[40],last:40}];
+ state.bossNumbers.absent='';
+ assert.deepEqual(json(api.bossRoster(api.bossClass(state,'numbers'),state).used),[40]);
+ assert.equal(api.bossRoster(state.classes[0],state).used.length,0);
+ for(const settings of [{first:1,last:201},{first:1,last:5,absent:'1-5'},{first:2,last:3,absent:'1'}]){
+  assert.throws(()=>api.bossNumberClass(settings));
+ }
+ assert.equal(api.bossNumberClass({first:8,last:8}).people.length,1);
+ assert.equal(api.bossNumberClass({first:1,last:200}).people.length,200);
+});
+test('Boss manual picks retain class positions and share the random attendance round',()=>{
+ const state=api.S,prior={classes:state.classes,bossProgress:state.bossProgress};
+ try{
+  const c={id:'manual',people:['甲','乙','丙','丁'],progress:{absent:'乙'}};
+  state.classes=[c];state.bossProgress=[];
+  const roll=api.bossRoster(c,{classes:[c]}),b={c,roll,pick:2};
+  assert.deepEqual(json(api.bossCandidates(b)),[
+   {pick:0,name:'甲',tag:''},{pick:2,name:'丙',tag:'当前作答'},{pick:3,name:'丁',tag:''}
+  ]);
+  assert.equal(roll.used.length,0);
+  api.bossCommit(b);api.bossCommit(b);
+  b.pick=0;
+  assert.equal(api.bossCandidates(b)[1].tag,'已上场');
+  assert.deepEqual(json(roll.used),[2]);
+  api.bossCommit(b);assert.equal(api.bossDraw(roll),3);
+  b.pick=3;api.bossCommit(b);b.pick=-1;
+  assert.ok(api.bossCandidates(b).every(row=>!row.tag));
+  assert.deepEqual(json(api.bossCandidates({roll:api.bossRoster(null),c:null,pick:-1})),[]);
+ }finally{Object.assign(state,prior)}
+});
+test('Class reports count actual specials, assists and unique players, and exclude skipped answers',()=>{
+ const log=['normal','ultimate','assist','counter','finish'].map((action,i)=>({action,player:'P'+i%2,right:i!==3,damage:i===3?0:10,heroName:'深潜'}));
+ log.push({missed:true});
+ const side={name:'测试班',log,hits:4,unclaimed:1,best:3,score:40};
+ const objective=api.bossObjective({boss:{max:40,left:0,level:1},sides:[side]});
+ assert.deepEqual(json(objective),{max:40,left:0,level:1,combos:2,ults:1,participants:2});
+ const report={mode:'boss',finish:'boss',date:0,objective,sides:[side]};
+ assert.equal(api.outcome(report),'all');assert.equal(api.reportIndex(report).wrong.length,1);
+ const csv=Array.from(api.reportRows(report));assert.equal(csv.length,9);assert.equal(csv[1][9],2);
+ assert.equal(csv[4][8],'深潜');assert.equal(csv[7][9],'沧泷反击');
+});
+test('All 30 fighters have a distinct combined attack sequence and finite motion across both attacks',()=>{
+ const sets=new Set();
+ for(const h of api.starters){
+  const a=api.arcade.build(h,0),sequence=[];a.attacks=1;
+  for(const ult of [false,true]){
+   a.move={ult,impact:ult?.647:.49};
+   for(let j=0;j<=40;j++){
+    a.p=j/40;a.y=240;a.drive=0;
+    api.heroMotion.travel({floor:240,body:180},a);
+    const id=api.arcade.frame(a);
+    assert.ok(Number.isInteger(id)&&id>=0&&id<=12);
+    assert.ok(Number.isFinite(a.y+a.drive));sequence.push(id);
+   }
+  }
+  sets.add(sequence.join());
+ }
+ assert.equal(sets.size,30);
+});
+
+test('Ring costume anchors cover both atlases, including combo and reaction poses',()=>{
+ for(const female of [false,true]){
+  const frames=Array.from({length:13},()=>[0,0,0,0,0,0]);
+  for(let id=0;id<frames.length;id++){
+   const points=api.arcade.anchors({female,frames},id);
+   assert.equal(points.length,20);
+   assert.ok(points.every(Number.isFinite));
+   for(const k of [10,14]){
+    const distance=Math.hypot(points[k+2]-points[k],points[k+3]-points[k+1]);
+    assert.ok(distance>9&&distance<90);
+    if(id===0)assert.ok(points[k+3]>points[k+1]);
+   }
+  }
+ }
+});
+test('Bamboo archer plants the bow before either release and keeps the grip through impact',()=>{
+ const a=api.arcade.build(api.starters[24],0);
+ for(const ult of [false,true]){
+  a.move={ult};
+  for(const p of (ult?[.275,.31,.647]:[.218,.49])){
+   a.p=p;assert.equal(api.arcade.frame(a),3);
+  }
+  a.p=.99;assert.equal(api.arcade.frame(a),0);
+ }
+});
+
+test('Ring melee reaches the opponent, ranged footwork stays local and both return to rest',()=>{
+ for(const w of [410,1366,2560]){
+  const stage={w,body:Math.min(230,w*.275),floor:330,base:w*.25};
+  for(const hero of api.starters){
+   const a=api.arcade.build(hero,0);
+   for(const ult of [false,true]){
+    if(ult&&[0,8,25].includes(a.d.id))continue;
+    const h=ult?.647:.49;
+    a.attacks=1;a.move={ult,impact:h};
+    for(const p of [0,h,1]){
+     a.p=p;api.heroMotion.travel(stage,a);
+     if(p!==h){
+      assert.ok(Math.abs(a.drive)<1e-8&&Math.abs(a.y-stage.floor)<1e-7);
+     }else if(api.heroMotion.closeRange(a)){
+      assert.equal(a.drive,1);
+      if([4,20,22,26].includes(a.d.id))assert.equal(a.y,stage.floor);
+     }else assert.ok(a.drive*(w-2*stage.base)<stage.body*.5);
+    }
+   }
+  }
+ }
+});
+test('Warm-up covers both attacks, the ultimate, guard and recovery without filling every atlas slot',()=>{
+ let count=0;
+ for(const hero of api.starters){
+  const a=api.arcade.build(hero,0),plan=api.arcade.poses(a);
+  count+=plan.length;
+  assert.equal(plan[0],api.arcade.frame(a));
+  assert.equal(new Set(plan).size,plan.length);
+  for(const pose of [1,6,7,9])assert.ok(plan.includes(pose));
+  for(const attacks of [1,2,3]){
+   a.attacks=attacks;
+   const ult=attacks===3;
+   a.move={ult,impact:ult?.647:.49};
+   for(let j=0;j<=100;j++){
+    a.p=j/100;a.drive=0;
+    api.heroMotion.travel({floor:240,body:180},a);
+    assert.ok(plan.includes(api.arcade.frame(a)),hero.name+' '+api.arcade.frame(a));
+   }
+  }
+ }
+ assert.ok(count<api.starters.length*11);
+});
 test('Rivergate is the default and all three full-resolution sheets are offline',()=>{
  assert.equal(api.defaultRules.stageStyle,'ring');
  assert.equal(typeof api.ringStage.paint,'function');
@@ -671,4 +875,45 @@ test('Ultimates leave the arena visible and both extended move sets are offline'
 test('Three voiced beats and the final cue fit inside the original unscored countdown',()=>{
  assert.equal(api.introLength,2550);assert.equal(api.introLength-3*api.beatLength,420);
  for(let n=1;n<=150;n++)assert.ok(api.rally.streak(n)<=10);
+});
+
+test('Mixed banks round trip all question kinds, shuffle fairly and grade without leaking the key',()=>{
+ const input=[api.mixedColumns,...api.mixedExamples,['试卷','b','','','','','整题截图','图.png']];
+ const {list}=prepareRows(input);
+ assert.deepEqual(prepareRows(parseText(asText(list))).list,list);
+ const [a,b]=drawQuestions({list},list.length,'rush');
+ for(const [i,x] of a.entries()){
+  assert.deepEqual(x,b[i]);assert.notEqual(x.options,b[i].options);
+  assert.ok(api.isRight(x,x.answer));
+ }
+ const find=kind=>a.find(v=>v.kind===kind);
+ const m=find('多选题'),order=find('排序题'),n=find('数字填空');
+ assert.ok(api.isRight(m,'4、2'));assert.ok(!api.isRight(m,'2、2'));assert.ok(!api.isRight(m,'2'));
+ assert.ok(!api.isRight(order,'3、1、5、7'));assert.notEqual(order.options.join('、'),order.answer);
+ assert.ok(api.isRight(n,'4.50'));assert.ok(!api.isRight(n,'4.51'));assert.ok(!api.isRight({...n,answer:'0'},''));
+ assert.deepEqual(json(find('整题截图').options),['A','B','C','D']);
+ assert.deepEqual(json(find('判断题').options),['对','错']);
+ assert.equal(api.pairPool({list}).length,2);
+});
+test('Reject malformed compound questions and missing pictures, and drop unused image data',()=>{
+ const bad=[['1、1','3','多选题'],['1、2','2','多选题'],['0.0.1','','数字填空'],['1、2','3','排序题'],['B','','整题截图'],['X','','判断题']];
+ for(const [answer,distractor,kind] of bad)assert.throws(()=>prepareRows([['测',answer,distractor,'','','',kind],...api.mixedExamples]));
+ const list=prepareRows([['看图','A','','','','','整题截图','图.png'],['看图','C','','','','','整题截图','图2.png'],...api.mixedExamples]).list;
+ const src='data:image/png;base64,AAAA',images={'图.png':src,'图2.png':src,'图3.png':src};
+ const d=api.attachImages({id:'art',name:'地图',list},images);
+ assert.equal(Object.keys(d.images).length,2);
+ assert.throws(()=>api.attachImages({list},{}),/缺少/);
+ assert.throws(()=>api.attachImages({list},{...images,'图.png':'data:text/html;base64,AAAA'}));
+ const format=require('../desktop/classroom-format.cjs')();
+ const copy=JSON.parse(JSON.stringify(format.banksOnly({decks:[d],current:'art',unitChanges:{}})));
+ assert.deepEqual(copy.decks[0].images,json(d.images));assert.deepEqual(copy.decks[0].list,json(list));
+ const pruned=api.withoutQuestions(d,new Set([0,1]));assert.equal(pruned.images,undefined);
+ assert.equal(Object.keys(d.images).length,2);
+});
+test('Formula markup escapes input, supports nested roots and fractions, and fails closed',()=>{
+ assert.match(api.typeset('x^2 + H_2O'),/<sup>2<\/sup>.*<sub>2<\/sub>/);
+ assert.match(api.typeset('\\frac{\\sqrt{4}}{2}'),/mFrac.*mRoot/);
+ assert.ok(!api.typeset('\\frac{<script>}{2}').includes('<script>'));
+ assert.equal(api.typeset('\\sqrt{abc'),'\\sqrt{abc');
+ assert.equal(api.prepareDigits()([[[10,10],[10,92]]]),'1');
 });

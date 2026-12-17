@@ -7,13 +7,14 @@ const fmtTime=n=>n===Infinity?'∞':`${String(Math.floor(n/60)).padStart(2,'0')}
 const stopwatch=g=>(g.finish==='first'||g.mode==='pairs'||g.mode==='randomOne')&&g.limit===Infinity;
 const clockValue=g=>stopwatch(g)?Math.floor(g.elapsed/1000):Math.max(0,Math.ceil((g.limit-g.elapsed)/1000));
 function clockMarkup(g){return `<div class="clock${stopwatch(g)?' elapsedClock':''}" id="clock" aria-label="${stopwatch(g)?'已用时间':g.limit===Infinity?'不限时':'剩余时间'}">${fmtTime(clockValue(g))}</div>`}
-const player=(i,n)=>{if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);const team=S.teams[i],k=n%team.members.length;return S.rules.turns?nameOf(team,k):''};
-function stopGame(){highlights.clear();stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
+const player=(i,n)=>{if(mode==='boss')return game?.boss?.player||'';if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);const team=S.teams[i],k=n%team.members.length;return S.rules.turns?nameOf(team,k):''};
+function stopGame(){if(game?.boss?.dirty&&game.state!=='done')save();highlights.clear();stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
 function begin(){
  stopGame();const d=deck(),n=questionCount();if(!d.id)return act.library();if(!n){home();return say(mode==='pairs'?pairWarning:mode==='multi'?`当前题库不足 ${partyCount()} 题，请切换题库或减少人数`:'请先导入至少两道题')}
  const hands=mode==='pairs'?drawPairs(d,n,seatCount()):drawQuestions(d,n,mode);
  game={mode,finish:mode==='pairs'?'pairs':racing()?'first':'score',first:null,turn:draftFirst,phase:'answer',moves:[],rushPending:null,advanceAt:null,name:d.name,id:uid(),goal:n,state:'count',start:performance.now(),last:-1,elapsed:0,limit:S.rules.timer?S.rules.timer*1000:Infinity,
  sides:hands.map((questions,i)=>({i,questions,log:[],unclaimed:0,hits:0,score:0,chain:0,best:0,until:null,stamp:0}))};
+ if(mode==='boss'){bossArena(game);play('start');tick();return}
  if(usesSeats()){partyArena(game);play('start');tick();return}
  const duel=S.rules.stageStyle==='ring';
  const roster=game.sides.map(({i})=>`<div class="duelist c${i}">${duel?ringStage.playerCard(i,heroOf(sideData(i),i)):``}<div class="power"><b><em class="sideTag">${mode==='solo'&&i===1?'AI':(i+1)+'P'}</em>${esc(matchLabel(i))}</b><div class="points"><strong id="pts${i}">0</strong><span>分</span></div><div class="gems" id="meter${i}"><i></i><i></i><i></i></div><small id="combo${i}">答对 3 题放大招</small><span class="hitNumber" id="gain${i}"></span></div></div>`).join('');
@@ -30,6 +31,7 @@ function stepIn(){
  document.querySelector('.countdown')?.remove();game.state='play';game.start=performance.now();game.last=-1;
  game.elapsed=0;if(distinctPick()||mode==='grid'){S.nextFirst=1-draftFirst;save()}countPair();
  if(!game.fightCue)rally.call(0);
+ if(mode==='boss'){bossQuestion(game);play('go');return}
  if(mode==='pairs'){showBatch(game.sides,true);play('go');return}
  if(mode==='grid')gridTurn(game);else showBatch(game.sides);updateMission(game);play('go');
 }
@@ -45,6 +47,7 @@ function wakeClock(g){
  else{
   if(g.limit!==Infinity||stopwatch(g))next=Math.min(g.limit,1000*(1+Math.floor(g.elapsed/1000)));
   if(g.advanceAt!=null)next=Math.min(next,g.advanceAt);
+  if(g.mode==='boss'&&g.phase==='think')next=Math.min(next,g.advanceAt-1000*(Math.ceil((g.advanceAt-g.elapsed)/1000)-1));
   for(const p of g.sides)if(p.until!=null)next=Math.min(next,p.until);
  }
  const target=g.start+next;
@@ -70,6 +73,7 @@ function tick(now=performance.now()){
   if(g.state==='closing'){
    if(g.elapsed>=g.endAt)return settle();
   }else{
+   if(g.mode==='boss'){bossClock(g);wakeClock(g);return}
    const value=clockValue(g);
    if(g.last!==value){
     g.last=value;const c=$('#clock');c.textContent=fmtTime(value);
@@ -86,7 +90,7 @@ function closeRound(reason){
  g.endAt=g.elapsed+(g.first!=null?680:Math.max(g.mode==='grid'?1060:560,(g.advanceAt||0)-g.elapsed,...g.sides.map(p=>(p.until||0)-g.elapsed)));
  if(g.mode==='pairs')lockPairs(g);
  else if(g.first!=null){$$('.board .ans').forEach(b=>b.disabled=true);const board=$('#board'+g.first);board.classList.add('firstFinish');board.querySelector('.status').textContent='率先答完！';play('join')}
- $('#clock').classList.remove('elapsedClock','hurry');$('#clock').textContent=reason==='时间到'?'00:00':'完成';
+ $('#clock').classList.remove('elapsedClock','hurry');$('#clock').textContent=g.mode==='boss'?(g.boss.left?'终':'胜'):reason==='时间到'?'00:00':'完成';
  if(reason==='时间到')play('time');
  wakeClock(g);
 }
@@ -107,13 +111,20 @@ function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
  if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','lostRace');
  if(!q){board.innerHTML=`<div class="complete">${icon('trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>为其他选手加油吧</small></div>`;return}
+ const shared=mode==='rush'&&q.pic;
+ if(mode==='rush'&&i===0&&(shared||game.hasCenter)){drawCenter(q);game.hasCenter=!!shared}
+ board.classList.toggle('hasArt',!!q.pic&&!shared);
+ board.classList.toggle('isMixed',compound(q));
+ p.picks=[];p.pad=null;
  const ai=mode==='solo'&&i===1;board.classList.toggle('aiBoard',ai);
  const turn=player(i,n),serial=++p.stamp;
- const member=['multi','solo','randomOne'].includes(mode)?null:S.teams[i].members[n%S.teams[i].members.length],hints=mode==='multi'?['A','B','C','D']:keys[i];
- board.innerHTML=`<div class="qTop"><div><b class="topic">${esc(q.tag)}</b><strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
+ const member=['multi','solo','randomOne','boss'].includes(mode)?null:S.teams[i].members[n%S.teams[i].members.length],hints=mode==='multi'?['A','B','C','D']:keys[i];
+ board.innerHTML=`<div class="qTop"><div><b class="topic">${esc(q.kind||q.tag)}</b><strong>第 ${n+1} <small>/ ${questions.length} 题</small></strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span><div class="status" aria-live="polite"></div></div>
  ${questionProgress(questions.length,log)}
- <div class="question"><div class="questionText">${esc(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
- <div class="answers count${q.options.length}">${q.options.map((text,j)=>`<button class="ans" data-do="respond" data-v="${i}:${j}:${serial}" aria-label="${hints[j]} ${esc(text)}" ${ai?'disabled':''}><kbd>${hints[j]}</kbd><span>${esc(text)}</span><i></i></button>`).join('')}</div>`;
+ <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
+ ${compound(q)?inputPanel(q,p):`<div class="answers count${q.options.length}">${q.options.map((text,j)=>`<button class="ans" data-do="respond" data-v="${i}:${j}:${serial}" aria-label="${hints[j]} ${esc(text)}" ${ai?'disabled':''}>${q.kind==='整题截图'?'':`<kbd>${hints[j]}</kbd>`}<span>${typeset(text)}</span><i></i></button>`).join('')}</div>`}`;
+ if(questions[n+1]?.pic)warmProblem(p,n);
+ if(q.pic&&!shared)showArt(board,deck().images,q.pic);
  if(ai){board.querySelector('.status').textContent='星核守卫思考中…';scheduleSoloAI(game,p)}
  return board;
 }
@@ -125,12 +136,13 @@ function scheduleSoloAI(g,p){
  soloTimer=setTimeout(()=>{
   soloTimer=0;if(game!==g||g.state!=='play'||p.stamp!==stamp||p.until!==null)return;
   const answer=question.options.findIndex(x=>x===question.answer),hit=Math.random()<.72;
+  if(compound(question))return submitChoice(p.i,-1,stamp,hit?question.answer:question.kind==='数字填空'?(Number(question.answer)===0?'1':'0'):question.options[0]);
   let pick=answer;if(!hit){const wrong=question.options.map((_,i)=>i).filter(i=>i!==answer);pick=wrong[p.log.length%wrong.length]??answer}
   act.respond(`${p.i}:${pick}:${stamp}`);
  },delay);
 }
 let resizeID;window.addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{if(usesSeats()){positionParty();if(screen==='party')refreshPartyBar()}if(screen==='arena')(mode==='pairs'?fitPairText:fitText)($$('.board'))},85)});
-act.voice=v=>{const p=game?.sides[+v],q=p?.questions[p.log.length];if(!q||game.state!=='play'||!canAnswer(game,p))return;speakingSide=v;speak(q.prompt)};
+act.voice=v=>{const p=game?.sides[+v],q=p?.questions[p.log.length];if(!q||game.state!=='play'||(!canAnswer(game,p)&&!(game.mode==='boss'&&game.phase==='think')))return;speakingSide=v;speak(q.prompt)};
 // Score only the new event. Replay the retained history only after an undo.
 function scoreEvent(p,item){
  if(item.missed){p.unclaimed=(p.unclaimed||0)+1;return}
@@ -174,17 +186,25 @@ function scoreView(p,gain=0,ultimate=false){
  }
 }
 act.respond=v=>{
- const [i,j,serial]=v.split(':').map(Number),g=game;if(!g||g.state!=='play'||modal.open)return;
- const p=g.sides[i],n=p.log.length,q=p.questions[n];if(!q||serial!==p.stamp||!canAnswer(g,p)||j<0||j>=q.options.length)return;
+ const [i,j,serial]=v.split(':').map(Number),p=game?.sides[i],q=p?.questions[p.log.length];
+ if(!q||compound(q)||!Number.isInteger(j)||j<0||j>=q.options.length)return;
+ submitChoice(i,j,serial,q.options[j]);
+};
+function submitChoice(i,j,serial,value){
+ const g=game;if(!g||g.state!=='play'||modal.open)return;
+ const p=g.sides[i],n=p.log.length,q=p.questions[n];if(!q||serial!==p.stamp||!canAnswer(g,p))return;
  g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
- if(String(i)===speakingSide||g.mode==='rush')stopVoice();
- const right=q.options[j]===q.answer,ultimate=right&&(p.hits+1)%3===0,gain=right?scoreFor(p.hits+1):0;
- recordAnswer(p,{...q,chosen:q.options[j],right,gain,player:player(i,n)});
+ if(String(i)===speakingSide||g.mode==='rush'||g.mode==='boss')stopVoice();
+ const right=isRight(q,value),strike=g.mode==='boss'?bossStrike(g.boss,p.chain,right):null;
+ const ultimate=strike?strike.ultimate:right&&(p.hits+1)%3===0,gain=strike?strike.gain:right?scoreFor(p.hits+1):0;
+ recordAnswer(p,{...q,chosen:value,right,gain,player:player(i,n),...strike});
  const conceal=g.mode==='rush'&&!right&&g.rushPending===null;
  const board=$('#board'+i),st=board.querySelector('.status');
  board.classList.add(right?'success':'miss');st.textContent=right?ultimate?'大招爆发 +20':p.chain>1?`${p.chain} 连对 +10`:'答对了 +10':conceal?'答错了，等待对方':'再接再厉';
- board.querySelectorAll('.ans').forEach((b,k)=>{b.disabled=true;const good=q.options[k]===q.answer;if((good&&!conceal)||k===j){b.classList.add(good?'correct':'incorrect');b.querySelector('i').innerHTML=icon(good?'check':'close')}});
+ if(compound(q))lockInput(board,q,conceal);
+ else board.querySelectorAll('.ans').forEach((b,k)=>{b.disabled=true;const good=q.options[k]===q.answer;if((good&&!conceal)||k===j){b.classList.add(good?'correct':'incorrect');b.querySelector('i').innerHTML=icon(good?'check':'close')}});
  const marker=board.querySelector('.track .now');if(marker)marker.className=right?'ok':'no';
+ if(strike)return resolveBoss(g,p,board,st);
  scoreView(p,gain,ultimate);
  if(right){
   highlights.score(g,p,gain,ultimate);
@@ -200,12 +220,14 @@ act.respond=v=>{
  afterAnswer(g,p,right,(right?(ultimate&&g.finish!=='first'?1390:820):1920)*S.rules.pace);
  wakeClock(g);
 };
-function paused(){
+function paused(){pauseForPanel(pausePanel)}
+function pauseForPanel(openPanel){
  if(!game||game.state!=='play')return;
  const g=game;g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
- g.state='paused';highlights.clear();rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();pausePanel();
+ g.state='paused';highlights.clear();rally.stop();theatre.freeze(true);syncMix();stopClock();clearTimeout(soloTimer);soloTimer=0;stopVoice();clearShow();openPanel();
 }
 function pausePanel(){
+ if(game.mode==='boss')return bossPause(game);
  if(game.mode==='pairs')return pausePairs(game);
  const g=game,both=g.mode==='rush'||g.mode==='grid';
  const controls=(v,undo,skip)=>`<div class="row">${btn('undo','撤回上题','sm',v,undo?'':'disabled')}${g.finish==='first'?'':btn('skip','跳过本题','sm',v,skip?'':'disabled')}</div>`;
@@ -215,11 +237,11 @@ function pausePanel(){
 }
 act.pause=paused;
 act.undo=v=>{
- const g=game;if(g?.state!=='paused')return;theatre.rewind();delete g.highlights;if(v==='both')return undoShared(g);
+ const g=game;if(g?.state!=='paused')return;theatre.rewind();delete g.highlights;if(g.mode==='boss')return undoBoss(g);if(v==='both')return undoShared(g);
  const p=g.sides[+v];if(!p.log.length)return;p.log.pop();p.until=null;getScores(p);scoreView(p);showQuestion(p);updateMission(g);pausePanel();
 };
 act.skip=v=>{
- const g=game;if(g?.state!=='paused'||g.finish==='first')return;if(v==='both')return skipShared(g);
+ const g=game;if(g?.state!=='paused'||g.finish==='first')return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
  const p=g.sides[+v];if(!p.questions[p.log.length]||p.until!==null)return;appendSkip(p);showQuestion(p);
  if(queuesDone(g))return finishEarly(completedLabel(g));pausePanel();
 };
@@ -240,6 +262,13 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Space'||e.code==='Escape'){e.preventDefault();paused();return}
  if(game.mode==='grid'&&/^(Digit|Numpad)[1-9]$/.test(e.code)){e.preventDefault();act.place(String(Number(e.code.slice(-1))-1));return}
  if(usesSeats(game.mode)&&game.mode!=='randomOne')return;
- const k=shortcuts.indexOf(e.code);if(k<0||(k>=4&&(game.mode==='solo'||game.sides.length<2)))return;e.preventDefault();const i=k>>2;act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
+ if(['Enter','NumpadEnter'].includes(e.code)){
+  const side=game.sides[e.code==='Enter'?0:1];
+  if(side&&side.questions[side.log.length]?.kind&&compound(side.questions[side.log.length])){e.preventDefault();act.mixInput(`${side.i}:ok:${side.stamp}`)}
+  return;
+ }
+ const k=shortcuts.indexOf(e.code);if(k<0||(k>=4&&(game.mode==='solo'||game.sides.length<2)))return;e.preventDefault();const i=k>>2,p=game.sides[i],q=p.questions[p.log.length];
+ if(q&&(q.kind==='多选题'||q.kind==='排序题'))return act.mixInput(`${i}:${k%4}:${p.stamp}`);
+ act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)paused()});

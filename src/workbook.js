@@ -16,7 +16,7 @@ function worksheetRows(api,content,roster=false){
  const bounds=api.utils.decode_range(ws['!ref']);
  if(bounds.e.r>5000||ws['!fullref']&&api.utils.decode_range(ws['!fullref']).e.r>5000)
   throw Error('单次导入最多 5000 行，请分批导入');
- return api.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:{s:{r:0,c:0},e:{r:bounds.e.r,c:roster?Math.min(bounds.e.c,31):6}}});
+ return api.utils.sheet_to_json(ws,{header:1,defval:'',raw:false,range:{s:{r:0,c:0},e:{r:bounds.e.r,c:roster?Math.min(bounds.e.c,31):8}}});
 }
 function workerRead(event){
  try{postMessage({rows:worksheetRows(XLSX,event.data.bytes,event.data.roster)})}

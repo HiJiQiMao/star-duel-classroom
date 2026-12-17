@@ -8,12 +8,21 @@ function classroomFormat(){
   if(!d||!idOK(d.id)||!text(d.name,100)||!d.name.trim()||!text(d.tag??'自选',40)
      ||!Array.isArray(d.list)||d.list.length<2||d.list.length>5000)throw Error('bank');
   for(const row of d.list){
-   if(!Array.isArray(row)||row.length<2||row.length>6||!row.every(s=>text(s,400))
+   if(!Array.isArray(row)||row.length<2||row.length>8||!row.every(s=>text(s,400))
       ||!row[0].trim()||!row[1].trim())throw Error('question');
   }
   if(d.subjects!==undefined&&(!Array.isArray(d.subjects)||d.subjects.length!==d.list.length
      ||!d.subjects.every(s=>text(s,40))))throw Error('subjects');
-  return {id:d.id,name:d.name,tag:d.tag??'自选',list:d.list,...(d.subjects?{subjects:d.subjects}:{})};
+  const images=Object.create(null);
+  for(const row of d.list){
+   if(row[6]&&!['判断题','数字填空','多选题','排序题','整题截图'].includes(row[6]))throw Error('type');
+   const name=row[7];if(!name||images[name])continue;
+   const url=d.images?.[name];
+   if(name.length>120||/[\\/:*?"<>|]/.test(name)||!/\.(png|webp|jpe?g)$/i.test(name)
+      ||!text(url,4*1024*1024)||!/^data:image\/(?:jpeg|webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(url))throw Error('image');
+   images[name]=url;
+  }
+  return {...(Object.keys(images).length?{images}:{}),id:d.id,name:d.name,tag:d.tag??'自选',list:d.list,...(d.subjects?{subjects:d.subjects}:{})};
  }
  function banksOnly(value){
   if(!value||!Array.isArray(value.decks)||!value.unitChanges||typeof value.unitChanges!=='object'

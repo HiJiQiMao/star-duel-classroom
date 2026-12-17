@@ -1,10 +1,3 @@
-// Remember hero choices, never put student names into lesson presets.
-const seatDefaults=[0,3,21,10,13,28,19,7,23,2,14,25].map(n=>starters[n].id);
-function partySetup(ids,custom=gallery){
- const allowed=new Set([...starters,...custom].map(h=>h.id));
- return seatDefaults.map((fallback,i)=>({hero:allowed.has(ids?.[i])?ids[i]:fallback,name:'',page:0,open:false,locked:false,preview:-Infinity}));
-}
-const party=partySetup(S.partyHeroes);
 function saveSeats(later=false){S.partyHeroes=party.map(p=>p.hero);if(later)saveSelection();else save()}
 function partyLayout(n){
  // Use the same seating plan before and after the countdown, even if the header changes height.
@@ -43,7 +36,7 @@ function refreshPartyBar(){
 function partyLobby(){
  stopRolling();const n=seatCount();
  party.forEach((t,i)=>{t.locked=t.open=false;t.page=heroOf(t,i).group??0;t.preview=-Infinity});
- setView('party',`<div class="stage partyLobby${mode==='randomOne'?' singleRollLobby':mode==='pairs'?' pairsLobby count'+n:''}"><header class="topbar">${mode==='randomOne'?backBtn('rollBack','返回抽人'):backBtn()}${ornament(activeMode().name)}${toolsBar()}</header><div class="partyBar"></div><div class="partyGrid">${idxList(n).map(i=>`<section class="partySlot c${i}" id="seat${i}">${partyTile(i)}</section>`).join('')}</div>${dock(false,true)}</div>`);
+ setView('party',`<div class="stage partyLobby${mode==='randomOne'?' singleRollLobby':mode==='pairs'?' pairsLobby count'+n:''}">${mode==='multi'?partyVariantHeader():`<header class="topbar">${mode==='randomOne'?backBtn('rollBack','返回抽人'):backBtn()}${ornament(activeMode().name)}${toolsBar()}</header>`}<div class="partyBar"></div><div class="partyGrid">${idxList(n).map(i=>`<section class="partySlot c${i}" id="seat${i}">${partyTile(i)}</section>`).join('')}</div>${dock(false,true)}</div>`);
  refreshPartyBar();
 }
 act.partySize=v=>{if(mode!=='multi'||screen!=='party'||!Number.isInteger(+v)||+v<3||+v>12||+v===seatCount())return;S.rules.partySize=+v;playCue('switch',+v%2);save();partyLobby()};
@@ -86,7 +79,11 @@ act.partyLock=v=>{
  const p=party[i];p.locked=!p.locked;redrawSeat(i);
  if(party.slice(0,seatCount()).every(t=>t.locked))begin();else playCue(p.locked?'lock':'release');
 };
-act.partyStart=()=>{if(screen==='party'&&questionCount())begin()};
+act.partyStart=()=>{
+ if(screen!=='party'||!questionCount())return;
+ if(mode==='boss'&&!bossReady())return say('当前班级无人可抽，请切换班级或选择老师点名');
+ begin();
+};
 function partyArena(g){
  const matching=g.mode==='pairs',n=g.sides.length;
  const headline=g.mode==='randomOne'?`独立答题 · ${g.goal} 题`:matching?pairTarget(n,g.goal):`${n} 人 · ${ruleName(g.finish==='first')}`;
@@ -132,16 +129,6 @@ function partySpell(i,ult,demo=false,position=spellPosition(i,demo)){
  queueFX({type:'spell',a,b,i,kit:h.kit,ult,demo,zone:[r.x,r.y,r.width,r.height],bounds:r.bottom,life});
 }
 // Rankings use the same comparator for the podium, classroom history and CSV export.
-function rankings(r){
- const pairs=r.mode==='pairs',race=r.finish==='first';
- const rows=r.sides.map((s,i)=>{
-  const count=attempts(s);
-  return {i,done:pairs?s.hits:count,errors:count-s.hits,score:s.score,first:race&&r.first===i};
- });
- const compare=(a,b)=>pairs?(b.done-a.done||a.errors-b.errors):(race&&(Number(b.first)-Number(a.first)||b.done-a.done))||b.score-a.score;
- rows.sort(compare);rows.forEach((x,j)=>{x.rank=j&&compare(x,rows[j-1])===0?rows[j-1].rank:j+1});return rows;
-}
-function smallRanking(r){return `<div class="shortRanks">${rankings(r).map(t=>`<span class="c${t.i}"><strong>${t.rank}</strong> ${esc(r.sides[t.i].name)} · ${t.done} ${r.mode==='pairs'?'对':'题'} · ${t.score} 分</span>`).join('')}</div>`}
 function partyResult(r){
  const order=rankings(r),bad=reportIndex(r).wrong.length,matching=r.mode==='pairs';
  const label=matching?`知识消消乐 · ${resultDetail(r)}`:`${r.sides.length} 人 PK · ${ruleName(r.finish==='first')}`;

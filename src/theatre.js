@@ -242,14 +242,14 @@ const theatre=(()=>{
   clearTimeout(s.sleep);
   if(s===stage&&!s.frame&&!document.hidden)s.frame=requestAnimationFrame(t=>frame(s,t));
  }
- function mount(heroes,demo=false){
+ function mount(heroes,demo=false,boss=null){
   clear();
   const canvas=$('#dojoLive'),scenery=$('#dojoSky');
   if(!canvas||!scenery)return;
   const s=stage={canvas,scenery,c:canvas.getContext('2d'),demo,units:heroes.map(hero=>({
     hero,d:actors.design(hero),move:null,hit:null,ready:false
   })),frame:0,sleep:0,pausedAt:0,mix:null};
-  s.ring=demo||S.rules.stageStyle==='ring';
+  s.boss=boss;s.ring=!!boss||demo||S.rules.stageStyle==='ring';
   s.film=!s.ring&&(demo||S.rules.stageStyle!=='legacy');
   if(s.ring)ringStage.enter(s,()=>wake(s));else if(s.film)cinema.enter(s);
   resize(s);
@@ -257,6 +257,13 @@ const theatre=(()=>{
    s.observer=new ResizeObserver(()=>{if(stage===s){resize(s);wake(s)}});s.observer.observe(canvas);
   }
   wake(s);
+ }
+ function prepareAssist(action){
+  if(stage?.boss)ringStage.prepareAssist(stage,action);
+ }
+ function replace(i,hero){
+  const s=stage;if(!s?.ring)return;
+  ringStage.replace(s,i,hero);wake(s);
  }
  function freeze(on){
   const s=stage;if(!s||s.demo)return;
@@ -467,7 +474,7 @@ const theatre=(()=>{
    ctx.translate(b*.016*pulse*Math.sin(t*.127),b*.011*pulse*Math.cos(t*.092));
   }
   const states=s.units.map((a,i)=>{
-   const m=a.move,z=action(a.d,m||a.hit,t),at=pos(s,i,z,m);
+   const m=a.move,z=heroMotion.pose(a,m,action(a.d,m||a.hit,t),t*.001),at=pos(s,i,z,m);
    shadow(s,a,z,at.x,at.dir);
    if(m?.ult&&z.p>.21&&z.p<.56){
     const q=Math.sin(pi*beat(z.p,.21,.35));
@@ -478,9 +485,11 @@ const theatre=(()=>{
   });
   for(let i=0;i<2;i++){
    const a=s.units[i],f=states[i];f.joints=silhouette(s,a,i,a.move,f.z,1);
+   Object.assign(a,f.at,{p:f.z.p,joints:f.joints});
   }
   for(let i=0;i<2;i++){
    const {z,at,joints}=states[i];special(s,s.units[i],i,z,joints,at,states[1-i].at);
+   heroMotion.effect(ctx,s,s.units[i],s.units[1-i],t*.001,b);
   }
   clash(s,t);
   if(!lite)dust(s,t*.001);
@@ -511,7 +520,7 @@ const theatre=(()=>{
   wake(stage);
  }
  const currentMove=i=>stage?.units[i]?.move?.style;
- return {mount,clear,markup,ready,freeze,strikeAt,flinch,rewind,currentMove};
+ return {mount,replace,prepareAssist,clear,markup,ready,freeze,strikeAt,flinch,rewind,currentMove};
 })();
 
 // Practice has its own roster. Switching characters here leaves classroom teams alone.

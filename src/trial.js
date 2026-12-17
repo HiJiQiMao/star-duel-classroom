@@ -17,8 +17,7 @@ function openSkillTrial(team,side){
   for(const el of modal.querySelectorAll('[data-do=previewCast]'))el.setAttribute('aria-pressed',String(Number(el.dataset.v)===pick));
   const at=performance.now();
   for(let i=0;i<2;i++)if(pick===2||pick===i)theatre.strikeAt(i,true,at);
-  const names=['','疾速突进','腾空连击','撼地爆发'];
-  const motion=i=>names[theatre.currentMove(i)];
+  const motion=i=>spellOf(team[i]).name;
   $('.trial-note').textContent=lowFX()?'轻量模式 · 仅显示招式名':pick===2?motion(0)+'  ×  '+motion(1):motion(pick)+' · 不计分';
  };
  act.repeatCast=()=>act.previewCast(pick);

@@ -17,24 +17,25 @@ function withoutQuestions(d,indices){
  const keep=(_,i)=>!indices.has(i),list=d.list.filter(keep);
  if(list.length<2)throw Error('题库至少保留 2 道题。可以先添加新题，或直接删除整份题库。');
  prepareRows(list,false);
- return {...d,list,...(d.subjects?{subjects:d.subjects.filter(keep)}:{})};
+ return attachImages({...d,list,...(d.subjects?{subjects:d.subjects.filter(keep)}:{})},d.images);
 }
 function changeQuestion(d,i,row,subject){
  if(!Number.isInteger(i)||i<0||i>d.list.length||(!row&&i===d.list.length))throw Error('请重新选择题目');
  if(!row)return withoutQuestions(d,new Set([i]));
  const list=d.list.slice(),subjects=d.subjects?.slice(),prompt=norm(row[0]);
  if(!prompt||!norm(row[1]))throw Error('请填写题目和正确答案');
- if(list.some(([q],k)=>k!==i&&norm(q)===prompt))throw Error('已有相同题目，请修改题干');
+ if(list.some((r,k)=>k!==i&&norm(r[0])===prompt&&(r[7]||'')===(row[7]||'')))throw Error('已有相同题目，请修改题干');
  list[i]=row.map(clean);
  if(subjects)subjects[i]=clean(subject)||subjects[i]||'自选';
- prepareRows(list,false);
- return {...d,list,...(subjects?{subjects}:{})};
+ const checked=prepareRows(list,false);
+ if(row[6]||row[7])list[i]=checked.list[i];
+ return attachImages({...d,list,...(subjects?{subjects}:{})},d.images);
 }
-const pageSize=32;
 let openedDeck,undoBank=null,bankScroll=0,tableScroll=0,checkedRows=null;
 function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=''}
 function leaveLibrary(){
  stopVoice();undoBank=null;
+ if(screen==='prep')return refreshSetup();
  if(!deck().id)return hall();
  if(openedDeck!==deck())refreshSetup();else dismiss();
 }
@@ -87,6 +88,7 @@ function subjectIcon(d){
  return {mix:'layers',math:'math',sub0:'book',sub1:'flask',sub2:'globe',sub3:'temple'}[d.id]||'book';
 }
 function library(){
+ delete act.saveQuestion;
  const list=decks(),empty=!viewed.id;
  const labels=d=>baseDeck(d.id)?isBuilt(d)?'内置':'已修改':'自建';
  const options=list.map(d=>`<option value="${esc(d.id)}" ${d.id===viewed.id?'selected':''}>${d.id===S.current?'✓ ':''}${esc(d.name)}（${d.list.length} 题）</option>`).join('');
@@ -144,10 +146,10 @@ function displayRows(top=0){
  const page=matches?matches.slice(start,end):Array.from({length:end-start},(_,i)=>i+start);
  $('#vList').innerHTML=page.map(i=>{
   const [w,m,b,c,d,n]=viewed.list[i];
-  const options=[b,c,d].filter(Boolean).map(value=>`<span>${esc(value)}</span>`);
+  const options=[b,c,d].filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
   return `<tr>
- <td>${i+1}</td><td>${esc(w)}${clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${esc(m)}${n?`<small>${esc(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||'<em>自动生成</em>'}</td>
+ <td>${i+1}</td><td>${typeset(w)}${viewed.list[i][6]||viewed.list[i][7]?`<small>${esc(viewed.list[i][6]||"单选题")}　${esc(viewed.list[i][7])}</small>`:""}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
+ <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||'<em>自动生成</em>'}</td>
  <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
@@ -208,7 +210,7 @@ act.addQuestion=()=>{
  questionForm(viewed.list.length);
 };
 act.editQuestion=v=>questionForm(+v);
-function questionForm(i,draft){
+function questionForm(i,draft,images={...viewed.images},kind,pic){
  stopVoice();const adding=i===viewed.list.length,original=viewed.list[i]||[];
  const initial=idxList(6).map(n=>original[n]||'');
  if(viewed.subjects)initial.push(viewed.subjects[i]||'自选');
@@ -218,25 +220,29 @@ function questionForm(i,draft){
  const read=()=>initial.map((_,k)=>$('#qField'+k).value);
  const back=()=>{
   const current=read();
-  if(current.every((s,j)=>s===initial[j]))return library();
-  confirmBox('放弃本次修改？','<p>这道题还没有保存。</p>','放弃修改',library,()=>questionForm(i,current),'bad','继续编辑');
+  if(info.kind===(original[6]||'')&&info.pic===(original[7]||'')&&current.every((s,j)=>s===initial[j]))return library();
+  confirmBox('放弃本次修改？','<p>这道题还没有保存。</p>','放弃修改',library,()=>questionForm(i,current,images,info.kind,info.pic),'bad','继续编辑');
  };
  panel(icon('edit')+(adding?'添加题目':'编辑第 '+(i+1)+' 题'),
- `<p class="questionOrigin">${esc(viewed.name)}</p><div class="questionFields">
+ `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
  ${field(0,'题目',160,'输入题干，最多 160 字',2)}
- ${field(1,'正确答案',60,'输入正确答案')+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
- <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}干扰项可以留空，系统会从题库中自动选取。</p>
+ ${field(1,'正确答案',243,'输入正确答案')+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
+ <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}数字填空、排序和截图题无需干扰项。</p>
  ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),60,'选填')).join('')}
  ${field(5,'解析',400,'选填，逐题回顾时显示',2)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});
+ const info=wireRich(idxList(6).map(j=>$('#qField'+j)),images,pic??original[7],$('[data-do="saveQuestion"]'));
  act.saveQuestion=()=>{
   const values=read();
   let next;
-  try{next=changeQuestion(viewed,i,values.slice(0,6),values[6])}
+  try{
+   const row=values.slice(0,6);if(info.kind||info.pic)row.push(info.kind,info.pic);
+   next=changeQuestion({...viewed,images},i,row,values[6]);
+  }
   catch(e){$('#rowError').textContent=e.message;$('#rowError').scrollIntoView({block:'nearest'});return}
   const match=norm(next.list[i].slice(0,2).join(' ')).includes(norm(search));
   const reveal=adding||!match;
-  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal});
+  commitDeck(next,adding?'已添加 1 道题':'已保存第 '+(i+1)+' 题',{reset:reveal,imported:!!info.pic&&info.pic!==original[7]});
   if(reveal){pageNo=Math.floor(i/pageSize);displayRows()}
   const target=$(`[data-do="editQuestion"][data-v="${i}"]`);
   if(target){target.closest('tr').classList.add('justEdited');target.scrollIntoView({block:'nearest'})}

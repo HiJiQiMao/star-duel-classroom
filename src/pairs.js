@@ -21,7 +21,8 @@ function pairPool(d){
  const cache=indexOfDeck(d);
  if(cache.pairs)return cache.pairs;
  const seen=new Set(),groups=new Map();
- pairedDeck(d).list.forEach(([prompt,answer,,,,note],i)=>{
+ pairedDeck(d).list.forEach(([prompt,answer,,,,note,kind,pic],i)=>{
+  if(pic||kind&&kind!=='判断题')return;
   const key=norm(prompt),answerKey=norm(answer);
   if(!key||!answerKey||seen.has(key))return;
   seen.add(key);

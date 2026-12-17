@@ -1,4 +1,4 @@
-const instant=new Set(['coverCast','trial','respond','pickPair','lock','pick','trySkill','startNow','place','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
+const instant=new Set(['coverCast','trial','zoomProblem','mixInput','respond','pickPair','lock','pick','trySkill','startNow','place','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,#crop'))e.preventDefault()});
 function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
 // Let long imported questions scroll without treating a swipe as an answer.
@@ -21,12 +21,14 @@ document.addEventListener('click',e=>{
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
-startupGate.lesson=protectedLesson;
+if(typeof protectedLesson==='function')startupGate.lesson=protectedLesson;
 startupGate.hasNames=()=>S.classes?.some(c=>c.people?.length);
 startupGate.hadNames=!!bundle?.roster?.classes?.length;
 startupGate.refresh=updatePasswordLock;
 startupGate.audio=syncMix;
+if(desktopArena)initialClassDraw(S);
 installArtwork();prepareMixer();
 syncMotion();starlight();rally.apply();
 if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
+else if(startupGate.resumed)hall();
 else cover();
