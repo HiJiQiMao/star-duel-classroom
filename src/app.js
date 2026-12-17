@@ -42,8 +42,8 @@ function initData(){
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;
-// Older lessons can request the retired portrait scene. Keep their heroes and teams.
-if(S.rules.stageStyle==='art')S.rules.stageStyle='ring';
+// Older lessons and profiles can request retired or legacy stages. Always use the ring arena.
+if(S.rules.stageStyle!=='ring')S.rules.stageStyle='ring';
 delete S.rules.cutin;
 // Original units remain immutable. A local override replaces a unit by id, null removes it.
 const emptyDeck={id:'',name:'请选择题库',tag:'',list:[]};

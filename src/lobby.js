@@ -124,7 +124,6 @@ function rulesForm(){
   row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
-  screen==='modes'||!usesSeats()?row('stageStyle','对战画面','两人擂台上方为格斗区，下方各自答题。',[['ring','格斗场'],['legacy','全身']]):'',
   motionRow(row)
  ].join(''),btn('close','取消')+btn('saveRules','确定','primary'),{keep:true,size:'settingsDialog',tools:passwordButton()});
  bindGoal();

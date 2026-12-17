@@ -1,7 +1,7 @@
 // Rivergate / Arcade. Sprite cel coordinates are in the artist's full-resolution
 // atlas. The fifth and sixth fields mark a root on the ground, not the crop center.
 const ringStage=(()=>{
- const src=['@TERRACE@','@CRIMSON@','@AZURE@','@MOMENTUM@'],sheets=[];
+ const src=['@TERRACE@','@CRIMSON@','@AZURE@','@MOMENTUM@'],sheets=[],streaks=[0,0];
  const red=[
   [62,3,277,390,198,385],[465,59,309,333,600,384],[858,43,369,349,1012,384],
   [6,447,403,356,188,795],[453,406,354,400,555,798],[850,441,363,363,1014,797],
@@ -26,11 +26,27 @@ const ringStage=(()=>{
   return `<span class="matchFace">${portrait(h)}</span><div class="forceTrack" title="气势条随对方得分下降，按所选胜负规则结算"><div><i id="force${i}"></i></div></div>`;
  }
  function syncScore(g,i){
+  streaks[i]=g.sides[i]?.chain||0;
   const el=$('#force'+(1-i));if(!el)return;
   const max=40*Math.floor(g.goal/3)+10*(g.goal%3);
-  el.style.transform=`scaleX(${clamp(1-g.sides[i].score/(max||1))})`;
+  const ratio=clamp(1-g.sides[i].score/(max||1));
+  el.style.transform=`scaleX(${ratio})`;
+  el.closest('.forceTrack')?.classList.toggle('danger',ratio>0&&ratio<=.28);
+ }
+ function showCutin(s,a){
+  if(lowFX()||!s.root)return;
+  let el=s.root.querySelector('.ringCutin');
+  if(!el){el=document.createElement('div');el.className='ringCutin';el.setAttribute('aria-hidden','true');s.root.appendChild(el)}
+  const sp=spellOf(a.hero);
+  el.className='ringCutin side'+a.index;
+  el.style.setProperty('--aura',sp.color);
+  el.style.setProperty('--glint',sp.light);
+  el.innerHTML=`<div class="cutinBand"><span class="cutinArt">${portrait(a.hero)}</span><div class="cutinTxt"><small>${esc(a.hero.name)} · ULTIMATE</small><b>${esc(sp.name)}</b></div></div>`;
+  void el.offsetWidth;
+  el.classList.add('on');
  }
  function enter(s,wake){
+  streaks[0]=streaks[1]=0;
   s.root=s.canvas.parentNode;s.root.classList.add('ringZone');
   s.units.forEach((a,i)=>{
    Object.assign(a,arcade.build(a.hero,i));
@@ -85,7 +101,7 @@ const ringStage=(()=>{
   s.ash?.remove();
   if(s.work)window.cancelIdleCallback?.(s.work);s.detached=true;
   for(const img of sheets)img?.removeEventListener('load',s.loaded);
-  s.root.querySelectorAll('.streak').forEach(e=>e.remove());
+  s.root.querySelectorAll('.streak,.ringCutin').forEach(e=>e.remove());
   s.root.classList.remove('ringZone');delete s.root.dataset.engine;
   if(s.gpu)cinema.detach();
  }
@@ -157,7 +173,7 @@ const ringStage=(()=>{
  function start(s,i,m){
   const a=s.units[i];
   a.n++;
-  if(m.ult)specials.start(s,i,m);else a.attacks++;
+  if(m.ult){specials.start(s,i,m);showCutin(s,a)}else a.attacks++;
   m.impact=m.ult?.647:.49;
   if(s.boss&&i===0&&s.allies?.length)m.allies=s.allies;
   if(s.demo)rally.report(i,a.n,m.ult);
@@ -251,6 +267,127 @@ const ringStage=(()=>{
   }
   ctx.restore();
  }
+ function drawAuraBack(s,a,t){
+  const b=s.body,{x,y,k}=a,kit=a.hero?.kit??0;
+  const chain=streaks[a.index]||0;
+  const heat=Math.min(1.65,1+Math.max(0,chain-1)*.18+(a.ready?.22:0)+(a.move?.ult?.35:0));
+  const flicker=(.85+.15*sin(t*13+a.index*3)+.08*sin(t*29+a.index))*Math.min(1.22,heat);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  // Warm/cool ground reflection on the arena floor
+  const gx=b*.54*flicker,gy=b*.085*(.9+.12*heat);
+  const gg=ctx.createRadialGradient(x,s.floor,b*.03,x,s.floor,gx);
+  gg.addColorStop(0,k.light+(heat>1.15?'cc':'99'));gg.addColorStop(.5,k.color+'44');gg.addColorStop(1,'transparent');
+  ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(x,s.floor,gx,gy,0,0,pi*2);ctx.fill();
+  // Combo-heated rotating floor ring at 3+ streak
+  if(chain>=3){
+   ctx.save();ctx.globalAlpha=.38+.18*sin(t*7);ctx.strokeStyle=k.light;ctx.lineWidth=Math.max(1.5,b*.012);
+   ctx.beginPath();ctx.ellipse(x,s.floor,b*.48,b*.062,0,t*2.4,t*2.4+pi*1.35);ctx.stroke();
+   ctx.restore();
+  }
+  // Ambient body glow behind the fighter (staying within ±0.85*b for partial clearFrame)
+  const cy=y-b*.44,gr=b*.58*flicker;
+  const bg=ctx.createRadialGradient(x,cy,b*.04,x,cy,gr);
+  bg.addColorStop(0,k.light+(heat>1.15?'58':'42'));bg.addColorStop(.52,k.color+'24');bg.addColorStop(1,'transparent');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x,cy,gr,0,pi*2);ctx.fill();
+  if(kit===0){
+   // Living fire tongues: white-gold core -> orange mid -> crimson tip
+   const flames=chain>=3?18:14;
+   for(let j=0;j<flames;j++){
+    const f=(t*(1.05+j%4*.22)*Math.min(1.28,heat)+j*.193)%1;
+    const sway=sin(t*(6+j%3*2)+j*1.7)*b*.065*f;
+    const fx=x+sin(j*2.37)*b*.28*(1-f*.35)+sway;
+    const fy=s.floor-b*(.04+f*(.66+j%3*.12)*Math.min(1.25,heat));
+    const r=b*(.055+j%3*.014)*(1-f*.72)*Math.min(1.2,heat);
+    const col=f<.26?'#fff4b8':f<.62?k.light:k.color;
+    ctx.globalAlpha=sin(f*pi)*(.78-f*.32);
+    ctx.fillStyle=col;
+    ctx.beginPath();
+    ctx.moveTo(fx-r*.72,fy+r*.4);
+    ctx.quadraticCurveTo(fx-r*.55,fy-r*.7,fx+sway*.35,fy-r*1.85);
+    ctx.quadraticCurveTo(fx+r*.55,fy-r*.7,fx+r*.72,fy+r*.4);
+    ctx.quadraticCurveTo(fx,fy+r*.9,fx-r*.72,fy+r*.4);
+    ctx.fill();
+   }
+  }else if(kit===1){
+   const n=chain>=3?14:10;
+   for(let j=0;j<n;j++){
+    const f=(t*(.55+j%3*.16)*Math.min(1.25,heat)+j*.23)%1;
+    const fx=x+sin(j*3.1+t*1.4)*b*.32,fy=s.floor-b*(.08+f*.72*Math.min(1.2,heat)),r=b*(.024+j%3*.008)*Math.min(1.18,heat);
+    ctx.globalAlpha=sin(f*pi)*.75;ctx.fillStyle=j%2?k.light:'#e2ffff';
+    ctx.beginPath();ctx.moveTo(fx,fy-r*1.5);ctx.lineTo(fx+r,fy);ctx.lineTo(fx,fy+r*1.5);ctx.lineTo(fx-r,fy);ctx.closePath();ctx.fill();
+   }
+  }else if(kit===2){
+   const n=chain>=3?12:9;
+   for(let j=0;j<n;j++){
+    const ang=t*(1.1+j%3*.3)*Math.min(1.3,heat)+j*2.1,fx=x+Math.cos(ang)*b*.34,fy=y-b*(.18+(j%5)*.14)+sin(ang*2)*b*.04;
+    ctx.globalAlpha=.45+.45*sin(t*5+j*1.9);
+    starShape(fx,fy,b*(.02+j%3*.009)*Math.min(1.2,heat),t+j,j%2?k.light:'#fff',4);
+   }
+  }else if(kit===3){
+   ctx.lineWidth=Math.max(1.5,b*.014*Math.min(1.2,heat));ctx.lineCap='round';
+   const n=chain>=3?6:4;
+   for(let j=0;j<n;j++){
+    const f=(t*.9*Math.min(1.25,heat)+j/n)%1,ry=s.floor-b*(.1+f*.68),rx=b*(.34-f*.12);
+    ctx.globalAlpha=sin(f*pi)*.65;ctx.strokeStyle=j%2?k.light:k.color;
+    ctx.beginPath();ctx.ellipse(x,ry,rx,b*.048,sin(t*3+j)*.18,0,pi*1.25);ctx.stroke();
+   }
+  }else if(kit===4){
+   const n=chain>=3?14:10;
+   for(let j=0;j<n;j++){
+    const f=(t*(.75+j%3*.18)*Math.min(1.25,heat)+j*.21)%1;
+    const fx=x+sin(j*2.9)*b*.34,fy=s.floor-b*(.06+f*.75);
+    ctx.globalAlpha=sin(f*pi)*.7;ctx.fillStyle=j%2?k.light:'#fff6cc';
+    ctx.fillRect(fx,fy,b*.01,b*(.055+j%3*.025)*Math.min(1.2,heat));
+   }
+  }else{
+   // Lightning crackling arcs around the fighter
+   ctx.lineCap='round';
+   const n=chain>=3?6:4;
+   for(let j=0;j<n;j++){
+    const phase=Math.floor(t*(chain>=3?18:14)+j*3.7);
+    if((phase+j)%(chain>=3?2:3))continue;
+    const sx=x+sin(phase*1.7+j)*b*.32,sy=y-b*(.14+(phase*3%5)*.15);
+    const mx=sx+sin(phase*4.3)*b*.12,my=sy-b*.12;
+    const ex=mx+Math.cos(phase*2.9)*b*.14,ey=my-b*.11;
+    ctx.globalAlpha=.85;ctx.strokeStyle=k.color;ctx.lineWidth=Math.max(2,b*.02);
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(mx,my);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1,b*.007);ctx.stroke();
+   }
+  }
+  ctx.restore();
+ }
+ function drawAuraFront(s,a,t){
+  const b=s.body,{x,y,dir,k,move:m,p}=a,kit=a.hero?.kit??0;
+  const chain=streaks[a.index]||0;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  // Foreground sparks / rising embers for 3D depth (more embers at higher streak)
+  const count=(kit===0?10:6)+(chain>=3?5:chain>=2?2:0);
+  for(let j=0;j<count;j++){
+   const f=(t*(kit===0?1.35:.85)+j*.173+a.index*.4)%1;
+   const fx=x+sin(j*4.1+t*2.5)*b*.33+dir*b*.05*f;
+   const fy=s.floor-b*(.06+f*(.74+j%3*.09));
+   const r=b*(kit===0?.011:.013)*(1-f*.55);
+   ctx.globalAlpha=sin(f*pi)*(.9-.25*f);
+   ctx.fillStyle=j%3?k.light:'#fff8d6';
+   ctx.beginPath();ctx.arc(fx,fy,r,0,pi*2);ctx.fill();
+  }
+  // Curved attack motion-arc / flame slash during strikes
+  if(m&&p>.16&&p<.66){
+   const q=u(p,.16,.66),fade=sin(q*pi);
+   const cx=x+dir*b*.14,cy=y-b*.48,rad=b*(m.ult?.58:.42);
+   ctx.save();ctx.translate(cx,cy);ctx.scale(dir,1);
+   const a0=-1.15+q*.45,a1=a0+1.55*fade+.35;
+   ctx.lineCap='round';
+   ctx.globalAlpha=fade*.58;ctx.strokeStyle=k.color;ctx.lineWidth=b*(m.ult?.11:.072)*fade;
+   ctx.beginPath();ctx.arc(0,0,rad,a0,a1);ctx.stroke();
+   ctx.globalAlpha=fade*.92;ctx.strokeStyle=k.light;ctx.lineWidth=b*(m.ult?.048:.03)*fade;
+   ctx.beginPath();ctx.arc(0,0,rad,a0+.08,a1-.05);ctx.stroke();
+   ctx.globalAlpha=fade;ctx.strokeStyle='#ffffff';ctx.lineWidth=b*.012*fade;
+   ctx.beginPath();ctx.arc(0,0,rad,a0+.16,a1-.1);ctx.stroke();
+   ctx.restore();
+  }
+  ctx.restore();
+ }
  function drawUnit(s,a,t,lite){
   const b=s.body,{x,y,dir,k,move:m,p}=a;
   if(!a.sheet.naturalWidth)return;
@@ -304,6 +441,7 @@ const ringStage=(()=>{
    ctx.save();ctx.translate(x,y-r);ctx.globalAlpha=.54;
    glow(0,0,r*1.22,'#25e6fa',.67);haloDial(0,0,r,t*.3,k);ctx.restore();
   }
+  if(!lite)drawAuraBack(s,a,t);
   if(m?.allies)assist(s,a,t);
   ctx.save();ctx.translate(x,y);ctx.scale(dir*b*width/206,b*ratio/206);
   if(step){
@@ -327,6 +465,7 @@ const ringStage=(()=>{
   a.joints.hand[0]=(pts[6]*cs-pts[7]*sn)*width;
   a.joints.hand[1]=(pts[7]*cs+pts[6]*sn)*ratio;
   ctx.restore();
+  if(!lite)drawAuraFront(s,a,t);
  }
  function drawCel(a,t){
   const cel=wardrobe.cel(a,a.id);
@@ -377,6 +516,21 @@ const ringStage=(()=>{
     const tx=target-dir*b*.071;
     cinema.explode(s,tx,mid,k,q,S.hype?.57:.41,false,dir,t);
     if(q<.26)starShape(tx,mid,b*(.26-q),dir*.25,k.light,7);
+    if(!lowFX()&&q<.72){
+     // Gravity-arcing elemental impact sparks
+     ctx.save();ctx.globalCompositeOperation='lighter';
+     const fade=1-q/.72;
+     for(let j=0;j<12;j++){
+      const ang=(j/12-.5)*2.4+sin(j*4.7)*.35;
+      const spd=b*(.38+(j%5)*.14);
+      const sx=tx+dir*Math.cos(ang)*spd*q;
+      const sy=mid+sin(ang)*spd*q+b*.62*q*q;
+      ctx.globalAlpha=fade*(j%3?.88:1);
+      ctx.fillStyle=j%3?k.light:'#fff7d4';
+      ctx.beginPath();ctx.arc(sx,sy,b*(.012+j%3*.005)*fade,0,pi*2);ctx.fill();
+     }
+     ctx.restore();
+    }
     if(S.hype&&q<.43){
      ctx.save();ctx.translate(tx,mid);ctx.scale(b*dir,b);
      ctx.globalAlpha*=1-q/.43;ctx.globalCompositeOperation='lighter';
