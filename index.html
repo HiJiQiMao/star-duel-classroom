@@ -175,9 +175,8 @@ body{background:#0a1029;user-select:none;-webkit-user-select:none}input,textarea
 .slot.extra.hasHero{border:2px solid #ffe9ae;background:#213357}.slot.extra.hasHero .ico{position:absolute;bottom:0;right:0;color:#4a2d17;background:#ffdf91;border-radius:45% 0 0;padding:4%;width:40%;height:40%;stroke-width:3}
 .soloPickLabel{display:inline-flex;align-items:center;min-height:2.2em;padding:0 .85em;border:1px solid #9cadff88;border-radius:2em;color:#d7e0ff;background:#202e63aa;font-size:.9em;font-weight:700}
 .soloBoss .teamSign{color:#c9d8ff;border-image:linear-gradient(90deg,transparent,#6f86d9 25%,#c8d6ff 50%,#6f86d9 75%,transparent) 1}.soloBoss .teamSign i{background:linear-gradient(135deg,#6373c9,#252d68);border-color:#9eaeff}.soloBossTag{font-size:.62em;color:#9cadde;letter-spacing:.08em}.soloBossBar{min-height:calc(5.2 * var(--h));border:1px solid #7088d05c;border-radius:2em;background:#121c4299;color:#aebeea;font-size:clamp(12px,1.42 * var(--u),21px);padding:.45em .9em;white-space:nowrap}.soloBossBar .ico{color:#c8d4ff}.soloBoss .lock{color:#9faedb;opacity:.82}.soloBoss .lock:before{background:linear-gradient(#344579,#1a2750);border-color:#778bd4}.soloBoss .lock:after{display:none}
-.camp.locked .puppet.novaCard{overflow:hidden}
-.camp.locked .puppet.novaCard:after,.rosterBar .slot.on:after{content:"";position:absolute;inset:-20% -60%;pointer-events:none;background:linear-gradient(112deg,transparent 42%,rgba(255,244,205,.38) 50%,transparent 58%);transform:translate3d(-75%,0,0);animation:cardSheen 2.8s ease-in-out infinite}
-@keyframes cardSheen{0%,55%{transform:translate3d(-75%,0,0)}100%{transform:translate3d(75%,0,0)}}
+body:not(.lite) .camp.locked .puppet.novaCard .foil{animation:cardPolish 2.6s ease-in-out infinite}
+body:not(.lite) .rosterBar .slot.on{box-shadow:0 0 0 2px #ffe49e,0 0 14px var(--slot,#ff9a3c)}
 
 body[data-view="arena"] #landscape{background-size:100% 78%;background-position:center top;background-color:#090f25}body[data-view="arena"] #landscape:after{background:linear-gradient(#0c143b7a,transparent 36%,#0a1129d4 59%,#070b1f)}.skyline{height:36%;flex:none;position:relative}.arenaBar,.fighters,.duelist,.power>b,.points,.gems,.qTop,.qTop>div,.answers,.ans,.track,.complete,.countdown,.pauseCards{display:flex;align-items:center}.arenaBar{justify-content:space-between;padding:1.5vh 2.7vw;position:relative;z-index:2;pointer-events:none}.arenaBar .tools{pointer-events:auto}.arenaBar .wordmark{font-size:clamp(18px,2.85 * var(--u),44px)}.fighters{position:absolute;inset:16% 3.8% 7%;justify-content:space-between}.duelist{width:40%;height:100%;gap:2.3vw;justify-content:center}.duelist.c1{flex-direction:row-reverse}.power{color:#fff;min-width:14.5vw;text-shadow:0 2px 3px #0a0f31,0 0 12px #091335;position:relative;text-align:center}.power>b{justify-content:center;gap:.54em;font-size:clamp(15px,2.55 * var(--u),38px);margin:0 auto}.points{align-items:baseline;justify-content:center;gap:.35em;font-size:clamp(15px,2 * var(--u),30px)}.points strong{font:italic 1000 clamp(40px,8.5 * var(--u),126px)/1.08 Arial,sans-serif;color:#fff7db;text-shadow:0 4px var(--shade),0 0 17px #281b4d;display:inline-block}.gems{gap:.4em;transform:skew(-17deg);width:90%;margin:.4em auto .28em}.gems i{flex:1;height:clamp(10px,1.6 * var(--h),20px);background:#111635c7;border:1px solid #fff9;border-radius:3px;box-shadow:0 1px 3px #202057}
 /* Keep both glows sharp. Fade the painted surfaces rather than recalculating
@@ -1518,9 +1517,11 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .arena.ringMatch .arenaBar button{height:24px;min-width:24px}
 }
 .ringZone #streak1:before{background:linear-gradient(90deg,transparent,#142757bf 24%,#143377cd 77%,transparent);border-color:#9be9ff9c}
-.ringMatch .forceTrack.danger{background:linear-gradient(180deg,#ff9a9a,#ff2e2e 55%,#ffd0a0);animation:forceDanger .75s ease-in-out infinite alternate}
+.ringMatch .forceTrack.danger{background:linear-gradient(180deg,#ff9a9a,#ff2e2e 55%,#ffd0a0)}
+body:not(.lite) .ringMatch .forceTrack.danger{animation:forceDanger .75s ease-in-out infinite alternate}
 @keyframes forceDanger{from{opacity:.82}to{opacity:1}}
 .ringCutin{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0}
+body.lite .ringCutin{display:none}
 .ringCutin.on{animation:cutinSlide .72s cubic-bezier(.16,1,.3,1) forwards}
 .ringCutin .cutinBand{width:116%;height:min(42cqh,158px);display:flex;align-items:center;justify-content:center;gap:min(3cqw,28px);background:linear-gradient(90deg,rgba(7,10,22,.15),rgba(12,16,34,.92) 22%,var(--aura,#ff5b23) 56%,rgba(12,16,34,.92) 84%,rgba(7,10,22,.15));border-block:2px solid var(--glint,#ffe29f);box-shadow:0 8px 34px rgba(0,0,0,.72);transform:skewX(-12deg)}
 .ringCutin.side1 .cutinBand{flex-direction:row-reverse}
