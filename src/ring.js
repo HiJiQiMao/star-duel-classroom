@@ -37,11 +37,18 @@ const ringStage=(()=>{
   if(lowFX()||!s.root)return;
   let el=s.root.querySelector('.ringCutin');
   if(!el){el=document.createElement('div');el.className='ringCutin';el.setAttribute('aria-hidden','true');s.root.appendChild(el)}
-  const sp=spellOf(a.hero);
-  el.className='ringCutin side'+a.index;
-  el.style.setProperty('--aura',sp.color);
-  el.style.setProperty('--glint',sp.light);
-  el.innerHTML=`<div class="cutinBand"><span class="cutinArt">${portrait(a.hero)}</span><div class="cutinTxt"><small>${esc(a.hero.name)} · ULTIMATE</small><b>${esc(sp.name)}</b></div></div>`;
+  // The second linked cast replaces the solo banner with both heroes in seat order.
+  const pair=a.move.linked;
+  el.className=pair?'ringCutin paired':'ringCutin side'+a.index;
+  el.textContent='';
+  for(const unit of pair?s.units:[a]){
+   const sp=spellOf(unit.hero),band=document.createElement('div');
+   band.className='cutinBand side'+unit.index;
+   band.style.setProperty('--aura',sp.color);
+   band.style.setProperty('--glint',sp.light);
+   band.innerHTML=`<span class="cutinArt">${portrait(unit.hero)}</span><div class="cutinTxt"><small>${esc(unit.hero.name)} · ${pair?(unit.index+1)+'P':'ULTIMATE'}</small><b>${esc(sp.name)}</b></div>`;
+   el.appendChild(band);
+  }
   void el.offsetWidth;
   el.classList.add('on');
  }
@@ -102,7 +109,7 @@ const ringStage=(()=>{
   if(s.work)window.cancelIdleCallback?.(s.work);s.detached=true;
   for(const img of sheets)img?.removeEventListener('load',s.loaded);
   s.root.querySelectorAll('.streak,.ringCutin').forEach(e=>e.remove());
-  s.root.classList.remove('ringZone');delete s.root.dataset.engine;
+  s.root.classList.remove('ringZone','stagePaused');delete s.root.dataset.engine;
   if(s.gpu)cinema.detach();
  }
  function size(s){
@@ -173,7 +180,7 @@ const ringStage=(()=>{
  function start(s,i,m){
   const a=s.units[i];
   a.n++;
-  if(m.ult){specials.start(s,i,m);showCutin(s,a)}else a.attacks++;
+  if(m.ult)specials.start(s,i,m);else a.attacks++;
   m.impact=m.ult?.647:.49;
   if(s.boss&&i===0&&s.allies?.length)m.allies=s.allies;
   if(s.demo)rally.report(i,a.n,m.ult);
@@ -672,5 +679,5 @@ const ringStage=(()=>{
   }
   later();
  }
- return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
+ return {enter,size,leave,start,showCutin,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();

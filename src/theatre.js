@@ -212,13 +212,20 @@ const theatre=(()=>{
   }
   return z;
  }
+ function stageAnimations(action){
+  for(const tag of $$('.battleShout,.streak,.sparkRoute i,.hitNumber')){
+   for(const a of tag.getAnimations?.()||[]){
+    if(action==='cancel'||a.playState===(action==='pause'?'running':'paused'))a[action]();
+   }
+  }
+ }
  function clear(){
   ringStage.cancelDraft();
   const s=stage;if(!s)return;
   stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);
   s.observer?.disconnect();
   if(s.ring)ringStage.leave(s);else if(s.film)cinema.leave(s);
-  for(const tag of $$('.battleShout,.streak,.sparkRoute i'))tag.getAnimations().forEach(a=>a.cancel());
+  stageAnimations('cancel');
 
   for(const canvas of [s.canvas,s.scenery])canvas.width=canvas.height=1;
  }
@@ -269,10 +276,12 @@ const theatre=(()=>{
  function freeze(on){
   const s=stage;if(!s||s.demo)return;
   if(on&&!s.pausedAt){
-   for(const tag of $$('.battleShout,.streak,.sparkRoute i'))tag.getAnimations().forEach(a=>a.pause());
+   if(s.ring)s.root.classList.add('stagePaused');
+   stageAnimations('pause');
    s.pausedAt=performance.now();cancelAnimationFrame(s.frame);s.frame=0;clearTimeout(s.sleep)}
   if(!on&&s.pausedAt){
-   for(const tag of $$('.battleShout,.streak,.sparkRoute i'))tag.getAnimations().forEach(a=>a.play());
+   if(s.ring)s.root.classList.remove('stagePaused');
+   stageAnimations('play');
    const dt=performance.now()-s.pausedAt;
    for(const u of s.units){if(u.move)u.move.at+=dt;if(u.hit)u.hit.at+=dt}
    if(s.mix)s.mix.at+=dt;
@@ -282,7 +291,8 @@ const theatre=(()=>{
  function flashLabel(s,i,name){
   const tag=$('#shout'+i);if(!tag)return;
   tag.textContent=name;
-  tag.getAnimations().forEach(a=>a.cancel());
+  tag.getAnimations?.().forEach(a=>a.cancel());
+  if(!tag.animate)return;
   if((s.film||s.ring)&&!lowFX()){
    const dir=i?1:-1;
    tag.animate([{opacity:0,transform:`translate3d(${dir*24}%,0,0) scale(.9)`},
@@ -328,6 +338,7 @@ const theatre=(()=>{
     s.mix={at:at+next.life*.59,life:next.life*.36};
     if(s.ring&&!s.demo)highlights.clash(game,at+next.life*.52-now);
    }
+   if(s.ring)ringStage.showCutin(s,a);
   }else if(s.demo)play(i?'blue':'red');
   wake(s);return true;
  }
@@ -516,8 +527,8 @@ const theatre=(()=>{
   if(!stage)return;
   for(const a of stage.units){a.move=null;a.hit=null;a.flash=0}
   stage.mix=null;stage.wasIdle=false;
-  $$('.sparkRoute').forEach(el=>el.remove());
-  for(const el of $$('.battleShout,.streak,.hitNumber'))el.getAnimations().forEach(a=>a.cancel());
+  $$('.sparkRoute,.ringCutin').forEach(el=>el.remove());
+  stageAnimations('cancel');
   wake(stage);
  }
  const currentMove=i=>stage?.units[i]?.move?.style;

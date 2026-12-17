@@ -47,6 +47,7 @@ function laurel(){
  return `<svg class="laurel" viewBox="-3 15 74 91" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M68 94A47 47 0 0 1 13 43"/><g fill="currentColor">${leaves}</g><path fill="currentColor" d="M23 19Q23 30 34 30Q23 30 23 41Q23 30 12 30Q23 30 23 19"/></svg>`;
 }
 function victoryShower(count){
+ if(!document.body.animate)return;
  const colors=['#ffe19d','#ffecca','#71dcf9','#caa1ff','#ed9049'];
  for(let n=0;n<count;n++){
   const dot=document.createElement('b'),flip=n%2?-1:1,w=2+Math.random()*4;

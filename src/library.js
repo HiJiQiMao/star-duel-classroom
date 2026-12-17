@@ -42,6 +42,14 @@ act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedCol
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
 const questionLimits={prompt:2000,option:500,note:3000};
+// Editor rows are re-read without the spreadsheet header. A and B may be actual answers.
+function questionHeader(row=[]){
+ if(!/^(题目|问题|题干|试题|题目内容|题干内容|单词|英文|question|word|prompt)$/.test(norm(row[0])))return '';
+ const second=norm(row[1]);
+ if(/^(?:选项\s*)?a$/.test(second)&&/^(?:选项\s*)?b$/.test(norm(row[2]))&&
+    /^(?:(?:正确|参考|标准)?答案|正确选项|(?:correct )?answer|key)(?:\s*\(.*\))?$/.test(norm(row[5])))return 'indexed';
+ return /答案|释义|^中文$|^含义$|^answer$|^meaning$/.test(second)?'standard':'';
+}
 function prepareRows(data,detectHeader=true,partial=false,review=null){
  if(data.length>5002)throw Error('一次最多导入 5000 道题');
  const lines=[];
@@ -49,10 +57,9 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   if(!r.some(Boolean))return false;
   lines.push(i+1);return true;
  });
- const header=rows[0]||[],indexed=/^(?:a|选项\s*a)$/i.test(header[1])&&/^(?:b|选项\s*b)$/i.test(header[2]);
- const hasHeader=indexed||/^(题目|问题|题干|单词|英文|question|word|prompt)$/i.test(header[0])&&/答案|释义|^中文$|^含义$|^answer$|^meaning$/i.test(header[1]);
- if(review)review.header=detectHeader&&hasHeader?data[lines[0]-1]:null;
- if(detectHeader&&hasHeader){rows.shift();lines.shift()}
+ const header=detectHeader&&questionHeader(rows[0]),oldKeys=header==='indexed';
+ if(review)review.header=header?data[lines[0]-1]:null;
+ if(header){rows.shift();lines.shift()}
  if(rows.length>5000)throw Error('一次最多导入 5000 道题');
  const list=[],seen=new Map();
  // Values are already whitespace-normalised. Derive each comparison key once.
@@ -67,9 +74,12 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   };
   try{
   let [q,a,b,c,d,note,kind='',pic='']=row;
-  const oldKeys=detectHeader&&indexed;
-  if(oldKeys)kind=pic='';
-  if(detectHeader&&indexed){const choices=[a,b,c,d],key=norm(row[5]).toUpperCase(),pos=/^[A-D]$/.test(key)?'ABCD'.indexOf(key):choices.findIndex(v=>v&&norm(v)===norm(key));if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6]}
+  if(oldKeys){
+   kind=pic='';
+   const choices=[a,b,c,d],key=norm(row[5]).toUpperCase(),pos=/^[A-D]$/.test(key)?'ABCD'.indexOf(key):choices.findIndex(v=>v&&norm(v)===norm(key));
+   if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');
+   a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6];
+  }
   if(!q||!a)fail('缺少题目或正确答案');
   if(row.slice(oldKeys?7:8).some(Boolean))fail('的列数过多，请按模板填写，含逗号的内容建议从表格粘贴');
   check(q,questionLimits.prompt,'A','题目');
@@ -360,6 +370,18 @@ function courseRoster(raw){
  const last=raw.classes.findIndex(c=>c.id===raw.lastClass);
  return {classes,lastClass:(classes[last]||classes[0])?.id};
 }
+// A lesson carries gameplay rules. The arena and animation preference belong to this device.
+function courseRules(r){
+ const rules={...defaultRules,effects:S.motion!=='lite'};
+ const choices={
+  finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
+  draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],
+  illustrated:[true,false],turns:[true,false],bossLevel:[0,1,2]
+ };
+ for(const [key,values] of Object.entries(choices))if(values.includes(r[key]))rules[key]=r[key];
+ for(const key of ['goal','singleGoal','bossGoal'])if(validGoal(r[key]))rules[key]=r[key];
+ return rules;
+}
 async function loadCourse(e){
  const input=e.target,file=input.files[0];input.value='';if(!file)return;if(file.size>96*1024*1024)return say('课件超过 96 MB，请先精简图片');
  try{
@@ -369,8 +391,7 @@ async function loadCourse(e){
   const message=data.library?'将用课件中的 '+availableDecks(incoming).length+' 份题库替换当前全部题库。请先导出需要保留的内容。':
    '加入「'+esc(incoming.decks[0].name)+'」共 '+incoming.decks[0].list.length+' 道题，原题库保留。';
   const names=roster?'将用课件中的 '+roster.classes.length+' 个班级替换现有班级名单及对应抽签进度。':'班级名单保留。';
-  const rules={...defaultRules};for(const [k,vs] of Object.entries({finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],effects:[true,false],illustrated:[true,false],stageStyle:["ring"],turns:[true,false]}))if(vs.includes(r[k]))rules[k]=r[k];
-  for(const key of ['goal','singleGoal'])if(validGoal(r[key]))rules[key]=r[key];
+  const rules=courseRules(r);
   const custom=(data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
   const seats=partySetup(data.partyHeroes,custom);

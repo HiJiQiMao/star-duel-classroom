@@ -60,7 +60,7 @@ function openSourceServer(format,token,fetchImpl=fetch){
   if(!opened)throw new SourceProblem('请先读取课堂数据。');
   const writes={};
   for(const [key,validate,name] of [['banks',banksOnly,'随身题库.json'],['roster',classesOnly,'随身班级.json']]){
-   if(!Object.hasOwn(changes,key))continue;
+   if(!Object.prototype.hasOwnProperty.call(changes,key))continue;
    try{writes[key]=JSON.stringify({format:1,id:opened.ids[key],...validate(changes[key])})}
    catch{throw new SourceProblem(name+' 内容格式有误，请检查后再保存。')}
    if(bytes(writes[key])>limit)throw new SourceProblem(name+' 超过 64 MB，请先精简内容。');

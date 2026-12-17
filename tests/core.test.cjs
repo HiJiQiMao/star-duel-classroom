@@ -15,7 +15,7 @@ const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Material questions survive editor, text, drawing and portable storage at the same limits',()=>{
@@ -33,6 +33,31 @@ test('Material questions survive editor, text, drawing and portable storage at t
   assert.throws(()=>prepareRows(list,false),/超出 1 个/);
   assert.throws(verify);list[i][j]=old;
  }
+});
+test('An A answer and B distractor stay data through Excel import, editing and save',()=>{
+ const rows=[['第一个字母','A','B','C','D','A'],['第二个字母','B','A','C','D','B'],['第三个字母','C','B','A','D','C']];
+ const workbook=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([api.columns,...rows]),'字母题');
+ const bytes=XLSX.write(workbook,{type:'array',bookType:'xlsx'});
+ const review={issues:[]},imported=prepareRows(api.readLocalFile({name:'字母.xlsx'},new Uint8Array(bytes)),true,true,review);
+ assert.equal(review.issues.length,0);
+ assert.deepEqual(json(imported.list),rows);
+ assert.deepEqual(json(prepareRows(parseText(asText(imported.list))).list),rows);
+ const plain=rows.map(row=>[...row.slice(0,5),'']);
+ assert.deepEqual(json(prepareRows(plain).list),plain);
+ const append={issues:[],existing:plain.slice(1)};
+ const accepted=prepareRows([[],plain[0],['缺答案',''],plain[2]],true,true,append);
+ assert.equal(append.header,null);assert.equal(append.issues[0].line,3);
+ assert.equal(accepted.skipped,1);assert.deepEqual(json(accepted.list),[plain[0]]);
+});
+test('Only labelled answer columns switch a letter-choice header into keyed mode',()=>{
+ const header=['题干','选项 A','选项 B','选项 C','选项 D','正确答案','解析'];
+ const rows=[['字母一','A','B','C','D','A','提示'],['字母二','A','B','C','D','B','']];
+ const review={issues:[]},converted=prepareRows([[],header,...rows],true,true,review).list;
+ assert.equal(review.header,header);
+ assert.deepEqual(json(converted),[['字母一','A','B','C','D','提示'],['字母二','B','A','C','D','']]);
+ assert.deepEqual(json(prepareRows(parseText(asText(converted))).list),json(converted));
+ assert.equal(prepareRows([['题干','A','B','C','D','A'],...converted]).list.length,3);
 });
 test('File review preserves original spreadsheet lines, columns and rejected records without silently discarding them',()=>{
  const head=['题目','A','B','C','D','答案','解析'];
@@ -610,6 +635,30 @@ test('Missing idle scheduling still allows full 3D, while an unavailable GPU kee
  assert.ok(!fallback.calls.includes('prepare'));
 });
 
+test('JSON lessons restore independent BOSS, team and single goals without changing local animation settings',()=>{
+ const prev=api.S.motion;
+ try{
+  for(const motion of ['lite','full']){
+   api.S.motion=motion;
+   for(const bossLevel of [0,1,2]){
+    const input={goal:13,singleGoal:3,bossGoal:21,bossLevel,partySize:12,timer:0,stageStyle:'legacy',effects:motion==='lite',cutin:false};
+    const restored=api.courseRules(JSON.parse(JSON.stringify(input)));
+    assert.equal(restored.bossLevel,bossLevel);
+    assert.equal(restored.bossGoal,21);
+    assert.equal(questionCount(units[0],restored,'boss'),21);
+    assert.equal(questionCount({list:[1,2]},restored,'boss'),2);
+    assert.equal(restored.goal,13);assert.equal(restored.singleGoal,3);
+    assert.equal(restored.timer,0);assert.equal(restored.partySize,12);
+    assert.equal(restored.stageStyle,'ring');assert.equal(restored.effects,motion==='full');
+    assert.equal('cutin' in restored,false);
+   }
+  }
+  for(const r of [{},{bossGoal:0,bossLevel:3},{bossGoal:5001,bossLevel:-1},{bossGoal:2.5,bossLevel:'2'}]){
+   const rules=api.courseRules(r);
+   assert.equal(rules.bossGoal,10);assert.equal(rules.bossLevel,1);
+  }
+ }finally{api.S.motion=prev}
+});
 test('A class expedition uses one queue, its own goal and a winnable boss at every difficulty',()=>{
  assert.equal(api.modes.length,8);assert.equal(api.canRace('boss'),false);
  assert.equal(questionCount(units[0],{goal:1},'boss'),10);
@@ -923,6 +972,35 @@ test('Mixed banks round trip all question kinds, shuffle fairly and grade withou
  assert.deepEqual(json(find('整题截图').options),['A','B','C','D']);
  assert.deepEqual(json(find('判断题').options),['对','错']);
  assert.equal(api.pairPool({list}).length,2);
+});
+test('Multi-select grades whole options and preserves a compound distractor in reports and mistake decks',()=>{
+ const submit=(q,picks)=>api.pickInput(q,{picks},'ok');
+ for(const separator of ['、','|','｜']){
+  const distractor='2'+separator+'3';
+  const row=['选择质数','2、3',distractor,'6','','','多选题',''];
+  const {list}=prepareRows([row,...api.mixedExamples]);
+  const q=drawQuestions({list},list.length,'rush')[0].find(x=>x.prompt===row[0]);
+  const select=(...options)=>submit(q,options.map(x=>q.options.indexOf(x)));
+  const single=select(distractor);
+  assert.deepEqual(json(single),[distractor]);
+  assert.equal(api.isRight(q,single),false);
+  assert.equal(api.isRight(q,select('2')),false);
+  assert.equal(api.isRight(q,select('2',distractor)),false);
+  assert.equal(api.isRight(q,select('2','3','6')),false);
+  assert.equal(api.isRight(q,select('3','2')),true);
+  assert.equal(api.chosenText(select('3','2')),'3、2');
+  const chosen=api.chosenText(single);
+  assert.equal(chosen,'「'+distractor+'」');
+  const report={mode:'classic',sides:[{log:[{...q,chosen,right:false}]}]};
+  const [lesson]=api.teachingList(report);
+  assert.ok(lesson.choices.has(chosen));
+  assert.deepEqual(json(lesson.options).sort(),[distractor,'6'].sort());
+  const retry={...q,options:[distractor,'6','3','2']};
+  assert.equal(api.isRight(q,submit(retry,[0])),false);
+  assert.equal(api.isRight(q,submit(retry,[2,3])),true);
+ }
+ assert.equal(submit({kind:'排序题',options:['乙','甲']},[1,0]),'甲、乙');
+ assert.equal(submit({kind:'数字填空'},['-','2','.','3']),'-2.3');
 });
 test('Reject malformed compound questions and missing pictures, and drop unused image data',()=>{
  const bad=[['1、1','3','多选题'],['1、2','2','多选题'],['0.0.1','','数字填空'],['1、2','3','排序题'],['B','','整题截图'],['X','','判断题']];

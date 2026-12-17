@@ -39,7 +39,7 @@ function bossReel(r,avoid){
  if(pool.length<2)return pool;
  const rows=[bossDraw(r,avoid,pool)];
  // Build backwards from the winner so a repeated name cannot fake a stop.
- while(rows.length<bossBeats.length)rows.push(anyName(pool.filter(i=>i!==rows.at(-1))));
+ while(rows.length<bossBeats.length)rows.push(anyName(pool.filter(i=>i!==rows[rows.length-1])));
  return rows.reverse();
 }
 // Keep original class indices when filtering, searching and picking by name.
@@ -161,7 +161,7 @@ function bossSpinStep(g){
  let i;
  do{
   i=spin.step++;
-  if(i===rows.length){b.spin=null;return bossReveal(g,rows.at(-1))}
+  if(i===rows.length){b.spin=null;return bossReveal(g,rows[rows.length-1])}
   g.advanceAt+=bossBeats[i];
  }while(g.advanceAt<=g.elapsed);
  // Keep a fourth row just below the window while the strip slides up.
@@ -222,7 +222,7 @@ function advanceBoss(g){
  else if(g.phase==='wait')bossQuestion(g);
 }
 function resolveBoss(g,p,board,st){
- const b=g.boss,q=p.log.at(-1),{right,action,ultimate,damage}=q;
+ const b=g.boss,q=p.log[p.log.length-1],{right,action,ultimate,damage}=q;
  const label={counter:'沧泷反击',normal:'命中',ultimate:b.hero.spell,assist:'英雄合击',finish:'全班终极合击'}[action];
  g.phase='wait';b.action=action;
  g.moves.push({used:b.roll.used.slice(),last:b.roll.last});bossCommit(b);

@@ -49,8 +49,8 @@ const rally=(()=>{
   const el=$('#streak'+i);
   if(el){
    el.innerHTML=`<b>${n}</b><span>${captions[id]}<small>连对 ${n} 题</small></span>`;
-   el.getAnimations().forEach(a=>a.cancel());
-   el.animate(lowFX()?[{opacity:1},{opacity:1}]:[
+   el.getAnimations?.().forEach(a=>a.cancel());
+   el.animate?.(lowFX()?[{opacity:1},{opacity:1}]:[
     {opacity:0,transform:`translateX(${i?50:-50}%) scale(1.6)`},
     {opacity:1,transform:'scale(1.07)',offset:.112},
     {opacity:1,transform:'scale(.96)',offset:.23},
@@ -67,7 +67,7 @@ const rally=(()=>{
   document.body.classList.toggle('hype',!!S.hype);
   $$('[data-do="hype"]').forEach(b=>b.setAttribute('aria-pressed',String(!!S.hype)));
   if(!S.hype){
-   stop();$$('.streak').forEach(b=>b.getAnimations().forEach(a=>a.cancel()));
+   stop();$$('.streak').forEach(b=>b.getAnimations?.().forEach(a=>a.cancel()));
   }
  }
  act.hype=()=>{

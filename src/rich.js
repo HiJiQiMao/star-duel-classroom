@@ -12,10 +12,15 @@ function mixedQuestion([prompt,answer,b,c,d,note,kind,pic],tag){
  return {...base,options};
 }
 const compound=q=>q.kind==='数字填空'||q.kind==='多选题'||q.kind==='排序题';
+// Keep each picked option intact until grading. A single distractor can itself
+// contain a separator, e.g. the button “2、3” alongside buttons “2” and “3”.
+function chosenText(value){
+ return Array.isArray(value)?value.map(x=>/[、|｜]/.test(x)?'「'+x+'」':x).join('、'):value;
+}
 function isRight(q,value){
  if(q.kind==='数字填空')return validNumber(value)&&Number(value)===Number(q.answer);
  if(q.kind==='多选题'){
-  const picked=splitAnswer(value),expected=splitAnswer(q.answer);
+  const picked=Array.isArray(value)?value:splitAnswer(value),expected=splitAnswer(q.answer);
   return picked.length===expected.length&&expected.every(x=>picked.includes(x));
  }
  return value===q.answer;
@@ -122,7 +127,9 @@ function pickInput(q,p,key,root){
   if(number&&!validNumber(a.join('')))return say('请填写有效数字');
   if(ordered&&a.length!==q.options.length)return say('请按顺序选完全部选项');
   if(!a.length)return say('请先选择答案');
-  return number?a.join(''):a.map(j=>q.options[j]).join('、');
+  if(number)return a.join('');
+  const picked=a.map(j=>q.options[j]);
+  return ordered?picked.join('、'):picked;
  }
  if(key==='clear'){if(number)a.pop();else a.length=0}
  else if(number){
@@ -244,8 +251,8 @@ function togglePad(root,p){
  };
  canvas.onpointermove=e=>{
   if(id!==e.pointerId||toggle.disabled)return;
-  const line=lines.at(-1);if(line.length>=512)return;
-  const pt=point(e);ctx.beginPath();ctx.moveTo(...line.at(-1));ctx.lineTo(...pt);ctx.stroke();line.push(pt);
+  const line=lines[lines.length-1];if(line.length>=512)return;
+  const pt=point(e);ctx.beginPath();ctx.moveTo(...line[line.length-1]);ctx.lineTo(...pt);ctx.stroke();line.push(pt);
  };
  canvas.onpointerup=canvas.onpointercancel=e=>{if(id===e.pointerId)id=null};
 }

@@ -8,8 +8,9 @@ function teachingList(r){
   const q=r.sides[i].log[n],key=JSON.stringify([q.prompt,q.answer,q.pic,q.kind]);
   let row=groups.get(key);
   if(!row){
+   const answers=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
    row={pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
-     options:(q.options||[]).filter(a=>a!==q.answer&&(q.kind!=='多选题'||!splitAnswer(q.answer).includes(a))).slice(0,3)};
+     options:(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
   row.count++;

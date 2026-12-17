@@ -105,7 +105,7 @@ function wireCreator(raw,images,onChange,setLoading){
   if(!row[0]||!row[1])return say('请先填写题目和正确答案');
   try{
    const records=raw.value.trim()?parseText(raw.value):[];
-   if(/^(?:a|选项\s*a)$/i.test(records[0]?.[1]||'')&&/^(?:b|选项\s*b)$/i.test(records[0]?.[2]||'')){
+   if(questionHeader(records.find(r=>r.some(clean)))==='indexed'){
     const converted=prepareRows(records,true,true).list;records.splice(0,records.length,...converted);
    }
    const checked=prepareRows([row],false,true).list[0];

@@ -121,7 +121,7 @@ act.practiceInput=v=>{
  if(+stamp!==p.n||!q||!compound(q))return;
  const value=pickInput({...q,options:p.options},p,key,modal);
  if(value==null)return;
- p.value=value;p.chosen=0;
+ p.value=chosenText(value);p.chosen=0;
  if(isRight(q,value)){p.hits++;play('right')}else play('wrong');
  practiceCard();
 };

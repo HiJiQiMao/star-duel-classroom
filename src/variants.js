@@ -58,7 +58,7 @@ function resolveRush(g,p,right,delay){
  if(!right&&g.rushPending===null){g.rushPending=p.i;updateMission(g);return}
  const other=g.sides[1-p.i],panel=$('#board'+other.i),unclaimed=g.rushPending===null;
  if(unclaimed){appendSkip(other,true);panel.classList.add('lostRace');panel.querySelector('.track .now').className='lost'}
- const item=other.log.at(-1);
+ const item=other.log[other.log.length-1];
  panel.querySelector('.status').textContent=unclaimed?'对方抢先答对':'再接再厉';
  if(compound(item))lockInput(panel,item,false);
  else panel.querySelectorAll('.ans').forEach((b,j)=>{b.disabled=true;if(item.options[j]===item.answer){b.classList.add('correct');b.querySelector('i').innerHTML=icon('check')}});
@@ -79,7 +79,7 @@ function drawGrid(g){
 act.place=v=>{
  const g=game,j=Number(v);if(!g||g.state!=='play'||modal.open||g.mode!=='grid'||g.phase!=='place'||!Number.isInteger(j)||j<0||j>8||objective(g).cells[j]!=null)return;
  g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
- const item=g.sides[g.turn].log.at(-1);item.cell=j;g.phase='wait';g.advanceAt=g.elapsed+560*S.rules.pace;wakeClock(g);play('join');
+ const log=g.sides[g.turn].log;log[log.length-1].cell=j;g.phase='wait';g.advanceAt=g.elapsed+560*S.rules.pace;wakeClock(g);play('join');
  $('#board'+g.turn+' .status').textContent='已落子';drawGrid(g);const o=updateMission(g);bump($$('.squareCell')[j],1.22);
  if(o.line&&!lowFX())burst($$('.squareCell')[o.line[1]],g.turn,24);
  if(o.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));

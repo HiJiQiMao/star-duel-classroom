@@ -2,7 +2,7 @@
 // The desktop shell and source edition share this self-contained format.
 function classroomFormat(){
  const limit=64*1024*1024;
- const idOK=id=>typeof id==='string'&&/^[a-z0-9_-]{1,80}$/i.test(id)&&!Object.hasOwn(Object.prototype,id);
+ const idOK=id=>typeof id==='string'&&/^[a-z0-9_-]{1,80}$/i.test(id)&&!Object.prototype.hasOwnProperty.call(Object.prototype,id);
  const text=(v,n)=>typeof v==='string'&&v.length<=n;
  function verifyBank(d){
   if(!d||!idOK(d.id)||!text(d.name,100)||!d.name.trim()||!text(d.tag??'自选',40)

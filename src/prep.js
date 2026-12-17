@@ -359,7 +359,7 @@ function xmlTools(bytes){
    if(col!==7||!rows[i]?.[0])continue;
    const pic=relation(drawing,tags(frame,'blip')[0]?.getAttribute('r:embed')),file=paths.get(pic);
    if(!file||!imageName(pic.split('/').pop()))continue;
-   const mime='image/'+pic.split('.').at(-1).toLowerCase().replace(/^jpg$/,'jpeg');
+   const mime='image/'+pic.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
    const data=await importPicture(new Blob([new Uint8Array(file.content)],{type:mime}));
    const key=addPhoto(pic.split('/').pop(),data);
    rows[i][7]=key;count++;

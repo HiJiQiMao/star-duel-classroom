@@ -41,6 +41,7 @@ function selectRipple(tile){
  shortLight(socket,'selectWave',480);
 }
 function chargeTrail(field,p,l,r,ultimate,box,aim){
+ if(!field.animate)return;
  const cx=(l.x+r.x)/2,cy=(l.y+r.y)/2;
  const size=clamp(Math.min(box.width,box.height)*.04,13,38);
  const ring=shortLight(field,'chargeRing'+(ultimate?' novaCharge':''),570);
