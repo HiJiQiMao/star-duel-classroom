@@ -1,5 +1,5 @@
 // A class expedition shares one question. The existing seats and their hero picks stay untouched.
-// A virtual roll never becomes a saved class or changes the random PK roll.
+// Only the range and attendance are shared. The expedition keeps independent turns.
 const bossNumberId='@boss-numbers';
 let expeditionSource='auto';
 function bossNumberClass(settings=defaultRoll()){
@@ -14,7 +14,7 @@ function bossNumberClass(settings=defaultRoll()){
   progress:{absent:people.filter(name=>!present.has(name)).join('、')}};
 }
 function bossNumbers(state=S){
- try{return bossNumberClass(state.bossNumbers)}catch{return bossNumberClass()}
+ return bossNumberClass(numberRange(state))
 }
 function bossClass(state=S,source=expeditionSource){
  if(source==='manual')return null;
@@ -27,10 +27,16 @@ function bossLevel(){return [0,1,2].includes(S.rules.bossLevel)?S.rules.bossLeve
 function bossReady(){const c=bossClass();return !c||bossAttendance(c).total>0}
 function partyVariantHeader(){
  const tab=(id,label,glyph)=>btn('partyVariant',icon(glyph)+label,'',id,`aria-pressed="${mode===id}"`);
- return `<header class="topbar partySwitcher">${backBtn()}<nav aria-label="多人 PK 玩法">${tab('multi','同屏竞赛','people')}${tab('boss','全班远征 <em>BOSS</em>','shield')}</nav>${toolsBar()}</header>`;
+ if(mode==='boss'){
+  return `<header class="topbar partySwitcher">${backBtn()}<nav aria-label="团队争霸玩法">${tab('relay','团队车轮战','flame')}${tab('tug','能量拔河','flag')}${tab('boss','全班远征 <em>BOSS</em>','shield')}</nav>${toolsBar()}</header>`;
+ }
+ if(mode==='pairs'){
+  return `<header class="topbar partySwitcher">${backBtn()}<nav aria-label="娱乐模式玩法">${tab('grid','三子连线','gem')}${tab('gomoku','五子棋','gem')}${tab('pairs','知识消消乐','star')}</nav>${toolsBar()}</header>`;
+ }
+ return `<header class="topbar partySwitcher">${backBtn()}${ornament('多人 PK')}${toolsBar()}</header>`;
 }
 act.partyVariant=id=>{
- if(screen!=='party'||mode===id||!['multi','boss'].includes(mode)||!['multi','boss'].includes(id))return;
+ if(mode===id||!['multi','boss','relay','tug','grid','gomoku','pairs'].includes(id))return;
  mode=id;home();
 };
 function bossLobby(){
@@ -74,39 +80,13 @@ function bossLobby(){
 }
 act.bossRange=()=>{
  if(screen!=='party'||mode!=='boss'||!bossClass()?.byId)return;
- const c=bossNumbers();
- panel(icon('people')+'设置学号',`<div class="rollRange">
-  <label>起始学号<input id="expFirst" inputmode="numeric" maxlength="6" value="${esc(c.first)}"></label>
-  <label>结束学号<input id="expLast" inputmode="numeric" maxlength="6" value="${esc(c.last)}"></label></div>
-  <label class="fieldTitle" for="expAbsent">缺席学号（选填）</label>
-  <input id="expAbsent" placeholder="例如 3、8、12-14" value="${esc(c.absent)}">
-  <p class="infoLine" id="expCount" aria-live="polite"></p>`,
-  btn('close','取消')+btn('bossRangeSave','确定','primary'),{size:'small expRangeDialog'});
- const check=()=>{
-  const result=$('#expCount'),confirm=$('[data-do="bossRangeSave"]');
-  const number=id=>{
-   const text=$(id).value.normalize('NFKC').trim();
-   return /^\d+$/.test(text)?Number(text):0;
-  };
-  const settings={first:number('#expFirst'),last:number('#expLast'),absent:$('#expAbsent').value.trim()};
-  try{
-   const roster=bossNumberClass(settings),count=bossAttendance(roster).total;
-   result.textContent=`${count} 人可出战 · ${roster.people.length-count} 人缺席`;
-   confirm.disabled=false;return settings;
-  }catch(error){result.textContent=error.message;confirm.disabled=true}
- };
- $$('#modal input').forEach(el=>el.oninput=check);check();
- act.bossRangeSave=()=>{
-  if(!$('#expCount'))return;
-  const settings=check();if(!settings)return;
-  S.bossNumbers=settings;saveSelection();dismiss();syncExpedition();
- };
+ editNumberRange('出战',()=>{dismiss();syncExpedition()});
 };
 function syncExpedition(){
  const c=bossClass(),status=c&&bossAttendance(c),n=questionCount();
  $('[data-do="bossRange"]').hidden=!c?.byId;
  $('#bossNumberOption').textContent=bossNumbers().option;
- $('#expIntro').textContent=c?'思考 8 秒后自动抽签，也可提前抽签或指定'+(c.byId?'学号。':'同学。'):'思考 8 秒后由老师口头点名，也可提前开始作答。';
+ $('#expIntro').textContent=c?'8 秒后自动翻牌，也可提前点牌或指定'+(c.byId?'学号。':'同学。'):'思考 8 秒后由老师口头点名，也可提前开始作答。';
  $('#expAttendance').textContent=!status?'不抽取姓名，成绩按全班记录。':!status.total?'全部缺席，请切换班级或选择老师点名。':`${status.total} 人可出战${status.absent?' · '+status.absent+' 人缺席':''} · ${!status.remaining?'下题开始新一轮':status.remaining===status.total?'抽完一轮再重复':'还有 '+status.remaining+' 人未上场'}`;
  $('#expHP').textContent=`${n?bossMax(n,bossLevel()):0} 血量`;
  $('#bossGoal').disabled=!n;
@@ -152,8 +132,9 @@ function bossResult(r){
     <div class="expNumbers">${stat('答对 / 已答',p.hits+' / '+count)}${stat('最高连对',p.best)}${stat('专属大招',o.ults)}${stat('英雄合击',o.combos)}</div>
    </div>
   </section>
-  <div class="recap">${btn('review',icon('book')+'逐题回顾')}${lectureButton(r)}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}</div>
+  <div class="recap">${resultPrizes(r)}${btn('leaderboard',icon('star')+'总榜')}${btn('review',icon('book')+'逐题回顾')}${lectureButton(r)}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}</div>
   <div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('gear')+'远征设置')}${btn('again',icon('play')+'再来一局','primary')}</div>
  </div>`);
  play(won?'win':'draw');if(won&&!lowFX())victoryShower(56);
+ if(won)rally.call(12,'挑战成功');
 }

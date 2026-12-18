@@ -212,8 +212,25 @@ const theatre=(()=>{
   }
   return z;
  }
+ // Some classroom WebViews lack Web Animations. Keep at most one timer per
+ // fighter and give the static label the same pause/clear lifecycle.
+ const labels=new Map();
+ function controlLabel(tag,action){
+  const label=labels.get(tag);if(!label)return;
+  if(label.timer!=null){
+   clearTimeout(label.timer);label.timer=null;
+   label.left=Math.max(0,label.left-(performance.now()-label.start));
+  }
+  if(action==='cancel'||!label.left){
+   tag.style.opacity='';labels.delete(tag);
+  }else if(action==='play'){
+   label.start=performance.now();
+   label.timer=setTimeout(()=>controlLabel(tag,'cancel'),label.left);
+  }
+ }
  function stageAnimations(action){
-  for(const tag of $$('.battleShout,.streak,.sparkRoute i,.hitNumber')){
+  for(const tag of labels.keys())controlLabel(tag,action);
+  for(const tag of $$('.battleShout,.streak,.sparkRoute i,.hitNumber,.expDeck.dealing .expCard,.expDeck.dealing .expFaceBack')){
    for(const a of tag.getAnimations?.()||[]){
     if(action==='cancel'||a.playState===(action==='pause'?'running':'paused'))a[action]();
    }
@@ -271,6 +288,7 @@ const theatre=(()=>{
  }
  function replace(i,hero){
   const s=stage;if(!s?.ring)return;
+  if(s.demo)rewind();
   ringStage.replace(s,i,hero);wake(s);
  }
  function freeze(on){
@@ -292,7 +310,13 @@ const theatre=(()=>{
   const tag=$('#shout'+i);if(!tag)return;
   tag.textContent=name;
   tag.getAnimations?.().forEach(a=>a.cancel());
-  if(!tag.animate)return;
+  if(!tag.animate||!tag.getAnimations){
+   if(!tag.style)return;
+   controlLabel(tag,'cancel');
+   tag.style.opacity='1';
+   labels.set(tag,{left:lowFX()?760:s.demo?2340:1160});
+   controlLabel(tag,'play');return;
+  }
   if((s.film||s.ring)&&!lowFX()){
    const dir=i?1:-1;
    tag.animate([{opacity:0,transform:`translate3d(${dir*24}%,0,0) scale(.9)`},
@@ -308,21 +332,28 @@ const theatre=(()=>{
   tag.animate([{opacity:0,transform:'translateY(9px) scale(.7)'},{opacity:1,transform:'translateY(0) scale(1.08)',offset:.15},{opacity:1,transform:'scale(1)',offset:.72},{opacity:0,transform:'translateY(-9px)'}],{duration:s.demo?2220:1020,easing:'ease-out'});
  }
  function ready(i,value){
-  if(!stage||!stage.units[i])return;
+  if(!stage||!stage.units[i]||stage.units[i].ready===value)return;
   stage.units[i].ready=value;wake(stage);
  }
- function strikeAt(i,ult,now=performance.now()){
+ function restoreAttacks(i,count){
+  const a=stage?.units[i];if(a&&!stage.demo)a.attacks=count;
+ }
+ function strikeAt(i,ult,now=performance.now(),skill=null){
   const s=stage;if(!s)return false;
   const a=s.units[i],other=s.units[1-i],k=a.d.k;
   if(s.pausedAt)return true;
   if(ult&&s.demo&&(!s.ring||lowFX()))rally.cast();
   if(lowFX()){
-   flashLabel(s,i,ult?k.name:k.small);if(ult)specialAudio(a.hero.kit);return true;
+   const skills=(a.handDrawn||a.cartoon)&&repertoire[a.hero.id]?.skills;
+   const chosen=skills?skills[ult?4:skill??a.attacks%4]:null;
+   if(!ult&&skills)a.attacks++;
+   flashLabel(s,i,chosen?.name||(ult?k.name:k.small));if(ult)specialAudio(a.hero.kit);return true;
   }
   const kind=[4,8,14,19,22].includes(a.d.id)?4:a.hero.kit;
   const pace=s.demo?1:Math.min(1,S.rules.pace);
   const life=s.demo?(ult?(s.ring?1960:2700):920):((ult&&game?.finish!=='first'?1350:787)*pace);
   const next={at:now,life,kind,ult,close:ult&&[0,4,5].includes(kind),hit:false,impact:ult?.598:.54};
+  if(skill!=null)next.skill=skill;
   if(a.move?.linked){
    s.mix=null;
    if(other.move)other.move.linked=false;
@@ -330,15 +361,28 @@ const theatre=(()=>{
   a.move=next;a.hit=null;
   if(s.ring)ringStage.start(s,i,next);
   if(ult){
-   flashLabel(s,i,k.name);if(s.ring||s.film)cinema.sound(0,a.hero.kit,i);else specialAudio(a.hero.kit);
+   flashLabel(s,i,next.spec?.name||k.name);if(s.ring||s.film)cinema.sound(0,a.hero.kit,i);else specialAudio(a.hero.kit);
    const m=other.move;
    if(m?.ult&&!m.hit&&now-m.at<Math.min(m.life*.285,360)){
     const at=(m.at+now)/2;
-    next.at=m.at=at;m.linked=next.linked=true;
+    if(S.hype&&rally.lang()==='zh')rally.call(16,'双重大招');
+    if(next.spec||m.spec)dance.link(next,m,at);
+    else {next.at=m.at=at;m.linked=next.linked=true}
     s.mix={at:at+next.life*.59,life:next.life*.36};
     if(s.ring&&!s.demo)highlights.clash(game,at+next.life*.52-now);
    }
-  }else if(s.demo)play(i?'blue':'red');
+  }else{
+   if(s.demo)play(i?'blue':'red');
+   if(next.spec)flashLabel(s,i,next.spec.name);
+  }
+  if(s.demo&&screen==='dojo'){
+   const area=$('.demoSide.seat'+i);
+   for(const button of area?.querySelectorAll('.demoMoves button')||[]){
+    button.getAnimations?.().forEach(animation=>animation.cancel());
+    if(button.dataset.v===(ult?String(i+2):next.spec?i+':'+next.skill:String(i)))
+     button.animate?.([{boxShadow:'inset 0 0 1.3em '+k.light,transform:'scale(.96)'},{boxShadow:'inset 0 0 0 transparent',transform:'scale(1)'}],{duration:Math.min(next.life,880)});
+   }
+  }
   wake(s);return true;
  }
  function flinch(i){
@@ -508,6 +552,7 @@ const theatre=(()=>{
  function frame(s,t){
   s.frame=0;
   if(stage!==s||document.hidden||!s.w)return;
+  if(screen==='dojo'&&modal.open&&s.canvas.parentNode?.closest('.dojo'))return;
   const lite=lowFX(),prev=ctx;
   ctx=s.c;ctx.save();
   try{
@@ -516,7 +561,7 @@ const theatre=(()=>{
   }finally{ctx.restore();ctx=prev}
   if(lite||s.pausedAt)return;
   if(s.units.some(a=>a.move||a.hit))wake(s);
-  else s.sleep=setTimeout(()=>wake(s),s.film?58:s.ring&&s.wasIdle?54:42);
+  else s.sleep=setTimeout(()=>wake(s),s.film?58:s.ring&&s.units.some(a=>a.handDrawn)?(s.demo?24:32):s.ring&&s.wasIdle?54:42);
  }
  function markup(){
   return '<canvas id="dojoSky" aria-hidden="true"></canvas><canvas id="dojoLive" aria-hidden="true"></canvas><span class="battleShout" id="shout0"></span><span class="battleShout" id="shout1"></span>';
@@ -531,7 +576,7 @@ const theatre=(()=>{
   wake(stage);
  }
  const currentMove=i=>stage?.units[i]?.move?.style;
- return {mount,replace,prepareAssist,clear,markup,ready,freeze,strikeAt,flinch,rewind,currentMove};
+ return {mount,replace,prepareAssist,clear,markup,ready,resumeDemo:()=>{if(stage?.demo)wake(stage)},freeze,strikeAt,flinch,rewind,restoreAttacks,currentMove};
 })();
 
 // Practice has its own roster. Switching characters here leaves classroom teams alone.
@@ -540,19 +585,44 @@ const fightersForDemo=()=>starters.concat(gallery);
 function demoConsole(i){
  const h=fightersForDemo()[dojoPair[i]],k=spellOf(h),side=i?'右':'左';
  const arrow=(delta)=>`<button class="swapActor" data-do="swapActor" data-v="${i}:${delta}" aria-label="${side}侧${delta<0?'上一':'下一'}位英雄">${icon('right')}</button>`;
+ const book=repertoire[h.id];
+ const moves=book?book.skills.map((sk,j)=>`<button data-do="trial" class="${j===4?'finisher':'ability'}" data-v="${j===4?i+2:i+':'+j}" title="${esc(sk.action)}" aria-label="${i+1}P ${esc(h.name)} ${esc(sk.name)}"><i>${j===4?'必杀技':'0'+(j+1)}</i><b>${esc(sk.name)}</b></button>`).join(''):
+ `<button data-do="trial" data-v="${i}">普攻</button><button data-do="trial" class="finisher" data-v="${i+2}">${icon(k.ico)}${k.name}</button>`;
  return `<div class="demoSide seat${i}" style="--accent:${k.light};--aura:${k.color}">
   <div class="demoPick">${arrow(-1)}<button class="pickActor" data-do="actorList" data-v="${i}" title="选择英雄" aria-label="${side}侧换英雄，当前${esc(h.name)}"><span class="demoFace">${portrait(h)}</span><span><small>${i+1}P · 换将</small><b>${esc(h.name)}</b></span></button>${arrow(1)}</div>
-  <div class="demoMoves"><button data-do="trial" data-v="${i}">普攻</button><button data-do="trial" data-v="${i+2}">${icon(k.ico)}${k.name}</button></div>
+  <div class="demoMoves">${moves}</div>
  </div>`;
 }
-act.dojo=()=>{
+let dojoFrom='';
+act.leavePractice=()=>dojoFrom==='cover'?cover():dojoFrom==='modes'?hall():dojoFrom==='draw'?drawRoom():home();
+act.dojo=from=>{
+ dojoFrom=from;
+ stopRolling();
  dojoPair.splice(0,2,...coverPair().map(h=>starters.indexOf(h)));
  setView('dojo',`<main class="stage dojo">
-  <header class="topbar">${btn('cover',icon('back')+'<span>返回封面</span>','toolbar-btn helpbtn','','aria-label="返回封面"')}${ornament('英雄演武场')}<div class="dojoCommands">${rally.button()}${toolsBar(false)}</div></header>
+  <header class="topbar"><div class="dojoRoute">${btn('leavePractice',icon('back')+'<span>返回</span>','toolbar-btn helpbtn','','aria-label="返回原页面"')}<button class="duelPlay" data-do="duelClass">${icon('bolt')}答题对战</button></div>${ornament('英雄演武场')}<div class="dojoCommands">${rally.button()}${toolsBar(false)}</div></header>
   <div class="dojoStage">${theatre.markup()}</div>
-  <footer class="demoBar">${demoConsole(0)}<div class="duet"><button data-do="trial" data-v="4">${icon('bolt')}双人大招</button><span>自由试招 · 不计分</span></div>${demoConsole(1)}</footer></main>`);
+  <footer class="demoBar">${demoConsole(0)}<div class="duet"><button data-do="trial" data-v="4">${icon('bolt')}双人大招</button><button data-do="hall" class="dojoHall">模式大厅 ${icon('right')}</button></div>${demoConsole(1)}</footer></main>`);
  theatre.mount(dojoPair.map(i=>fightersForDemo()[i]),true);
- if(!lowFX())act.trial('4');
+ const arena=$('.dojoStage');
+ if(arena){
+  arena.addEventListener('pointerdown',e=>{
+   if(modal.open||screen!=='dojo'||e.button!==0)return;
+   const r=arena.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;
+   if(x<.46||x>.54)act.trial(x<.5?'0':'1');
+  });
+ }
+
+};
+act.duelClass=()=>{
+ if(screen!=='dojo')return;
+ if(!deck().id)return act.library();
+ mode='classic';pair=null;duelPlayers=null;matchTeams=null;locked=[false,false];draftFirst=0;
+ const roster=fightersForDemo();
+ if(roster[dojoPair[0]]&&roster[dojoPair[1]]){
+  for(let i=0;i<2;i++)S.teams[i].hero=roster[dojoPair[i]].id;
+ }
+ home();
 };
 act.actorList=v=>{
  if(screen!=='dojo')return;
@@ -574,10 +644,15 @@ act.swapActor=v=>{
  const [i,step]=v.split(':').map(Number);
  dojoPair[i]=(dojoPair[i]+step+fightersForDemo().length)%fightersForDemo().length;
  $('.demoSide.seat'+i).outerHTML=demoConsole(i);
- theatre.mount(dojoPair.map(j=>fightersForDemo()[j]),true);
+ theatre.replace(i,fightersForDemo()[dojoPair[i]]);
 };
 act.trial=v=>{
  if(screen!=='dojo')return;
+ const s=String(v);
+ if(s.includes(':')){
+  const [side,skill]=s.split(':').map(Number);
+  return theatre.strikeAt(side,false,performance.now(),skill);
+ }
  const id=Number(v);
  if(id===4){
   const now=performance.now();theatre.strikeAt(0,true,now);theatre.strikeAt(1,true,now);

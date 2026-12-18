@@ -27,7 +27,8 @@ function toggleReading(board,open){
  // every new question and fitText invalidates the snapshot on viewport changes.
  const labels=board.querySelectorAll('.questionText,.ans>span,.mixChoice');
  if(open){
-  collapsedLayouts.set(board,{first:labels[0],reading:board.classList.contains('reading'),sizes:Array.from(labels,el=>el.style.fontSize)});
+  // Chaos can shuffle the answer nodes while the enlarged question is open.
+  collapsedLayouts.set(board,{first:labels[0],reading:board.classList.contains('reading'),sizes:new Map(Array.from(labels,el=>[el,el.style.fontSize]))});
   board.classList.add('reading');
   for(const el of labels)if(el.style.fontSize)el.style.fontSize='';
  }else{
@@ -35,7 +36,7 @@ function toggleReading(board,open){
   collapsedLayouts.delete(board);
   if(!saved||saved.first!==labels[0])return fitText([board]);
   board.classList.toggle('reading',saved.reading);
-  labels.forEach((el,i)=>{if(saved.sizes[i])el.style.fontSize=saved.sizes[i]});
+  for(const el of labels)el.style.fontSize=saved.sizes.get(el)||'';
  }
 }
 function fitText(boards){

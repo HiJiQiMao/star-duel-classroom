@@ -50,6 +50,8 @@ function bindGoal(){
   const value=parseGoal(input.value,mode);
   input.setAttribute('aria-invalid',value===null);
   $('[data-do="saveRules"]').disabled=value===null;
+  const practiceButton=$('[data-do="practiceSettings"]');
+  if(practiceButton)practiceButton.disabled=value===null;
   $$('.goalStep').forEach(b=>b.disabled=value===(b.dataset.v==='1'?maxGoal:minimum));
   $$('.goalPreset').forEach(b=>{
    const active=value===Number(b.dataset.v.split(':')[1]);

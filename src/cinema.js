@@ -22,7 +22,7 @@ const cinema=(()=>{
     const el=document.createElement('canvas');el.className='storm';el.hidden=true;
     const gl=el.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
     if(!gl){noGPU=true;return}
-    create??=loadStorm();
+    if(create==null)create=loadStorm();
     const api=create(el,gl);
     hardware={el,gl,api};
     el.addEventListener('webglcontextlost',()=>{
@@ -154,7 +154,7 @@ const cinema=(()=>{
   }
   c.globalCompositeOperation='source-over';
  }
- function sound(phase,kit,i,duo=false,style=0){
+ function sound(phase,kit,i,duo=false,style=0,move=null){
   if(!S.sound||document.hidden)return;
   unlock();if(!ac||!effectBus)return;
   const t=ac.currentTime+.005;
@@ -182,6 +182,24 @@ const cinema=(()=>{
    note('sine',94,45,.49,.36);rush(380,4680,.57,.42);
    [1,1.5,2].forEach((m,n)=>note('triangle',root*m*.86,root*m,.55,.086,.062,n*.044));
   }else if(phase===1){
+   // Play one material cue at the release marker. Do not schedule sounds
+   // for future rounds, interrupted moves or a hidden arena.
+   if(move?.spec&&!duo){
+    const kind=move.motion,base=root*[1,1.125,1.25,1.5,2][move.skill];
+    if(['tremolo','note','staff','nocturne','heal','blossom','garden','swarm'].includes(kind)){
+     for(let i=0;i<4;i++)note('sine',base*[1,1.25,1.5,2][i],base*[1,1.25,1.5,2][i]*.995,.32,.097,.007,.047*i);
+     return;
+    }
+    if(['clock','gears','anchor','freeze','parry','armor','kiln'].includes(kind)){
+     for(let i=0;i<3;i++)note('triangle',base*4,base*(i%2?2:3),.095,.061,.004,i*.073);rush(4100,640,.54,.24);return;
+    }
+    if(['jelly','vortex','koi','falls','wave','coil','abyss','ocean','dragon','leviathan'].includes(kind)){
+     rush(360,3260,.83,.39);for(let i=0;i<3;i++)note('sine',base*(1+i*.31),base*2.67,.14,.106,.023,.058*i);return;
+    }
+    if(['ram','jab','pounce','stomp','drum','bass','rave','titan'].includes(kind)){
+     note('sine',base*.86,49,.325,.33,.008);rush(1300,150,.77,.25);return;
+    }
+   }
    if(!style||duo||!S.hype){rush(4700,240,.99,.37);note('triangle',530,57,.31,.17)}
    else if(style===1){rush(750,3200,.77,.35);note('triangle',122,59,.37,.23);note('sine',174,76,.28,.12,.02,.065)}
    else if(style===2){rush(6700,1400,.78,.12);note('triangle',1710,233,.114,.106);note('triangle',1060,209,.135,.13,.006,.116)}

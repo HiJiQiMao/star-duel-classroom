@@ -40,7 +40,14 @@ function leaveLibrary(){
  if(openedDeck!==deck())refreshSetup();else dismiss();
 }
 act.library=()=>{openedDeck=viewed=deck();undoBank=null;bankScroll=0;resetPage();library()};
-act.useDeck=()=>{if(!viewed.id)return;S.current=viewed.id;save();leaveLibrary()};
+act.useDeck=()=>{
+ if(!viewed.id)return;
+ const changed=S.current!==viewed.id;
+ S.current=viewed.id;
+ const saved=!changed||save();
+ leaveLibrary();
+ if(changed&&saved)say(portableBanks?.status().warning||'已切换到「'+viewed.name+'」');
+};
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
 function commitDeck(next,message,{reset=false,restore=false,imported=false,focusRow}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
@@ -112,7 +119,7 @@ function library(){
  const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>序号</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
  <div class="spread pager"><span id="countWords" aria-live="polite"></span><nav aria-label="题目分页">${ib('page','back','上一页','-1','sm subtle')}<span id="pageText"></span>${ib('page','right','下一页','1','sm subtle')}</nav></div>`;
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
- const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json"></div>`;
+ const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle','','title="导入 JSON 或未加锁的 HTML 课件"')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json,.html,.htm"></div>`;
  const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
  panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
  $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());
@@ -135,7 +142,7 @@ function matchingRows(d,needle){
  if(!needle)return null;
  const cache=indexOfDeck(d),previous=cache.search;
  if(previous?.needle===needle)return previous.matches;
- const keys=cache.keys??=d.list.map(([q,a])=>norm(q+' '+a));
+ const keys=cache.keys||(cache.keys=d.list.map(([q,a])=>norm(q+' '+a)));
  const matches=[];
  if(previous&&needle.startsWith(previous.needle)){
   for(const i of previous.matches)if(keys[i].includes(needle))matches.push(i);

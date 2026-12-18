@@ -11,18 +11,23 @@ function bossRoster(c,state=S){
  const absent=state.roll?.classId===c.id?state.roll.absent:c.progress?.absent;
  const blocked=new Set(splitNames(absent||'').map(norm));
  const eligible=idxList(c.people.length).filter(i=>!blocked.has(norm(c.people[i])));
- // Keep only indices in the local profile. Reordered or edited rosters restart fairly.
+ // Named rosters must still match exactly. For a numeric range, shift the
+ // previous indices by its start so that 9 号 never turns into another pupil.
  const stamp=rosterStamp(c.people);
- const saved=state.bossProgress?.find?.(x=>x.id===c.id&&x.stamp===stamp);
- const used=Array.isArray(saved?.used)?saved.used.filter(i=>eligible.includes(i)):[];
- return {id:c.id,stamp,eligible,used,last:saved?.last??-1,absent:c.people.length-eligible.length};
+ const saved=state.bossProgress?.find?.(x=>x.id===c.id&&(x.stamp===stamp||c.byId&&Number.isInteger(x.first)));
+ const shift=c.byId&&Number.isInteger(saved?.first)?saved.first-c.first:0;
+ const indices=Array.isArray(saved?.used)?[...new Set(saved.used.map(i=>i+shift).filter(i=>Number.isInteger(i)&&i>=0&&i<c.people.length))]:[];
+ const valid=new Set(eligible);
+ const used=indices.filter(i=>valid.has(i)),away=indices.filter(i=>!valid.has(i));
+ const last=saved?.last>=0?saved.last+shift:-1;
+ return {id:c.id,stamp,first:c.byId?c.first:undefined,eligible,used,away,last:valid.has(last)?last:-1,absent:c.people.length-eligible.length};
 }
 function bossAttendance(c){
  const r=bossRoster(c),total=r.eligible.length;
  return {total,remaining:total-r.used.length,absent:r.absent};
 }
 function bossPool(r,avoid=-1){
- const left=r.eligible.filter(i=>!r.used.includes(i)),pool=left.length?left:r.eligible;
+ const used=new Set(r.used),left=r.eligible.filter(i=>!used.has(i)),pool=left.length?left:r.eligible;
  let choices=pool.filter(i=>i!==avoid);
  // The only uncalled student may be absent. A replacement still leaves that turn open.
  if(!choices.length)choices=r.eligible.filter(i=>i!==avoid);
@@ -30,32 +35,34 @@ function bossPool(r,avoid=-1){
  if(choices.length>1&&!left.length)choices=choices.filter(i=>i!==r.last);
  return choices;
 }
-function bossDraw(r,avoid=-1,pool=bossPool(r,avoid)){return anyName(pool)??-1}
-// The last visible row holds the actual draw. The other rows never consume turns.
-const bossBeats=[75,75,75,75,75,75,75,75,80,90,100,115,135,165,200,250,330,360];
-function bossReel(r,avoid){
+// Each card has its own hidden student. A partial shuffle gives every eligible
+// student the same probability for each position, even in a large class.
+const bossBeats=[240,280,330,380,460,490];
+function bossDeal(r,avoid=-1){
  const pool=bossPool(r,avoid);
- if(pool.length<2)return pool;
- const rows=[bossDraw(r,avoid,pool)];
- // Build backwards from the winner so a repeated name cannot fake a stop.
- while(rows.length<bossBeats.length)rows.push(anyName(pool.filter(i=>i!==rows[rows.length-1])));
- return rows.reverse();
+ const count=Math.min(3,pool.length);
+ for(let i=0;i<count;i++){
+  const j=i+Math.floor(Math.random()*(pool.length-i));
+  [pool[i],pool[j]]=[pool[j],pool[i]];
+ }
+ return pool.slice(0,count);
 }
+const bossDraw=(r,avoid=-1)=>bossDeal(r,avoid)[0]??-1;
 // Keep original class indices when filtering, searching and picking by name.
 function bossCandidates(b){
  const r=b.roll,used=new Set(r.used.length===r.eligible.length?[]:r.used);
  return r.eligible.map(i=>({pick:i,name:b.c.people[i],tag:i===b.pick?'当前作答':used.has(i)?'已上场':''}));
 }
 function bossKeep(b){
- const {id,stamp,used,last}=b.roll;if(!id)return;
+ const {id,stamp,first,used,away=[],last}=b.roll;if(!id)return;
  const active=new Set(S.classes.map(c=>c.id));
  active.add(bossNumberId);
- S.bossProgress=[{id,stamp,used:[...used],last},...(S.bossProgress||[]).filter(x=>x.id!==id&&active.has(x.id))];
+ S.bossProgress=[{id,stamp,first,used:[...used,...away],last},...(S.bossProgress||[]).filter(x=>x.id!==id&&active.has(x.id))];
  b.dirty=true;
 }
 function bossCommit(b){
  const r=b.roll;if(b.pick<0)return;
- if(r.used.length>=r.eligible.length)r.used=[];
+ if(r.used.length>=r.eligible.length){r.used=[];r.away=[]}
  if(!r.used.includes(b.pick))r.used.push(b.pick);
  r.last=b.pick;bossKeep(b);
 }
@@ -122,7 +129,8 @@ function bossQuestion(g){
  const h=b.lineup[p.log.length%b.lineup.length];
  if(h!==b.hero){b.hero=h;theatre.replace(0,h);$('#expFace').innerHTML=portrait(h)}
  bossHud(g);theatre.prepareAssist(bossStrike(b,p.chain,true).action);showQuestion(p);
- bossLockBoard(b.roll.eligible.length?'先想好答案，倒计时结束自动抽签':'先想好答案，倒计时后请老师点名');
+ b.cards=bossDeal(b.roll);
+ bossLockBoard(b.cards.length?'点一张牌抽人，倒计时结束自动翻牌':'先想好答案，倒计时后请老师点名');
  $('#expCall').innerHTML=bossCallButtons(g);
  $('#expPhase').textContent='独立思考';bossClock(g);
 }
@@ -131,49 +139,72 @@ function bossLockBoard(message){
  board.querySelectorAll('.ans,.mixKey').forEach(el=>el.disabled=true);
  board.querySelector('.turn').textContent=message;
 }
+const bossSigils=[
+ '<path d="M43 44A19 19 0 1 0 67 70 21 21 0 0 1 43 44Z"/><path d="M57 45l2.3 8.5L67 56l-7.7 2.5L57 67l-2.3-8.5L47 56l7.7-2.5Z"/>',
+ '<path d="M50 36l5 19 15-9-9 15 15 5-15 4 9 15-15-9-5 20-5-20-15 9 9-15-15-4 15-5-9-15 15 9Z"/><path fill="#512655" d="M50 51l5 14-5 15-5-15Z"/>',
+ '<circle cx="50" cy="66" r="12"/><path d="M50 38l3 12h-6zm0 56-3-12h6zM22 66l12-3v6zm56 0-12 3v-6zM30 46l11 7-4 4zm40 40-11-7 4-4zm0-40-7 11-4-4zM30 86l7-11 4 4Z"/>'
+];
+function bossCardArt(i){
+ return `<svg viewBox="0 0 100 136" fill="currentColor" aria-hidden="true">
+ <g fill="none" stroke="currentColor">
+ <path d="M10 16Q17 16 17 9H83Q83 16 90 16V120Q83 120 83 127H17Q17 120 10 120Z"/>
+ <path opacity=".5" d="M5 5H95V131H5ZM50 17L91 66 50 119 9 66ZM5 25H95M5 111H95"/>
+ <circle cx="50" cy="66" r="31"/><circle cx="50" cy="66" r="28" stroke-dasharray="1 4"/>
+ <ellipse cx="50" cy="66" rx="43" ry="15" transform="rotate(-38 50 66)" opacity=".48"/></g>
+ <path d="M50 12l4 7-4 7-4-7zm0 98 4 7-4 7-4-7zM19 28l1.7 6L26 36l-5.3 1.7L19 44l-1.7-6.3L12 36l5.3-2zm62 62 1.5 6L88 98l-5.5 1.5L81 106l-1.5-6.5L74 98l5.5-2Z"/>
+ <circle cx="79" cy="32" r="1.8"/><circle cx="23" cy="101" r="1.8"/>${bossSigils[i]}</svg>`;
+}
+function bossCards(count,active=false){
+ return '<div class="expDeck'+(active?' dealing':'')+'" style="--mid:'+((count-1)/2)+'">'+
+  idxList(count).map(i=>{
+   const symbol=count===1?1:i;
+   const content='<span class="expFaceBack sigil'+symbol+'">'+bossCardArt(symbol)+'</span>';
+   const attrs='class="expCard" style="--slot:'+i+'"';
+   return active?'<div '+attrs+' aria-hidden="true">'+content+'</div>':
+    '<button '+attrs+' data-do="bossCall" data-v="'+i+'" aria-label="翻开第'+(i+1)+'张星牌">'+content+'</button>';
+  }).join('')+'</div>';
+}
 function bossCallButtons(g){
  const b=g.boss,count=b.roll.eligible.length,change=g.phase==='answer';
  if(change&&count<2)return '';
  if(!count)return btn('bossCall','开始作答','expPick');
- const random=change?btn('bossChange',icon('swap')+'重新抽签','expPick'):btn('bossCall',icon('spark')+'随机抽签','expPick expRandom');
- return '<div class="expCallActions">'+random+btn('bossChoose',icon('people')+(b.c.byId?'指定学号':'指定同学'),'expPick')+'</div>';
+ const random=change?btn('bossChange',icon('swap')+'重抽','expPick'):btn('bossCall',icon('spark')+'随机翻牌','expPick expRandom','auto');
+ return (change?'':bossCards(b.cards?.length||Math.min(3,count)))+'<div class="expCallActions">'+random+btn('bossChoose',icon('people')+(b.c.byId?'指定学号':'指定同学'),'expPick')+'</div>';
 }
-function bossStartDraw(g){
- const b=g.boss,rows=bossReel(b.roll,b.pick);
- if(rows.length<2)return bossReveal(g,rows[0]??-1);
+function bossStartDraw(g,card='auto'){
+ const b=g.boss,cards=g.phase==='answer'?bossDeal(b.roll,b.pick):b.cards;
+ if(!cards.length)return bossReveal(g,-1);
+ const chosen=card==='auto'?Math.floor(Math.random()*cards.length):Number(card);
+ if(!Number.isInteger(chosen)||chosen<0||chosen>=cards.length)return;
  // Drop the previous student's partial input and invalidate old touch events.
  if(g.phase==='answer')showQuestion(g.sides[0]);
  g.phase='drawing';b.player='';b.pick=-1;
  const label=b.c.byId?'正在抽取学号':'正在抽取姓名';
  bossLockBoard(label+'，请稍候…');
- $('#clock').textContent='抽';$('#expPhase').textContent='随机抽签';
- $('#expCall').innerHTML=`<div class="expReel" role="status" aria-label="${label}">
-  <div class="expWindow" aria-hidden="true"><div class="expStrip"><span></span><b></b><span></span><span></span></div></div>
- </div>`;
- b.spin={rows,step:0,strip:$('#expCall .expStrip')};
+ $('#clock').textContent='抽';$('#expPhase').textContent='星牌揭晓';
+ const call=$('#expCall');
+ call.innerHTML=bossCards(cards.length,true)+'<span class="expDrawLabel" role="status">'+label+'…</span>';
+ const deck=call.firstElementChild;
+ deck.children[chosen].classList.add('chosen');
+ b.spin={step:0,deck,pick:cards[chosen],chosen};
+ b.cards=null;
  g.advanceAt=g.elapsed;bossSpinStep(g);
 }
 function bossSpinStep(g){
- const b=g.boss,spin=b.spin,{rows,strip}=spin;
+ const b=g.boss,spin=b.spin,{deck,chosen}=spin;
  // Use the existing game clock for pause, skip and quit. Skip overdue beats
  // instead of replaying a burst of sounds on a slow classroom computer.
  let i;
  do{
   i=spin.step++;
-  if(i===rows.length){b.spin=null;return bossReveal(g,rows[rows.length-1])}
+  if(i===bossBeats.length){b.spin=null;return bossReveal(g,spin.pick)}
   g.advanceAt+=bossBeats[i];
  }while(g.advanceAt<=g.elapsed);
- // Keep a fourth row just below the window while the strip slides up.
- for(let j=0;j<strip.children.length;j++){
-  const index=i+j-1;
-  const pick=rows[index]??rows[index<0?1:2*(rows.length-1)-index];
-  const name=b.c.people[pick],el=strip.children[j];
-  el.textContent=name;
-  el.style.fontSize=Math.min(1,5/name.length)+'em';
- }
- spin.motion?.cancel();
- if(i)spin.motion=move(strip,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],Math.min(185,bossBeats[i]*.85));
- if(i%3===0||bossBeats[i]>=165)play('tick');
+ deck.dataset.beat=i;
+ const lit=i<3?(chosen+i)%deck.children.length:chosen;
+ for(let j=0;j<deck.children.length;j++)deck.children[j].classList.toggle('lit',j===lit);
+ if(i>=4)deck.nextElementSibling.textContent='即将揭晓';
+ play(i===4?'select':'tick');
 }
 function bossReveal(g,pick){
  const b=g.boss,p=g.sides[0],board=$('#board0'),r=b.roll;
@@ -190,15 +221,17 @@ function bossReveal(g,pick){
  }
  board.querySelector('.turn').textContent=b.player?'请 '+b.player+' 作答':'请老师指定一位同学作答';
  $('#clock').textContent='答';$('#expPhase').textContent='请作答';
- const call=$('#expCall');call.innerHTML=`<strong>${esc(b.player||'老师点名')}</strong>${bossCallButtons(g)}`;
- play('join');bump(call.querySelector('strong'),1.15);
+ const call=$('#expCall'),name=b.player||'老师点名';
+ call.innerHTML=`<div class="expWinner"><small>本题出战</small><strong style="--letters:${Math.max(4,[...name].length)}">${esc(name)}</strong></div>${bossCallButtons(g)}`;
+ play('join');
+ rally.cue('请作答',7,b.player?'请'+b.player+'作答':'');
 }
-function bossCallNow(phase){
+function bossCallNow(phase,card){
  const g=game;if(g?.mode!=='boss'||g.state!=='play'||g.phase!==phase||modal.open)return;
  if(phase==='answer'&&g.boss.roll.eligible.length<2)return;
- stopClock();g.elapsed=performance.now()-g.start;bossStartDraw(g);wakeClock(g);
+ stopClock();g.elapsed=performance.now()-g.start;bossStartDraw(g,card);wakeClock(g);
 }
-act.bossCall=()=>bossCallNow('think');
+act.bossCall=card=>bossCallNow('think',card);
 act.bossChange=()=>bossCallNow('answer');
 act.bossChoose=()=>{
  const g=game;
@@ -224,13 +257,13 @@ function resolveBoss(g,p,board,st){
  const b=g.boss,q=p.log[p.log.length-1],{right,action,ultimate,damage}=q;
  const label={counter:'沧泷反击',normal:'命中',ultimate:b.hero.spell,assist:'英雄合击',finish:'全班终极合击'}[action];
  g.phase='wait';b.action=action;
- g.moves.push({used:b.roll.used.slice(),last:b.roll.last});bossCommit(b);
+ g.moves.push({used:b.roll.used.slice(),away:b.roll.away,last:b.roll.last,counter:!right&&!b.enraged});bossCommit(b);
  b.left=Math.max(0,b.left-damage);
  st.textContent=right?`${label}  −${damage}`:'沧泷反击 · 连击中断';
  $('#expCall').textContent='';$('#clock').textContent=right?'✓':'×';$('#expPhase').textContent=right?'答对了':'再接再厉';
  bossHud(g);
  if(right){
-  reward(board,0,ultimate);rally.report(0,p.chain,ultimate);theatre.strikeAt(0,ultimate);
+  reward(board,0,ultimate);rally.report(0,p.chain,ultimate,action==='ultimate'?repertoire[b.hero.id]?.skills[4]?.name:'');theatre.strikeAt(0,ultimate);
   if(!ultimate)play('red');
  }else{play('wrong');theatre.strikeAt(1,b.enraged)}
  const delay=right?ultimate?(action==='finish'?2010:1580):980:2050;
@@ -240,7 +273,6 @@ function resolveBoss(g,p,board,st){
 }
 function bossPause(g){
  const b=g.boss,p=g.sides[0],r=b.roll;
- b.spin?.motion?.finish();
  panel(icon('pause')+'全班远征 · 已暂停',`<div class="pauseCards"><section class="c0"><strong>${esc(b.name)} · 已答 ${attempts(p)} / ${g.goal} 题</strong>
  <p>沧泷体力 ${b.left} / ${b.max}　当前 ${p.chain} 连对${r.eligible.length?`　待点名 ${r.eligible.length-r.used.length} 人`:''}</p>
  <div class="row">${btn('undo','撤回上题','sm','0',p.log.length?'':'disabled')}${btn('skip','跳过本题','sm','0',g.phase==='wait'?'disabled':'')}</div></section></div>
@@ -249,12 +281,15 @@ function bossPause(g){
 function undoBoss(g){
  const b=g.boss,p=g.sides[0];if(!p.log.length)return;
  const q=p.log.pop(),old=g.moves.pop();getScores(p);
- b.left=Math.min(b.max,b.left+(q.damage||0));b.roll.used=old.used;b.roll.last=old.last;bossKeep(b);
+ b.left=Math.min(b.max,b.left+(q.damage||0));b.roll.used=old.used;b.roll.away=old.away;b.roll.last=old.last;bossKeep(b);
+ // A new hero enters every question. Only ordinary dragon counters cycle.
+ theatre.restoreAttacks(0,0);
+ theatre.restoreAttacks(1,g.moves.reduce((n,m)=>m.counter?n+1:n,0));
  bossQuestion(g);bossPause(g);
 }
 function skipBoss(g){
  const b=g.boss,p=g.sides[0];if(g.phase==='wait'||queuesDone(g))return;
- g.moves.push({used:b.roll.used.slice(),last:b.roll.last});
+ g.moves.push({used:b.roll.used.slice(),away:b.roll.away,last:b.roll.last});
  recordAnswer(p,{...p.questions[p.log.length],chosen:'',player:'',right:false,missed:true,gain:0});
  if(queuesDone(g))return finishEarly('题目已答完');
  bossQuestion(g);bossPause(g);

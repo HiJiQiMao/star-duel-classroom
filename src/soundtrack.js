@@ -1,6 +1,5 @@
 // Two original scores. The first visit to each stage decodes its soundtrack once.
-const skyward='@SKYWARD@';
-const musicTracks=[skyward,'@IGNITE@'].map(data=>({data,buf:null,position:0,pending:false,error:false}));
+const musicTracks=['@SKYWARD@','@IGNITE@'].map(id=>({id,buf:null,position:0,pending:false,error:false}));
 const viewCombat=view=>view==='arena'||view==='dojo';
 let ac,effectBus,musicBus,track,source,channel;
 let startTime=0,readingAloud=false,heardGesture=false;
@@ -16,13 +15,16 @@ function paintAudioButtons(){
   if(['sound','music'].includes(focus))target.querySelector(`[data-do="${focus}"]`).focus({preventScroll:true});
  }
 }
-// Construct the mixer once before the first animation. Resume and play only on a user gesture.
+// Warm the mixer after the first paint. A fast tap may have already started audio.
 let mixerPrimed=false;
 function prepareMixer(){
  if(!S.sound&&!S.music)return;
  try{
-  createMixer();fillNoise();primeTones();
-  if(ac?.state==='running'){mixerPrimed=true;ac.suspend().catch(()=>{})}
+  if(!ac&&!document.hidden&&!heardGesture){
+   createMixer();
+   if(ac?.state==='running'){mixerPrimed=true;ac.suspend().catch(()=>{})}
+  }
+  fillNoise();primeTones();
  }catch{}
 }
 function createMixer(){
@@ -49,12 +51,12 @@ function syncMix(){
  if(!ac||!musicBus)return;
  const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
- effectBus.gain.setTargetAtTime(S.sound&&!hidden?.82:0,now,.008);
+ effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.26:.82):0,now,.012);
  const requested=musicTracks[viewCombat(screen)?1:0];
  const next=requested.error?musicTracks[0]:requested;
  if(active&&!next.buf&&!next.pending&&!next.error){
   next.pending=true;
-  ac.decodeAudioData(base64Bytes(next.data).buffer).then(buffer=>{
+  ac.decodeAudioData(base64Bytes(mediaData(next.id)).buffer).then(buffer=>{
    next.buf=buffer;
   }).catch(()=>{
    next.error=true;
@@ -95,14 +97,14 @@ document.addEventListener('click',listenForAudio,true);
 document.addEventListener('keydown',listenForAudio,true);
 document.addEventListener('visibilitychange',syncMix);
 function audioSetting(key){
- S[key]=!S[key];if(key==='sound'&&!S.sound){playCue.stop();rally.stop()}if(key==='music'&&S.music)musicTracks.forEach(m=>m.error=false);
+ S[key]=!S[key];if(key==='sound'&&!S.sound){playCue.stop();rally.stop();stopVoice()}if(key==='music'&&S.music)musicTracks.forEach(m=>m.error=false);
  heardGesture=true;unlock();syncMix();save();paintAudioButtons();
  if(key==='sound'&&S.sound){fillNoise();primeTones();play('next')}
  say((key==='sound'?'音效':'背景音乐')+(S[key]?'已开启':'已关闭'),1000);
 }
 act.music=()=>audioSetting('music');
 act.sound=()=>audioSetting('sound');
-const sounds={tap:[740],select:[587,880],join:[392,587,784],enter:[294,440,587,740,880,1175],start:[392,523,659,784,1046],tick:[524],go:[988,1318],red:[523,784],blue:[659,988],right:[587,740,880,1175],time:[329,247,196],win:[523,659,784,1046,0,784,880,1046,1318,1568],draw:[523,587,659,523],next:[660,882],wave:[587,740,880,1175]};
+const sounds={skill:[587,880,1175],tap:[740],select:[587,880],join:[392,587,784],enter:[294,440,587,740,880,1175],start:[392,523,659,784,1046],tick:[524],go:[988,1318],red:[523,784],blue:[659,988],right:[587,740,880,1175],time:[329,247,196],win:[523,659,784,1046,0,784,880,1046,1318,1568],draw:[523,587,659,523],next:[660,882],wave:[587,740,880,1175]};
 // Short, event-driven feedback. All cues share the game's effects bus and limiter.
 const playCue=(()=>{
  const pitch=[392,440,494,523,587,659,740,784,880];
@@ -175,14 +177,15 @@ function play(which,chain=1){
  unlock();if(!ac||!effectBus)return;
  const notes=[440,494,587,659,740,880,988,1175,1319],idx=clamp(chain-1,0,5);
  const seq=which==='match'?[notes[idx],notes[idx+2],notes[idx+3]]:sounds[which]||[];
- const sweep=which==='enter'||which==='wave',bright=which==='select'||which==='tap';
+ const sweep=which==='enter'||which==='wave',bright=which==='select'||which==='tap'||which==='skill';
  const delta=sweep?.066:bright?.046:which==='win'?.116:which==='match'?.060:.092;
  const t=ac.currentTime+(which==='wave'?.13:.009);
  function tone(f,at,length,vol,kind='sine',tail=f){
   const o=ac.createOscillator(),g=ac.createGain();
   o.type=kind;o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(tail,at+length);
   g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(vol,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+length);
-  o.connect(g);g.connect(effectBus);o.start(at);o.stop(at+length+.015);
+  o.connect(g);g.connect(effectBus);
+  o.onended=()=>{o.disconnect();g.disconnect()};o.start(at);o.stop(at+length+.015);
  }
  if(which==='enter')tone(168,t,.48,.14,'sine',52);
  seq.forEach((f,i)=>{

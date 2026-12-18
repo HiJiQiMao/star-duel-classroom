@@ -14,6 +14,10 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
+VERSION = json.loads((ROOT / 'package.json').read_text('utf-8'))['version']
+if json.loads((ROOT / 'desktop/package.json').read_text('utf-8'))['version'] != VERSION:
+    raise SystemExit('Desktop and HTML versions must match')
+RELEASE_NAME = f'星穹对决-群星演武-V{VERSION}'
 RUNTIMES = {
     'windows': ('45.4.1', 'win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
     'mac': ('45.4.1', 'darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
@@ -49,6 +53,15 @@ LAUNCHER = '启动星穹对决.exe'
 TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json', '在线游戏二维码.png')
 
 
+def material_files(workbench=False):
+    guide = ROOT / ('desktop/workbench-guide.txt' if workbench else '使用说明.txt')
+    files = {'使用说明.txt': guide, **{name: ROOT / name for name in TEMPLATES}}
+    missing = [str(path.relative_to(ROOT)) for path in files.values() if not path.is_file() or not path.stat().st_size]
+    if missing:
+        raise SystemExit('缺少打包材料或文件为空：' + '、'.join(missing))
+    return files
+
+
 def win7_launcher(tmp):
     # Only the build machine needs MSVC and the Windows SDK. No .NET or VC runtime on the teacher's PC.
     vswhere = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
@@ -58,7 +71,29 @@ def win7_launcher(tmp):
     if not vcvars or not Path(vcvars).is_file():
         raise SystemExit('Build win7 on Windows with Visual Studio C++ x86 Build Tools and the Windows SDK.')
     shutil.copyfile(ROOT / 'desktop/LauncherWin7.c', tmp / 'LauncherWin7.c')
-    (tmp / 'LauncherWin7.rc').write_text('1 ICON "StarDuel.ico"\n', encoding='ascii')
+    version = VERSION.replace('.', ',') + ',0'
+    (tmp / 'LauncherWin7.rc').write_text(f'''1 ICON "StarDuel.ico"
+1 VERSIONINFO
+ FILEVERSION {version}
+ PRODUCTVERSION {version}
+ FILEOS 0x40004
+ FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileVersion", "{VERSION}.0\\0"
+   VALUE "ProductVersion", "{VERSION}\\0"
+   VALUE "ProductName", "Star Duel NOVA\\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END
+''', encoding='ascii')
     subprocess.run(f'call "{vcvars}" >nul && rc.exe /nologo LauncherWin7.rc && '
                    'cl.exe /nologo /utf-8 /O1 /Zl /W4 /WX LauncherWin7.c LauncherWin7.res '
                    '/link /NODEFAULTLIB /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS,6.01 /MACHINE:X86 '
@@ -87,12 +122,12 @@ def launcher(tmp, win7):
 
 def materials(bundle, workbench=False):
     folder = FILES_DIR + '模板与说明/'
-    text = (ROOT / '使用说明.txt').read_text('utf-8').replace('\n','\r\n')
-    if workbench:
-        text = (ROOT / 'desktop/workbench-guide.txt').read_text('utf-8').replace('\n','\r\n')
-    bundle.writestr(folder + '使用说明.txt', text.encode('utf-8-sig'))
-    for name in TEMPLATES:
-        bundle.write(ROOT / name, folder + name)
+    for name, path in material_files(workbench).items():
+        if name == '使用说明.txt':
+            text = path.read_text('utf-8').replace('\n','\r\n')
+            bundle.writestr(folder + name, text.encode('utf-8-sig'))
+        else:
+            bundle.write(path, folder + name)
 
 
 def windows(runtime, dest, tmp, files, win7, workbench=False):
@@ -164,8 +199,8 @@ def mac(runtime, dest, tmp):
     shutil.move(str(app), str(dest))
     guide = dest.parent / '游戏文件' / '模板与说明'
     guide.mkdir(parents=True, exist_ok=True)
-    for name in ('使用说明.txt', *TEMPLATES):
-        shutil.copy2(ROOT / name, guide / name)
+    for name, path in material_files().items():
+        shutil.copy2(path, guide / name)
 
 
 def main():
@@ -179,12 +214,12 @@ def main():
     win7 = args.target == 'win7'
     if args.preview and not win7:
         parser.error('--preview is only supported for win7')
-    filename = {'windows': 'StarDuel-Windows-x64.zip', 'win7': 'StarDuel-Windows7-x86.zip',
-                'mac': '星穹对决/启动星穹对决.app'}[args.target]
+    filename = {'windows': RELEASE_NAME + '-Windows-x64桌面版.zip', 'win7': RELEASE_NAME + '-Win7兼容版（32位和64位）.zip',
+                'mac': RELEASE_NAME + '-Mac-Apple芯片版/启动星穹对决.app'}[args.target]
     if args.workbench:
         if args.target != 'windows' or args.preview:
             parser.error('--workbench is for the x64 Windows preview only')
-        filename = 'StarDuel-Workbench-Preview-x64.zip'
+        filename = RELEASE_NAME + '-Windows-x64桌面版（含教师工作台）.zip'
     dest = (args.out or ROOT / 'release' / filename).resolve()
     files = [ROOT / 'dist/index.html', *FILES[1:]] if args.preview else FILES
     if args.workbench:
@@ -203,6 +238,7 @@ def main():
         if (b'<body data-classroom=' in html or b'<script id="pack" type="application/json">null</script>' not in html
                 or b"function syncMotion(" not in html):
             parser.error('Build a clean standalone page with npm run dev and use --preview.')
+    material_files(args.workbench)  # Fail before downloading Electron or starting a platform build.
     with tempfile.TemporaryDirectory(prefix='star-duel-build-') as tmpdir:
         tmp = Path(tmpdir)
         runtime = get_runtime(args.target, args.runtime, tmp)

@@ -263,7 +263,28 @@ const heroMotion=(()=>{
   const power=(m.linked?.83:1)*(u?1:.55);
   c.save();c.translate(a.x,floor);c.scale(dir*b,b);c.globalAlpha*=alpha;
   c.lineCap='round';c.lineJoin='round';
-  if(m.linked){c.beginPath();c.rect(-s.w/b,-s.h/b,X+s.w/b+.035,s.h*2/b);c.clip()}
+  if(m.linked&&a.handDrawn!=='nova03'){c.beginPath();c.rect(-s.w/b,-s.h/b,X+s.w/b+.035,s.h*2/b);c.clip()}
+  if(a.handDrawn==='nova03'){
+   // The hovering crystal breaks into a fan, then converges on the target.
+   const originY=fromY-.068,curve=Math.sin(pi*f),channels=u?3:0;
+   const reach=Math.min(.286,Math.max(.117,s.floor/b+originY-.042));
+   for(let n=-channels;n<=channels;n++){
+    const spread=n/3,fan=spread*reach-(u?0:.094),offset=Math.abs(spread)*.17*curve;
+    const x=fromX+dx*f-offset,y=originY+(Y-originY)*f+fan*curve;
+    const tail=Math.max(0,f-(u?.42:.31));
+    if(f>0){
+     c.beginPath();
+     for(let j=0;j<=7;j++){
+      const v=tail+(f-tail)*j/7,tx=fromX+dx*v-Math.abs(spread)*.17*sin(pi*v),ty=originY+(Y-originY)*v+fan*sin(pi*v);
+      if(j)c.lineTo(tx,ty);else c.moveTo(tx,ty);
+     }
+     c.save();c.globalCompositeOperation='lighter';c.lineWidth=u?.032:.022;c.strokeStyle='#7d49e479';c.stroke();
+     c.lineWidth=.006;c.strokeStyle='#ffd7ffdb';c.stroke();c.restore();
+     if(!n||curve>.08)prismRig.shard(c,x,y,(u?.107:.095)*(n?curve*.78:1)*(1-h),1.57+Math.atan2(Y-originY+fan*pi*Math.cos(pi*f),dx));
+    }
+   }
+   c.restore();return;
+  }
   if(!u){
    const bend=travel>.58?-.08:-.15,offset=sin(pi*f)*bend;
    const x=mid,y=high+offset+(id===4||id===22?.30*f:0);
@@ -566,5 +587,5 @@ const heroMotion=(()=>{
   }
   c.restore();
  }
- return {pose,travel,contact,strikePose,effect,closeRange:a=>profile(a)[5]>.55};
+ return {pose,travel,contact,strikePose,effect,mark,closeRange:a=>profile(a)[5]>.55};
 })();

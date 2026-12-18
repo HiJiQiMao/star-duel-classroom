@@ -19,8 +19,17 @@ const ringStage=(()=>{
  const smooth=(p,a,b)=>{const n=u(p,a,b);return n*n*(3-2*n)};
  const pi=Math.PI,sin=Math.sin;
  function preload(n){
-  if(!sheets[n]){const pic=sheets[n]=new Image();pic.decoding='async';pic.src=src[n]}
+  if(!sheets[n]){const pic=sheets[n]=new Image();pic.decoding='async';pic.src=mediaData(src[n])}
   return sheets[n];
+ }
+ // Only uploaded characters need the legacy pose sheets. A built-in pair
+ // can start, play and change places without decoding those extra PNGs.
+ function loadFighter(s,a){
+  duelCast.load(s,a);
+  if(a.handDrawn)return;
+  a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);
+  a.combo=lowFX()?null:preload(3);
+  if(s.loaded)for(const im of [a.sheet,a.combo])if(im&&!im.complete)im.addEventListener('load',s.loaded,{once:true});
  }
  function playerCard(i,h){
   return `<span class="matchFace">${portrait(h)}</span><div class="forceTrack" title="气势条随对方得分下降，按所选胜负规则结算"><div><i id="force${i}"></i></div></div>`;
@@ -38,7 +47,6 @@ const ringStage=(()=>{
   s.root=s.canvas.parentNode;s.root.classList.add('ringZone');
   s.units.forEach((a,i)=>{
    Object.assign(a,arcade.build(a.hero,i));
-   a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);
    s.root.insertAdjacentHTML('beforeend',`<div aria-hidden="true" id="streak${i}" class="streak"></div>`);
   });
   s.layers=s.units.map(a=>a.pos);
@@ -55,17 +63,17 @@ const ringStage=(()=>{
    }
    s.root.appendChild(s.ash);
   }
-  s.combo=lowFX()?null:preload(3);
+
   for(const a of s.units){
-   a.combo=s.combo;
    a.twin=a.hero.id===s.units[1-a.index].hero.id&&a.index===1;
   }
   s.wakeMaterial=()=>{if(!s.detached){s.wasIdle=false;wake()}};
-  for(const a of s.units){a.cache=paletteCache(a);wardrobe.equip(a,s.wakeMaterial)}
+  for(const a of s.units)loadFighter(s,a);
+  for(const a of s.units){a.cache=paletteCache(a);if(!a.handDrawn)wardrobe.equip(a,s.wakeMaterial)}
   warmUniforms(s);
   s.sky=preload(0);
   s.loaded=event=>{if(!s.w||s.detached)return;if(event.target===s.sky)size(s);wake()};
-  for(const img of [s.sky,...s.units.map(a=>a.sheet),s.combo])if(img&&!img.complete)img.addEventListener('load',s.loaded,{once:true});
+  for(const img of [s.sky,...s.units.flatMap(a=>[a.sheet,a.combo])])if(img&&!img.complete)img.addEventListener('load',s.loaded,{once:true});
   s.gpu=cinema.hardwareFor(s);s.root.dataset.engine=s.gpu?'three':'canvas';
  }
  function replace(s,i,hero){
@@ -73,16 +81,14 @@ const ringStage=(()=>{
   if(s.work)window.cancelIdleCallback?.(s.work);
   s.work=0;s.wasIdle=false;
   const a=arcade.build(hero,i);
-  a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);a.combo=s.combo;
-  if(!a.sheet.complete)a.sheet.addEventListener('load',s.loaded,{once:true});
-  s.units[i]=a;s.layers[i]=a.pos;
+  s.units[i]=a;s.layers[i]=a.pos;loadFighter(s,a);
   // A substitution may turn a mirror match into a regular match and vice versa.
   const right=s.units[1],twin=s.units[0].hero.id===right.hero.id;
   if(right.twin!==twin){
    right.twin=twin;
    if(i===0)right.cache=paletteCache(right);
   }
-  a.cache=paletteCache(a);wardrobe.equip(a,s.wakeMaterial);
+  a.cache=paletteCache(a);if(!a.handDrawn)wardrobe.equip(a,s.wakeMaterial);
   if(!s.boss)warmUniforms(s);
  }
  function leave(s){
@@ -146,9 +152,12 @@ const ringStage=(()=>{
    s.work=window.requestIdleCallback(()=>{
     if(s.detached||document.hidden||screen!=='home'||lowFX()||modal.open)return;
     s.work=0;
+    warm();
     s.units=[0,1].map(i=>arcade.build(heroOf(sideData(i),i),i));
     s.units[1].twin=s.units[0].hero.id===s.units[1].hero.id;
     for(const a of s.units){
+     if(!a.hero.img&&typeof duelCast!=='undefined')duelCast.load(s,a);
+     if(a.handDrawn){a.cache=new Map();continue}
      a.frames=a.female?blue:red;a.sheet=preload(a.female?2:1);a.combo=preload(3);
      a.cache=paletteCache(a);
      wardrobe.equip(a,()=>{});
@@ -163,8 +172,9 @@ const ringStage=(()=>{
   a.n++;
   if(m.ult)specials.start(s,i,m);else a.attacks++;
   m.impact=m.ult?.647:.49;
+  if(a.handDrawn||a.cartoon)dance.plan(s,a,m);
   if(s.boss&&i===0&&s.allies?.length)m.allies=s.allies;
-  if(s.demo)rally.report(i,a.n,m.ult);
+  if(s.demo)rally.report(i,a.n,m.ult,m.spec?.name);
  }
  function prepareAssist(s,action){
   if(s.work)window.cancelIdleCallback?.(s.work);
@@ -176,8 +186,10 @@ const ringStage=(()=>{
    const list=s.boss.lineup,at=list.indexOf(a.hero);
    s.allies=Array.from({length:n},(_,j)=>{
     const ally=arcade.build(list[(at-j-1+list.length)%list.length],0);
-    ally.frames=ally.female?blue:red;ally.sheet=preload(ally.female?2:1);ally.combo=s.combo;
-    ally.cache=new Map();ally.id=0;wardrobe.equip(ally,s.wakeMaterial);
+    // Keep the two live rigs pinned while loading up to four allies.
+    ally.cache=new Map();ally.id=0;loadFighter({units:s.units},ally);
+    if(!ally.handDrawn)wardrobe.equip(ally,s.wakeMaterial);
+    else{ally.move={ult:false,life:800,skill:0};dance.plan(s,ally,ally.move)}
     return ally;
    });
   }
@@ -189,12 +201,12 @@ const ringStage=(()=>{
   if(!window.requestIdleCallback||lowFX())return;
   const jobs=[];
   // The thinking period also gives summoned allies time to prepare their two poses.
-  for(const a of s.allies||[])for(const f of [0,3])jobs.push([a,f]);
-  const plans=s.units.map(arcade.poses);
+  for(const a of s.allies||[])if(!a.handDrawn)for(const f of [0,3])jobs.push([a,f]);
+  const plans=s.units.map(a=>a.handDrawn?[]:arcade.poses(a));
   for(let i=0;i<Math.max(...plans.map(p=>p.length));i++){
    s.units.forEach((a,j)=>{
     const f=plans[j][i];
-    if(f!=null&&!a.cache.has(f))jobs.push([a,f]);
+    if(f!=null&&!a.cache.has(f)&&!a.handDrawn)jobs.push([a,f]);
    });
   }
   function prep(slot){
@@ -222,9 +234,12 @@ const ringStage=(()=>{
   if(m){
    if(m.ult)specials.pose(a,s,p,b,m);
    heroMotion.travel(s,a);
+   if(m.spec)dance.travel(s,a);
+   // Reserve room for the upper facets of the crystal wings at full extension.
+   if(a.handDrawn==='nova03'&&a.y<s.floor)a.y=s.floor-(s.floor-a.y)*(s.demo?(m.ult?.37:.62):.31);
    a.id=arcade.frame(a);
-   if(!m.throwing&&p>=(m.ult?.32:.16)){
-    m.throwing=true;cinema.sound(1,a.hero.kit,a.index,!!m.linked,m.style);
+   if(!m.throwing&&p>=(m.ult?.32:m.release??.16)){
+    m.throwing=true;cinema.sound(1,a.hero.kit,a.index,!!m.linked,m.style,m);
    }
   }else if(a.hit){
    const v=clamp((now-a.hit.at)/a.hit.life);
@@ -241,7 +256,7 @@ const ringStage=(()=>{
     a.bright=v<.103;
    }
   }else if(!a.hit&&other.move&&!other.move.hit&&other.p>.14)a.id=9;
-  if(a.id>=9&&!a.combo?.naturalWidth)a.id=m?3:0;
+  if(!a.handDrawn&&a.id>=9&&!a.combo?.naturalWidth)a.id=m?3:0;
   a.pos.power=0;
  }
 
@@ -277,6 +292,7 @@ const ringStage=(()=>{
   const bg=ctx.createRadialGradient(x,cy,b*.04,x,cy,gr);
   bg.addColorStop(0,k.light+(heat>1.15?'58':'42'));bg.addColorStop(.52,k.color+'24');bg.addColorStop(1,'transparent');
   ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x,cy,gr,0,pi*2);ctx.fill();
+  if(a.handDrawn){ctx.restore();return}
   if(kit===0){
    // Living fire tongues: white-gold core -> orange mid -> crimson tip
    const flames=chain>=3?18:14;
@@ -360,7 +376,7 @@ const ringStage=(()=>{
    ctx.beginPath();ctx.arc(fx,fy,r,0,pi*2);ctx.fill();
   }
   // Curved attack motion-arc / flame slash during strikes
-  if(m&&p>.16&&p<.66){
+  if(!a.handDrawn&&m&&p>.16&&p<.66){
    const q=u(p,.16,.66),fade=sin(q*pi);
    const cx=x+dir*b*.14,cy=y-b*.48,rad=b*(m.ult?.58:.42);
    ctx.save();ctx.translate(cx,cy);ctx.scale(dir,1);
@@ -378,7 +394,7 @@ const ringStage=(()=>{
  }
  function drawUnit(s,a,t,lite){
   const b=s.body,{x,y,dir,k,move:m,p}=a;
-  if(!a.sheet.naturalWidth)return;
+  if(a.handDrawn?!duelCast.ready(a):!a.sheet?.naturalWidth)return;
   const step=!lite&&!m&&!a.hit;
   const hover=step?sin(t*(2.88+a.d.id%7*.31)+a.index*2):0;
   const flying=[3,6,21,23,27].includes(a.d.id);
@@ -415,6 +431,7 @@ const ringStage=(()=>{
    ctx.restore();
   }
   if(m?.ult)specials.trail(s,a,t);
+  if(m?.spec)skillEffects.under(ctx,s,a,t);
   if(!lite&&m&&p>.835&&heroMotion.closeRange(a)){
    dust(x,s.floor,b,-dir,t,k,u(p,.835,1));
   }
@@ -431,6 +448,14 @@ const ringStage=(()=>{
   }
   if(!lite)drawAuraBack(s,a,t);
   if(m?.allies)assist(s,a,t);
+  if(duelCast.ready(a)){
+   duelCast.paint(ctx,a,t,lite,b*ratio,s);
+   // The effects use the stage body size, while the boss is drawn larger.
+   if(boss){a.joints.hand[0]*=ratio;a.joints.hand[1]*=ratio}
+   if(!lite)skillEffects.companion(ctx,s,a,t);
+   if(!lite)drawAuraFront(s,a,t);
+   return;
+  }
   ctx.save();ctx.translate(x,y);ctx.scale(dir*b*width/206,b*ratio/206);
   if(step){
    ctx.translate(hover*(a.d.heavy?.6:1.8),flying?-8-5*hover:-hover);
@@ -464,17 +489,25 @@ const ringStage=(()=>{
   const allies=a.move.allies,p=a.p,b=s.body;
   for(let i=0;i<allies.length;i++){
    const ally=allies[i],f=smooth(p,.03+i*.035,.28+i*.03)-smooth(p,.68,.9);
-   if(f<=0||!ally.sheet.naturalWidth)continue;
+   if(f<=0||!(ally.handDrawn?duelCast.ready(ally):ally.sheet.naturalWidth))continue;
    // Leave the lead fighter a clear lane even for stationary, ranged casts.
    const close=heroMotion.closeRange(a),wide=s.w>4*b;
    const slots=allies.length===2?(close?[.12,.32]:[.085,.505]):(close?[.075,.204,.335,.465]:[.06,.174,.458,.588]);
    const x=s.w*slots[i]-b*.10*(1-f),y=s.floor-(i%2?.205:.005)*b,scale=b*(wide?.55:.39)/206;
    ally.id=p>.325+.028*i?3:0;
-   ctx.save();ctx.globalAlpha*=f*.88;ctx.translate(x,y);ctx.scale(scale,scale);
-   const pts=drawCel(ally,t);ctx.restore();
+   ctx.save();ctx.globalAlpha*=f*.88;
+   let sx,sy;
+   if(ally.handDrawn){
+    ally.x=x;ally.y=y;ally.p=u(p,.12+i*.03,.91);ally.recoil=0;
+    duelCast.paint(ctx,ally,t,false,scale*206,s);
+    sx=x+ally.joints.hand[0]*scale;sy=y+ally.joints.hand[1]*scale;
+   }else{
+    ctx.translate(x,y);ctx.scale(scale,scale);const pts=drawCel(ally,t);
+    sx=x+pts[6]*scale;sy=y+pts[7]*scale;
+   }
+   ctx.restore();
    if(p>.29&&p<.76){
     const progress=smooth(p,.29+i*.032,.647);
-    const sx=x+pts[6]*scale,sy=y+pts[7]*scale;
     const tx=sx+(s.units[1].x-sx)*progress,ty=sy+(s.floor-b*.6-sy)*progress;
     const bow=b*(i%2?-.36:.30)*progress;
     ctx.save();ctx.globalAlpha*=f*.87;ctx.globalCompositeOperation='lighter';
@@ -494,11 +527,13 @@ const ringStage=(()=>{
   const {p,move:m,dir,k}=a,hit=m.impact,b=s.body,duo=!!m.linked;
   const q=u(p,hit,1),target=duo?s.w*.5:enemy.x+dir*enemy.back;
   // The impact stays on the target when the attacker switches to recovery.
+  if(m.spec&&m.contactHeight==null)m.contactHeight=m.ult?.59:m.motion==='stomp'||m.motion==='vortex'?.18:.565;
   if(m.contactHeight==null&&p>=hit){
    m.contactHeight=m.ult?.59:a.id===12||a.id===7?.21:a.id===10?.8:a.id===11||a.id===4?.68:.565;
   }
   const mid=s.floor-b*(m.contactHeight??.59);
-  heroMotion.effect(ctx,s,a,enemy,t,b);
+  if(m.spec)skillEffects.paint(ctx,s,a,enemy,t);
+  if(!m.spec||m.ult&&!skillEffects.customFinal(a.d.id))heroMotion.effect(ctx,s,a,enemy,t,b);
   if(!m.ult){
    if(p>=hit){
     const tx=target-dir*b*.071;
@@ -607,6 +642,7 @@ const ringStage=(()=>{
    a.x=a.origin+(a.drive*distance-a.back)*a.dir;
   }
   if(dim>0){ctx.fillStyle='#0f0622';ctx.globalAlpha=dim*.54;ctx.fillRect(0,0,s.w,s.h);ctx.globalAlpha=1}
+  if(!lite&&s.units.some(a=>a.handDrawn&&a.move?.ult))duelCast.direct(ctx,s);
   if(force&&!lite){
    if(punch>0){
     const z=1+punch*(S.hype?.061:.039);
@@ -628,6 +664,7 @@ const ringStage=(()=>{
   drawUnit(s,last===l?r:l,t,lite);drawUnit(s,last,t,lite);
   if(l.move)drawAttack(s,l,r,t);
   if(r.move)drawAttack(s,r,l,t);
+  if(!lite&&(s.demo||S.hype)){if(l.move?.ult)duelCast.focus(ctx,s,l);if(r.move?.ult)duelCast.focus(ctx,s,r)}
   if(s.gpu){
    const visible=!lite&&(l.pos.power>.02||r.pos.power>.02);
    if(s.gpu.el.hidden===visible)s.gpu.el.hidden=!visible;
@@ -643,22 +680,18 @@ const ringStage=(()=>{
    s.c.clearRect(0,0,s.w,s.h);return;
   }
   const b=s.body;
-  for(const x of [s.base,s.w-s.base])s.c.clearRect(x-b,0,2*b,s.h);
- }
- let warmed=0,decoding=false;
- function warm(){
-  if(document.hidden||screen!=='cover')return;
-  if(lowFX()||decoding)return;
-  // Decode one sheet per idle slice, instead of bursting all four into memory in one frame.
-  function later(){
-   if(screen!=='cover'||document.hidden||lowFX()||warmed>=src.length||decoding)return;
-   decoding=true;
-   const pic=preload(warmed++);
-   // Setting src alone defers the expensive PNG decode to the first drawImage.
-   const next=()=>{decoding=false;if(warmed<src.length)requestIdleCallback(later,{timeout:900})};
-   if(pic.decode)pic.decode().then(next,next);else next();
+  const left=Math.max(0,s.base-b),end=s.base+b;
+  if(end>=s.w-end)s.c.clearRect(left,0,s.w-2*left,s.h);
+  else{
+   s.c.clearRect(left,0,end-left,s.h);
+   s.c.clearRect(s.w-end,0,end-left,s.h);
   }
-  later();
+ }
+ function warm(){
+  if(sheets[0]||document.hidden||modal.open||lowFX()||!['cover','modes','home'].includes(screen))return;
+  // The same backdrop may have been requested by a faster route into play.
+  const pic=preload(0);
+  if(pic.decode)pic.decode().catch(()=>{});
  }
  return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();

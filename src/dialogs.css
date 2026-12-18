@@ -79,6 +79,22 @@ dialog select option{background:#13203b}
 }
 .classImports{margin-left:auto}
 .classPanel .classImports .btn,.classPanel .classPicker .btn{min-height:38px;font-size:14px}
+.numberRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:14px;border:1px solid #476288;background:linear-gradient(105deg,#213958,#162844);border-radius:12px}
+.numberRow b{font-size:15px;color:#ffdda3}
+.numberRow small{display:block;color:#bfd1ed;margin-top:4px;font-size:13px}
+.numberRow .btn{flex:none}
+.expRangeDialog .rollRange{display:flex;gap:1em;margin-bottom:1em}
+.expRangeDialog .rollRange label{flex:1;min-width:0;font-weight:700}
+.expRangeDialog .rollRange input{margin-top:.45em;width:100%}
+.expRangeDialog #expAbsent{margin-top:.45em}
+.expRangeDialog #expCount{margin-top:1em;color:#ffe0a5}
+@media(max-height:490px) and (orientation:landscape){
+ #modal.expRangeDialog .body{padding-block:8px}
+ #modal.expRangeDialog .rollRange{margin-bottom:5px}
+ #modal.expRangeDialog input{margin-top:3px;min-height:30px;padding-block:6px}
+ #modal.expRangeDialog #expCount{margin-top:7px;padding:4px 10px;line-height:1.5}
+ #modal.expRangeDialog .note{margin-top:6px;line-height:1.35;font-size:13px}
+}
 .classPanel .classPicker{margin:0 0 16px;gap:6px}
 .classPanel .classPicker select{background:#0e1b33;border-color:#425c83;padding-left:13px;margin-right:6px}
 .classDeletes{gap:2px;padding-left:8px;border-left:1px solid var(--divider)}

@@ -1,6 +1,6 @@
 // The workbench is mounted after the normal startup gate. Every valid change
 // publishes a new immutable deck via the same catalogue and storage as a match.
-const prepSession={drafts:new Map(),loose:new Map()};
+const prepSession={drafts:new Map(),loose:new Map(),checks:new WeakMap()};
 function prepImportKind(rows,label=''){
  const first=rows.find(r=>r.some(clean));
  if(!first)return '';
@@ -11,6 +11,8 @@ function prepImportKind(rows,label=''){
  if(meta.head<0)return 'q';
  // Two-column vocabulary may itself contain the pair "name / 姓名".
  const row=rows[meta.head];
+ if(meta.num<0&&rows.slice(0,meta.head+1).some(r=>r.filter(clean).length>=2&&r!==row))return 'q';
+ if(meta.num<0&&meta.name>0&&/^(?:学生|姓名|名字|name)$/.test(norm(row[meta.name]))&&/^[a-z]+$/i.test(clean(row[0])))return 'q';
  if(meta.num<0&&norm(row[0])==='name'&&/^(姓名|名字)$/.test(norm(row[1])))return 'q';
  return 'c';
 }
@@ -117,8 +119,8 @@ function syncBank(subjectSource=active.original){
 function title(){
  $('#desk').hidden=view!=='desk';$('#gallery').hidden=view!=='gallery';$('#review').hidden=view!=='review';
  $('.rightTools [data-a=try]').hidden=view==='review';
- if(view!=='gallery'&&$('#tiles').childElementCount){$('#tiles').replaceChildren();photos=[];filtered=[];galleryChoice=null}
- if(view!=='review')$('#misses').replaceChildren();
+ if(view!=='gallery'&&$('#tiles').childElementCount){$('#tiles').textContent='';photos=[];filtered=[];galleryChoice=null}
+ if(view!=='review')$('#misses').textContent='';
  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a===view));
  $('#title').innerHTML=`<span class="bookTop">${ic('books')} 切换题库 ${ic('right')}</span><strong>${esc(active.name)}</strong><span class="bookSub">${active.rows.length} 道题 <i></i> ${active.problem||!active.original?'待同步':active.id===S.current?'游戏使用中':'点击切换'}</span>`;
  status()
@@ -173,15 +175,19 @@ const say=(s,delay=3100)=>{clearTimeout(timer);$('#toast').textContent=s;$('#toa
 const row=()=>active.rows[active.at],num=n=>String(n+1).padStart(2,'0'),btn=(a,t,c='btn',i='')=>`<button class="${c}" data-a="${a}">${i?ic(i):''}${t}</button>`;
 const picSrc=r=>active.pics.get(r?.[7]);
 function scan(b){
+ const immutable=!dirty&&!b.problem&&b.original;
+ if(immutable&&prepSession.checks.has(immutable))return prepSession.checks.get(immutable);
  const seen=new Set();
- return b.rows.map(r=>{
+ const results=b.rows.map(r=>{
   if(!clean(r[0]))return '缺题干';
   if(!clean(r[1]))return '缺答案';
   if((r[7]&&!b.pics.has(r[7]))||(r[6]==='整题截图'&&!r[7]))return '缺图';
   const key=norm(r[0])+'\t'+norm(r[7]);if(seen.has(key))return '重复';seen.add(key);
   try{prepareRows([r],false,true)}catch{return '格式'}
   return ''
- })
+ });
+ if(immutable)prepSession.checks.set(immutable,results);
+ return results;
 }
 function list(focus=true){
  const key=norm($('#find').value),qty=issues.filter(Boolean).length;
@@ -243,7 +249,7 @@ function clearFilters(){only=batch=false;selected.clear();$('#find').value='';li
 function openBank(b){$('#desk').classList.remove('showRail');active=b;view='desk';clearFilters();render()}
 $('#find').oninput=()=>{limit=75;list();question()};
 let edits=null,commitAction=null,trialSet=[],draftPic=null,oldRow=-1;
-function dismiss(){if($d.open)$d.close();$d.replaceChildren();edits=null;draftPic=null;commitAction=null;pendingFiles=[]}
+function dismiss(){if($d.open)$d.close();$d.textContent='';edits=null;draftPic=null;commitAction=null;pendingFiles=[]}
 function popup(h,html,yes='',run=null,wide=false){
  $('#toast').hidden=true;
  $d.className=wide?'large':'';
@@ -333,7 +339,7 @@ async function addPic(f){
  if(draft!==edits)return;
  if(edits){draftPic=data;edits[7]=key;hookImage();resetIssue()}
  else if(b===active&&q===row()&&!$d.open){
- b.pics.set(key,data);const next=q.slice();next[6]||='';next[7]=key;b.rows[b.at]=next;changed();render();say('已更新本题图片')
+ b.pics.set(key,data);const next=q.slice();next[6]=next[6]||'';next[7]=key;b.rows[b.at]=next;changed();render();say('已更新本题图片')
  }
  }catch(e){err(e.message)}finally{working=false}
 }
@@ -402,19 +408,19 @@ async function sheetFile(file){
   let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{text=new TextDecoder('gb18030').decode(bytes)}
   loadRows(parseText(text),name);return;
  }
- const book=sheetAPI().read(bytes,{type:'array',cellHTML:false,cellFormula:false,sheetRows:5002});
+ const book=sheetAPI().read(bytes,{type:'array',cellHTML:false,cellFormula:true,sheetStubs:true,sheetRows:5002});
  let any=false,art;
  for(const [index,label] of book.SheetNames.entries()){
   if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
   const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
   const end=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
   if(end.r>5000)throw Error('单张表最多 5000 道题');
-  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:true,range:{s:{r:0,c:0},e:{r:end.r,c:Math.min(31,end.c)}}});
+  const rows=sheetValues(XLSX,sheet,{r:end.r,c:Math.min(31,end.c)});
   const kind=prepImportKind(rows,label);
   if(!kind)continue;
   const isClass=kind==='c';
   if(!isClass&&/\.xlsx$/i.test(file.name)){
-   try{art??=xmlTools(bytes);await art(sheet,index,rows)}catch{issue('表格中的图片未能全部读取，可手动把图片拖到页面中。')}
+   try{if(!art)art=xmlTools(bytes);await art(sheet,index,rows)}catch{issue('表格中的图片未能全部读取，可手动把图片拖到页面中。')}
   }
   loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,kind);any=true;
  }
@@ -486,7 +492,7 @@ function applyPhoto(i){
  const b=banks[+$('#imgBank').value],p=galleryChoice,r=b.rows[i];
  const attach=()=>{
   dismiss();const key=uniqueName(b.pics,p.name,p.src);
-  b.pics.set(key,p.src);const next=r.slice();next[6]||='';next[7]=key;b.rows[i]=next;
+  b.pics.set(key,p.src);const next=r.slice();next[6]=next[6]||'';next[7]=key;b.rows[i]=next;
   loose.delete(p.src);active=b;active.at=i;changed();clearFilters();scope='all';render();
   if(!b.problem&&!libraryNotice())say('已配给「'+b.name+'」第 '+(i+1)+' 题')
  };
@@ -620,7 +626,7 @@ function addPhoto(name,src){
 }
 function loadRows(rows,name,kind=prepImportKind(rows)){
  if(!kind)return;
- autoName||=name;
+ if(!autoName)autoName=name;
  if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
  const existing=intent==='append'?active.rows.concat(pending):pending;
  const review={name,issues:[],existing};
@@ -641,10 +647,7 @@ async function accept(){
  for(const f of tables){
  if(/\.html?$/i.test(f.name)){
   if(files.length!==1||raw)throw Error('请单独选择一份未加密的星穹对决课件。');
-  if(f.size>110*1024*1024)throw Error('课件过大。');
-  const data=await f.text(),tag='<script id="pack" type="application/json">',at=data.indexOf(tag),end=data.indexOf('</scr'+'ipt>',at);
-  if(at<0||end<0||/<body[^>]+data-startup/i.test(data.slice(0,at)))throw Error('请使用备课室保存的未加密课件。');
-  const pack=JSON.parse(data.slice(at+tag.length,end)),deck=pack?.deck||pack?.library?.decks?.find(d=>d.id===pack.library.current)||pack?.library?.unitChanges?.[pack.library.current];
+  const pack=await lessonData(f),deck=pack?.deck||pack?.library?.decks?.find(d=>d.id===pack.library.current)||pack?.library?.unitChanges?.[pack.library.current];
   if(!deck||!Array.isArray(deck.list)||pack.gate||pack.startup)throw Error('请选择备课室保存的单题库课件。');
   const verified=attachImages({list:prepareRows(deck.list,false).list},deck.images);
   pending=verified.list;images=new Map(Object.entries(verified.images||{}));autoName=clean(deck.name)||'随堂练习';if(pack.roster)issue('仅导入题目，未读取姓名。')
@@ -654,14 +657,29 @@ async function accept(){
  if(stamp!==$('#raw'))return;
  const photoMode=!tables.length&&!raw&&!append;let used=0,unlinked=0;
  if(!photoMode)checkPictureNames(pics,images);
- const fixed=new Map();
+ const fixed=new Map(),byName=new Map();
+ if(!photoMode&&pics.length){
+  function addMatch(r,i){
+   if(!r[7])return;
+   const key=norm(r[7]);
+   if(!byName.has(key))byName.set(key,{rows:[],missing:[]});
+   const entry=byName.get(key);
+   if(i===undefined)entry.rows.push(r);
+   else if(!picSrc(r))entry.missing.push(i);
+  }
+  for(const r of pending)addMatch(r);
+  if(append)active.rows.forEach(addMatch);
+ }
  for(const f of pics){
  const img=await importPicture(f),key=addPhoto(clean(f.name),img);
  if(photoMode)pending.push(['看图作答（第 '+(pending.length+1)+' 题）','','','','','','整题截图',key]);
  else{
- const matches=pending.filter(r=>r[7]&&norm(r[7])===norm(f.name));if(append)active.rows.forEach((r,i)=>{if(r[7]&&!picSrc(r)&&norm(r[7])===norm(f.name))fixed.set(i,key)});
- if(!matches.length&&![...fixed.values()].includes(key)){keepLoose(f.name,img);unlinked++}
- matches.forEach(r=>r[7]=key)
+ const match=byName.get(norm(f.name));
+ if(!match||!match.rows.length&&!match.missing.length){keepLoose(f.name,img);unlinked++}
+ else{
+  for(const i of match.missing)fixed.set(i,key);
+  for(const r of match.rows)r[7]=key;
+ }
  }
  }
  if(stamp!==$('#raw'))return;

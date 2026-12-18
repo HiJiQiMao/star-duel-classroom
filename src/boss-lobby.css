@@ -31,9 +31,6 @@
 .expRoster .expControl{flex:1}
 .expRoster .expRange{flex:none;font-size:.9em;padding:0 .78em;min-height:0;border:1px solid #689cba;background:#183957;color:#c3f6ff;box-shadow:none;border-radius:.58em}
 .expRoster .expRange[hidden]{display:none}
-.expRangeDialog .rollRange{margin-bottom:1em}
-.expRangeDialog #expAbsent{margin-top:.45em}
-.expRangeDialog #expCount{margin-top:1em;color:#ffe0a5}
 .expControl,.expGoal,.expLevel{height:2.88em;width:100%;min-width:0;background:#07172eae;border:1px solid #81abd35c;box-shadow:inset 0 .09em .36em #0002;border-radius:.54em;color:#ebf9ff}
 .expControl{position:relative;gap:.66em;padding:0 .88em}
 .expControl strong,.expControl select{font-weight:650;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-align:left;flex:1;min-width:0}

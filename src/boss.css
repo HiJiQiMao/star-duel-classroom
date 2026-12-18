@@ -24,20 +24,58 @@
 .arena-boss .expDial{margin:-1.8cqh auto 0;width:83%;min-height:22cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5cqh 0 3cqh;background:linear-gradient(#0b122b,#22172f 70%,#936044);clip-path:polygon(0 0,100% 0,87% 77%,50% 100%,13% 77%);color:#ffe5a8}
 .expDial b{font:900 clamp(20px,min(3.6cqw,11.5cqh),96px)/1 'Microsoft YaHei',sans-serif;letter-spacing:-.03em}
 .expDial small{font-size:clamp(10px,min(1.15cqw,4.2cqh),31px);font-weight:700;margin-top:.4cqh}
-.arena-boss .skyline #expCall{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2.3cqh;max-width:33%;min-width:10%;z-index:5;text-align:center;pointer-events:none}
-#expCall strong{display:block;max-width:100%;padding:.18em .8em .25em;border-block:1px solid #ffe2a481;color:#fff5d3;font-weight:950;font-size:clamp(21px,min(3.1cqw,11cqh),72px);line-height:1.17;text-shadow:0 2px 0 #633526;overflow-wrap:anywhere;background:linear-gradient(90deg,transparent,#271024dc 16% 84%,transparent)}
-#expCall .expPick{pointer-events:auto;display:flex;gap:.4em;align-items:center;border-radius:2em;min-height:2.35em;font-size:clamp(14px,min(1.36cqw,5.2cqh),34px);padding:.4em 1.1em;background:#10182dda;border:1px solid #ffe6aaae;color:#fff2c7;box-shadow:0 2px 8px #140f2b63}
+/* The 3-card draw stays between the fighters. All lengths use the stage. */
+.arena-boss .skyline #expCall{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5cqh;width:35%;z-index:5;text-align:center;pointer-events:none;isolation:isolate}
+#expCall:not(:empty):before{content:'';position:absolute;inset:-8% -12%;background:radial-gradient(ellipse,#170825aa 8%,#210e4155 48%,transparent 72%);z-index:-1}
+#expCall .expPick{pointer-events:auto;display:flex;gap:.4em;align-items:center;border-radius:.54em;min-height:2.35em;font-size:clamp(14px,min(1.3cqw,5cqh),34px);padding:.4em .9em;background:linear-gradient(#252745,#111225);border:1px solid #e6c68fbc;color:#fff2d4;box-shadow:0 .2em .4em #13082177,inset 0 1px #fff2}
 #expCall .expPick:hover{background:#4d3350;color:#fff;border-color:#fff}
 #expCall .expCallActions{display:flex;justify-content:center;gap:clamp(6px,.7cqw,16px)}
-#expCall .expCallActions .expPick{white-space:nowrap;padding-inline:.9em}
-#expCall .expPick.expRandom{color:#35200c;background:linear-gradient(#fff3c9,#ffc264);border-color:#fff1bc;text-shadow:none}
+#expCall .expCallActions .expPick{white-space:nowrap}
+#expCall .expPick.expRandom{color:#35200c;background:linear-gradient(#fff4c9,#ffc563);border-color:#fff1bc;text-shadow:none;box-shadow:0 .17em #945528,0 .24em .5em #26132e99}
 #expCall .expPick.expRandom:hover{background:#ffe4a4}
-.expReel{font-size:clamp(14px,min(4.25cqw,9cqh),76px);position:relative;overflow:hidden;width:min(7.5em,32cqw);height:3.36em;border:1px solid #ffdc9485;border-radius:.45em;background:linear-gradient(#0b122bee,#132645f5 50%,#0b122bee);box-shadow:0 .14em .6em #07081766}
-.expReel:before{content:'';position:absolute;inset:30% 0;border-block:1px solid #ffdb8d96;background:linear-gradient(90deg,#fabc582e,transparent 45% 55%,#fabc582e)}
-.expReel:after{content:'';position:absolute;inset:42% .28em;background:#ffe098;clip-path:polygon(0 0, .33em 50%,0 100%,0 0,100% 0,100% 100%,calc(100% - .33em) 50%,100% 0)}
-.expWindow{position:absolute;inset:0;-webkit-mask-image:linear-gradient(transparent,#0006 19%,#000 33% 67%,#0006 81%,transparent);mask-image:linear-gradient(transparent,#0006 19%,#000 33% 67%,#0006 81%,transparent)}
-.expStrip{position:absolute;left:0;right:0;top:-10%;height:40%}
-.expStrip>*{height:100%;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#fff1c9;text-shadow:0 .05em .16em #b2674180}
+.expDeck{--cw:min(7.7cqw,25cqh);display:flex;justify-content:center;gap:calc(var(--cw)*.13);perspective:950px}
+.expCard{--x:calc(var(--slot) - var(--mid));width:var(--cw);height:calc(var(--cw)*1.36);position:relative;flex:none;isolation:isolate;transform-origin:50% 100%;transform:rotate(calc(var(--x)*8deg));background:none;border:none;border-radius:10%;padding:0;display:block;touch-action:manipulation}
+button.expCard{pointer-events:auto;cursor:pointer}
+.expFaceBack{position:absolute;inset:0;display:block;border-radius:9%;background:linear-gradient(138deg,#fff7bd,#bf7933 30%,#ffeabb 52%,#ad642b 81%,#ffdea3);box-shadow:0 .26cqh #855032,0 1cqh 2.3cqh #0c0218a6;transition:transform .16s ease-out;overflow:hidden;color:#ffe4a0}
+.expFaceBack:before{content:'';position:absolute;inset:2.4%;border-radius:7%;background:radial-gradient(circle at 50% 48%,var(--mist),transparent 53%),linear-gradient(157deg,var(--base),#101331 80%)}
+.expFaceBack svg{position:absolute;inset:0;width:100%;height:100%}
+.expFaceBack:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 15%,#fff3 35%,transparent 48%);pointer-events:none}
+.expFaceBack.sigil0{--base:#234a89;--mist:#1893bb;color:#cbf7ff}
+.expFaceBack.sigil1{--base:#4b286f;--mist:#b45cbb}
+.expFaceBack.sigil2{--base:#833544;--mist:#de692f}
+.expCard:focus-visible{outline:3px solid #fff;outline-offset:4px}
+@media(hover:hover){button.expCard:hover .expFaceBack{transform:translateY(-7%) scale(1.07);box-shadow:0 0 2.6cqh #ffc55b}}
+.expCard.lit .expFaceBack,.expCard:active .expFaceBack{box-shadow:0 0 0 1px #ffffda,0 0 2cqh #ffe982,0 0 5cqh #ff8d37;transform:translateY(-5%)}
+.expDeck.dealing .expCard{transition:transform .26s,opacity .25s}
+.expDeck.dealing .chosen{z-index:2}
+.expDeck:is([data-beat="3"],[data-beat="4"],[data-beat="5"]) .expCard:not(.chosen){opacity:0;transform:translateY(15%) scale(.65)}
+.expDeck:is([data-beat="3"],[data-beat="4"],[data-beat="5"]) .chosen{transform:translateX(calc(var(--x)* -113%)) scale(1.09)}
+.expDeck[data-beat="4"] .chosen .expFaceBack{transform:rotateY(180deg);transition:transform .45s ease-in-out}
+.expDeck[data-beat="5"] .chosen .expFaceBack{transform:rotateY(270deg);transition:transform .49s ease-in}
+.expDrawLabel{display:grid;place-items:center;font-size:clamp(13px,min(1.45cqw,5cqh),36px);color:#fff4c8;font-weight:800;letter-spacing:.12em;text-shadow:0 2px 3px #20071e;white-space:nowrap;background:linear-gradient(90deg,transparent,#21122de8 20% 80%,transparent);width:85%;height:2.35em}
+.expWinner{display:grid;place-content:center;position:relative;width:min(23cqw,78cqh);min-height:27cqh;padding:2.7cqh .55em;color:#fff1bc;border:2px solid #fdcf7e;border-radius:2.7cqh;box-shadow:inset 0 0 0 .65cqh #241328,inset 0 0 0 .9cqh #ca9459,0 0 4cqh #f89a3d96,0 1.3cqh 2cqh #15071691;background:radial-gradient(ellipse at 50% 115%,#9f4835a8,transparent 66%),linear-gradient(160deg,#47265f,#181533 54%,#231124);animation:expOpen .4s cubic-bezier(.15,.7,.26,1.25) both}
+.expWinner small{white-space:nowrap;font-size:clamp(10px,min(1.15cqw,4.6cqh),28px);font-weight:700;letter-spacing:.21em;color:#ffdb94;line-height:1.5}
+.expWinner small:before,.expWinner small:after{content:'✦';padding:0 .6em;color:#fff2bc}
+#expCall .expWinner strong{display:block;color:#fff6cd;font-size:clamp(13px,min(4.2cqw,15cqh,calc(19cqw / var(--letters))),96px);font-weight:900;line-height:1.18;overflow-wrap:anywhere;text-shadow:0 .06em #965029,0 0 .4em #ffbc5644}
+@keyframes expOpen{from{opacity:.5;transform:perspective(850px) rotateY(-88deg) scale(.86)}to{opacity:1;transform:none}}
+.stagePaused #expCall *{animation-play-state:paused!important}
+body.lite #expCall *{animation:none;transition:none}
+body.lite #expCall .expDeck .chosen .expFaceBack{transform:none}
+@media(max-aspect-ratio:1/1){
+ .arena-boss .skyline #expCall{width:50%;top:49%;gap:2cqh}
+ .expDeck{--cw:min(12cqw,17cqh)}
+ .expWinner{width:41cqw;min-height:19cqh}
+ #expCall .expWinner strong{font-size:clamp(12px,min(8cqw,calc(35cqw / var(--letters))),44px)}
+ #expCall .expCallActions{flex-direction:row;gap:4px}
+ #expCall .expCallActions .expPick{font-size:clamp(11px,2.55cqw,16px);padding:.38em .58em;min-height:32px}
+ #expCall .expCallActions .ico{display:none}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .arena-boss .skyline #expCall{top:56%;gap:2.6cqh}
+ .expDeck{--cw:min(7.8cqw,23cqh)}
+ #expCall .expPick{font-size:12px;min-height:28px;padding:.32em .7em}
+ .expWinner{width:26cqw;min-height:24cqh}
+}
 .arena.ringMatch.arena-boss .quizArea{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:1.5vh 3.5vw 2vh}
 .arena.ringMatch.arena-boss .quizArea .board.c0{--field:#152946;--deep:#0c1730;--tile:#182e50;--glaze:#466ca350;--edge:#6588b4;--key:#24549b;--team:#8bcdfd;--main:#315d89;--low:#1e405f;--trim:#476789;--soft:#142641;--glow:#70e8ff;box-shadow:none;background:linear-gradient(118deg,#172b46,#0d1831);border-color:#496385;border-radius:1.45vmin;padding:1.65vh 2.05vw 2vh;min-height:0}
 .arena-boss .board .track{margin-top:1.15vh;gap:.45vw}.arena-boss .board .track i{height:clamp(3px,.5vh,7px)}
@@ -60,13 +98,10 @@
  .arena-boss .board.hasArt:not(.reading) .question .read{top:14%;right:2%}
 }
 @media(max-aspect-ratio:1/1){
- #expCall .expCallActions{flex-direction:column;gap:5px}
- #expCall .expCallActions .expPick{min-height:34px;padding-inline:.72em}
  .arena-boss .raidHud{grid-template-columns:minmax(0,1fr) 19% minmax(0,1fr);padding-inline:2.25cqw}
  .arena-boss .expFace{display:none}.expVitals{grid-template-rows:auto 2.6cqh auto;font-size:clamp(11px,2.75cqw,24px)}
  .expDial small{font-size:clamp(10px,2.28cqw,19px)}.expVitals small{font-size:clamp(10px,2.4cqw,18px)}
  .expVitals em{display:none}.arena-boss .expDial{width:96%}
- .arena-boss .skyline #expCall{top:43%;max-width:32%}#expCall strong{font-size:clamp(16px,4.4cqw,32px);padding:.25em .45em}#expCall .expPick{font-size:13px;padding:.3em .7em}
  .arena-boss .qTop{gap:4px;flex-wrap:wrap}.arena-boss .qTop .turn{max-width:100%;font-size:clamp(12px,2.9vw,18px)}
  .arena-boss .board .qTop>div{gap:.4em}.arena-boss .board:not(.hasArt) .answers:not(.count2){height:51%}
  .arena-boss .board .ans{border-radius:2vmin}.arena-boss .board .ans span{font-size:1.08em}
@@ -74,7 +109,6 @@
 @media(max-height:540px) and (orientation:landscape){
  .arena-boss .raidHud{padding-top:1.5cqh}.expVitals{gap:.9cqh}.expVitals small{font-size:10px}
  .arena-boss .expDial{min-height:24cqh}.arena-boss .expDial small{font-size:10px}
- .arena-boss .skyline #expCall{top:55%;gap:1cqh}#expCall strong{font-size:18px}#expCall .expPick{font-size:12px;min-height:0;padding:.33em .7em}
  .arena.ringMatch.arena-boss .quizArea{padding:.9vh 1vw 1.2vh}.arena.ringMatch.arena-boss .quizArea .board.c0{padding:1.2vh 1.7vw 1.7vh}
  .arena-boss .board .qTop{font-size:12px}.arena-boss .qTop .turn{font-size:1em}.arena-boss .board .track{margin-top:.7vh}
  .arena-boss .board .ans span{font-size:1.08em}

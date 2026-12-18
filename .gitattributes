@@ -4,3 +4,7 @@
 *.png binary
 *.icns binary
 *.csv text eol=crlf
+index.html -diff linguist-generated=true
+src/*.min.js -diff linguist-vendored=true
+src/clips.json -diff linguist-generated=true
+src/ring/voices/mandarin.json -diff linguist-generated=true

@@ -17,6 +17,7 @@ function burst(el,side,count=20,big=false,center=null){
  document.body.appendChild(group);
 }
 const paths={
+ gift:'M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9c-1-7-7-8-7-4 0 3 4 4 7 4Zm0 0c1-7 7-8 7-4 0 3-4 4-7 4Z',
  padlock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
  layers:'M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4',
  math:'M3 7h7M6.5 3.5v7M15 7h6M4 15l5 5M4 20l5-5M15 16h6M15 19h6',

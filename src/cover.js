@@ -4,8 +4,7 @@ function celestialDial(){
  return `<svg viewBox="-270 -270 540 540" class="dial" fill="none" stroke="currentColor" stroke-width=".86" aria-hidden="true"><circle r="243"/><circle r="224" stroke-opacity=".54"/><circle r="197" stroke-dasharray="2 6"/><g opacity=".8">${marks}</g><g fill="currentColor">${gems}</g><g opacity=".46"><path d="M0 -243 172 172 -243 0 172 -172 0 243 -172 -172 243 0 -172 172Z"/><path d="M-224 0 0 -224 224 0 0 224Z"/></g></svg>`;
 }
 function cover(){
- if(window.requestIdleCallback)requestIdleCallback(ringStage.warm,{timeout:1450});
- stopGame();stopRolling();mode='classic';pair=null;locked=[false,false];
+ stopGame();stopRolling();mode='classic';pair=null;duelPlayers=null;matchTeams=null;locked=[false,false];
  const faces=coverPair(),direct=usesSeats(bundle?.startMode||'classic'),matching=bundle?.startMode==='pairs';
  const race=racing('multi'),n=questionCount(deck(),S.rules,'multi');
  const drawing=bundle?.startMode==='randomOne';
@@ -18,17 +17,24 @@ function cover(){
  </button>`;
  const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="查看${h.name}的英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||h.spell}</small>${icon('right')}</button>`;
  setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
- <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>课堂竞技场</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
+ <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>群星演武</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
  <div class="coverIntro">${direct?lesson:'<b>八种玩法<span>·</span>三十位英雄<span>·</span>1–12 人同屏</b><p>答对就出招，累计 <strong>3</strong> 次释放大招</p>'}</div>
  <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
- <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
+ <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" data-v="cover" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);
- bindCover($('.cover'));
- // Pre-decode the next set of illustrations while the cover is on screen.
- if(!direct&&!drawing)warmArtwork(Object.values(hallArt).flat());
+ const root=$('.cover');bindCover(root);
+ // Give the visible portraits priority before decoding the next screen.
+ if(window.requestIdleCallback){
+  if(!direct&&!drawing)setTimeout(()=>{
+   if(root.isConnected&&!modal.open)warmArtwork(Object.values(hallArt).flat());
+  },190);
+  setTimeout(()=>{
+   if(root.isConnected&&!modal.open)requestIdleCallback(ringStage.warm);
+  },980);
+ }
 }
 act.cover=cover;
 act.enterGame=()=>{

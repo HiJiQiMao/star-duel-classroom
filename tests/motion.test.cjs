@@ -56,7 +56,7 @@ test('Expanded reading still toggles after a rush miss without accepting stale b
  const env={g,act:{},document:{addEventListener:idle},window:{addEventListener:idle},modal:{open:false},
   mode:'rush',S:{rules:{},teams:[{members:[{}]}]},$:()=>board,compound:()=>false,typeset:String,esc:String,
   matchLabel:()=>'',btn:(_,label,cls,v)=>'serial='+v,idxList:()=>[0],pictureSlot:()=>'',toggleReading:idle};
- vm.runInNewContext(readSource('battle')+'\ngame=g;populateQuestion(g.sides[0]);',env);
+ vm.runInNewContext(readSource('teams')+'\n'+readSource('battle')+'\ngame=g;populateQuestion(g.sides[0]);',env);
  const serial=board.innerHTML.match(/serial=(\d+:\d+)/)[1];
  env.act.readPassage(serial,button);assert.equal(button.textContent,'收起');
  p.log.push({right:false});g.rushPending=0;
@@ -65,6 +65,15 @@ test('Expanded reading still toggles after a rush miss without accepting stale b
  p.stamp++;
  env.act.readPassage(serial,button);assert.equal(button.textContent,'收起');
  assert.equal(p.log.length,1);assert.equal(g.state,'play');
+});
+test('Long choices keep their fitted font sizes when a chaos skill shuffles the expanded panel',()=>{
+ const nodes=['18px','13px','16px'].map(fontSize=>({style:{fontSize}}));
+ const board={querySelectorAll:()=>nodes,classList:{add:idle,contains:()=>false,toggle:idle}};
+ const toggle=vm.runInNewContext(readSource('typography')+'\ntoggleReading',{});
+ toggle(board,true);assert.ok(nodes.every(el=>!el.style.fontSize));
+ [nodes[1],nodes[2]]=[nodes[2],nodes[1]];
+ toggle(board,false);
+ assert.deepEqual(nodes.map(el=>el.style.fontSize),['18px','16px','13px']);
 });
 test('Ring stage pauses CSS animations cleanly and survives undo without Web Animations',()=>{
  const classes=new Set(),sparks=[];
@@ -86,4 +95,61 @@ test('Ring stage pauses CSS animations cleanly and survives undo without Web Ani
  assert.match(fs.readFileSync(path.join(src,'ring.css'),'utf8'),/\.stagePaused \.ashCloud i[^{}]*\{animation-play-state:paused/);
  theatre.freeze(false);assert.ok(!classes.has('stagePaused'));
  theatre.freeze(true);theatre.rewind();theatre.freeze(false);assert.equal(sparks.length,0);
+});
+test('Expedition undo restores only normal counters and resets the returning hero',()=>{
+ const picks=[],env={act:{},theatre:{restoreAttacks:(side,count)=>picks[side]=count},getScores:idle};
+ const undo=vm.runInNewContext(readSource('boss')+'\nbossQuestion=bossPause=()=>{};undoBoss',env);
+ const g={boss:{max:100,left:40,roll:{}},sides:[{log:[{},{damage:10},{},{},{}]}],
+  moves:[true,false,true,undefined,false].map(counter=>({counter,used:[],last:-1}))};
+ // Undo an enraged counter, a skip, a normal counter and a successful hit.
+ for(const expected of [2,2,1,1]){
+  undo(g);assert.deepEqual(picks,[0,expected]);
+ }
+ assert.equal(g.boss.left,50);
+});
+test('Undo and replay keep each fighter on the same skill in full and lightweight modes',()=>{
+ for(const lite of [false,true]){
+  const tags=[0,1].map(()=>({style:{}})),canvas={getContext:()=>({})};
+  const timers=new Map();
+  let now=100,id=0;
+  const env={act:{},window:{addEventListener:idle},document:{addEventListener:idle},
+   performance:{now:()=>now},requestAnimationFrame:()=>1,cancelAnimationFrame:idle,
+   setTimeout:(fn,delay)=>{timers.set(++id,{fn,delay});return id},clearTimeout:i=>timers.delete(i),
+   $:sel=>sel.startsWith('#shout')?tags[Number(sel.slice(-1))]:canvas,$$:()=>[],
+   actors:{design:()=>({k:{},id:26})},S:{rules:{stageStyle:'ring',pace:1}},
+   lowFX:()=>lite,usesSeats:()=>false,createUltimateMoves:()=>({start:idle}),
+   cinema:{sound:idle},specialAudio:idle,highlights:{clash:idle}};
+  const skills=fs.readFileSync(path.join(src,'skills.json'),'utf8');
+  const {ringStage,theatre,undoAnswer,recordAnswer}=vm.runInNewContext(
+   readSource('choreography').replace('@SKILLS@',skills)+'\n'+readSource('ring')+'\n'+readSource('theatre')+
+   '\n'+readSource('battle')+'\n({ringStage,theatre,undoAnswer,recordAnswer})',env);
+  ringStage.enter=s=>{
+   s.root={classList:{add:idle,remove:idle}};
+   s.units.forEach(a=>Object.assign(a,{n:0,attacks:0,handDrawn:a.hero.id}));
+  };
+  ringStage.leave=idle;
+  theatre.mount([{id:'nova26'},{id:'nova26'}]);
+  const sides=[0,1].map(i=>({i,log:[],hits:0,score:0,chain:0,best:0}));
+  const hit=i=>{
+   const p=sides[i],ult=(p.hits+1)%3===0;
+   recordAnswer(p,{right:true,gain:ult?20:10});theatre.strikeAt(i,ult,now);
+   assert.equal(tags[i].style.opacity,'1');
+   return tags[i].textContent;
+  };
+  const undo=i=>{theatre.freeze(true);theatre.rewind();undoAnswer(sides[i]);theatre.freeze(false)};
+  const names=JSON.parse(skills).nova26.skills.map(s=>s.name);
+  assert.equal(hit(1),names[0]);
+  for(const slot of [0,1,4,2,3,4,0]){
+   assert.equal(hit(0),names[slot]);const score=sides[0].score;
+   undo(0);assert.equal(timers.size,0);assert.equal(tags[0].style.opacity,'');
+   assert.equal(hit(0),names[slot]);assert.equal(sides[0].score,score);
+  }
+  recordAnswer(sides[0],{right:false,gain:0});undo(0);
+  assert.equal(hit(0),names[1]);assert.equal(hit(1),names[1]);
+  now+=150;theatre.freeze(true);assert.equal(timers.size,0);
+  now+=1000;theatre.freeze(false);assert.equal(timers.size,2);
+  for(const t of [...timers.values()]){assert.equal(t.delay,(lite?760:1160)-150);t.fn()}
+  assert.equal(timers.size,0);assert.ok(tags.every(t=>t.style.opacity===''));
+  hit(0);theatre.clear();assert.equal(timers.size,0);
+ }
 });

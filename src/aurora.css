@@ -94,6 +94,8 @@ body.riverActive :is(#stars,#landscape){display:none}
  .cover .novaLogo strong{font-size:.9em;white-space:nowrap}
  .cover .topbar .coverCommands .hypeButton{font-size:12px}
  .hall .dock.hallDock,.partyLobby .dock{width:99%;display:grid;grid-template-columns:repeat(6,1fr);height:8vh;min-height:54px;padding-block:1px;place-items:stretch}
+ .partyLobby .dock{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .partyLobby.singleRollLobby .dock{grid-template-columns:repeat(4,minmax(0,1fr))}
  .partyLobby .dock{grid-template-columns:repeat(5,1fr)}
  .partyLobby.singleRollLobby .dock{grid-template-columns:repeat(4,1fr)}
  .hall .dock.hallDock button,.partyLobby .dock button{min-width:0;padding-inline:0;gap:.4em;min-height:40px}

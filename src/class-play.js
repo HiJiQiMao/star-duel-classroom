@@ -20,14 +20,15 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   return actions;
  }
  function seatInfo(){
-  const chosen=current();
+  const chosen=current(),present=new Set(presentNames(chosen));
   $('#seatTarget').textContent=`按入座顺序点选 · ${picked.length} / ${take} 人`;
   $$('#classStudents button').forEach((b,i)=>{
    const n=picked.indexOf(i);
-   b.setAttribute('aria-pressed',String(n>=0));b.textContent=(n>=0?(n+1)+'P · ':'')+chosen.people[i];
+   b.disabled=!present.has(chosen.people[i]);
+   b.setAttribute('aria-pressed',String(n>=0));b.textContent=(n>=0?(n+1)+'P · ':'')+chosen.people[i]+(b.disabled?' · 已排除':'');
   });
   $('[data-do=classUse]').disabled=picked.length!==take;
-  $('[data-do=chooseSample]').disabled=take>chosen.people.length;
+  $('[data-do=chooseSample]').disabled=take>present.size;
  }
  act.selectOne=v=>{
   const n=picked.indexOf(+v);
@@ -36,33 +37,38 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   else picked.push(+v);
   seatInfo();
  };
- act.chooseSample=()=>{picked.splice(0,picked.length,...shuffle(idxList(current().people.length)).slice(0,take));seatInfo()};
+ act.chooseSample=()=>{
+  const c=current(),present=new Set(presentNames(c));
+  picked.splice(0,picked.length,...shuffle(idxList(c.people.length).filter(i=>present.has(c.people[i]))).slice(0,take));seatInfo();
+ };
  act.resetPick=()=>{picked.length=0;seatInfo()};
  act.classUse=what=>{
   const chosen=current();if(!chosen)return;
   const names=chosen.people;
   if(what==='solo'){
    const grid=$('#classStudents');
-   grid.innerHTML=names.map((person,i)=>btn('selectOne',esc(person),'sm',i)).join('');
+   const present=new Set(presentNames(chosen));
+   grid.innerHTML=names.map((person,i)=>present.has(person)?btn('selectOne',esc(person),'sm',i):btn('selectOne',esc(person)+' · 已排除','sm',i,'disabled')).join('');
    $('#classHint').textContent='点一位同学作为本局选手，与星核守卫对战。';
    $('[data-do=classUse]').disabled=true;
    act.selectOne=v=>{
-    setup.student=names[+v];
+    setup.student=names[+v];setup.studentClass=chosen.id;
     S.lastClass=chosen.id;save();cancel();say('本局选手 · '+setup.student);
    };
    return;
   }
   if(what==='seats'){
    if(picked.length!==take)return;
-   picked.forEach((i,j)=>{party[j].name=names[i];if(!quick)redrawSeat(j)});
+   picked.forEach((i,j)=>{party[j].name=names[i];party[j].classId=chosen.id;if(!quick)redrawSeat(j)});
    S.lastClass=chosen.id;save();cancel();return say('已按选择顺序入座');
   }
   if(what==='teams'){
-   if(names.length<2||names.length>120)return say('分队支持 2 至 120 人，请选择其他班级');
+   const present=presentNames(chosen);
+   if(present.length<2||present.length>120)return say('分队需要 2 至 120 位在场同学，请检查排除名单或选择其他班级');
    if(!teams){rosters=copy(S.teams);quickTeams=quick}
    S.lastClass=chosen.id;save();dispose();
    if(quick)dismiss();
-   spreadTeams(names.map((name,i)=>({name,face:i%faces.length})));
+   spreadTeams(present.map((name,i)=>({name,face:i%faces.length})),chosen.id);
    return;
   }
   const old=rollData(),single=what==='select'?(old.single||names.length===1):what==='one'||what==='quick'&&setup.id==='randomOne'||what==='draw'&&old.single;
@@ -71,6 +77,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   if(prev)prev.progress={used:old.used,round:old.round,absent:old.absent};
   S.roll={...defaultRoll(),...chosen.progress,type:'names',names:names.join('\n'),classId:chosen.id,classTitle:chosen.label,single};
   try{rollStatus(S.roll)}catch{S.roll=old;return say('本班可参加人数不足，请先在单人点名中调整排除名单')}
+  rememberNumbers(old);
   S.lastClass=chosen.id;pair=null;pairCounted=false;save();dispose();dismiss();
   if(what==='select'){hall();return say('已切换到「'+chosen.label+'」')}
   if(quick){renderLaunch();say(chosen.label+' · 已用于点名')}else drawRoom();

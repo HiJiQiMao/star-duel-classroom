@@ -64,6 +64,7 @@ function packDialog(back){
   const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
   const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
   if(checked('withClasses'))data.roster=rosterFields(S);
+  if(!asJSON)data.scope=full?'all':'one';
   if(full)data.library={...bankFields(S),current:selected.id||S.current};
   else{
    const single={...(mode==='pairs'?pairedDeck(selected):selected),id:uid()};

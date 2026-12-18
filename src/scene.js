@@ -20,7 +20,7 @@ function introBeat(g,n){
  digit.textContent=n||'FIGHT!';
  box.dataset.beat=n;
  if(!n)g.fightCue=true;
- rally.call(n?16-n:0);
+ rally.call(n?16-n:0,!n&&g.chaos?.opening&&g.chaos.pool.length>1?'选取技能':undefined);
  if(n&&n<3)play('tick');
  if(lowFX())return;
  move(digit,[{transform:'scale(1.67)',opacity:.18},{transform:'scale(.92)',opacity:1,offset:.32},{transform:'scale(1.04)',offset:.58},{transform:'scale(1)'}],365);

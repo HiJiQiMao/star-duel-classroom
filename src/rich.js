@@ -27,7 +27,8 @@ function isRight(q,value){
 }
 // Only generate the markup below. No evaluation or HTML from imported cells.
 const mathCache=new Map();
-const mathSymbols=new Map([['times','×'],['div','÷'],['pi','π'],['pm','±'],['le','≤'],['ge','≥'],['ne','≠'],['cdot','·']]);
+const mathSymbols=new Map([['times','×'],['div','÷'],['pi','π'],['pm','±'],['le','≤'],['ge','≥'],['ne','≠'],['cdot','·'],
+ ['leq','≤'],['geq','≥'],['neq','≠'],['approx','≈'],['infty','∞'],['angle','∠'],['triangle','△'],['circ','°'],['alpha','α'],['beta','β'],['theta','θ'],['Delta','Δ']]);
 function typeset(value){
  const s=String(value??'');
  if(!/[\\^_]/.test(s))return esc(s);
@@ -46,12 +47,14 @@ function typeset(value){
    const c=s[i++];
    if(c==='\\'){
     const cmd=s.slice(i).match(/^[a-zA-Z]+/)?.[0]||'';i+=cmd.length;
-    if(cmd==='frac')html+='<span class="mFrac"><b>'+arg(depth)+'</b><b>'+arg(depth)+'</b></span>';
+    if(cmd==='frac'||cmd==='dfrac'||cmd==='tfrac')html+='<span class="mFrac"><b>'+arg(depth)+'</b><b>'+arg(depth)+'</b></span>';
     else if(cmd==='sqrt')html+='<span class="mRoot">√<b>'+arg(depth)+'</b></span>';
     else html+=mathSymbols.get(cmd)||esc(c+cmd);
    }else if((c==='^'||c==='_')&&(s[i]==='{'||/\d/.test(s[i]||''))){
     const tag=c==='^'?'sup':'sub';
-    html+='<'+tag+'>'+(s[i]==='{'?arg(depth):esc(s[i++]))+'</'+tag+'>';
+    const digits=s.slice(i).match(/^\d+/)?.[0];
+    if(digits)i+=digits.length;
+    html+='<'+tag+'>'+(digits||arg(depth))+'</'+tag+'>';
    }else html+=esc(c);
   }
   return html;
@@ -110,9 +113,10 @@ function reportArt(q,r){
 }
 function inputPanel(q,p,practiceMode=false){
  const number=q.kind==='数字填空',ordered=q.kind==='排序题',disabled=!practiceMode&&mode==='solo'&&p.i===1;
+ const hints=practiceMode||mode==='multi'||disabled?'ABCD':keys[p.i];
  const key=(label,v,style='')=>`<button class="mixKey ${style}" data-do="${practiceMode?'practiceInput':'mixInput'}" data-v="${p.i}:${v}:${p.stamp}" ${disabled?'disabled':''}>${label}</button>`;
  const body=number?['1','2','3','4','5','6','7','8','9','-','0','.'].map(x=>key(x,x)).join(''):
-  q.options.map((x,j)=>key('<kbd>'+('ABCD'[j])+'</kbd><span>'+typeset(x)+'</span>',j,'mixChoice')).join('');
+  q.options.map((x,j)=>key('<kbd data-hint="'+hints[j]+'">'+hints[j]+'</kbd><span>'+typeset(x)+'</span>',j,'mixChoice')).join('');
  return `<div class="mixInput ${number?'digits':''}"><div class="mixKeys">${body}</div><div class="mixBar"><output>${number?'输入数字':ordered?'依次点选':'可选多项'}</output>${number?key('手写','pen','penToggle'):''}${key(number?'⌫':'重选','clear')}${key('提交','ok','mixOK')}</div></div>`;
 }
 function pickInput(q,p,key,root){
@@ -139,10 +143,12 @@ function pickInput(q,p,key,root){
   const pos=a.indexOf(+key);if(pos<0)a.push(+key);else a.splice(pos,1);
  }
  const out=root.querySelector('output');
- out.textContent=number?a.join('')||'输入数字':a.map(j=>'ABCD'[j]).join(ordered?' → ':' + ')||(ordered?'依次点选':'可选多项');
- root.querySelectorAll('.mixChoice').forEach((b,j)=>{
+ const choices=root.querySelectorAll('.mixChoice');
+ const hint=j=>choices[j]?.firstElementChild?.dataset?.hint||'ABCD'[j];
+ out.textContent=number?a.join('')||'输入数字':a.map(hint).join(ordered?' → ':' + ')||(ordered?'依次点选':'可选多项');
+ choices.forEach((b,j)=>{
   const index=a.indexOf(j);b.classList.toggle('marked',index>=0);
-  b.firstElementChild.textContent=ordered&&index>=0?index+1:'ABCD'[j];
+  b.firstElementChild.textContent=ordered&&index>=0?index+1:hint(j);
  });
 }
 function lockInput(root,q,conceal){
@@ -221,7 +227,7 @@ function togglePad(root,p){
  if(p.pad){
   p.pad.clear();p.pad=null;grid.hidden=false;root.querySelector('.inkRow').remove();toggle.textContent='手写';return;
  }
- readDigit??=prepareDigits();
+ if(!readDigit)readDigit=prepareDigits();
  grid.hidden=true;toggle.textContent='键盘';
  const wrap=document.createElement('div');wrap.className='inkRow';
  wrap.innerHTML='<canvas aria-label="每次写一个数字"></canvas><div><small>每次写一位</small><button type="button" class="mixKey">写入</button></div>';

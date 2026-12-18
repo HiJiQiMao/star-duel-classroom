@@ -1,10 +1,26 @@
-# 星穹对决 · NOVA 5.4.2
+# 星穹对决 NOVA 5.5.0 · 群星演武
 
-**[点击进入游戏](https://hijiqimao.github.io/star-duel-classroom/)**　手机、iPad 和电脑均可用浏览器打开，无需安装。
+## 5.5.0 更新公告
+
+这次重做了 30 位英雄的动画，新增了觉醒乱斗、团队车轮战和答题五子棋。老师可以组织全班分组打擂台，赛后查看个人榜和团队榜，还能用幸运转盘抽奖。
+
+写实和卡通两种画风可以自由切换，新增离线中文播报。升级前，建议先导出原来的题库和班级名单。
+
+**[在线试玩](https://hijiqimao.github.io/star-duel-classroom/)** · [使用说明](使用说明.txt)
+
+手机、iPad 和电脑均可用浏览器打开，无需安装。没有网络时，下载本仓库的 `index.html`，用浏览器打开即可。
 
 <a href="https://hijiqimao.github.io/star-duel-classroom/"><img src="在线游戏二维码.png" width="196" height="196" alt="扫码打开星穹对决网页版"></a>
 
 [查看二维码原图](在线游戏二维码.png) · 复制网址发给老师或学生　https://hijiqimao.github.io/star-duel-classroom/
+
+## 群星演武怎么玩
+
+- **觉醒乱斗**　开局选技能卡。可以用「绝对零度」冻结对手 3 秒，也可以用「天眼排错」排除错误选项。老师可设置可选技能和补给间隔。
+- **团队争霸 → 团队车轮战**　全班分成 2 到 8 组，队员轮流上场。可开启队友求助和随机宝箱。
+- **娱乐模式 → 五子棋**　答对一题落一子，每答对三题可连落两子，先连成五子的一方获胜。
+
+旧版资料可在原游戏中导出为 JSON 课件，再到新版「题库 → 导入课件」导入。带有学生姓名的课件请妥善保管，避免公开分享。
 
 ## 5.4.2 课堂答题与兼容性修复
 
@@ -87,7 +103,7 @@
 
 [在线玩](https://hijiqimao.github.io/star-duel-classroom/) · [查看发布记录](https://github.com/HiJiQiMao/star-duel-classroom/releases)
 
-下表列出的是 **5.2 版**下载包，不包含 5.3.1 的启动密码功能。
+当前 **5.5.0 群星演武** 可直接[在线试玩](https://hijiqimao.github.io/star-duel-classroom/)或下载仓库根目录的 `index.html`。下表仅保留旧版 **5.2** 下载包。
 
 | 选择版本 | 下载后怎么打开 |
 | --- | --- |
@@ -353,7 +369,7 @@ Three.js 许可见 `licenses/Three.txt`。
 | 什么时候用 | 命令 | 结果 |
 | --- | --- | --- |
 | 日常改动和预览 | `npm run dev` | 只更新并测试 `dist/index.html`。打开它查看改动，原有交付文件保持不变。 |
-| 单独打包 Win7 兼容版 | `npm run win7` | 先构建并测试预览，再生成 `release/StarDuel-Windows7-x86.zip`，同名文件保留。 |
+| 单独打包 Win7 兼容版 | `npm run win7` | 先构建并测试预览，再在 `release/` 生成带版本号的 Win7 兼容版压缩包，同名文件保留。 |
 | 更新工程内的正式网页 | `npm run check` | 重建并测试工程根目录的 `index.html`。在源码交付目录内运行时，外层启动程序会打开更新后的网页。 |
 | 单独交付源码版 | `npm run release:source` | 从开发仓库中复制 Git 跟踪的文件，在副本内构建并测试。结果位于 `release/`，同名旧包会保留。 |
 

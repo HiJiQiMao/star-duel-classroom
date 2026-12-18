@@ -115,9 +115,10 @@ function classProfile(s,id,host){
  for(const c of s.classes||[]){
   const playing=s.roll?.classId===c.id,p=playing?s.roll:c.progress;
   if(!p)continue;
-  const ids=names=>names.map(n=>{
-   const i=c.people.indexOf(n);
-   if(i>=0)return i;
+  const positions=new Map(c.people.map((name,i)=>[name,i]));
+  const ids=names=>(Array.isArray(names)?names:[]).map(n=>{
+   const i=positions.get(n);
+   if(i!==undefined)return i;
    const key=norm(n);
    return c.people.findIndex(name=>norm(name)===key);
   }).filter(i=>i>=0);

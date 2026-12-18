@@ -119,19 +119,23 @@ function wireCreator(raw,images,onChange,setLoading){
   setLoading(true);const status=$('#validation');
   try{
    const needed=new Map();
-   for(const row of prepareRows(parseText(raw.value)).list)if(row[7])needed.set(norm(row[7]),row[7]);
+   for(const row of prepareRows(parseText(raw.value)).list)if(row[7]){
+    const key=norm(row[7]);
+    if(!needed.has(key))needed.set(key,new Set());
+    needed.get(key).add(row[7]);
+   }
    if(!needed.size)throw Error('请先在表格第 H 列填图片文件名，再导入表格');
    const found=new Map();let size=0;
    for(const file of files){
-    const name=needed.get(norm(file.name));if(!name)continue;
-    if(found.has(name))throw Error('文件重名，请检查 '+name);
+    const name=norm(file.name);if(!needed.has(name))continue;
+    if(found.has(name))throw Error('文件重名，请检查 '+file.name);
     status.textContent=`正在处理题图 ${found.size+1} / ${needed.size}`;
     const data=await importPicture(file);if(!batch.isConnected)return;
-    if((size+=data.length)>48*1024*1024)throw Error('题图过多，请分成多个题库');
+    if((size+=data.length*needed.get(name).size)>48*1024*1024)throw Error('题图过多，请分成多个题库');
     found.set(name,data);
    }
    if(!found.size)throw Error('没有匹配的文件，请核对第 H 列文件名和后缀');
-   for(const [name,data] of found)images[name]=data;
+   for(const [key,data] of found)for(const name of needed.get(key))images[name]=data;
    onChange();say('成功匹配 '+found.size+' 张题图');
   }catch(e){if(batch.isConnected){raw.oninput();say(e.message,5000)}}
   finally{if(batch.isConnected)setLoading(false)}

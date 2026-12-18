@@ -36,6 +36,6 @@ body:not(.lite) .arena .skyline .match-banner{animation:scoreRibbon 1s both}
 .arena .skyline .match-banner.reversal.dash-call{width:min(23vw,38vh);top:30%;left:37%}
 .arena .skyline .match-banner.reversal.dash-call.c1{left:63%}
 .arena .skyline .match-banner.reversal.dash-call .match-rush b{font-size:min(3.5vw,5.15vh)}
-.arena.ringMatch .skyline .match-banner.collision{width:min(23vw,38vh);top:25%}
-.arena.ringMatch .skyline .match-banner.collision .match-rush b{font-size:min(3.45vw,5.1vh)}
+.arena.ringMatch .skyline .match-banner.collision{width:min(19vw,30vh);top:74%}
+.arena.ringMatch .skyline .match-banner.collision .match-rush b{font-size:min(2.33vw,3.38vh)}
 @media(max-aspect-ratio:3/2){.arena .skyline .match-banner.reversal.dash-call{left:30%}.arena .skyline .match-banner.reversal.dash-call.c1{left:70%}}

@@ -1,54 +1,133 @@
-// Short studio-processed local samples. A single announcer handles both teams.
-// A pair of almost simultaneous taps shares one voice. Neither tap is dropped by scoring.
+// One channel for short game announcements. Only requested lines are decoded.
+// No player names leave the device. The local speech service is optional.
 const rally=(()=>{
- const clips=@CALLS@,decoded=new Map();
+ const clips=@CALLS@,zh=@MANDARIN@,decoded=new Map();
  const captions=['FIGHT!','FIRST BLOOD','DOUBLE KILL','TRIPLE KILL','QUADRA KILL','PENTA KILL','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE','PERFECT','K.O.','VICTORY'];
- let source=null,pending=null,timer=0,epoch=0,last=-5000,level=-1;
- const active=()=>S.hype===true&&S.sound&&!document.hidden&&!readingAloud;
- function decode(i){
-  if(!ac||!clips[i])return Promise.resolve(null);
-  if(!decoded.has(i))decoded.set(i,ac.decodeAudioData(base64Bytes(clips[i]).buffer).catch(()=>null));
-  return decoded.get(i);
+ const phrases=['开战','率先得分','两连击','三连击','四连击','五连击','势不可挡','乘胜追击','所向披靡','无人能挡','完美连击','一举制胜','胜利','三','二','一','必杀技'];
+ const lang=()=>S.announcer==='off'?'off':S.announcer==='en'?'en':'zh';
+ const active=()=>lang()!=='off'&&S.sound&&!document.hidden&&!readingAloud&&!wordPending&&!document.getElementById('lockedGate')&&game?.state!=='paused';
+ let current=null,pending=null,epoch=0,timer=0,watch=0,localVoice,first=false;
+ function voice(){
+  if(localVoice!==undefined)return localVoice;
+  try{
+   const list=window.speechSynthesis.getVoices().filter(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang));
+   localVoice=list.find(v=>v.default)||list[0]||null;
+  }catch{localVoice=null}
+  return localVoice;
  }
- // Clips 13–15 count down. Clip 16 is the shared ultimate, separate from the streak.
- const ultimate=16;
- function stop(){
-  ++epoch;clearTimeout(timer);pending=null;level=-1;last=-5000;
-  if(source){try{source.stop()}catch{}source=null;syncMix()}
- }
- function call(i){
-  if(!active()||game?.state==='paused')return;
-  unlock();if(!ac||!effectBus)return;
-  const at=performance.now();
-  const beat=i===0||(i>=13&&i<=15),end=i===11||i===12;
-  // A beat may interrupt the previous number (including an early skip).
-  // Never stack simultaneous casts, and let a result supersede a cast.
-  if(!beat&&!end){
-   if(source&&(level===ultimate||(at-last<500&&i<=level)))return;
-   if(pending!=null&&i<=pending)return;
+ try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{localVoice=undefined})}catch{}
+ const hasLine=key=>Object.prototype.hasOwnProperty.call(zh,key);
+ function decode(key){
+  if(decoded.has(key)){
+   const old=decoded.get(key);decoded.delete(key);decoded.set(key,old);return old;
   }
-  pending=i;clearTimeout(timer);
-  const promise=decode(i),token=++epoch;
-  timer=setTimeout(async()=>{
-   const buf=await promise;
-   if(token!==epoch)return;
-   pending=null;
-   if((beat&&i!==0&&performance.now()-at>390)||!buf||!active()||game?.state==='paused')return;
-   if(source)try{source.stop()}catch{}
-   const s=ac.createBufferSource(),g=ac.createGain();
-   s.buffer=buf;source=s;last=performance.now();level=i;
-   g.gain.value=.95;s.connect(g);g.connect(effectBus);
-   s.onended=()=>{if(source===s){source=null;level=-1;syncMix()}s.disconnect();g.disconnect()};
-   syncMix();s.start();
-  },beat?0:58);
+  const data=typeof key==='number'?clips[key]:hasLine(key)?zh[key]:null;
+  if(!data||!ac)return Promise.resolve(null);
+  try{
+   const job=ac.decodeAudioData(base64Bytes(data).buffer).catch(()=>{if(decoded.get(key)===job)decoded.delete(key);return null});
+   decoded.set(key,job);
+   if(decoded.size>24)decoded.delete(decoded.keys().next().value);
+   return job;
+  }catch{return Promise.resolve(null)}
+ }
+ function finish(entry){
+  if(entry!==current)return;
+  current=null;clearTimeout(watch);syncMix();
+ }
+ function silence(){
+  const old=current;if(!old)return;
+  current=null;clearTimeout(watch);
+  if(old.tts){
+   old.tts.onend=old.tts.onerror=null;
+   try{window.speechSynthesis.cancel()}catch{}
+  }else if(old.node){
+   try{
+    const t=ac.currentTime;
+    old.gain.gain.setTargetAtTime(0,t,.004);
+    old.node.stop(t+.018);
+   }catch{}
+  }
+  syncMix();
+ }
+ function stop(){
+  ++epoch;clearTimeout(timer);pending=null;silence();
+ }
+ function speechFailed(entry){
+  if(current!==entry)return;
+  silence();
+  if(entry.id===epoch&&hasLine(entry.fallback)&&performance.now()-entry.at<2300)
+   request(entry.fallback,entry.priority,0);
+ }
+ function present(entry,buf){
+  if(entry.id!==epoch)return;
+  pending=null;
+  if(!active()||performance.now()-entry.at>entry.ttl)return;
+  silence();
+  entry.started=performance.now();current=entry;
+  try{
+   if(entry.voice){
+    const u=entry.tts=new SpeechSynthesisUtterance(entry.text);
+    u.voice=entry.voice;u.lang=entry.voice.lang;u.volume=.9;u.rate=1.08;
+    u.onend=()=>finish(entry);
+    u.onerror=()=>speechFailed(entry);
+    u.onstart=()=>{
+     if(current!==entry)return;
+     clearTimeout(watch);
+     watch=setTimeout(()=>{if(current===entry)silence()},Math.min(7600,1550+entry.text.length*300));
+    };
+    watch=setTimeout(()=>speechFailed(entry),1500);
+    syncMix();window.speechSynthesis.speak(u);
+   }else{
+    if(!buf)return finish(entry);
+    const s=entry.node=ac.createBufferSource(),g=entry.gain=ac.createGain();
+    s.buffer=buf;g.gain.value=typeof entry.key==='number'?.95:1.04;
+    s.connect(g);g.connect(effectBus);
+    s.onended=()=>{s.disconnect();g.disconnect();finish(entry)};
+    syncMix();s.start();
+   }
+  }catch{if(entry.voice)speechFailed(entry);else finish(entry)}
+ }
+ function request(key,priority,delay=45,ttl=550,local=null,fallback=null){
+  if(!active()||key==null)return;
+  const now=performance.now();
+  if(pending&&priority<pending.priority)return;
+  if(current&&priority<6&&priority<=current.priority&&now-current.started<Math.min(1200,priority>=4?560:850))return;
+  if(current?.key===key&&now-current.started<620&&priority<6)return;
+  if(!local){unlock();if(!ac||!effectBus)return}
+  const entry={id:++epoch,at:now,key,priority,voice:local,text:key,ttl,fallback};
+  pending=entry;clearTimeout(timer);
+  // Coalesce simultaneous inputs before allocating a decoder.
+  timer=setTimeout(()=>{
+   if(entry.id!==epoch)return;
+   if(local)present(entry,null);else decode(key).then(buf=>present(entry,buf));
+  },delay);
+ }
+ function cue(key,priority=4,text=''){
+  if(!active())return;
+  const local=text&&voice();
+  if(local)request(String(text).slice(0,34),priority,42,680,local,key);
+  else if(hasLine(key))request(key,priority);
+ }
+ function call(i,custom){
+  if(!S.hype||!active())return;
+  const beat=i===0||i>=13&&i<=15,end=i===11||i===12;
+  const key=lang()==='en'?i:custom&&hasLine(custom)?custom:phrases[i];
+  request(key,end?8:beat?6:i===16?3:1,beat?0:55,beat?370:610);
+ }
+ function countdown(){
+  first=false;
+  if(!S.hype||!active())return;
+  unlock();
+  if(ac)for(const id of [13,14,15,0])decode(lang()==='en'?id:phrases[id]);
  }
  function streak(n){return n<1?0:n<=5?n:6+(n-6)%5}
- function report(i,n,cast=false){
+ function report(i,n,cast=false,skill=''){
   if(!S.hype||!n)return;
   const id=streak(n);
   const el=$('#streak'+i);
   if(el){
-   el.innerHTML=`<b>${n}</b><span>${captions[id]}<small>连对 ${n} 题</small></span>`;
+   const caption=lang()==='en'?captions[id]:(id===1?'答对了':phrases[id]);
+   el.innerHTML=`<b>${n}</b><span>${caption}<small>连对 ${n} 题</small></span>`;
    el.getAnimations?.().forEach(a=>a.cancel());
    el.animate?.(lowFX()?[{opacity:1},{opacity:1}]:[
     {opacity:0,transform:`translateX(${i?50:-50}%) scale(1.6)`},
@@ -58,10 +137,11 @@ const rally=(()=>{
     {opacity:0,transform:'translateY(-10%)'}
    ],{duration:Math.min(1300,(n%3?895:1280)*Math.min(1,S.rules.pace)),easing:'ease-out'});
   }
-  call(cast?ultimate:id);
+  if(!first||n>1||cast)call(cast?16:id,skill);
+  first=true;
  }
  function button(){
-  return `<button type="button" class="btn toolbar-btn hypeButton" data-do="hype" aria-pressed="${!!S.hype}" title="劲爆模式 · 倒计时、连对与大招英文播报" aria-label="劲爆模式">${icon('flame')}<span>劲爆模式</span><i></i></button>`;
+  return `<button type="button" class="btn toolbar-btn hypeButton" data-do="hype" aria-pressed="${!!S.hype}" title="劲爆模式 · 倒计时、连对与大招" aria-label="劲爆模式">${icon('flame')}<span>劲爆模式</span><i></i></button>`;
  }
  function apply(){
   document.body.classList.toggle('hype',!!S.hype);
@@ -73,10 +153,10 @@ const rally=(()=>{
  act.hype=()=>{
   S.hype=!S.hype;apply();playCue(S.hype?'hypeOn':'hypeOff');save();
   if(S.hype){
-   call(0);
-   say(S.sound?'劲爆模式已开 · 倒计时、连对和大招英文播报':'劲爆模式已开 · 打开音效可听英文播报',1500);
+   request(lang()==='en'?0:'开战',1,0);
+   say(!S.sound?'劲爆模式已开 · 音效已静音':lang()==='off'?'劲爆模式已开 · 播报已关闭':'劲爆模式已开 · '+(lang()==='en'?'英文':'中文')+'战斗播报',1500);
   }else say('劲爆模式已关',900);
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {call,report,stop,apply,button,streak,cast:()=>call(ultimate),speaking:()=>!!source};
+ return {call,report,stop,apply,button,streak,cue,countdown,lang,cast:()=>call(16),speaking:()=>!!current};
 })();

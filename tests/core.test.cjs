@@ -13,9 +13,11 @@ const source=html.split('<script id="engine">')[1].split('</script>')[0];
 const idle=()=>{};
 const mock={textContent:'null',getContext:()=>({}),addEventListener:idle};
 const context={window:{addEventListener:idle},document:{querySelector:()=>mock,addEventListener:idle},localStorage:{getItem:()=>null},XLSX,TextDecoder};
+const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<]+)<\/i>/g),m=>[m[1],{textContent:m[2]}]));
+context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossReel,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -79,6 +81,28 @@ test('Material questions survive editor, text, drawing and portable storage at t
   assert.throws(verify);list[i][j]=old;
  }
 });
+test('Imported numbered ABCD questions keep the answer column and report spreadsheet coordinates',()=>{
+ const header=['序号','题目','A选项','B选项','C选项','D选项','答案（正确选项）','解析'];
+ const rows=[header,['1','题甲','甲','乙','丙','丁','C','解析甲'],['2','题乙','甲','乙','丙','丁','B'],['3','题丙','甲','乙','【Excel 公式未计算】','丁','B']];
+ const review={issues:[]},got=prepareRows(rows,true,true,review);
+ assert.equal(got.list.length,2);
+ assert.deepEqual(json(got.list[0]),['题甲','丙','甲','乙','丁','解析甲']);
+ assert.equal(got.list[1][1],'乙');
+ assert.match(review.issues[0].message,/第 4 行 · E 列公式/);
+ assert.deepEqual(review.issues[0].row,rows[3]);assert.deepEqual(review.header,header);
+ assert.equal(api.prepImportKind([['student','学生'],['name','姓名'],['water','水']]),'q');
+ assert.equal(api.prepImportKind([['apple','苹果'],['student','学生']]),'q');
+});
+test('Excel cached results work. Uncomputed and error cells go to review without losing valid rows',()=>{
+ const book=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([api.columns,['题甲','6','3'],['题乙','7','2'],['题丙','9','8'],['题丁','3','4']]);
+ ws.B2={t:'n',f:'SQRT(16)+2',v:6};ws.C3={t:'n',f:'8+9'};ws.B4={t:'e',v:7,f:'1/0'};
+ XLSX.utils.book_append_sheet(book,ws,'题库');
+ const bytes=new Uint8Array(XLSX.write(book,{type:'array',bookType:'xlsx'}));
+ const review={issues:[]},got=prepareRows(api.readLocalFile({name:'公式.xlsx'},bytes),true,true,review);
+ assert.deepEqual(json(got.list.map(r=>r.slice(0,2))),[['题甲','6'],['题丁','3']]);
+ assert.deepEqual(review.issues.map(x=>x.line),[3,4]);
+ assert.match(api.typeset('\\dfrac{\\sqrt{16}}{x^10}'),/mFrac.*mRoot.*<sup>10<\/sup>/);
+});
 test('An A answer and B distractor stay data through Excel import, editing and save',()=>{
  const rows=[['第一个字母','A','B','C','D','A'],['第二个字母','B','A','C','D','B'],['第三个字母','C','B','A','D','C']];
  const workbook=XLSX.utils.book_new();
@@ -138,6 +162,20 @@ test('Library uses known subject icons for the built-ins and a generic one for u
  assert.equal(api.subjectIcon({id:'new-bank'}),'folder');
 });
 
+test('Full release version is consistent across game, launchers and included guides',()=>{
+ const version=require('../package.json').version;
+ assert.match(version,/^\d+\.\d+\.\d+$/);
+ assert.equal(require('../desktop/package.json').version,version);
+ assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>星穹对决 NOVA '+version+' · 群星演武'));
+ assert.ok(source.includes('<strong>NOVA '+version+'</strong>'));
+ for(const file of ['desktop/Launcher.cs','scripts/source-launcher.cs']){
+  const code=fs.readFileSync(path.join(root,file),'utf8');
+  for(const field of ['AssemblyVersion','AssemblyFileVersion'])assert.ok(code.includes(field+'("'+version+'.0")'),file+' '+field);
+ }
+ for(const file of ['README.md','使用说明.txt','desktop/workbench-guide.txt']){
+  assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes('NOVA '+version+' · 群星演武'),file);
+ }
+});
 test('Standalone document contains 30 playable NOVA heroes and no external resources',()=>{
  assert.equal(api.starters.length,30);
  assert.deepEqual(json(api.realmHeroes.map(a=>a.length)),[10,10,10]);
@@ -147,11 +185,25 @@ test('Standalone document contains 30 playable NOVA heroes and no external resou
  for(const h of api.starters){
   assert.ok(kits[h.kit]);
   const image=fs.readFileSync(path.join(root,'src/art',h.id+'.webp')).toString('base64');
-  assert.ok(html.includes(`"${h.id}":"data:image/webp;base64,${image}"`));
+  const id='art-portrait-'+(api.starters.indexOf(h)+1);
+  assert.ok(mediaNodes.get(id)?.textContent==='data:image/webp;base64,'+image);
+  assert.ok(source.includes('"'+h.id+'":"'+id.slice(4)+'"'));
  }
  assert.equal((html.match(/<\/script>/gi)||[]).length,3);
  assert.doesNotMatch(html,/<(?:script|img|link)\b[^>]+(?:src|href)=["']https?:/i);
  assert.ok(html.includes('connect-src '+(sourceBuild?"'self'":"'none'")));assert.ok(html.includes('id="pack" type="application/json">null</script>'));
+});
+test('Large combat images stay outside the executable script and remain part of the offline export',()=>{
+ assert.ok(html.includes('<template id="battleMedia">'));
+ assert.ok(source.includes("document.getElementById('battleMedia').outerHTML"));
+ assert.ok(!/[A-Za-z0-9+/]{50000}/.test(source));
+ const sheets=['idle','twin','iron','roots','pulse','jade','harbor','aureate','river','petal','fire','breeze','gate','dusk'];
+ const sheetIds=JSON.parse(source.match(/const sheets = mediaEntries\((\{[^;]*?\})\);/)[1]);
+ for(const [i,name] of sheets.entries()){
+  const expected=fs.readFileSync(path.join(root,'src/rigs-real/sheets',name+'.webp')).toString('base64');
+  const key=i<2?name:String(i-2);
+  assert.ok(mediaNodes.get('art-'+sheetIds[key])?.textContent==='data:image/webp;base64,'+expected,name);
+ }
 });
 test('The eight mode cards use distinct portraits and solo shows the actual guardian',()=>{
  const posters=api.modes.map(m=>api.scene(m.id).match(/nova\d\d/g)||[]);
@@ -233,6 +285,22 @@ test('Classroom CSV template imports with eight usable questions and four per te
  const sides=drawQuestions(d,4);assert.deepEqual(json(sides.map(s=>s.length)),[4,4]);
  assert.equal(new Set(sides.flat().map(q=>q.prompt)).size,8);
  for(const q of sides.flat()) assert.equal(q.options.filter(x=>x===q.answer).length,1);
+});
+test('Desktop materials include an importable class and three-player lesson without personal data',()=>{
+ const read=name=>fs.readFileSync(path.join(root,name));
+ for(const name of ['使用说明.txt','desktop/workbench-guide.txt'])assert.match(read(name).toString(),/演武场/);
+ assert.equal(read('在线游戏二维码.png').subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+ const name='学生名单模板.xlsx',rows=api.readLocalFile({name},read(name));
+ const roster=api.rosterPreview(rows,api.detectRoster(rows));
+ assert.equal(roster.issues.length,0);assert.equal(roster.people.length,6);
+ assert.equal(new Set(roster.people).size,6);
+ const data=JSON.parse(read('三人竞速-桌面课件.json'));
+ assert.equal(data.roster,undefined);assert.equal(data.library,undefined);
+ assert.ok(data.teams.every(t=>t.members.every(m=>!m.name)));
+ assert.equal(data.startMode,'multi');assert.equal(data.rules.partySize,3);
+ assert.equal(data.rules.finish,'first');
+ const {list}=prepareRows(data.deck.list,false);
+ assert.equal(list.length,data.deck.list.length);assert.ok(list.length>=3*data.rules.goal);
 });
 test('3–12 independent seats get the same number of disjoint questions',()=>{
  assert.equal(api.partyCount({}),3);assert.equal(api.partyCount({partySize:50}),12);
@@ -625,8 +693,9 @@ test('The combat cue follows play and practice, with both tracks in the offline 
 });
 
 test('Offline 3D effects are packaged once with the complete engine and license',()=>{
- const src=fs.readFileSync(path.join(root,'src/storm.min.js'),'utf8');
- assert.ok(source.includes(src));assert.equal(source.indexOf(src),source.lastIndexOf(src));
+ const src=fs.readFileSync(path.join(root,'src/storm.min.js'),'utf8').replace(/\r\n/g,'\n');
+ const bundled=source.replace(/\r\n/g,'\n');
+ assert.ok(bundled.includes(src));assert.equal(bundled.indexOf(src),bundled.lastIndexOf(src));
  assert.ok(html.includes('2010-2025 three.js authors'));
 });
 
@@ -775,37 +844,55 @@ test('Boss attendance persists between rounds, filters absences and restarts on 
   assert.equal(api.bossDraw(api.bossRoster(null)),-1);
  }finally{Object.assign(state,prev)}
 });
+test('Expedition card slots are distinct, contain no visible names, and shrink with the available pool',()=>{
+ const c={id:'deck',people:['初一甲','初一乙','初一丙','缺席同学'],progress:{absent:'缺席同学'}};
+ const roll=api.bossRoster(c,{}),original=json(roll.eligible);
+ for(let n=3;n>0;n--){
+  const cards=api.bossDeal(roll);
+  assert.equal(cards.length,n);
+  assert.equal(new Set(cards).size,n);
+  const html=api.bossCallButtons({phase:'think',boss:{c,cards,roll}});
+  assert.equal((html.match(/class="expCard"/g)||[]).length,n);
+  assert.doesNotMatch(html,/初一|缺席同学/);
+  assert.deepEqual(json(roll.eligible),original);
+  roll.used.push(cards[0]);
+ }
+});
 test('Boss draw slows down, stays within the current pool and never consumes a turn',()=>{
  const r={eligible:[0,2,3,4,5],used:[0],last:0},beats=api.bossBeats;
  const ms=beats.reduce((sum,d)=>sum+d,0);
  assert.ok(ms>=2000&&ms<=3000&&beats.at(-1)>beats[0]);
  assert.equal(api.canAnswer({mode:'boss',phase:'drawing'},{until:null}),false);
  for(let i=0;i<20;i++){
-  const rows=api.bossReel(r,3);
-  assert.equal(rows.length,beats.length);
+  const rows=api.bossDeal(r,3);
+  assert.equal(rows.length,3);assert.equal(new Set(rows).size,3);
   assert.ok(rows.every((id,j)=>[2,4,5].includes(id)&&id!==rows[j-1]));
  }
  assert.deepEqual(r.used,[0]);
- assert.deepEqual(json(api.bossReel({...r,used:[0,2,3,4]})),[5]);
- assert.deepEqual(json(api.bossReel(api.bossRoster(null))),[]);
- assert.ok(!api.bossReel({...r,used:r.eligible}).includes(0));
+ assert.deepEqual(json(api.bossDeal({...r,used:[0,2,3,4]})),[5]);
+ assert.deepEqual(json(api.bossDeal(api.bossRoster(null))),[]);
+ assert.ok(!api.bossDeal({...r,used:r.eligible}).includes(0));
 });
-test('Expedition offers an independent default roll and keeps number positions across absences',()=>{
- const state={classes:[],roll:{type:'id',first:2,last:3}};
+test('Expedition shares numeric attendance with PK, with independent turns and stable indices',()=>{
+ const state={classes:[]};
  const basic=api.bossClass(state,'auto');
  assert.equal(basic.people.length,40);
  assert.equal(basic.people[0],'1 号');assert.equal(basic.people.at(-1),'40 号');
+ state.roll={type:'id',first:2,last:3,used:['2 号']};
+ const legacy=api.bossClass(state,'auto');
+ assert.deepEqual(json(legacy.people),['2 号','3 号']);
+ assert.deepEqual(json(api.bossRoster(legacy,state).used),[]);
  state.classes=[{id:'alpha',people:['同学甲'],label:'一班'}];
  assert.equal(api.bossClass(state,'auto').id,'alpha');
  assert.equal(api.bossClass(state,'manual'),null);
- state.bossNumbers={first:5,last:45,absent:'7、9、13-15'};
+ state.numberRange={first:5,last:45,absent:'7、9、13-15'};
  const c=api.bossClass(state,'numbers'),roll=api.bossRoster(c,state);
  assert.equal(roll.absent,5);assert.equal(roll.eligible.length,36);
  assert.equal(c.people[40],'45 号');
  const rows=api.bossCandidates({c,roll,pick:-1});
  assert.equal(rows.at(-1).pick,40);assert.ok(!rows.some(r=>r.name==='7 号'));
  state.bossProgress=[{id:c.id,stamp:roll.stamp,used:[40],last:40}];
- state.bossNumbers.absent='';
+ state.numberRange.absent='';
  assert.deepEqual(json(api.bossRoster(api.bossClass(state,'numbers'),state).used),[40]);
  assert.equal(api.bossRoster(state.classes[0],state).used.length,0);
  for(const settings of [{first:1,last:201},{first:1,last:5,absent:'1-5'},{first:2,last:3,absent:'1'}]){
@@ -813,6 +900,21 @@ test('Expedition offers an independent default roll and keeps number positions a
  }
  assert.equal(api.bossNumberClass({first:8,last:8}).people.length,1);
  assert.equal(api.bossNumberClass({first:1,last:200}).people.length,200);
+});
+test('Changing the numeric start or marking a pupil absent never transfers their expedition turn to another number',()=>{
+ const state=api.S,prev=state.bossProgress;
+ try{
+  state.bossProgress=[];
+  const roster=(first,absent='')=>api.bossRoster(api.bossNumberClass({first,last:16,absent}));
+  api.bossCommit({roll:roster(5),pick:4});
+  const shifted=roster(7);
+  assert.deepEqual(json(shifted.used),[2]);
+  assert.equal(shifted.last,2);
+  const away=roster(7,'9');assert.deepEqual(json(away.used),[]);
+  api.bossCommit({roll:away,pick:3});
+  assert.deepEqual(json(roster(8).used).sort(),[1,2]);
+  assert.deepEqual(json(roster(11).used),[]);
+ }finally{state.bossProgress=prev}
 });
 test('Boss manual call disappears when answering and replacement requires a second student',()=>{
  const controls=(phase,c)=>api.bossCallButtons({phase,boss:{c,roll:api.bossRoster(c,{})}});
@@ -951,7 +1053,8 @@ test('Rivergate is the default and all three full-resolution sheets are offline'
   const data=fs.readFileSync(path.join(root,'src/ring',file));
   assert.ok(data.readUInt32BE(16)>=1200);
   const token=data.toString('base64');
-  assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
+  assert.ok(html.includes('id="art-'+file.split('.')[0]+'">data:image/png;base64,'+token));
+  assert.equal(html.indexOf(token),html.lastIndexOf(token));assert.ok(!source.includes(token));
  }
 });
 test('All heroes keep their signature or rotate through different skills on the same side',()=>{
@@ -1002,7 +1105,7 @@ test('Each streak maps to one local call and never indexes the results cue',()=>
  for(let i=0;i<=16;i++){
   const data=fs.readFileSync(path.join(dir,String(i).padStart(3,'0')+'.mp3'));
   assert.ok(data.byteLength>4000);
-  assert.ok(source.includes(data.toString('base64')));
+  assert.ok(mediaNodes.get('art-calls-'+i)?.textContent===data.toString('base64'));
  }
 });
 
@@ -1028,7 +1131,8 @@ test('Ultimates leave the arena visible and both extended move sets are offline'
  assert.ok(!source.includes("row('cutin'"));
  assert.ok(!source.includes('lanePortrait('));
  const token=fs.readFileSync(path.join(root,'src/ring/momentum.png')).toString('base64');
- assert.ok(source.includes(token));assert.equal(source.indexOf(token),source.lastIndexOf(token));
+ assert.ok(html.includes('id="art-momentum">data:image/png;base64,'+token));
+ assert.equal(html.indexOf(token),html.lastIndexOf(token));assert.ok(!source.includes(token));
 });
 
 test('Three voiced beats and the final cue fit inside the original unscored countdown',()=>{

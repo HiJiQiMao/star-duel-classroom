@@ -11,7 +11,7 @@ function courseHTML(json,encoded=document.body.dataset.startup){
  const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
  const body=encoded?'<body data-startup="'+encoded+'">':'<body>';
  return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n',body,'\n',shell,
-  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('sheet').outerHTML,
+  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('battleMedia').outerHTML,'\n',document.getElementById('sheet').outerHTML,
   '\n',document.getElementById('engine').outerHTML,'\n</body></html>'];
 }
 // Render before registering game shortcuts, loading class data, or starting the mixer.
@@ -81,7 +81,7 @@ async function startWithPassword(startGame){
   if(window.starDuelPages&&!window.starDuelPages.entered())return fail('无法连接课堂数据，请重新打开。');
   started=true;
   clearInterval(heartbeat);
-  app.replaceChildren();
+  app.textContent='';
   delete document.body.dataset.view;
   startGame(control);
  }

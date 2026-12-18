@@ -12,9 +12,9 @@
 .kinetic .c1 .power .hitNumber{right:auto;left:-24%}
 .battleShout{position:absolute;top:6%;width:25%;text-align:center;z-index:4;font:700 clamp(16px,3.65vmin,40px)/1.24 Xing,serif;color:#fff2bc;letter-spacing:.08em;pointer-events:none;opacity:0;text-shadow:0 2px 1px #752438,0 0 7px #641b48,0 2px 10px #000}
 #shout0{left:17%}#shout1{right:17%}
-.cover .coverLinks .dojoGate{color:#ffdf90}
-.cover .coverLinks .dojoGate .ico{color:#ff9457}
 .cover .opening .coverLinks{gap:clamp(5px,.65em,1.1vw)}
+.cover .coverLinks .dojoGate{color:#ffdf90}
+.cover .coverLinks .dojoGate .ico{color:#ff985f}
 .dojo{background:#0a0e28;--s:var(--u)}
 .dojo .topbar{height:11%;min-height:46px;position:relative;background:linear-gradient(90deg,#181836,#212654,#151737);box-shadow:0 2px 18px #05091c99;border-bottom:1px solid #ebc48188}
 .dojo .topbar .ornament{position:absolute;left:50%;transform:translate(-50%,-50%)}

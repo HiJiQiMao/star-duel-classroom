@@ -16,7 +16,7 @@ jobs:
         run: |
           npm run check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/desktop.py windows
+          python scripts/desktop.py windows --out release/StarDuel-Windows-x64.zip
       - name: 运行桌面版自检
         shell: pwsh
         run: |

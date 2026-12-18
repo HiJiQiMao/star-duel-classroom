@@ -15,6 +15,9 @@ function resultTitle(r){
  return winner===-1?'平局':r.sides[winner].name+'胜利';
 }
 function resultDetail(r){
+ return (r.tempSeries?'临时队 #'+r.tempSeries+' · ':r.temporary?'临时队 · 不入榜 · ':'')+matchDetail(r);
+}
+function matchDetail(r){
  const o=r.objective||{};
  if(r.mode==='boss')return `${expeditionLevels[o.level]||'标准'} · 造成 ${o.max-o.left} / ${Number(o.max)} 伤害 · 合击 ${Number(o.combos)||0} 次`;
  if(r.mode==='randomOne')return `已答 ${attempts(r.sides[0])} / ${r.goal} 题 · ${r.sides[0].score} 分`;
@@ -23,11 +26,12 @@ function resultDetail(r){
  if(r.mode==='multi')return r.sides.length+' 人 · 比总分 · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='raid')return `合力消耗 ${o.max-o.left} / ${o.max} 点体力 · 合击 ${o.combos||0} 次`;
  if(r.mode==='tug')return !o.pull?'旗帜居中':`${sideLabel[o.pull>0?0:1]}领先 ${Math.abs(o.pull)} 格`;
- if(r.mode==='grid')return `棋子 ${o.count[0]} ∶ ${o.count[1]}${o.line?' · 连线 '+o.line.map(n=>n+1).join('–'):''}`;
+ if(r.mode==='relay'&&o.leftAlive)return `在场及候补 ${o.leftAlive[0]} ∶ ${o.leftAlive[1]} · 得分 ${r.sides[0].score} ∶ ${r.sides[1].score}`;
+ if(r.mode==='grid'||r.mode==='gomoku')return `棋子 ${o.count[0]} ∶ ${o.count[1]}${o.line?' · 连线 '+o.line.map(n=>n+1).join('–'):''}`;
  return `${r.sides[0].score} ∶ ${r.sides[1].score}`;
 }
 let reportDate;
-const fmtDate=n=>(reportDate??=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})).format(new Date(n));
+const fmtDate=n=>(reportDate||(reportDate=new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}))).format(new Date(n));
 // Reports are immutable snapshots. Store references, not expanded copies of every answer.
 // Full reviews keep both sides. Only student mistakes belong in practice and teaching.
 const reportIndexes=new WeakMap();
@@ -78,7 +82,7 @@ function* reportRows(r){
   return;
  }
  const rule=pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?ruleName(r.finish==='first'):'';
- const header=['日期','题库',single?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对','大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
+ const header=['日期','题库',individualReport(r)?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对','大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
  if(!single)header.push('名次','胜负规则');
  if(pairs)header.push('配错次数');
  yield header;
@@ -91,7 +95,7 @@ function* reportRows(r){
  }
  yield [];
  const fields=['选手','题号','学科','题目','所选答案','正确答案','得分','解析','落子格'];
- yield single?fields:['队名',...fields];
+ yield single?fields:[individualReport(r)?'参赛人':'队名',...fields];
  for(const side of r.sides){
   for(let n=0;n<side.log.length;n++){
    const q=side.log[n];if(q.missed)continue;

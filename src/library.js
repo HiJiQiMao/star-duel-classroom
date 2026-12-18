@@ -44,13 +44,27 @@ act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedCol
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
 const questionLimits={prompt:2000,option:500,note:3000};
+const excelProblem=v=>/^【Excel 公式.*】$|^#(?:DIV\/0!|VALUE!|REF!|NAME\?|NUM!|NULL!|SPILL!|CALC!|N\/A)$/i.test(v);
 // Editor rows are re-read without the spreadsheet header. A and B may be actual answers.
 function questionHeader(row=[]){
+ if(/^(?:题号|序号|编号)$/.test(norm(row[0])))row=row.slice(1);
  if(!/^(题目|问题|题干|试题|题目内容|题干内容|单词|英文|question|word|prompt)$/.test(norm(row[0])))return '';
  const second=norm(row[1]);
- if(/^(?:选项\s*)?a$/.test(second)&&/^(?:选项\s*)?b$/.test(norm(row[2]))&&
+ if(/^(?:选项\s*)?a(?:\s*选项)?$/.test(second)&&/^(?:选项\s*)?b(?:\s*选项)?$/.test(norm(row[2]))&&
     /^(?:(?:正确|参考|标准)?答案|正确选项|(?:correct )?answer|key)(?:\s*\(.*\))?$/.test(norm(row[5])))return 'indexed';
  return /答案|释义|^中文$|^含义$|^answer$|^meaning$/.test(second)?'standard':'';
+}
+function bankProblem(list){
+ if(list.length<2)return '请至少准备两道不同的题';
+ let first,needsOptions=false;
+ for(const row of list){
+  if(row[6])continue;
+  if(!row[2]&&!row[3]&&!row[4])needsOptions=true;
+  const key=norm(row[1]);
+  if(first!==undefined&&first!==key)return '';
+  first=key;
+ }
+ return needsOptions?'答案全部相同，请为每道题补充至少一个干扰项':'';
 }
 function prepareRows(data,detectHeader=true,partial=false,review=null){
  if(data.length>5002)throw Error('一次最多导入 5000 道题');
@@ -60,6 +74,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   lines.push(i+1);return true;
  });
  const header=detectHeader&&questionHeader(rows[0]),oldKeys=header==='indexed';
+ const offset=header&&/^(?:题号|序号|编号)$/.test(norm(rows[0][0]))?1:0;
  if(review)review.header=header?data[lines[0]-1]:null;
  if(header){rows.shift();lines.shift()}
  if(rows.length>5000)throw Error('一次最多导入 5000 道题');
@@ -67,14 +82,18 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
  // Values are already whitespace-normalised. Derive each comparison key once.
  const keyOf=value=>value.normalize('NFKC').toLowerCase();
  for(const r of review?.existing||[])seen.set(keyOf(r[0])+(r[7]?'\t'+r[7]:''),(r[6]||'')+'\t'+keyOf(r[1]));
- let skipped=0,needsOptions=false,firstAnswer,hasAlternative=false;
+ let skipped=0;
  rows.forEach((row,idx)=>{
   const line=lines[idx];
+  if(offset)row=row.slice(offset);
   const fail=message=>{throw Object.assign(Error(`第 ${line} 行${message}`),{line})};
   const check=(value,max,column,label)=>{
+   if(offset)column=String.fromCharCode(column.charCodeAt(0)+offset);
    if(value?.length>max)fail(` · ${column} 列「${label}」有 ${value.length} 个字符，最多 ${max} 个，超出 ${value.length-max} 个`);
   };
   try{
+  const badCell=row.findIndex(excelProblem);
+  if(badCell>=0)fail(' · '+String.fromCharCode(65+offset+badCell)+' 列公式报错或未计算，请在 Excel 中重新计算并保存，或粘贴为值');
   let [q,a,b,c,d,note,kind='',pic='']=row;
   if(oldKeys){
    kind=pic='';
@@ -130,12 +149,8 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
     if(choices.has(key))fail('有重复选项，请改成不同的答案');
     choices.add(key);
    }
-  }else if(!kind)needsOptions=true;
-  seen.set(promptKey,kind+'\t'+answerKey);
-  if(!kind){
-   if(firstAnswer===undefined)firstAnswer=answerKey;
-   else if(answerKey!==firstAnswer)hasAlternative=true;
   }
+  seen.set(promptKey,kind+'\t'+answerKey);
   list.push([q,a,b||'',c||'',d||'',note||'',...(kind||pic?[kind,pic]:[])]);
   }catch(e){
    if(!review||e.line!==line)throw e;
@@ -143,8 +158,8 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   }
  });
  if(review?.issues.length)return {list,skipped};
- if(!partial&&list.length<2)throw Error('请至少准备两道不同的题');
- if(!partial&&needsOptions&&!hasAlternative)throw Error('答案全部相同，请为每道题补充至少一个干扰项');
+ const problem=!partial&&bankProblem(list);
+ if(problem)throw Error(problem);
  return {list,skipped};
 }
 function asText(rows){return rows.map(r=>r.map(v=>/^["]|[\n\t"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join('\t')).join('\n')}
@@ -209,7 +224,7 @@ function editor(){
  const raw=$('#raw'),name=$('#deckName'),status=$('#validation'),fileInput=$('#file');
  const reviewBox=document.createElement('div');
  reviewBox.className='importReview';reviewBox.hidden=true;status.after(reviewBox);
- function hideReview(){reviewBox.hidden=true;reviewBox.replaceChildren()}
+ function hideReview(){reviewBox.hidden=true;reviewBox.textContent=''}
  function showIssues(review,count){
   reviewBox.hidden=false;
   reviewBox.innerHTML='<div class="reviewActions"><strong>已加入 '+count+' 道题 · '+review.issues.length+' 行未导入</strong>'+
@@ -220,6 +235,7 @@ function editor(){
   reviewBox.scrollIntoView({block:'nearest'});
  }
  function importTable(rows,current,fileName=''){
+  if(prepImportKind(rows)==='c')throw Error('这是学生名单，请从「班级名单」导入。');
   const review={issues:[],existing:current};
   const incoming=prepareRows(rows,true,true,review);
   const count=incoming.list.length;
@@ -229,7 +245,11 @@ function editor(){
    if(all.length>5000)throw Error('合并后超过 5000 道题，请分批导入其他题库');
    raw.value=asText(all);imported=true;cachedText=null;
    if(fileName&&!name.value.trim())name.value=fileName.replace(/\.[^.]+$/,'').slice(0,30);
-   parse();
+   // Both sets are already validated. Only the size and auto-generated
+   // distractors depend on the combined bank. A manual edit invalidates this cache.
+   const problem=bankProblem(all);
+   if(problem){cachedText=raw.value;cachedList=null;status.className='note problem';status.textContent=problem}
+   else validated(raw.value,{list:all,skipped:incoming.skipped});
   }
   if(review.issues.length)showIssues(review,count);
   else say('已加入 '+count+' 道题'+(incoming.skipped?'，已合并 '+incoming.skipped+' 道重复题':''));
@@ -297,15 +317,17 @@ function editor(){
   for(const action of ['readFile','clearRaw','sample','saveDeck'])
    modal.querySelector('[data-do="'+action+'"]').disabled=active;
  }
- fileInput.onchange=async()=>{
-  const file=fileInput.files[0];fileInput.value='';
+ fileInput.onchange=()=>readTable(fileInput.files[0]);
+ fileInput.addEventListener('bankfile',e=>readTable(e.detail));
+ async function readTable(file){
+  fileInput.value='';
   if(loading||!file)return;
   if(file.size>8*1024*1024)return say('文件超过 8 MB，请仅保留题目后重试');
   let current=[];
   try{if(raw.value.trim())current=prepareRows(parseText(raw.value),true,true).list}
   catch{return say('请先修正或清空输入区，再追加新题')}
   clearTimeout(timer);
-  hideReview();setLoading(true);
+  setLoading(true);
   try{
    const rows=await importRows(file,controller.signal);
    if(!fileInput.isConnected||!rows)return;
@@ -333,6 +355,47 @@ function editor(){
  };
 }
 act.loadPack=()=>$('#course').click();
+function bankDrag(e){
+ if(!modal.open||!modal.classList.contains('bankDialog')&&!modal.classList.contains('deckEditor'))return;
+ const data=e.dataTransfer;
+ if(!data||!Array.from(data.types).includes('Files')&&!data.files.length)return;
+ e.preventDefault();e.stopPropagation();
+ if(e.type==='dragover'){data.dropEffect='copy';return}
+ if(data.files.length!==1)return say('请每次拖入一份题库表格或课件');
+ const file=data.files[0],input=modal.querySelector('#course');
+ if(input?.disabled||modal.querySelector('#file')?.disabled)return;
+ if(/\.(?:json|html?)$/i.test(file.name)){
+  if(!input)return say('请先保存当前编辑，再到「题库」导入课件');
+  return loadCourse({target:input},file);
+ }
+ if(!/\.(?:xlsx?|csv|tsv|txt)$/i.test(file.name))return say('请拖入题库表格或课件。图片请用「批量配图」');
+ if(input)act.newDeck();
+ modal.querySelector('#file')?.dispatchEvent(new CustomEvent('bankfile',{detail:file}));
+}
+for(const type of ['dragover','drop'])modal.addEventListener(type,bankDrag);
+// Read only the JSON data block, never execute the source document.
+async function lessonData(file){
+ const html=/\.html?$/i.test(file.name);
+ const error=message=>{throw Object.assign(Error(message),{lesson:true})};
+ if(file.size>(html?180:96)*1024*1024)error('文件过大，请在原游戏中分批导出 JSON 课件。');
+ const text=await file.text();
+ if(!html)return JSON.parse(text);
+ const tag='<script id="pack" type="application/json">',at=text.indexOf(tag);
+ const end=at<0?-1:text.indexOf('</scr'+'ipt>',at);
+ if(at<0||end<0)error('没有找到课件资料，请选择游戏导出的 HTML 或 JSON。');
+ if(/<body\b[^>]*\bdata-startup/i.test(text.slice(0,at)))error('请先打开原游戏并解锁，再导出 JSON 课件。');
+ const data=JSON.parse(text.slice(at+tag.length,end));
+ if(!data)error('原始游戏文件里没有保存题库，请从原游戏导出课件后再导入。');
+ if(data.gate||data.startup)error('请先打开原游戏并解锁，再导出 JSON 课件。');
+ // Single-bank HTML hides every built-in unit to run on its own. Import it
+ // as one additional deck, just like its JSON counterpart.
+ const lib=data.library;
+ if(lib?.decks?.length===1&&lib.decks[0]?.id===lib.current&&
+    (data.scope==='one'||(!data.scope&&units.every(u=>lib.unitChanges?.[u.id]===null)))){
+  data.deck=lib.decks[0];delete data.library;
+ }
+ return data;
+}
 function courseBanks(data){
  const validId=v=>typeof v==='string'&&/^[a-z0-9_-]{1,80}$/i.test(v)&&!Object.prototype.hasOwnProperty.call(Object.prototype,v);
  function parseBank(d,id){
@@ -348,7 +411,7 @@ function courseBanks(data){
   return {decks:[next,...S.decks],unitChanges:S.unitChanges,current:next.id};
  }
  const full=data.library,unitsChanged={},seen=new Set(units.map(d=>d.id));
- for(const [key,d] of Object.entries(full.unitChanges)){
+ for(const [key,d] of Object.entries(full.unitChanges||{})){
   if(!seen.has(key))throw Error();
   unitsChanged[key]=d===null?null:parseBank(d,key);
  }
@@ -374,7 +437,7 @@ function courseRoster(raw){
 }
 // A lesson carries gameplay rules. The arena and animation preference belong to this device.
 function courseRules(r){
- const rules={...defaultRules,effects:S.motion!=='lite'};
+ const rules={...defaultRules,effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
  const choices={
   finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
   draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],
@@ -384,30 +447,39 @@ function courseRules(r){
  for(const key of ['goal','singleGoal','bossGoal'])if(validGoal(r[key]))rules[key]=r[key];
  return rules;
 }
-async function loadCourse(e){
- const input=e.target,file=input.files[0];input.value='';if(!file)return;if(file.size>96*1024*1024)return say('课件超过 96 MB，请先精简图片');
+async function loadCourse(e,drop){
+ const input=e.target,file=drop||input.files[0];input.value='';if(!file||input.disabled)return;
+ input.disabled=true;
  try{
-  const data=JSON.parse(await file.text());if(!input.isConnected)return;
-  const r=data.rules;if(!r||!Array.isArray(data.teams)||data.teams.length!==2)throw Error();
-  const incoming=courseBanks(data),roster=courseRoster(data.roster);
+  const data=await lessonData(file);if(!input.isConnected)return;
+  const r=data.rules,materialsOnly=data.teams==null&&(!!data.library||!!data.deck);
+  if(!r||!materialsOnly&&(!Array.isArray(data.teams)||data.teams.length!==2))throw Error();
+  const incoming=courseBanks(data),roster=data.roster?.classes?.length===0?null:courseRoster(data.roster);
   const message=data.library?'将用课件中的 '+availableDecks(incoming).length+' 份题库替换当前全部题库。请先导出需要保留的内容。':
    '加入「'+esc(incoming.decks[0].name)+'」共 '+incoming.decks[0].list.length+' 道题，原题库保留。';
   const names=roster?'将用课件中的 '+roster.classes.length+' 个班级替换现有班级名单及对应抽签进度。':'班级名单保留。';
   const rules=courseRules(r);
-  const custom=(data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
-  const teams=data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
+  const custom=(materialsOnly?[]:data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
+  const teams=materialsOnly?null:data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
   const seats=partySetup(data.partyHeroes,custom);
   const portable=portableClasses?.status()||sourceData?.connected();
   const carry=roster&&portable?'<p class="note">导入后，学生姓名会随整个游戏文件夹一起复制。请勿公开分享。</p>':'';
-  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">使用课件的队伍、英雄和对局设置，战报保留。</p>',data.library||roster?'确认替换并导入':'确认导入',()=>{
-   for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
-   storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);
-   Object.assign(S,incoming);S.teams=teams;
-   if(roster){Object.assign(S,roster);if(S.roll?.classId)S.roll=defaultRoll()}
-   if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
-   S.rules=rules;if(screen!=='prep')syncMotion();const saved=save();
+  const scope=materialsOnly?'保留本机队伍、英雄、对局设置和战报。':'使用课件的队伍、英雄和对局设置，战报保留。';
+  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">'+scope+'</p>',data.library||roster?'确认替换并导入':'确认导入',()=>{
+   if(!materialsOnly){
+    for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
+    storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);
+    S.teams=teams;S.useGroups=false;
+    if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
+    S.rules=rules;
+   }
+   Object.assign(S,incoming);
+   if(roster){Object.assign(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
+   if(screen!=='prep')syncMotion();const saved=save();
    if(screen==='prep')refreshSetup();else if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
    if(!offerHTMLSave(roster?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
   },library,data.library||roster?'bad':'primary');
- }catch(err){say('无法识别课件。请选择由「导出课件」生成的 JSON 文件。')}
+ }catch(err){
+  if(input.isConnected)say(err.lesson?err.message:'无法识别课件，请选择游戏导出的 JSON 或未加锁的 HTML。',4600);
+ }finally{input.disabled=false}
 }

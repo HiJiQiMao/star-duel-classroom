@@ -5,7 +5,7 @@ function pictureReplacer(name,value){
  return name==='images'&&hydratePictureLinks.links?.get(value)||value;
 }
 function hydratePictureLinks(data){
- const links=hydratePictureLinks.links??=new WeakMap();
+ const links=hydratePictureLinks.links||(hydratePictureLinks.links=new WeakMap());
  for(const d of [...data.decks,...Object.values(data.unitChanges)]){
   if(!d?.images)continue;
   const pictures=Object.create(null);
@@ -62,9 +62,9 @@ function library(){
  const input=$('#bankFind'),box=$('.quickBanks');
  const rows=all.map(d=>({d,key:norm(d.name+' '+(d.tag||'')),custom:!baseDeck(d.id)}));
  function render(){
-  const filter=norm(input.value);
+  const filter=norm(input.value),current=deck().id;
   box.innerHTML=rows.filter(r=>!filter||r.key.includes(filter)).map(({d,custom})=>{
-   const selected=deck().id===d.id;
+   const selected=current===d.id;
    return `<button type="button" class="pickBankRow" data-do="pickBank" data-v="${esc(d.id)}" aria-pressed="${selected}">
     ${icon(custom?'folder':'book')}<span><strong>${esc(d.name)}</strong><small>${custom?'自建':'内置'} · ${d.list.length} 题</small></span>
     ${selected?icon('check'):icon('right')}</button>`
@@ -88,6 +88,7 @@ act.classroomList=where=>{
  const forDraw=['hall','draw','edit'].includes(where)||quick&&['random','randomOne'].includes(setup.id);
  let chosen=(forDraw&&list.find(c=>c.id===S.roll?.classId))||list.find(c=>c.id===S.lastClass)||list[0];
  function dispose(){
+  delete act.classRange;
   for(const k of ['selectOne','chooseSample','resetPick','classUse','carryClasses'])delete act[k];
  }
  function cancel(){
@@ -104,7 +105,7 @@ act.classroomList=where=>{
    <div id="classStudents" class="classGrid">${chosen.people.map((name,i)=>seats?btn('selectOne',esc(name),'sm',i):'<span>'+esc(name)+'</span>').join('')}</div>
    <p class="note" id="classHint">${where==='hall'?'选用后，点名会使用这个班级。已有队伍保持不变。':''}</p>`:
    '<div class="classEmpty">'+icon('people')+'<h3>还没有班级</h3><p>在教师工作台的「班级名单」中导入表格或粘贴姓名。</p></div>';
-  panel(icon('people')+'选择班级',status+roster,btn('close','返回','subtle')+manageLink('people')+
+  panel(icon('people')+'选择班级',status+numberRangeRow(where,show)+roster,btn('close','返回','subtle')+manageLink('people')+
    '<i class="fill"></i>'+play.buttons(!!chosen),{size:'wide classPanel playClasses',close:cancel});
   if(!chosen)return;
   $('#classChoice').onchange=e=>{chosen=list[+e.target.value];picked.length=0;show()};

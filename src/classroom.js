@@ -5,7 +5,7 @@ const starts=[
  {id:'pairs',title:'配对热身',note:'双人 · 4 对',hero:'nova21',size:2,n:4,time:60},
  {id:'rush',title:'闪电抢答',note:'双人 · 6 题',hero:'nova13',size:2,n:6,time:90}
 ];
-const launchModes=['randomOne','multi','pairs','rush','classic','solo','tug','grid','random'];
+const launchModes=['randomOne','multi','pairs','rush','relay','classic','solo','tug','grid','gomoku','chaos','random'];
 const launchName=id=>id==='random'?'随机双人 PK':id==='randomOne'?'单人抽答 / 指定':modeInfo(id).name;
 let setup;
 function planFor(s){
@@ -18,9 +18,9 @@ function planFor(s){
  if(canRace(s.id))rules.finish=s.first?'first':'score';
  const actual=bank&&n?questionCount(bank,rules,s.id):0;
  const unit=matching?'对':'题';
- const subject=matching||s.id==='multi'||s.id==='random'?'每人':s.id==='randomOne'||s.id==='rush'?'共':s.id==='solo'?'双方各':'每队';
+ const subject=s.id==='randomOne'||s.id==='rush'?'共':matching||s.id==='multi'||s.id==='random'||s.line?'每人':s.id==='solo'?'双方各':'每队';
  const count=subject+' '+actual+' '+unit;
- const condition=matching?s.size===1?'清空通关':'先消完获胜':canRace(s.id)?s.first?'先答完获胜，答错也计进度':'比总分':({rush:'同题抢答',solo:'挑战星核守卫',randomOne:'可随机抽取或指定一人',tug:'答对拉动旗帜',grid:'答对落子，三格连线'}[s.id]);
+ const condition=matching?s.size===1?'清空通关':'先消完获胜':canRace(s.id)?s.first?'先答完获胜，答错也计进度':'比总分':({rush:'同题抢答',relay:'分组接力车轮战',solo:'挑战星核守卫',randomOne:'可随机抽取或指定一人',tug:'答对拉动旗帜',grid:'答对落子，三格连线',gomoku:'答对落子，五子连珠',chaos:'可选开局抽卡和定时补给'}[s.id]);
  const reason=!bank?'请先选择题库':!n?'请输入 '+goalMinimum(s.id)+' 至 '+maxGoal+' 的整数':!actual?matching?pairWarning:'题目不够，请切换题库或减少人数':actual<n?'题库不足，已调整为'+count:count;
  return {bank,n,rules,random,actual,reason,condition,unit};
 }
@@ -45,14 +45,14 @@ function renderLaunch(){
  <div class="fastForm">
  ${field('本局题库','<select id="fastBank">'+menu.join('')+'</select>','fastBank')}
  ${field('玩法','<select id="fastMode">'+opts(launchModes,s.id,launchName)+'</select>','fastMode')}
- ${field(matching?'每人目标':s.id==='rush'?'抢答题数':s.id==='randomOne'?'单人题数':s.id==='classic'||s.id==='grid'||s.id==='tug'?'每队题数':'每人题数',`<div class="fastN"><input id="fastN" inputmode="numeric" maxlength="5" value="${esc(s.n)}" autocomplete="off"><span>${plan.unit}</span></div>`)}
+ ${field(matching?'每人目标':s.id==='rush'?'抢答题数':s.id==='randomOne'?'单人题数':!s.line&&['classic','grid','tug','relay','gomoku','chaos'].includes(s.id)?'每队题数':'每人题数',`<div class="fastN"><input id="fastN" inputmode="numeric" maxlength="5" value="${esc(s.n)}" autocomplete="off"><span>${plan.unit}</span></div>`)}
  ${field('整场时间','<select id="fastTime">'+opts([0,60,90,120,180],s.time,t=>t===0?'不限时':t>=120?t/60+' 分钟':t+' 秒')+'</select>')}
  ${hasSeats?field('上场人数','<select id="fastSeats">'+opts(players,s.size,n=>n+' 人')+'</select>'):''}
  ${canRace(s.id)?field('胜负规则','<select id="fastWin">'+opts(['score','first'],s.first?'first':'score',v=>ruleName(v==='first'))+'</select>'):''}
  </div>
  <div class="fastReadout" aria-live="polite"></div>
- <div class="fastTip">${s.id==='solo'&&s.student?'本局选手 · '+esc(s.student)+'　':plan.random&&S.roll?.classTitle?'当前班级 · '+esc(S.roll.classTitle)+'　':''}${plan.random?'点名后再开始，本轮上场进度与随机 PK 共用。':'直接开局沿用当前阵容，倒计时结束后开始答题。'}下次快开会记住本次设置。</div>`,
- btn('close','取消','subtle')+rosterEntry('quick')+'<i class="fill"></i>'+(plan.random?'':btn('useLaunch','先选英雄','','pick'))+btn('useLaunch',icon('play')+start,'primary','start'),{size:'fastWindow'});
+ <div class="fastTip">${s.id==='relay'||supportsLineup(s.id)?esc(contestLabel(s.id,0,s.line||null,s.temp||null))+' 对 '+esc(contestLabel(s.id,1,s.line||null,s.temp||null))+'　':s.id==='solo'?'本局选手 · '+esc(s.student||'1 号选手')+'　':plan.random&&S.roll?.classTitle?'当前班级 · '+esc(S.roll.classTitle)+'　':''}${plan.random?'点名后再开始，本轮上场进度与随机 PK 共用。':'直接开局沿用当前阵容，倒计时结束后开始答题。'}${s.temp?tempHint(s.temp)+'。':'快开记住规则，不保存临时选手。'}</div>`,
+ btn('close','取消','subtle')+(s.id==='relay'?btn('manageGroups',icon('people')+'车轮战分组','sm','quick')+btn('quickTeams','选择队伍','sm'):supportsLineup(s.id)?btn('quickLine','个人对战','sm')+btn('quickTeams','团队对战','sm'):s.id==='solo'?btn('quickLine','指定选手','sm'):rosterEntry('quick'))+'<i class="fill"></i>'+(plan.random?'':btn('useLaunch','先选英雄','','pick'))+btn('useLaunch',icon('play')+start,'primary','start'),{size:'fastWindow'});
  function refresh(){
   const next=planFor(s),el=$('.fastReadout');
   el.classList.toggle('warn',next.actual!==next.n||!next.actual);
@@ -79,9 +79,11 @@ act.preset=i=>{playCue('mode',+i);setup={...starts[i],preset:+i,bank:setup.bank}
 act.useLaunch=how=>{
  if(!setup||!$('#fastN')||!modal.open)return;
  const s=setup,{bank,rules,random,actual,n}=planFor(s);if(!actual)return;
- if(s.id==='random'&&drawNames(rollData()).list.length<2)return say('名单只有一人，请先在「随机 PK」中添加同学');
+ if(random){
+  try{drawNames({...rollData(),single:s.id==='randomOne'})}catch(err){return say(err.message)}
+ }
  S.current=bank.id;S.rules=rules;S.shortcut={id:s.id,bank:s.bank,n,first:!!s.first,time:s.time,size:s.size,preset:s.preset};
- draftFirst=S.nextFirst===1?1:0;mode=s.id;soloName=s.id==='solo'?s.student||'':'';pair=null;pairCounted=false;
+ draftFirst=S.nextFirst===1?1:0;mode=s.id;duelPlayers=s.line||null;matchTeams=s.temp||null;soloName=s.id==='solo'?s.student||'':'';soloClass=soloName?s.studentClass:null;pair=null;pairCounted=false;
  if(random)rollData().single=mode==='randomOne';
  save();setup=null;dismiss();
  if(random)return drawRoom();

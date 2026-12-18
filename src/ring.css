@@ -94,3 +94,17 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 body:not(.lite) .ringMatch .forceTrack.danger{animation:forceDanger .75s ease-in-out infinite alternate}
 @keyframes forceDanger{from{opacity:.82}to{opacity:1}}
 .ringZone.stagePaused .ashCloud i,.ringMatch .ringZone.stagePaused .forceTrack.danger,.ringZone.stagePaused .gems i,.ringZone.stagePaused .gems i::before{animation-play-state:paused}
+
+/* The practice entrance doubles as the launch point for a classroom match. */
+.dojoRoute,.dojoRoute .duelPlay{display:flex;align-items:center;gap:.5em}
+.dojoRoute .duelPlay{background:linear-gradient(#fff1b0,#f4bb60);color:#482005;border:1px solid #fff1be;padding:.5em 1.12em;border-radius:2em;font-weight:850;letter-spacing:.04em;box-shadow:inset 0 -2px #d78a39,0 2px 9px #06021759;white-space:nowrap}
+.dojoRoute .duelPlay .ico{width:1.13em;height:1.13em}
+.dojo .dojoStage.ringZone{touch-action:manipulation;cursor:pointer}
+.dojo .topbar{background:linear-gradient(100deg,#120f22,#26213b 45%,#121126);height:10.4%;padding-inline:2.45vw}
+.dojo .demoBar{background:radial-gradient(ellipse at 50% -100%,#584264,#241e38 58%,#110f25);height:16.5%}
+.dojo .demoMoves button:first-child,.dojo .swapActor{background:linear-gradient(#39334c,#211e39);border-color:#e1c0a750}
+.dojo .demoMoves button+button{background:linear-gradient(#281b3266,#171027f0),var(--aura)}
+.dojo .ringZone .battleShout{font-size:min(4vmin,3vw);top:3%;text-shadow:0 2px 6px #120419}
+@media(max-aspect-ratio:1.79/1){.dojo .topbar .tools span{display:none}}
+@media(max-width:990px),(max-aspect-ratio:1.28/1){.dojoRoute .helpbtn span,.dojoRoute .duelPlay svg,.dojo .hypeButton span,.dojo .topbar .ornament>i{display:none}.dojoRoute .duelPlay{font-size:clamp(12px,1.8vw,17px)}.dojo .topbar .ornament h1{font-size:min(3.8vw,4.5vh)}}
+@media(max-width:640px),(max-aspect-ratio:0.88/1){.dojo .topbar .ornament{display:none}.dojo .topbar{padding:0 2.4vw}.dojo .dojoCommands{gap:.3em}.dojo .duet span{font-size:.82em}.dojoRoute .duelPlay{padding:.57em .79em}.dojo .demoBar{height:22%}}

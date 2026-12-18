@@ -724,7 +724,7 @@ const wardrobe=(()=>{
  }
  function wrist(c,a,pts,t){
   const n=a.d.id,m=a.move,p=a.p||0,fan=n===11,pole=n===25,short=n===26;
-  const {pic,width,top,height,len}=a.prop??=makeProp(a);
+  const {pic,width,top,height,len}=a.prop||(a.prop=makeProp(a));
   const h=m?.impact||.49,low=a.id===1||a.id===7,fast=a.id===2;
   const ease=(lo,hi)=>{const v=clamp((p-lo)/(hi-lo),0,1);return v*v*(3-2*v)};
   const load=m?ease(.05,h-.19)-ease(h-.19,h-.065):0;

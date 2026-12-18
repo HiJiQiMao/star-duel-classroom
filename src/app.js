@@ -16,17 +16,20 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
 const sourceID=sourceMarker;
-const storeKey='starDuel.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
+const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
  const full=bundle?.library;
  const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
-  const s=JSON.parse(localStorage.getItem(storeKey));if(s&&s.teams?.length===2&&Array.isArray(s.decks)&&Array.isArray(s.history)&&s.rules){
+  const s=JSON.parse(localStorage.getItem(storeKey));if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
+   if(!Array.isArray(s.history))s.history=[];
+   if(!Array.isArray(s.classes))s.classes=start.classes;
+   if(!s.unitChanges||typeof s.unitChanges!=='object')s.unitChanges=start.unitChanges;
    // A saved course already owns its embedded material. References are local to this unique course ID.
    if(s.embeddedBanks===bundle?.id&&s.embeddedBanks){
     for(let i=0;i<s.decks.length;i++)if(s.decks[i]?.embedded===true){
@@ -59,6 +62,7 @@ function decks(){
  if(catalogue?.custom!==S.decks||catalogue?.changes!==S.unitChanges){
   const list=availableDecks(S);
   catalogue={custom:S.decks,changes:S.unitChanges,list,byID:new Map(list.map(d=>[d.id,d]))};
+   if(!catalogue.byID.has(S.current))S.current=list[0]?.id||'';
  }
  return catalogue.list;
 }
@@ -102,7 +106,7 @@ function browserProfile(){
  for(const id in unitChanges)if(unitChanges[id]&&unitChanges[id]===embeddedUnits[id])unitChanges[id]={id,embedded:true};
  return {...S,embeddedBanks:bundle.id,decks,unitChanges};
 }
-function save(){
+function save(requireProfile=false){
  clearTimeout(selectionSave);selectionSave=0;
  portableBanks?.write();
  const rosterSaved=portableClasses?.write();
@@ -111,6 +115,8 @@ function save(){
  try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
  catch{
   sourceData?.cached(false);
+  // A successful roster or deck write cannot persist scores or prize settings.
+  if(requireProfile===true)return false;
   // A linked file is a separate save destination. Keep exactly the snapshot
   // queued for it, including deletes, undo, imports and edits.
   if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function'&&trackHTMLChanges(false))return true;
@@ -143,7 +149,7 @@ function setView(view,html){
 function dismiss(){
  if(modal.open)clearShow();
  clearTimeout(msgTimer);toast.classList.remove('show');document.body.appendChild(toast);
- if(modal.open)modal.close();
+ if(modal.open){modal.close();if(screen==='dojo')theatre.resumeDemo()}
  modal.innerHTML='';exitModal=()=>{};ignoreClose=false;
 }
 function panel(title,body,foot='',opts={}){
@@ -164,7 +170,7 @@ modal.addEventListener('pointerdown',e=>{outside=e.target===modal});
 modal.addEventListener('click',e=>{if(outside&&e.target===modal&&!ignoreClose)exitModal()});
 act.close=()=>exitModal();
 act.startupSettings=()=>startupGate.settings();
-act.lockPage=()=>startupGate.lock();
+act.lockPage=()=>{stopVoice();rally.stop();startupGate.lock()};
 function updatePasswordLock(){
  const tools=$('.cover .topbar .tools,.hall .topbar .tools');
  if(!tools)return;

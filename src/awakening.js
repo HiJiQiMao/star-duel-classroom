@@ -54,7 +54,12 @@ function createUltimateMoves({u,smooth,dust,shock}){
   if(under){
    if(power>.005){
     ctx.save();ctx.globalAlpha*=power;
-    glow(fx,fy,r*1.28,k.color,.56);cinema.present(a,fx,fy,r,dir,t,p,f);ctx.restore();
+    glow(fx,fy,r*1.28,k.color,.56);
+    if(a.handDrawn==='nova00'){
+     // The companion itself becomes the spell, keeping one silhouette.
+     m.foxX=fx;m.foxY=fy;
+    }else cinema.present(a,fx,fy,r,dir,t,p,f);
+    ctx.restore();
    }
    return;
   }
@@ -167,7 +172,8 @@ function createUltimateMoves({u,smooth,dust,shock}){
    if(p>.72&&p<.84)dust(x,base,b,dir,t,k,u(p,.72,.84));
   }else{
    if(p<.345)return;
-   const hand=origin+dir*(m.anchor??=((x-origin)*dir+b*.05));
+   if(m.anchor==null)m.anchor=(x-origin)*dir+b*.05;
+   const hand=origin+dir*m.anchor;
    const flight=smooth(p,.35,hit);
    fx=hand+(target-hand)*flight;fy=base-b*(.025+.56*flight**5);
    power=1-smooth(p,.681,.862);

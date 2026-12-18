@@ -385,7 +385,8 @@ function renderFX(t){
     ctx.rect(left-radius,0,2*radius,o.bounds);ctx.rect(right-radius,0,2*radius,o.bounds);
     ctx.rect(left,Math.min(o.lower+1,o.bounds-7),right-left,Math.max(0,o.ceiling-o.lower-2));
    }
-   ctx.clip();paintCast(o,p);
+   ctx.clip();
+   if(!o.mini||!skillEffects.miniPaint(ctx,o.mini,o.zone,o.demo,p,t*.001))paintCast(o,p);
   }
   ctx.restore();
  }

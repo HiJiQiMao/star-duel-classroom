@@ -5,12 +5,23 @@ function base64Bytes(text){
  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
  return bytes;
 }
+// Keep large media out of the executable script. Reads are synchronous and
+// local to the document, including a previously exported offline lesson.
+function mediaData(id){
+ return document.getElementById('battleMedia').content.getElementById('art-'+id).textContent;
+}
+function mediaEntries(ids){
+ const entries=Array.isArray(ids)?[]:Object.create(null);
+ for(const [key,id] of Object.entries(ids))Object.defineProperty(entries,key,{enumerable:true,get:()=>mediaData(id)});
+ return entries;
+}
 const artURLs=new Map();
 function installArtwork(){
  // CSS variables inherit into the entire subtree. Keep their live values short.
  // Only CSSOM rules change, so exported lessons rebuild URLs from their own embedded bytes.
  const images=@ARTWORK@,sheet=document.styleSheets[0];
- for(const [id,original] of Object.entries(images)){
+ for(const id of Object.keys(images)){
+  const original=images[id];
   let url=original;
   try{
    const bytes=base64Bytes(original.slice(original.indexOf(',')+1));

@@ -22,6 +22,7 @@ function rosterPreview(rows,{head,name,num}){
  if(name===num)return {people:[],duplicates,empty,issues:['姓名和学号需要选不同的列']};
  for(let i=head+1;i<rows.length;i++){
   const raw=String(rows[i][name]??''),person=clean(raw),id=num<0?'':clean(rows[i][num]);
+  if(excelProblem(person)||excelProblem(id)){issue(i+1,'姓名或学号公式异常，请重新计算或粘贴为值');continue}
   if(!person){if(id)issue(i+1,'缺少姓名');else empty++;continue}
   if(/[\t\n\r,，、;；]/.test(raw)||person.length>12||/^[=+@]/.test(person)){
    issue(i+1,'的姓名需在 12 个字符内，且一格只填一人');continue
@@ -80,7 +81,7 @@ act.classroomList=where=>{
  const abort=()=>{controller?.abort();controller=null};
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
-  session=null;delete act.managePeople;
+  session=null;delete act.managePeople;delete act.classRange;
   for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  const play=bindClassPlay(where,classes,()=>chosen,picked,cancel,dispose);
@@ -106,7 +107,7 @@ act.classroomList=where=>{
   const status=!store?htmlStorageBanner(true,where):store.warning?
    `<div class="classStorage warning" role="status"><span>${esc(store.warning)}</span>${store.ready?btn('carryClasses','重试保存','sm'):''}</div>`:'';
   const tools=(ready?btn('packClasses',icon('download')+'导出课件','sm subtle'):'')+(undoClasses?btn('undoClasses','撤销删除','sm'):'');
-  panel(icon('people')+'班级名单',filePicker+status+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready?'战报记录实际参赛人。':''}</p>`,
+  panel(icon('people')+'班级名单',filePicker+status+numberRangeRow(where,show)+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready?'战报记录实际参赛人。':''}</p>`,
    btn('close','返回','subtle')+tools+'<i class="fill"></i>'+actions,{close:cancel,size:ready?'wide classPanel':'classPanel',tools:imports});
   const file=$('#classFile');
   file.onchange=()=>{if(file.files.length)read(file.files);file.value=''};
@@ -171,7 +172,7 @@ act.classroomList=where=>{
   const current=editing&&oldRoll?.classId===chosen.id;
   if(editing){
    const set=new Set(chosen.people),history=current?oldRoll:editing.progress;
-   if(history)chosen.progress={used:history.used.filter(n=>set.has(n)),round:history.round,
+   if(history)chosen.progress={used:(Array.isArray(history.used)?history.used:[]).filter(n=>set.has(n)),round:history.round||1,
     absent:splitNames(history.absent).filter(n=>set.has(n)).join('、')};
    if(current){
     S.roll={...oldRoll,...chosen.progress,names:chosen.people.join('\n'),classTitle:chosen.label};
@@ -204,7 +205,7 @@ act.classroomList=where=>{
   const prev=snapshot(),next=classes().filter(c=>!ids.has(c.id));
   const keep=next.includes(chosen)?chosen:next[0];
   const change={...prev,classes:next,chosen:keep,lastClass:ids.has(S.lastClass)?keep?.id:S.lastClass};
-  if(ids.has(S.roll?.classId))Object.assign(change,{roll:{...defaultRoll(),single:!!S.roll.single},pair:null,pairCounted:false});
+  if(ids.has(S.roll?.classId))Object.assign(change,{roll:numericRoll(numberRange(),S.numberProgress,S.roll.single),pair:null,pairCounted:false});
   if(!applyRoster(change))return;
   undoClasses=prev;show();say('已删除 '+ids.size+' 个班级，可撤销');
  }
@@ -214,11 +215,14 @@ act.classroomList=where=>{
   if(ids.size===chosen.people.length)return removeClasses(new Set([chosen.id]));
   const prev=snapshot(),people=chosen.people.filter(n=>!ids.has(n)),current=S.roll?.classId===chosen.id;
   const updated={...chosen,people},progress=current?S.roll:chosen.progress;
-  if(progress)updated.progress={round:progress.round,used:progress.used.filter(n=>people.includes(n)),absent:splitNames(progress.absent).filter(n=>people.includes(n)).join('、')};
+  if(progress)updated.progress={round:progress.round||1,used:(Array.isArray(progress.used)?progress.used:[]).filter(n=>people.includes(n)),absent:splitNames(progress.absent).filter(n=>people.includes(n)).join('、')};
   const change={...prev,chosen:updated,classes:prev.classes.map(c=>c===chosen?updated:c)};
   if(current){
    change.roll={...S.roll,...updated.progress,names:people.join('\n')};
-   try{rollStatus(change.roll)}catch{change.roll=defaultRoll()}
+   try{rollStatus(change.roll)}catch{
+    change.roll.single=true;
+    try{rollStatus(change.roll)}catch{change.roll=numericRoll(numberRange(),S.numberProgress,true)}
+   }
    change.pair=null;change.pairCounted=false;
   }
   if(!applyRoster(change))return;
@@ -227,4 +231,3 @@ act.classroomList=where=>{
  act.undoClasses=()=>{if(undoClasses&&applyRoster(undoClasses)){undoClasses=null;show();say('已撤销删除')}};
  show();
 };
-

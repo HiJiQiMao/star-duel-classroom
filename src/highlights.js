@@ -27,7 +27,7 @@ const highlights=(()=>{
  function eligible(g){return g?.finish==='score'&&g.sides.length===2&&['classic','random','solo'].includes(g.mode)}
  function score(g,p,gain,ult){
   if(!eligible(g))return;
-  const rec=g.highlights??={first:null,lead:null,turned:null};
+  const rec=g.highlights||(g.highlights={first:null,lead:null,turned:null});
   const diff=p.score-g.sides[1-p.i].score,was=diff-gain;
   let title='';
   if(was<0)rec.lead=1-p.i;

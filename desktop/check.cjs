@@ -12,6 +12,8 @@ module.exports = async function check(win,split=false) {
     await ready;
   };
   const state=await run(`
+    if (document.querySelector('.dojoStage') || !document.querySelector('.cover [data-do="dojo"]')) throw Error('practice entry');
+    pick('dojo');pick('leavePractice');
     if (!document.querySelector('.cover') || document.querySelector('.portal')) throw Error('cover');
     if (document.querySelector('.pageLock,.pinScreen')) throw Error('password should default to off');
     for(const toggle of ['music','sound']){
@@ -26,19 +28,19 @@ module.exports = async function check(win,split=false) {
     const motions = () => [...document.querySelectorAll('[data-do="setRule"][data-v^="motion:"]')];
     const motion = value => motions().find(b=>b.dataset.v==='motion:'+JSON.stringify(value));
     if(motions().length!==2||motion('full')?.getAttribute('aria-pressed')!=='true'||document.body.classList.contains('lite'))throw Error('motion default');
-    motion('lite').click();pick('saveRules');pick('cover');
+    motion('lite').click();pick('practiceSettings');
     if(!document.body.classList.contains('lite'))throw Error('motion lite');
-    pick('dojo');pick('trial','4');
+    pick('trial','4');
     if(document.querySelector('.ashCloud')||!document.querySelector('#shout0').textContent)throw Error('lightweight feedback');
-    pick('cover');pick('enterGame');pick('rules');
+    pick('leavePractice');pick('rules');
     if(motion('lite')?.getAttribute('aria-pressed')!=='true')throw Error('motion preference');
-    motion('full').click();pick('saveRules');pick('cover');pick('dojo');
+    motion('full').click();pick('practiceSettings');
     if(document.body.classList.contains('lite')||!document.querySelector('.dojoStage.ringZone #dojoLive')?.width||!document.querySelector('.ashCloud'))throw Error('motion restore');
     pick('actorList',0);
     if(document.querySelectorAll('.actorShelf .illustratedPick').length!==30)throw Error('practice roster');
     pick('selectActor','0:4');pick('trial','4');
     if(!document.querySelector('#dojoLive')?.clientWidth || !document.querySelector('#shout0').textContent)throw Error('practice stage');
-    pick('cover');
+    pick('leavePractice');pick('cover');
     if(document.querySelector('#dojoLive'))throw Error('practice cleanup');
     pick('launch'); pick('preset',1);
     if(document.querySelector('#fastMode').value!=='multi'||document.querySelector('#fastN').value!=='4')throw Error('teacher preset');
@@ -48,7 +50,7 @@ module.exports = async function check(win,split=false) {
       throw Error('cover skill preview');
     pick('album');pick('close');pick('enterGame');pick('cover');pick('enterGame');
     if (document.querySelectorAll('.portal').length !== 8) throw Error('mode lobby');
-    pick('mode','pairs');pick('pairSize','1');pick('partyStart');pick('startNow');
+    pick('mode','grid');pick('switchFunMode','pairs');pick('pairSize','1');pick('partyStart');pick('startNow');
     if (document.querySelectorAll('.pairTile').length !== 8) throw Error('pair board');
     const card = document.querySelector('.pairTile');card.click();
     if (card.getAttribute('aria-pressed') !== 'true') throw Error('pair selection');
