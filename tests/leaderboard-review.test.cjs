@@ -39,7 +39,7 @@ function setup(points) {
     confirmBox:(title,body,label,yes,no)=>{ui.yes=yes;ui.no=no}
   };
   const api = vm.runInNewContext(code + '\nensureClassroomMeta();' +
-    '({recordLeaderboard,sortedEntries,winRateText,addStudentPoint,initRelay,relayObjective})',env);
+    '({prepareStandings,recordLeaderboard,sortedEntries,winRateText,addStudentPoint,initRelay,relayObjective})',env);
   return {...api,S,act,ui,input,$};
 }
 
@@ -62,6 +62,37 @@ test('Relay help respects the deadline even if the browser has delayed the clock
   assert.equal(g.reason,'时间到');assert.equal(g.relay.teams[0].helpLeft,1);
 });
 
+test('All-wrong rounds under both score settings leave leaderboard points and streaks alone',()=>{
+  const a=setup();
+  a.recordLeaderboard(match('first'));
+  const before=json(a.S.points);
+  for(const perfectWin of [true,false]){
+    a.recordLeaderboard({id:'empty-'+perfectWin,mode:'classic',finish:'score',perfectWin,
+      sides:[side('红组',0),side('蓝组',0)]});
+  }
+  assert.deepEqual(json(a.S.points),before);
+});
+
+test('Empty seats and teacher skips do not create losses or participation points',()=>{
+  const a=setup();
+  const skipped={name:'丁',hits:0,score:0,log:[{right:false,chosen:''}]};
+  const r={mode:'multi',id:'idle',sides:[{name:'甲',hits:0,score:0,log:[]},side('乙',10),side('丙',0),skipped]};
+  a.prepareStandings(r);a.recordLeaderboard(r);
+  const table=a.S.points.students;
+  assert.equal(table.甲,undefined);assert.equal(table.丁,undefined);
+  assert.equal(table.乙.wins,1);assert.equal(table.丙.losses,1);
+});
+test('A scoreless round preserves the leaderboard but still rotates relay students who played',()=>{
+  const a=setup(),g={};a.initRelay(g);
+  const before=json(a.S.points);
+  for(const t of g.relay.teams)t.runners[0].played=true;
+  for(const mode of ['rush','tug','grid','gomoku','chaos','solo','relay']){
+    const r={mode,id:mode,sides:[side('红组',0),side('蓝组',0)],objective:mode==='relay'?a.relayObjective(g):{count:[0,0]}};
+    a.prepareStandings(r);a.recordLeaderboard(r);
+    assert.deepEqual(json(a.S.points),before);
+  }
+  assert.deepEqual(json(a.S.groups.map(t=>t.played)),[['甲','乙'],['丙']]);
+});
 test('Draws reset the streak, preserve its best and count toward win rate',()=>{
   const a=setup();
   a.recordLeaderboard(match('first'));

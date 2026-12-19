@@ -174,7 +174,7 @@ const ringStage=(()=>{
   m.impact=m.ult?.647:.49;
   if(a.handDrawn||a.cartoon)dance.plan(s,a,m);
   if(s.boss&&i===0&&s.allies?.length)m.allies=s.allies;
-  if(s.demo)rally.report(i,a.n,m.ult,m.spec?.name);
+  if(s.demo)rally.report(i,a.n,m.ult,m.spec?(typeof skillVoiceTitle==='function'?skillVoiceTitle(a.hero,m.skill):m.spec.name):'');
  }
  function prepareAssist(s,action){
   if(s.work)window.cancelIdleCallback?.(s.work);

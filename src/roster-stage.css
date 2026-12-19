@@ -39,16 +39,20 @@
 }
 /* Stage console */
 .dojo .demoBar{background:linear-gradient(90deg,#281e29,#12192c 37%,#10172a 60%,#251b35);border-top:1px solid #f5d29a75}
-.dojo .demoMoves button.ability{background:linear-gradient(155deg,#263450,#12192c);border:1px solid #879bc04a;box-shadow:inset 0 1px #d9e8ff0d;position:relative}
-.dojo .demoMoves button.ability:after{content:"";position:absolute;inset:auto 35% 0;height:2px;background:var(--accent);opacity:.58}
+.dojo .demoMoves{gap:0;border-radius:.65em;background:linear-gradient(155deg,#26345099,#19243c9c)}
+.dojo .demoMoves button.ability{background:none;border:0;border-radius:0;box-shadow:none;position:relative}
+.dojo .demoMoves button.ability+.ability:before{content:"";position:absolute;inset:22% auto 22% 0;width:1px;background:#cfdef92b}
+.dojo .demoMoves button.ability:is(:hover,:focus-visible,:active){color:#ffe5a1;background:#b9d8ff1c}
+.dojo .demoMoves button.ability:active{box-shadow:inset 0 -3px var(--accent)}
 .dojo .demoMoves button.finisher{background:linear-gradient(126deg,#10132122,#120e21bd),var(--aura);box-shadow:inset 0 1px #fff3;position:relative}
 .dojo .demoMoves button i{letter-spacing:.16em;font:italic 800 .83em/1 Arial,sans-serif}
 .dojo .demoMoves button:hover,.dojo .demoMoves button:focus-visible{border-color:var(--accent)}
 .dojo .duet{gap:1.1vh}
-.dojo .duet .dojoHall{height:clamp(29px,4.7vh,66px);color:#e2eaff;font-size:.98em;letter-spacing:.06em;background:transparent;border:1px solid #b5d3ff42;box-shadow:none;border-radius:.6em}
+.dojo .duet .dojoHall{height:clamp(29px,4.7vh,66px);color:#e2eaff;font-size:.98em;letter-spacing:.06em;background:transparent;border:0;box-shadow:none;border-radius:.6em}
 .dojo .duet .dojoHall:hover{border-color:#ffdea1;color:#ffdea1}
 .dojo .duet button:first-child{height:clamp(38px,7.7vh,100px);border-radius:.68em;box-shadow:inset 0 -3px #ba622f80,0 3px #03061066}
-.dojo .demoPick .swapActor{border-radius:.68em;min-height:27px}
+.dojo .demoPick .swapActor{border-radius:.55em;min-height:27px;border:0;background:none}
+.dojo .demoPick .swapActor:is(:hover,:focus-visible){background:#dce7ff15}
 @media(orientation:landscape){
  .hall .dock.hallDock>button,.stage.draft .dock>button{padding-inline:clamp(7px,1.48vw,40px);font-size:clamp(11px,min(1.25vw,2.02vh),28px);gap:.5em;flex-shrink:0}
  .hall .dock.hallDock>button[data-do=library],.stage.draft .dock>button[data-do=library]{flex-shrink:1}
@@ -58,7 +62,6 @@
 }
 @media(max-width:1040px) and (orientation:landscape){
  .hall .dock.hallDock>button,.stage.draft .dock>button{padding-inline:1.25vw;font-size:min(1.45vw,2.95vh);gap:.38em}
- .hall .dock.hallDock>button[data-do=library] b{max-width:6em}
 }
 @media(max-width:760px) and (orientation:landscape){
  .hall .dock.hallDock>button,.stage.draft .dock>button{font-size:clamp(10px,1.57vw,14px);padding-inline:1.02vw}

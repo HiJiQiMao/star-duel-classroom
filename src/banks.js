@@ -121,7 +121,7 @@ function library(){
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
  const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle','','title="导入 JSON 或未加锁的 HTML 课件"')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json,.html,.htm"></div>`;
  const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
- panel(icon('book')+'课堂题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
+ panel(icon('book')+'题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
  $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());
  $('#course').onchange=loadCourse;
  if(empty)return;

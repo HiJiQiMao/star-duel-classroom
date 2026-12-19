@@ -146,13 +146,16 @@ function addGroupPoint(name, delta, flag) { updateStat('groups', name, delta, fl
 function addStudentPoint(name, delta, flag) { updateStat('students', name, delta, flag); }
 
 function hasCompetitionActivity(report) {
+  if (noScore(report)) return false;
   // A teacher can skip the whole deck, or stop solo after only the AI answered.
-  return report.sides.some((s,i) => !(i && (report.mode==='solo'||report.mode==='boss')) &&
-    (s.hits>0 || s.log?.some(q=>!q.missed && q.chosen!=='') || (!s.log?.length && s.score>0)));
+  return report.sides.some((s,i) => !(i && (report.mode==='solo'||report.mode==='boss')) && participated(s));
 }
 
 function recordLeaderboard(report) {
-  if (!report || (report.temporary&&!report.tempSeries) || !Array.isArray(report.sides) || !hasCompetitionActivity(report) || countedReports.has(report)) return;
+  if (!report || (report.temporary&&!report.tempSeries) || !Array.isArray(report.sides) || countedReports.has(report)) return;
+  const ranked = hasCompetitionActivity(report);
+  const relay = report.mode==='relay' && report.objective?.relaySummary;
+  if (!ranked && !(relay && report.unranked)) return;
   ensureClassroomMeta();
   const points = S.points;
   if (report.id && points.ids.includes(report.id)) return;
@@ -160,20 +163,21 @@ function recordLeaderboard(report) {
   const leaders = w === -1 && report.sides.length > 2
     ? new Set(rankings(report).filter(x => x.rank === 1).map(x => x.i)) : null;
   const result = i => w === -1 && (!leaders || leaders.has(i)) ? 'draw' : w === i || w === 'all' ? 'win' : 'loss';
-  if (report.mode === 'relay' && report.objective?.relaySummary) {
-    report.objective.relaySummary.teams.forEach((t, i) => {
+  if (relay) {
+    relay.teams.forEach((t, i) => {
+      const active = t.runners.filter(r => r.played);
+      const group = !report.temporary&&S.groups.find(grp => grp.id === t.id);
+      if (group) finishRelayRotation(group, active);
+      if (!ranked) return;
       const flag = result(i), won = flag === 'win';
       addGroupPoint(honorKey(t.name,t.classId,report.tempSeries), 10 + (won ? 15 : 0) + (t.bounty || 0) * 5, flag);
-      const active = t.runners.filter(r => r.played);
       for (const r of active) {
         addStudentPoint(honorKey(r.name,t.classId), 5 + (r.wins || 0) * 10 + (won ? 10 : 0) + (r.bounty || 0) * 5, flag);
       }
-      const group = !report.temporary&&S.groups.find(grp => grp.id === t.id);
-      if (group) finishRelayRotation(group, active);
     });
   } else {
     report.sides.forEach((s, i) => {
-      if ((report.mode === 'solo' || report.mode === 'boss') && i !== 0) return;
+      if (s.inactive || ((report.mode === 'solo' || report.mode === 'boss') && i !== 0)) return;
       const flag = result(i);
       const delta = 5 + (flag === 'win' ? 15 : 0) + Math.min(20, Math.max(0, Math.floor((Number(s.score) || 0) / 10)));
       if (individualReport(report)) addStudentPoint(honorKey(s.name,s.classId), delta, flag);
@@ -181,6 +185,7 @@ function recordLeaderboard(report) {
     });
   }
   countedReports.add(report);
+  if (!ranked) return;
   if (report.id) {
     points.ids.unshift(report.id);
     if (points.ids.length > 30) points.ids.length = 30;

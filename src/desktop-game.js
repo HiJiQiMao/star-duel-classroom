@@ -56,7 +56,7 @@ function library(){
  const all=decks();
  const search=all.length?'<label class="quickFind">'+icon('find')+'<input type="search" id="bankFind" autocomplete="off" placeholder="搜索题库名称或学科" aria-label="搜索题库"></label>':'';
  const none='<div class="classEmpty">'+icon('book')+'<h3>还没有题库</h3><p>请在教师工作台新建、导入或恢复内置题库。</p></div>';
- panel(icon('book')+'切换题库',bankStorageBanner()+search+(all.length?'<div class="quickBanks"></div>':none),
+ panel(icon('book')+'题库',bankStorageBanner()+search+(all.length?'<div class="quickBanks"></div>':none),
   manageLink('banks')+'<i class="fill"></i>'+btn('close','返回'),{size:'pickBank'});
  if(!all.length)return;
  const input=$('#bankFind'),box=$('.quickBanks');

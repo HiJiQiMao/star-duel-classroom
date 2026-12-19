@@ -104,6 +104,7 @@ const head=`<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a39">
+<meta name="description" content="星穹对决 NOVA 群星演武，面向课堂的离线答题对战游戏，支持 30 位英雄、8 种玩法、1 至 12 人同屏。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src ${connectPolicy}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>星穹对决 NOVA ${version} · 群星演武 · 全英雄版</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">

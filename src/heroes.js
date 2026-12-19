@@ -1,16 +1,30 @@
 const kits=[
- {name:'龙焰天陨',small:'焰星',color:'#ff6e38',light:'#ffe17a',ico:'flame'},
- {name:'万晶冰封',small:'冰晶',color:'#339bff',light:'#9effff',ico:'gem'},
- {name:'星月潮汐',small:'月光',color:'#df54ff',light:'#ffcaff',ico:'spark'},
- {name:'撼岳风暴',small:'旋风',color:'#0ad590',light:'#cfff72',ico:'swap'},
- {name:'天隼耀日',small:'光弹',color:'#ff7825',light:'#ffed56',ico:'shield'},
- {name:'雷霆瞬闪',small:'电弧',color:'#655eff',light:'#65f8ff',ico:'bolt'}
+ {name:'龙焰天陨',nameEn:'Dragonflame',small:'焰星',color:'#ff6e38',light:'#ffe17a',ico:'flame'},
+ {name:'万晶冰封',nameEn:'Crystal Freeze',small:'冰晶',color:'#339bff',light:'#9effff',ico:'gem'},
+ {name:'星月潮汐',nameEn:'Lunar Tide',small:'月光',color:'#df54ff',light:'#ffcaff',ico:'spark'},
+ {name:'撼岳风暴',nameEn:'Mountainstorm',small:'旋风',color:'#0ad590',light:'#cfff72',ico:'swap'},
+ {name:'天隼耀日',nameEn:'Sunhawk',small:'光弹',color:'#ff7825',light:'#ffed56',ico:'shield'},
+ {name:'雷霆瞬闪',nameEn:'Thunderflash',small:'电弧',color:'#655eff',light:'#65f8ff',ico:'bolt'}
 ];
 const realms=['异星十人组','霓虹岭南','云阙'];
 const starters=@NOVA@;
 const starterById=new Map(starters.map(h=>[h.id,h]));
 const realmHeroes=realms.map((_,n)=>starters.filter(h=>h.group===n));
-const spellOf=h=>h.img?kits[h.kit]:{...kits[h.kit],color:h.color,light:h.light,name:h.spell};
+const spellOf=h=>h.img?kits[h.kit]:{...kits[h.kit],color:h.color,light:h.light,name:h.spell,nameEn:h.spellEn};
+const moveEn=['Opening Strike','Signature Arc','Tactical Summon','Finishing Burst','Ultimate'];
+const englishMode=()=>typeof rally!=='undefined'&&rally.lang?.()==='en';
+// Visual labels stay in Chinese so the compact cards remain readable. English is reserved for the announcer.
+const skillTitle=(h,index=4)=>{
+ const book=typeof repertoire!=='undefined'?repertoire?.[h.id]:null;
+ const skill=book?.skills?.[index];
+ return skill?.name||((index===4?h.spell:((h.name||'英雄')+' '+['突击','弧斩','召唤','爆发'][index]))||kits[h.kit]?.name||'技能');
+};
+const skillVoiceTitle=(h,index=4)=>{
+ const book=typeof repertoire!=='undefined'?repertoire?.[h.id]:null;
+ const skill=book?.skills?.[index];
+ if(englishMode())return skill?.nameEn||((index===4?h.spellEn:((h.alias||h.name)+' '+moveEn[index]))||kits[h.kit]?.nameEn||'Skill');
+ return skillTitle(h,index);
+};
 let picking=0;
 const galleryKey=storeKey+'.gallery';
 function loadGallery(){let a=bundle?.heroes||[];try{a=JSON.parse(localStorage.getItem(galleryKey))||a}catch{}return Array.isArray(a)?a.filter(h=>h&&/^custom[a-z0-9]+$/.test(h.id)&&typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&kits[h.kit]&&typeof h.name==='string'):[]}

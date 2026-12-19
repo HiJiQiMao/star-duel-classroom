@@ -6,16 +6,15 @@ function celestialDial(){
 function cover(){
  stopGame();stopRolling();mode='classic';pair=null;duelPlayers=null;matchTeams=null;locked=[false,false];
  const faces=coverPair(),direct=usesSeats(bundle?.startMode||'classic'),matching=bundle?.startMode==='pairs';
- const race=racing('multi'),n=questionCount(deck(),S.rules,'multi');
+ const race=perfectWinEnabled('multi'),n=questionCount(deck(),S.rules,'multi');
  const drawing=bundle?.startMode==='randomOne';
- const lesson=drawing?`<b>单人随机<span>·</span>每人 ${questionCount(deck(),S.rules,'randomOne')} 题</b><p>${esc(deck().name)} · 按姓名或学号抽一人独立答题</p>`:matching?`<b>知识消消乐<span>·</span>${seatCount(S.rules,'pairs')} 人<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${esc(deck().name)} · 点题目配答案，消除三对放大招！</p>`:`<b>${partyCount()} 人${race?'竞速':'同屏'}<span>·</span>${n?'每人 '+n+' 题':'需补充题目'}<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${race?'各答各的题，先答完就赢。答错也计进度。':'各答各的题，比总分。累计答对 3 题释放大招！'}</p>`;
+ const lesson=drawing?`<b>单人随机<span>·</span>每人 ${questionCount(deck(),S.rules,'randomOne')} 题</b><p>${esc(deck().name)} · 按姓名或学号抽一人独立答题</p>`:matching?`<b>知识消消乐<span>·</span>${seatCount(S.rules,'pairs')} 人<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${esc(deck().name)} · 点题目配答案，消除三对放大招！</p>`:`<b>${partyCount()} 人${race?'竞速':'同屏'}<span>·</span>${n?'每人 '+n+' 题':'需补充题目'}<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${scoreHint(race)+'。累计答对 3 题释放大招！'}</p>`;
  const tint=h=>`--ink:${h.color};--shine:${h.light}`;
  const side=(h,i)=>`<div aria-hidden="true" class="coverSide side${i} ${h.id} ${h.group===2?'distant':''}" style="${tint(h)}"><i></i><span class="heroRim"></span>${atmosphere(h,12)}</div>`;
- const preview=(h,i)=>`<button type="button" class="coverHero side${i}" data-do="coverCast" data-v="${i}" style="${tint(h)}" aria-label="${h.name}，试放大招${h.spell}">
+ const preview=(h,i)=>`<button type="button" class="coverHero side${i}" data-do="coverCast" data-v="${i}" style="${tint(h)}" aria-label="${skillTitle(h,4)} · ${h.name} · 点击试招">
   <span aria-hidden="true" class="pointerGlow"></span>
-  <span class="spellPreview" aria-hidden="true"><span class="skillEmblem">${icon(spellOf(h).ico)}</span><span class="spellWords"><b>${h.spell}</b><small>点击试招</small></span></span>
  </button>`;
- const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="查看${h.name}的英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||h.spell}</small>${icon('right')}</button>`;
+ const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="${h.name} ${h.alias||skillTitle(h,4)}，查看英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||skillTitle(h,4)}</small>${icon('right')}</button>`;
  setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
  <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>群星演武</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
@@ -51,7 +50,7 @@ function album(id){
  <div class="fullPrint ${h.id}" role="group" aria-label="${h.name}的完整立绘">${atmosphere(h)}<button data-do="showSpell" data-v="${h.id}" class="artTry">${icon('play')}试放大招</button></div>
  <div class="atlasInfo"><div class="albumTabs">${navigation}</div>
  <div class="atlasCounter"><span>NOVA　/　${String(idx+1).padStart(2,'0')}　·　30</span>${h.role}</div>
- <div class="atlasName"><b>${h.name}</b><span>${icon(k.ico)}${h.spell}</span></div>
+ <div class="atlasName"><b>${h.name}</b><span>${icon(k.ico)}${skillTitle(h,4)}</span></div>
  <p>${h.bio}</p><div class="albumSlots">${cards}</div>
  <div class="albumSet">${[0,1].map(i=>btn('useCover',shown[i]===h?'已在封面'+(i?'右侧':'左侧'):'设为封面'+(i?'右侧':'左侧'),'sm',i+':'+h.id,shown[i]===h?'disabled':'')).join('')}</div></div></div>`, '',{size:'artBook'});
 }
@@ -98,7 +97,7 @@ function bindCover(root){
     part.classList.toggle('previewing',current);
     part.classList.toggle('casting',!!active[i]);
    }
-   button.querySelector('small').textContent=active[i]?(active[i].duo?'双星合击':'大招释放'):current?'点击试放大招':'点击试招';
+   const small=button.querySelector('small');if(small)small.textContent=active[i]?(active[i].duo?'双星合击':'大招释放'):current?'点击试放大招':'点击试招';
   });
  }
  for(const key of [...buttons,...names,gate]){

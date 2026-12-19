@@ -69,6 +69,17 @@ test('A draw defaults to the contestants, excludes the AI and keeps ties separat
   }
 });
 
+test('The result wheel skips idle seats and never assigns the winning player a missing penalty pool',()=>{
+  const winner={name:'甲',hits:1,score:10,log:[{right:true}]};
+  const empty=name=>({name,hits:0,score:0,log:[],inactive:true});
+  const a=setup({mode:'multi',finish:'score',sides:[empty('乙'),winner,empty('丙')]});
+  a.act.drawReward();
+  assert.deepEqual([...a.luckyCandidates()],['甲']);
+  assert.ok(!a.state.sources.some(s=>s.id==='result:lose'));
+  assert.deepEqual([...a.state.sources.find(s=>s.id==='result:all').candidates],['甲']);
+  a.act.drawRewardSwitch('lose');
+  assert.equal(a.state.kind,'win');
+});
 test('One explicit credit, retry after storage failure and no change to matches, streaks or wins',()=>{
   const a=setup();
   a.S.rewards={win:['星穹积分 +10 分'],lose:['星穹积分 +11 分']};
@@ -187,6 +198,21 @@ test('Reward wheel exposes the saved numeric roster before a class is imported',
   assert.doesNotMatch(a.modal.body,/可入榜/);
   a.choose('#rwSrcSel','numbers');
   assert.deepEqual([...a.luckyCandidates()], ['1 号','3 号','4 号']);
+});
+test('Prize visibility can stay public or reveal only after the draw',()=>{
+  const a=setup();
+  a.act.luckyHub();
+  assert.match(a.modal.body,/星穹积分 \+10 分/);
+  a.act.rewardVisibility('secret');
+  assert.equal(a.S.rewardPublic,false);
+  assert.match(a.modal.body,/神秘奖品/);
+  assert.match(a.modal.body,/抽中后揭晓/);
+  assert.doesNotMatch(a.modal.body,/星穹积分 \+10 分/);
+  a.act.spinLuckyWheel();a.finish();
+  assert.ok(a.S.rewards.win.includes(a.$('#rwPopText').textContent));
+  a.act.rewardVisibility('public');
+  assert.equal(a.S.rewardPublic,true);
+  assert.match(a.modal.body,/星穹积分 \+10 分/);
 });
 
 test('Number range is shared, saved transactionally and never replaces a selected name or a saved group',()=>{

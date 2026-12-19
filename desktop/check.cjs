@@ -3,7 +3,11 @@
 module.exports = async function check(win,split=false) {
   const page=win.webContents;
   const run=body=>page.executeJavaScript(`(async () => {
-    const pick = (name, value) => document.querySelector('[data-do="'+name+'"]' + (value == null ? '' : '[data-v="'+value+'"]')).click();
+    const pick = (name, value) => {
+      const el = document.querySelector('[data-do="'+name+'"]' + (value == null ? '' : '[data-v="'+value+'"]'));
+      if(!el)throw Error('Missing control '+name+' '+(value??'')+' on '+document.body.dataset.view);
+      el.click();
+    };
     ${body}
   })()`);
   const navigate=async command=>{
@@ -13,9 +17,10 @@ module.exports = async function check(win,split=false) {
   };
   const state=await run(`
     if (document.querySelector('.dojoStage') || !document.querySelector('.cover [data-do="dojo"]')) throw Error('practice entry');
-    pick('dojo');pick('leavePractice');
+    pick('dojo','cover');pick('leavePractice');
     if (!document.querySelector('.cover') || document.querySelector('.portal')) throw Error('cover');
     if (document.querySelector('.pageLock,.pinScreen')) throw Error('password should default to off');
+    if (typeof rally!=='undefined' && rally.lang()!=='en') throw Error('English should be default');
     for(const toggle of ['music','sound']){
       const button=()=>document.querySelector('[data-do="'+toggle+'"]');
       if(button().getAttribute('aria-pressed')!=='true')throw Error(toggle+' initial state');
@@ -45,11 +50,13 @@ module.exports = async function check(win,split=false) {
     pick('launch'); pick('preset',1);
     if(document.querySelector('#fastMode').value!=='multi'||document.querySelector('#fastN').value!=='4')throw Error('teacher preset');
     pick('close');
-    pick('coverCast',0);pick('coverCast',1);
-    if (document.querySelectorAll('.coverHero.casting').length!==2 || document.querySelectorAll('.coverSide.previewing').length!==2)
+    document.querySelectorAll('.coverHero').forEach((b,i)=>b.preview?.());
+    if (document.querySelectorAll('.coverHero.casting').length!==2 || document.querySelectorAll('.coverSide.previewing').length!==2 || document.querySelector('.spellPreview'))
       throw Error('cover skill preview');
     pick('album');pick('close');pick('enterGame');pick('cover');pick('enterGame');
     if (document.querySelectorAll('.portal').length !== 8) throw Error('mode lobby');
+    const library=document.querySelector('.hallDock [data-do=library]');
+    if(library?.textContent.trim()!=='题库'||!library.title.includes('当前题库'))throw Error('library label');
     pick('mode','grid');pick('switchFunMode','pairs');pick('pairSize','1');pick('partyStart');pick('startNow');
     if (document.querySelectorAll('.pairTile').length !== 8) throw Error('pair board');
     const card = document.querySelector('.pairTile');card.click();
@@ -84,11 +91,20 @@ module.exports = async function check(win,split=false) {
     if (document.querySelectorAll('.board .correct').length !== 2) throw Error('parallel answers');
     pick('pause');pick('undo',0);pick('resume');pick('pause');pick('end');pick('yes');
     if (document.querySelectorAll('.results .cardStats').length !== 2) throw Error('report');
-    pick('hall');pick('mode','multi');pick('partySize','6');pick('finishMode','first');pick('partyStart');pick('startNow');
+    pick('hall');pick('mode','multi');pick('partySize','6');
+    pick('rules');
+    const finish=()=>[...document.querySelectorAll('[data-do="setRule"][data-v^="finish:"]')];
+    const finishButton=value=>finish().find(b=>b.dataset.v==='finish:'+JSON.stringify(value));
+    if(!finishButton('score')||finishButton('score').getAttribute('aria-pressed')!=='true')throw Error('default total score setting');
+    finishButton('first').click();
+    if(finishButton('first').getAttribute('aria-pressed')!=='true')throw Error('enable perfect score in settings');
+    finishButton('score').click();
+    if(finishButton('score').getAttribute('aria-pressed')!=='true')throw Error('restore total score in settings');
+    pick('saveRules');pick('partyStart');pick('startNow');
     const lanes = [...document.querySelectorAll('.partyLane .questionText')];
     if(lanes.length!==6 || new Set(lanes.map(x=>x.textContent)).size!==6) throw Error('six independent seats');
-    pick('pause');if(document.querySelector('[data-do="skip"]')) throw Error('race skip');pick('end');pick('yes');
-    if(document.querySelectorAll('.rankRow').length!==6) throw Error('leaderboard');
+    pick('pause');if(!document.querySelector('[data-do="skip"]')) throw Error('score should allow skip');pick('end');pick('yes');
+    if(document.querySelectorAll('.rankRow').length!==6||document.querySelector('.rankRow.champ,[data-do="drawReward"]')) throw Error('empty leaderboard');
     pick('home');pick('partySize','3');pick('rules');
     const target=document.querySelector('#customGoal');
     target.value='15';target.dispatchEvent(new Event('input'));pick('stepGoal','1');
@@ -137,7 +153,7 @@ module.exports = async function check(win,split=false) {
     `);
     await navigate("document.querySelector('#prepHost').shadowRoot.querySelector('[data-a=game]').click()");
     await run(`
-      if(!document.querySelector('.hall')?.textContent.includes('竞速自检'))throw Error('workbench sync');
+      if(!document.querySelector('.hall [data-do=library]')?.title.includes('竞速自检'))throw Error('workbench sync');
       pick('library');
       if(!document.querySelector('.pickBankRow[aria-pressed=true]')?.textContent.includes('3 题'))throw Error('undo after switch');
       pick('close');pick('classroomList','hall');pick('classUse','select');
@@ -150,12 +166,20 @@ module.exports = async function check(win,split=false) {
     state.workbench=true;
   }
   await run(`
+    pick('rules');
+    const finalFirst=[...document.querySelectorAll('[data-do="setRule"][data-v^="finish:"]')].find(b=>b.dataset.v==='finish:'+JSON.stringify('first'));
+    if(finalFirst)finalFirst.click();
+    pick('saveRules');
     pick('partyStart');pick('startNow');
     if(document.querySelector('#clock').textContent!=='00:00') throw Error('stopwatch');
-    document.querySelector('#board2 .ans').click();
+    const choose=(i,text)=>[...document.querySelectorAll('#board'+i+' .ans')].find(b=>b.querySelector('span').textContent===text).click();
+    choose(0,'误');
+    if(document.querySelector('.firstFinish')||!document.querySelector('#board2 .ans:enabled'))throw Error('wrong answer ended match');
+    choose(2,'正');
     if(document.querySelector('.ans:enabled') || !document.querySelector('#board2.firstFinish')) throw Error('finish lock');
     for(let i=0;i<60&&!document.querySelector('.rankRow');i++)await new Promise(resolve=>setTimeout(resolve,50));
     if(document.querySelector('.rankRow.champ')?.dataset.seat!=='2') throw Error('winner');
+    if(!document.querySelector('.rankRow[data-seat="1"]')?.textContent.includes('未作答'))throw Error('unplayed seat');
   `);
   console.log('STAR_DUEL_OK', JSON.stringify(state));
 };

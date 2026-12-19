@@ -48,12 +48,24 @@ function primeTones(){
  };
  if(window.requestIdleCallback)requestIdleCallback(work);else setTimeout(work,140);
 }
+// The four rendered chords are shared by all seats. Merge identical onsets,
+ // and balance distinct chords without dropping any player's visual cast.
+const chordKeys=new Set();
+let chordTime=-Infinity,chordGroup;
 function specialAudio(kind){
- if(!S.sound)return;unlock();if(!ac)return;
+ if(!S.sound||document.hidden)return;unlock();if(!ac||!effectBus)return;
  try{
-  const bus=ac.createGain();bus.gain.value=.48;bus.connect(effectBus);
-  const start=ac.currentTime+.008;
-  const tones=toneBank.get(kind%4);
+  const now=ac.currentTime,key=kind%4;
+  if(now-chordTime>=.075){
+   chordTime=now;chordKeys.clear();
+   chordGroup=ac.createGain();chordGroup.gain.value=.48;chordGroup.connect(effectBus);
+  }
+  if(chordKeys.has(key))return;
+  chordKeys.add(key);
+  const bus=chordGroup;
+  if(chordKeys.size>1)bus.gain.setTargetAtTime(.48/Math.sqrt(chordKeys.size),now,.004);
+  const start=now+.008;
+  const tones=toneBank.get(key);
   if(tones){
    const source=ac.createBufferSource();source.buffer=tones;source.connect(bus);source.start(start);
   }else scheduleTones(ac,bus,start,kind);
@@ -99,7 +111,7 @@ function syncMotion(mode=S.motion){
  S.rules.effects=!lite;
  document.body.classList.toggle('lite',lite);
 }
-function clearShow(){$$('.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;clearPaint();fxCanvas.style.display='none'}
+function clearShow(){clearPartyFocus();$$('.jointTitle,.simpleFX,.lightFX').forEach(el=>el.remove());cancelAnimationFrame(fxFrame);fxFrame=0;shots.length=0;laneHits.length=0;clearPaint();fxCanvas.style.display='none'}
 function move(el,frames,ms,easing='ease-out'){
  if(el?.animate&&!lowFX())return el.animate(frames,{duration:ms,easing});
 }

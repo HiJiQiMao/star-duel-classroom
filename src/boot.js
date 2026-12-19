@@ -18,7 +18,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
  const b=getButton(e);if(!b)return;const a=b.dataset.do;
  if(instant.has(a)&&e.detail>0&&window.PointerEvent)return;
- if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','finishMode','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
+ if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });
 if(typeof protectedLesson==='function'){

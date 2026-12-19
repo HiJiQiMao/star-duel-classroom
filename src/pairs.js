@@ -152,6 +152,6 @@ function lockPairs(g){
  }
 }
 function pausePairs(g){
- panel(icon('pause')+'消消乐暂停',`<div class="pauseCards partyPause">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>已消 ${p.hits} / ${g.goal} 对 · 配错 ${attempts(p)-p.hits} 次</p></section>`).join('')}</div><p class="note">配对进度已保留。${g.sides.length===1?'清空全部卡片即可通关。':'先消完获胜。提前结算按消除数排名，消除数相同则比谁配错得少。'}</p>`,
+ panel(icon('pause')+'消消乐暂停',`<div class="pauseCards partyPause">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>已消 ${p.hits} / ${g.goal} 对 · 配错 ${attempts(p)-p.hits} 次</p></section>`).join('')}</div><p class="note">配对进度已保留。${g.sides.length===1?'清空全部卡片即可通关。':'先消完获胜。无人消除不排名。提前结算按消除数排名，消除数相同则比谁配错得少。'}</p>`,
  btn('quit','退出')+btn('end','提前结算')+'<i class="fill"></i>'+btn('resume',icon('play')+'继续游戏','primary'),{block:true,close:act.resume});
 }

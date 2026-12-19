@@ -61,7 +61,7 @@ function luckySources(report) {
     }
     if (people.size) sources.push({id, label, bucket, people, candidates:[...people.keys()]});
   };
-  if (report?.sides?.length) {
+  if (report?.sides?.length && !noScore(report)) {
     const winner = outcome(report);
     const individual = individualReport(report);
     const bucket = report.temporary&&!report.tempSeries ? null : individual ? 'students' : 'groups';
@@ -77,11 +77,12 @@ function luckySources(report) {
     const tied = winner === -1;
     const leaders = tied && rows.length > 2 ? new Set(rankings(report).filter(r=>r.rank===1).map(r=>r.i)) : null;
     const won = i => leaders ? leaders.has(i) : winner === 'all' || winner === i;
+    const active = i => !sides[i].inactive;
     if (!tied || leaders) {
-      add('result:win', leaders?'并列第一':'本局胜方', bucket, rows.filter((_,i)=>won(i)));
-      add('result:lose', rows.length>2?'其余选手':'本局败方', bucket, rows.filter((_,i)=>!won(i)));
+      add('result:win', leaders?'并列第一':'本局胜方', bucket, rows.filter((_,i)=>active(i)&&won(i)));
+      add('result:lose', rows.length>2?'其余选手':'本局败方', bucket, rows.filter((_,i)=>active(i)&&!won(i)));
     }
-    if (tied || rows.length>2) add('result:all','本局参赛者',bucket,rows);
+    if (tied || rows.length>2) add('result:all','本局参赛者',bucket,rows.filter((_,i)=>active(i)));
   }
   (S.classes || []).forEach((c,i)=>{
     const info = classInfo(c,i);
@@ -138,9 +139,11 @@ function luckyTargetLabel() {
 const WHEEL_COLORS_WIN = ['#993855','#364aa1','#107976','#a43e43','#6043aa','#146393'];
 const WHEEL_COLORS_LOSE = ['#7142ae','#2358a0','#a0356d','#413e9e','#146686','#89398e'];
 const luckyBonus = prize => Number(/^星穹积分 *[+＋] *([1-9]\d?) *分$/.exec(prize)?.[1] || 0);
+const rewardListIsPublic = () => S.rewardPublic !== false;
 
 function buildWheelHtml(pool, isWin) {
   const canCredit = isWin && !!luckyState.sources.find(s=>s.id===luckyState.source)?.bucket;
+  const publicList = rewardListIsPublic();
   const colors = isWin ? WHEEL_COLORS_WIN : WHEEL_COLORS_LOSE;
   const n = pool.length, step = 360 / n;
   const color = i => i && i===n-1 && !(i%colors.length) ? colors[2] : colors[i % colors.length];
@@ -150,7 +153,7 @@ function buildWheelHtml(pool, isWin) {
   const labels = n > 36 ? '' : pool.map((_,i) =>
     `<span class="rwSegLabel" style="--deg:${i * step}deg"><b>${i+1}</b>${n<=10?icon(symbols[i%6]):''}</span>`).join('');
   const entries = pool.map((prize,i) =>
-    `<li id="rwPrize${i}"><b style="--tile:${color(i)}">${i+1}</b><span>${esc(prize)}</span>${canCredit&&luckyBonus(prize)?'<small>可入榜</small>':''}</li>`).join('');
+    `<li id="rwPrize${i}"><b style="--tile:${color(i)}">${i+1}</b><span>${publicList?esc(prize):'神秘奖品 '+(i+1)}</span>${publicList&&canCredit&&luckyBonus(prize)?'<small>可入榜</small>':''}</li>`).join('');
   return `<div class="rwLayout">
     <div class="rwStage">
       <div class="rwWheelWrap">
@@ -160,7 +163,7 @@ function buildWheelHtml(pool, isWin) {
       </div>
     </div>
     <div class="rwPrizes">
-      <h3>${isWin?'奖励清单':'趣味挑战'}<small>${n} 项 · 每项等概率</small></h3>
+      <h3>${publicList?(isWin?'奖励清单':'趣味挑战'):'神秘奖品'}<small>${publicList?`${n} 项 · 每项等概率`:`${n} 项 · 抽中后揭晓`}</small></h3>
       <ol id="rwList">${entries}</ol>
     </div>
     <div class="rwPop3D" id="rwPop3D" hidden>
@@ -197,6 +200,7 @@ function openLuckyDraw(kind, keep = false) {
   luckyState.kind = kind === 'lose' ? 'lose' : 'win';
   luckyState.angle = 0;
   const isWin = luckyState.kind === 'win';
+  const publicList = rewardListIsPublic();
   const candidates = luckyCandidates();
   const byNumber = luckyState.source==='numbers';
   if (!candidates.includes(luckyState.target)) luckyState.target = byNumber ? '' : candidates[0] || '';
@@ -208,6 +212,11 @@ function openLuckyDraw(kind, keep = false) {
     <div class="rwTabs">
       <button aria-pressed="${isWin}" data-do="drawRewardSwitch" data-v="win">${icon("trophy")} 奖励</button>
       <button aria-pressed="${!isWin}" data-do="drawRewardSwitch" data-v="lose">${icon("bolt")} 趣味惩罚</button>
+    </div>
+    <div class="rwVisibility" role="group" aria-label="奖品可见性">
+      <span>奖品</span>
+      <button aria-pressed="${publicList}" data-do="rewardVisibility" data-v="public">公开清单</button>
+      <button aria-pressed="${!publicList}" data-do="rewardVisibility" data-v="secret">抽中揭晓</button>
     </div>
     <div class="rwPicker">
       <select id="rwSrcSel" aria-label="名单来源">${sources}</select>
@@ -258,6 +267,18 @@ function pickLuckyTarget(excludeCurrent) {
 }
 
 act.luckyPickRand = () => pickLuckyTarget(false);
+act.rewardVisibility = v => {
+  if (luckyState.spinning || !['public','secret'].includes(v)) return;
+  const next = v === 'public', previous = S.rewardPublic;
+  if (rewardListIsPublic() === next) return;
+  S.rewardPublic = next;
+  if (!save(true)) {
+    S.rewardPublic = previous;
+    return say('奖品可见性未保存，请检查本机存储空间。');
+  }
+  openLuckyDraw(luckyState.kind, true);
+  say(next ? '奖品清单已公开' : '奖品将在抽中后揭晓');
+};
 act.luckyRandNext = () => {
   if(luckyState.spinning)return;
   if(luckyState.source==='numbers'){
@@ -345,7 +366,7 @@ function spinLuckyWheel(repeat=false) {
     play(isWin ? 'win' : 'join');
     $('#rwPop3D').scrollTop=0;
     $('#rwPop3D').scrollIntoView?.({block:'nearest'});
-    if (typeof speakSkill === 'function') speakSkill('抽取完成',7,`${isWin ? '恭喜' : '请'}${who}，抽中${prize}`);
+    if (typeof rally !== 'undefined') rally.cue('抽取完成',7,S.announcer==='en'?'Reward unlocked':`${isWin ? '恭喜' : '请'}${who}，抽中${prize}`);
   }, duration + 60);
 }
 
@@ -354,6 +375,9 @@ act.drawReward = () => startLuckyDraw('win', lastReport);
 act.drawPenalty = () => startLuckyDraw('lose', lastReport);
 act.drawRewardSwitch = kind => {
   if (luckyState.spinning || kind === luckyState.kind) return;
+  if (kind==='lose' && luckyState.source==='result:win' && !luckyState.sources.some(s=>s.id==='result:lose')) {
+    return say('本局没有可抽取的败方');
+  }
   if (luckyState.source.startsWith('result:') && luckyState.sources.some(s => s.id === 'result:' + kind)) {
     luckyState.source = 'result:' + kind;
     luckyState.target = '';
@@ -367,7 +391,7 @@ act.editRewards = () => {
   luckyState.award=null;
   ensureRewards();
   panel(icon('edit') + '编辑奖励与趣味惩罚',
-    `<p class="note">每行一项，空行会自动跳过。重复填写可增加抽中概率。奖励写成「星穹积分 +10 分」（1–99 分），抽中后可手动加分。按学号抽奖只展示结果，不入榜。</p>
+    `<p class="note">每行一项，空行会自动跳过。重复填写可增加抽中概率。奖励写成「星穹积分 +10 分」（1–99 分），抽中后可手动加分。抽奖界面可选择公开奖池，或抽中后再揭晓。按学号抽奖只展示结果，不入榜。</p>
     <div class="rwEditor">
       <label>奖励<textarea id="rwWinText" rows="8">${esc(S.rewards.win.join('\n'))}</textarea></label>
       <label>趣味惩罚<textarea id="rwLoseText" rows="8">${esc(S.rewards.lose.join('\n'))}</textarea></label>

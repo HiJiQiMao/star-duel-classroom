@@ -134,6 +134,12 @@ const realCast = (() => {
     const r = a.realRig;
     if (!r || !ready(a)) return;
     workshopRig.setEnv(c, b, lite);
+    // The shared rig library outlives each arena. A retained 2D context would
+    // also keep its canvas and the entire detached stage reachable.
+    try { drawRig(c, a, t, lite, b, s, r); }
+    finally { workshopRig.setEnv(null, 0, false); }
+  }
+  function drawRig(c, a, t, lite, b, s, r) {
     const side = a.index || 0;
     const m = a.move;
     const p = m ? (a.p || 0) : 0;

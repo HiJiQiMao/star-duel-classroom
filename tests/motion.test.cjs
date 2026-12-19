@@ -46,6 +46,22 @@ test('Both settings dialogs share exactly two motion choices, with no extra shor
 });
 const readSource=name=>fs.readFileSync(path.join(src,name+'.js'),'utf8');
 const idle=()=>{};
+test('Leaving during the countdown keeps the input locked and resumes the same beat on return',()=>{
+ let time=0,visibility,next;
+ const g={state:'count',start:0,last:-1},beats=[];
+ const env={g,act:{},performance:{now:()=>time},introLength:2550,beatLength:710,
+  introBeat:(_,n)=>beats.push(n),window:{addEventListener:idle},
+  document:{hidden:false,addEventListener:(event,fn)=>{if(event==='visibilitychange')visibility=fn}},
+  setTimeout:(fn,delay)=>{next={fn,delay};return 1},clearTimeout:()=>{next=null}};
+ vm.runInNewContext(readSource('battle')+'\ngame=g;tick()',env);
+ assert.equal(next.delay,710);assert.deepEqual(beats,[3]);
+ time=260;env.document.hidden=true;visibility();
+ assert.equal(next,null);
+ time+=12000;env.act.startNow();assert.equal(g.state,'count');
+ env.document.hidden=false;visibility();
+ assert.equal(next.delay,450);assert.deepEqual(beats,[3]);
+ time+=450;next.fn();assert.equal(g.elapsed,710);assert.deepEqual(beats,[3,2]);
+});
 test('Expanded reading still toggles after a rush miss without accepting stale board controls',()=>{
  const p={i:0,stamp:3,log:[],questions:[{prompt:'文'.repeat(180),options:['甲','乙']}]};
  const g={state:'play',mode:'rush',sides:[p]};

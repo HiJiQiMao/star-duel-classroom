@@ -17,7 +17,7 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -372,9 +372,118 @@ function battleFor(mode,a,b){
  const sides=[a,b].map((n,i)=>({i,log:Array.from({length:n},(_,k)=>({right:true,gain:api.scoreFor(k+1)}))}));
  sides.forEach(api.getScores);return {mode,goal:8,sides};
 }
-test('First to finish wins regardless of score and ties use competition ranks',()=>{
+function pointsMatch(mode,goal,perfectWin=true){
+ const sides=Array.from({length:mode==='multi'?3:2},(_,i)=>({
+  i,name:'P'+i,log:[],questions:Array(goal).fill({}),score:0,hits:0,chain:0,best:0,until:null
+ }));
+ const g={mode,goal,perfectWin,sides,first:null,finish:'score',elapsed:0,phase:'answer',date:0};
+ function answer(i,right){
+  const p=sides[i];
+  assert.ok(p.log.length<goal);
+  api.recordAnswer(p,{right,gain:right?api.scoreFor(p.hits+1):0,chosen:'A'});
+  api.afterAnswer(g,p,right,800);
+ }
+ return {g,answer};
+}
+test('Submitting every answer does not win unless every answer is correct',()=>{
+ for(const mode of ['classic','random','multi']){
+  const {g,answer}=pointsMatch(mode,3);
+  answer(0,false);answer(0,false);answer(0,true);
+  assert.equal(g.first,null);
+  assert.equal(g.sides[0].questions.length,3);
+  assert.equal(g.sides[0].score,10);
+  assert.equal(api.canAnswer(g,g.sides[1]),true);
+  answer(1,true);answer(1,true);answer(1,true);
+  assert.equal(g.first,1);assert.equal(api.outcome(g),1);
+  assert.equal(g.sides[1].score,40);
+  assert.equal(Array.from(api.reportRows(g))[2][13],'比总分 · 满分即胜');
+ }
+});
+test('A one-question miss cannot win and a teacher undo restores eligibility',()=>{
+ const {g,answer}=pointsMatch('classic',1);
+ answer(0,false);assert.equal(g.first,null);
+ api.undoAnswer(g.sides[0]);assert.equal(g.sides[0].log.length,0);
+ answer(0,true);assert.equal(g.first,0);
+});
+test('With early finish off, two perfect scores tie regardless of submission order',()=>{
+ const {g,answer}=pointsMatch('classic',1,false);
+ answer(0,true);assert.equal(g.first,null);
+ answer(1,true);assert.equal(g.first,null);
+ assert.equal(api.outcome(g),-1);
+ assert.equal(api.resultTitle(g),'平局');
+});
+test('With no perfect score, only points count at completion, timeout or teacher stop',()=>{
+ const {g,answer}=pointsMatch('multi',3);
+ answer(0,false);answer(0,false);answer(0,false);
+ answer(1,true);answer(1,false);answer(2,true);
+ for(const reason of ['老师结算','时间到']){
+  const r={...g,reason};
+  assert.deepEqual(json(api.rankings(r).map(t=>[t.i,t.rank])),[[1,1],[2,1],[0,3]]);
+  assert.equal(api.outcome(r),-1);
+  const rows=Array.from(api.reportRows(r));
+  assert.deepEqual([rows[1][12],rows[2][12],rows[3][12]],[3,1,1]);
+ }
+ answer(1,false);answer(2,true);answer(2,false);
+ assert.equal(g.first,null);assert.equal(api.outcome(g),2);
+});
+test('Scoreless matches keep their review without awarding a first place',()=>{
+ for(const perfect of [true,false]){
+  const {g,answer}=pointsMatch('multi',1,perfect);
+  answer(0,false);answer(1,false);answer(2,false);
+  assert.equal(api.outcome(g),-1);assert.equal(api.resultTitle(g),'本局无人得分');
+  assert.ok(api.rankings(g).every(r=>r.rank===null));
+  assert.equal(Array.from(api.reportRows(g))[1][12],'');
+  assert.equal(api.misses(g).length,3);
+ }
+});
+test('No matches cleared means no winners, even when some seats made fewer mistakes',()=>{
+ const {g,answer}=pointsMatch('pairs',2);
+ g.finish='pairs';delete g.perfectWin;
+ answer(1,false);api.prepareStandings(g);
+ assert.equal(api.resultTitle(g),'本局无人消除');
+ assert.equal(api.outcome(g),-1);
+ assert.deepEqual(json(api.rankings(g).map(x=>[x.i,x.rank])),[[0,null],[1,null]]);
+ const rows=Array.from(api.reportRows(g));
+ assert.equal(rows[1][11],'未作答');assert.equal(rows[1][12],'');assert.equal(rows[2][12],'');
+ const solo={mode:'pairs',sides:[g.sides[1]],goal:2,first:null};
+ api.prepareStandings(solo);assert.equal(api.resultTitle(solo),'挑战未完成');
+});
+test('Inactive seats have no rank in the result or CSV and cannot outrank an actual attempt',()=>{
+ for(const mode of ['pairs','multi']){
+  const {g,answer}=pointsMatch('multi',3);
+  answer(1,false);answer(2,true);
+  if(mode==='pairs'){g.mode=mode;g.finish='pairs';delete g.perfectWin}
+  api.prepareStandings(g);
+  assert.deepEqual(json(api.rankings(g).map(x=>[x.i,x.rank])),[[2,1],[1,2],[0,null]]);
+  const rows=Array.from(api.reportRows(g));
+  assert.equal(rows[1][11],'未作答');assert.equal(rows[1][12],'');
+  assert.equal(rows[2][12],2);assert.equal(rows[3][12],1);
+  assert.equal(api.outcome(g),2);
+ }
+});
+test('An actual move decides board games and an actual answer enables chaos skill scoring',()=>{
+ for(const mode of ['grid','gomoku','chaos']){
+  const sides=[{score:15,hits:0},{score:0,hits:0}];
+  const r={mode,sides,objective:{count:[0,0]}};
+  api.prepareStandings(r);
+  assert.equal(api.outcome(r),-1);
+  assert.equal(api.resultTitle(r),mode==='chaos'?'本局无人答对':'本局无人落子');
+  const next={mode,sides:[sides[0],{score:10,hits:1}],objective:{count:[0,1]}};
+  api.prepareStandings(next);
+  assert.equal(api.outcome(next),mode==='chaos'?0:1);
+ }
+});
+test('Relay knockouts and a surviving runner advantage still count without points',()=>{
+ for(const o of [{winner:0,leftAlive:[1,0]},{winner:-1,leftAlive:[1,2]}]){
+  const r={mode:'relay',objective:o,sides:[{score:0},{score:0}]};
+  api.prepareStandings(r);assert.equal(r.unranked,undefined);
+  assert.equal(api.outcome(r),o.winner===0?0:1);
+ }
+});
+test('Previously saved races preserve the original winner and competition ranks',()=>{
  const sides=[[3,40],[4,10],[3,40],[2,20]].map(([n,score])=>({score,log:Array.from({length:n},()=>({}))}));
  const r={mode:'multi',goal:4,sides,first:1,finish:'first'};
+ assert.equal(Array.from(api.reportRows(r))[1][13],'先答完获胜');
  assert.equal(api.outcome(r),1);assert.deepEqual(json(api.rankings(r).map(t=>[t.i,t.rank])),[[1,1],[0,2],[2,2],[3,4]]);
  r.finish='score';assert.equal(api.outcome(r),-1);assert.deepEqual(json(api.rankings(r).map(t=>t.rank)),[1,1,3,4]);
  r.first=null;r.finish='first';r.goal=6;assert.equal(api.outcome(r),1);
@@ -385,10 +494,10 @@ test('First to finish wins regardless of score and ties use competition ranks',(
  race.first=null;assert.equal(api.outcome(race),0);
 });
 test('Unlimited races count up from zero, while timed races keep a hard deadline',()=>{
- const g={finish:'first',limit:Infinity,elapsed:0};assert.equal(api.fmtTime(api.clockValue(g)),'00:00');
+ const g={finish:'score',perfectWin:true,limit:Infinity,elapsed:0};assert.equal(api.fmtTime(api.clockValue(g)),'00:00');
  g.elapsed=65123;assert.equal(api.fmtTime(api.clockValue(g)),'01:05');
- g.finish='score';assert.equal(api.fmtTime(api.clockValue(g)),'∞');
- g.finish='first';g.limit=90000;assert.equal(api.fmtTime(api.clockValue(g)),'00:25');g.elapsed=90123;assert.equal(api.clockValue(g),0);
+ g.perfectWin=false;assert.equal(api.fmtTime(api.clockValue(g)),'∞');
+ g.perfectWin=true;g.limit=90000;assert.equal(api.fmtTime(api.clockValue(g)),'00:25');g.elapsed=90123;assert.equal(api.clockValue(g),0);
 });
 test('Party lessons carry only playable heroes and reset names and locks',()=>{
  const seats=api.partySetup(['nova09','custom1','missing'],[{id:'custom1'}]);
@@ -516,10 +625,24 @@ test('Every shortcut uses the real question limit without changing settings on p
  const source=units[0];
  const previews=api.starts.map(s=>api.planFor({...s,bank:source.id}));
  assert.deepEqual(json(previews.map(p=>p.actual)),[1,4,4,6]);
- assert.equal(previews[1].rules.finish,'first');
+ assert.equal(previews[1].rules.finish,'score');
  assert.equal(api.planFor({id:'multi',bank:source.id,n:999,size:12}).actual,Math.floor(source.list.length/12));
  for(const n of [0,1,'1.2','1e3',5001,''])assert.equal(api.planFor({id:'pairs',bank:source.id,n}).actual,0);
  assert.equal(api.planFor({id:'multi',bank:'removed',n:5}).actual,0);
+});
+test('Quick start and old saved shortcuts follow the current perfect-score setting',()=>{
+ const previous=api.S.rules.finish;
+ try{
+  for(const finish of ['first','score']){
+   api.S.rules.finish=finish;
+   for(const id of ['multi','random','classic']){
+    const plan=api.planFor({...api.starts[1],id,bank:units[0].id,first:finish!=='first'});
+    assert.equal(plan.rules.finish,finish);
+    assert.equal(plan.condition.includes('满分'),finish==='first');
+    assert.equal(api.S.rules.finish,finish);
+   }
+  }
+ }finally{api.S.rules.finish=previous}
 });
 test('Incremental scores match an independent history replay after mistakes, misses and undo',()=>{
  const p={log:[],score:0,chain:0,hits:0,best:0};

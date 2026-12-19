@@ -44,7 +44,7 @@ function home(){
  cinema.warm();
  const m=activeMode();
  setView('home',`<div class="stage lobby draft${mode==='relay'||supportsLineup(mode)||mode==='solo'?' relayDraft':''}"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
- <div class="draftBar"><b>${icon(m.icon)}${m.name}</b><span>${modeHint()}</span>${teamModeSwitcherMarkup()}${funModeSwitcherMarkup()}${canRace(mode)?finishTabs():''}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'||mode==='gomoku'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
+ <div class="draftBar"><b>${icon(m.icon)}${m.name}</b><span>${modeHint()}</span>${teamModeSwitcherMarkup()}${funModeSwitcherMarkup()}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'||mode==='gomoku'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
  ${relayConfigBarMarkup()}${lineupBar()}
  <div class="lineUp">${S.teams.map(teamMarkup).join('')}<div class="cross" aria-hidden="true"><i></i><b>VS</b></div></div>${dock()}</div>`);
  bindRelaySetupBar();
@@ -107,8 +107,6 @@ function preview(i){
 }
 act.trySkill=v=>preview(+v);
 act.help=explain;
-function finishTabs(){return `<div class="draftOptions finishTabs" aria-label="胜负规则">${['score','first'].map(v=>btn('finishMode',ruleName(v==='first'),v===S.rules.finish?'selected':'',v,`aria-pressed="${v===S.rules.finish}"`)).join('')}</div>`}
-act.finishMode=v=>{if(!canRace(mode)||!['first','score'].includes(v)||S.rules.finish===v)return;S.rules.finish=v;playCue('switch',v==='first');save();if(mode==='multi'){refreshPartyBar();return}const tab=$('.draftBar .finishTabs');if(tab){tab.outerHTML=finishTabs();$('.draftBar>span').textContent=modeHint()}};
 let options;
 act.rules=()=>{options={...S.rules,motion:S.motion,announcer:rally.lang()};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
 function motionRow(row){
@@ -125,12 +123,12 @@ function rulesForm(){
  const single=mode==='randomOne',peopleMode=single||useIndividuals()||['random','multi','solo'].includes(mode);
  const goalTitle=single?'单人题数':screen==='modes'?'题数上限':mode==='rush'?'抢答题数':peopleMode?'每人题数':'每队题数';
  panel(icon('gear')+'对局设置',[
-  screen==='modes'||canRace(mode)?row('finish','胜负规则','适用于经典对决、多人 PK 和随机双人 PK。先答完即结束，答错也计进度，不能跳题。',[['score','比总分'],['first','先答完获胜']]):'',
   goalControl(goalTitle),
-  row('timer','整场时间',options.finish==='first'&&canRace(mode)?'不限时从零计时，首人答完即结束。限时内无人完成，先比进度，再比总分。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
+  row('timer','整场时间',screen==='modes'||canRace(mode)?'全员答完或时间到时结算，同分并列。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
+  screen==='modes'||canRace(mode)?row('finish','满分即胜','首位全对者立即获胜。无人全对时比总分。',[['score','关闭'],['first','开启']]):'',
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode||mode==='relay'?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
-  row('announcer','语音播报','劲爆模式可选中英文战斗播报。换人、技能和抽奖使用中文。',[['zh','中文'],['en','英文'],['off','关闭']]),
+  row('announcer','语音播报','战斗播报需要同时开启劲爆模式和音效。招式名始终显示中文。',[['zh','中文'],['en','英文'],['off','关闭']]),
   motionRow(row)
  ].join(''),settingsFooter(),{keep:true,size:'settingsDialog',tools:passwordButton()});
  bindGoal();

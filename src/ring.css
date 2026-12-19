@@ -24,10 +24,12 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .arena.ringMatch .fighters{inset:1.75% 1.5% auto;height:23.6%;align-items:flex-start;z-index:4}
 .arena.ringMatch .duelist{width:44.1%;height:100%;display:flex;justify-content:space-between;align-items:flex-start;--face:min(6.2cqw,21.5cqh);--bar:#ff572a;--shine:#ffe470}
 .arena.ringMatch .duelist.c1{--bar:#1674ff;--shine:#6dffff}
-.ringMatch .matchFace{width:var(--face);height:var(--face);flex:none;position:relative;display:block;overflow:hidden;transform:skewX(-7deg);border:2px solid #ffd68b;box-shadow:0 3px 0 #30111e,0 0 12px #000b;background:#110c26;z-index:2;border-radius:7%}
-.ringMatch .matchFace>*{display:block;width:110%;height:110%;margin:-5%;object-fit:cover;transform:skewX(7deg)}
+.ringMatch .matchFace{width:var(--face);height:var(--face);flex:none;position:relative;display:block;overflow:hidden;transform:none;border:1px solid #ffd68b;background:transparent;z-index:2;border-radius:50%;box-shadow:0 .18em .6em #080316b8,0 0 0 .18em #100b2370,0 0 .65em var(--shine);isolation:isolate}
+.ringMatch .matchFace:after{content:'';position:absolute;inset:4%;border:1px solid #fff8;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:.72}
+.ringMatch .matchFace>*{display:block;width:100%;height:100%;margin:0;object-fit:cover;transform:none}
 .ringMatch .matchFace .novaFace{background-size:var(--zoom) auto;background-position:var(--fx) var(--fy)}
-.ringMatch .c1 .matchFace{transform:scaleX(-1) skewX(-7deg);border-color:#9eeaff}
+.ringMatch .c1 .matchFace{border-color:#9eeaff;box-shadow:0 .18em .6em #080316b8,0 0 0 .18em #07172d80,0 0 .65em var(--shine)}
+.ringMatch .c1 .matchFace>*{transform:scaleX(-1)}
 .arena.ringMatch .power{position:relative;width:calc(100% - var(--face) - .68cqw);max-width:none;height:100%;min-width:0;display:grid;grid-template-rows:34% 31% 35%;grid-template-columns:35% 30% 35%;align-items:center}
 .arena.ringMatch .power>b{grid-column:1/3;grid-row:1;justify-content:flex-start;margin:0;overflow:hidden;white-space:nowrap;font-size:clamp(13px,min(1.58cqw,6.1cqh),46px);gap:.48em;font-style:italic;line-height:1.15}
 .arena.ringMatch .power>b .sideTag{background:var(--bar);padding:.08em .5em;line-height:1.05;color:white;font:italic 900 .82em Arial;border-radius:2px;text-shadow:none}

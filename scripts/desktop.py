@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = json.loads((ROOT / 'package.json').read_text('utf-8'))['version']
 if json.loads((ROOT / 'desktop/package.json').read_text('utf-8'))['version'] != VERSION:
     raise SystemExit('Desktop and HTML versions must match')
-RELEASE_NAME = f'星穹对决-群星演武-V{VERSION}'
+RELEASE_NAME = f'星穹对决-NOVA-{VERSION}'
 RUNTIMES = {
     'windows': ('45.4.1', 'win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
     'mac': ('45.4.1', 'darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
@@ -50,26 +50,21 @@ APP_DIR = '星穹对决/'
 FILES_DIR = APP_DIR + '游戏文件/'
 RUNTIME_DIR = FILES_DIR + '程序/'
 LAUNCHER = '启动星穹对决.exe'
-TEMPLATES = ('题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json', '在线游戏二维码.png')
+MANUAL = f'00-{RELEASE_NAME}-教师图解手册.html'
+TEMPLATES = ('通用题库模板.xlsx', '混合题库模板.xlsx', '题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json', '在线游戏二维码.png')
 
 
 def material_files(workbench=False):
-    guide = ROOT / ('desktop/workbench-guide.txt' if workbench else '使用说明.txt')
-    files = {'使用说明.txt': guide, **{name: ROOT / name for name in TEMPLATES}}
+    files = {name: ROOT / name for name in (MANUAL, *TEMPLATES)}
+    if workbench:
+        files['使用说明.txt'] = ROOT / 'desktop/workbench-guide.txt'
     missing = [str(path.relative_to(ROOT)) for path in files.values() if not path.is_file() or not path.stat().st_size]
     if missing:
         raise SystemExit('缺少打包材料或文件为空：' + '、'.join(missing))
     return files
 
 
-def win7_launcher(tmp):
-    # Only the build machine needs MSVC and the Windows SDK. No .NET or VC runtime on the teacher's PC.
-    vswhere = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
-    vcvars = subprocess.check_output([str(vswhere), '-utf8', '-latest', '-products', '*', '-requires',
-                                     'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-find',
-                                     r'VC\Auxiliary\Build\vcvars32.bat'], encoding='utf-8').strip() if vswhere.is_file() else ''
-    if not vcvars or not Path(vcvars).is_file():
-        raise SystemExit('Build win7 on Windows with Visual Studio C++ x86 Build Tools and the Windows SDK.')
+def native_launcher_sources(tmp):
     shutil.copyfile(ROOT / 'desktop/LauncherWin7.c', tmp / 'LauncherWin7.c')
     version = VERSION.replace('.', ',') + ',0'
     (tmp / 'LauncherWin7.rc').write_text(f'''1 ICON "StarDuel.ico"
@@ -94,6 +89,33 @@ BEGIN
  END
 END
 ''', encoding='ascii')
+
+
+def cross_launcher(tmp, win7, toolchain):
+    # Use a caller-provided LLVM-MinGW bin directory without changing the host PATH.
+    native_launcher_sources(tmp)
+    triple = 'i686' if win7 else 'x86_64'
+    prefix = str(Path(toolchain).resolve() / (triple + '-w64-mingw32-'))
+    entry = '_WinMainCRTStartup@0' if win7 else 'WinMainCRTStartup'
+    subsystem = '6.01' if win7 else '10.00'
+    exe = tmp / LAUNCHER
+    subprocess.run([prefix + 'windres', '-i', 'LauncherWin7.rc', '-O', 'coff', '-o', 'icon.o'], cwd=tmp, check=True)
+    subprocess.run([prefix + 'clang', '-Os', '-Wall', '-Werror', '-nostdlib', '-mwindows',
+                    '-Wl,--entry,' + entry, '-Wl,--subsystem,windows:' + subsystem,
+                    'LauncherWin7.c', 'icon.o', '-lkernel32', '-luser32', '-lshell32', '-lshlwapi',
+                    '-o', str(exe)], cwd=tmp, check=True)
+    return exe
+
+
+def win7_launcher(tmp):
+    # Only the build machine needs MSVC and the Windows SDK. No .NET or VC runtime on the teacher's PC.
+    vswhere = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
+    vcvars = subprocess.check_output([str(vswhere), '-utf8', '-latest', '-products', '*', '-requires',
+                                     'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-find',
+                                     r'VC\Auxiliary\Build\vcvars32.bat'], encoding='utf-8').strip() if vswhere.is_file() else ''
+    if not vcvars or not Path(vcvars).is_file():
+        raise SystemExit('Build win7 on Windows with Visual Studio C++ x86 Build Tools and the Windows SDK.')
+    native_launcher_sources(tmp)
     subprocess.run(f'call "{vcvars}" >nul && rc.exe /nologo LauncherWin7.rc && '
                    'cl.exe /nologo /utf-8 /O1 /Zl /W4 /WX LauncherWin7.c LauncherWin7.res '
                    '/link /NODEFAULTLIB /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS,6.01 /MACHINE:X86 '
@@ -108,6 +130,8 @@ def launcher(tmp, win7):
     icon = tmp / 'StarDuel.ico'
     icon.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, width % 256, height % 256,
                                 0, 0, 1, 32, len(png), 22) + png)
+    if os.environ.get('LLVM_MINGW_BIN'):
+        return cross_launcher(tmp, win7, os.environ['LLVM_MINGW_BIN'])
     if win7:
         return win7_launcher(tmp)
     csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -130,6 +154,18 @@ def materials(bundle, workbench=False):
             bundle.write(path, folder + name)
 
 
+def offline(dest, tmp):
+    # Distribute the verified standalone game, never a saved classroom copy.
+    game = FILES[0].read_bytes()
+    if (b'<script id="pack" type="application/json">null</script>' not in game
+            or b'<body data-classroom=' in game or VERSION.encode() not in game[:1800]):
+        raise SystemExit('Run npm run check to create a clean standalone game first.')
+    out = tmp / 'offline.html'
+    out.write_bytes(game)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(out), str(dest))
+
+
 def windows(runtime, dest, tmp, files, win7, workbench=False):
     prefix = RUNTIME_DIR
     out = tmp / 'bundle.zip'
@@ -149,6 +185,7 @@ def windows(runtime, dest, tmp, files, win7, workbench=False):
     with ZipFile(out) as check:
         names = check.namelist()
         assert {n.split('/')[1] for n in names} == {LAUNCHER, '游戏文件'}
+        assert FILES_DIR + '模板与说明/' + MANUAL in names
         assert prefix + 'resources/default_app.asar' not in names
         with check.open(prefix + 'StarDuel.exe') as exe:
             assert exe.read(2) == b'MZ'
@@ -205,7 +242,7 @@ def mac(runtime, dest, tmp):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('target', choices=RUNTIMES)
+    parser.add_argument('target', choices=[*RUNTIMES, 'offline'])
     parser.add_argument('--runtime', type=Path, help='Path to the matching official Electron ZIP')
     parser.add_argument('--preview', action='store_true', help='Use dist/index.html from npm run dev (win7 only)')
     parser.add_argument('--workbench', action='store_true', help='Windows x64 two-page preview from dist/desktop')
@@ -214,13 +251,22 @@ def main():
     win7 = args.target == 'win7'
     if args.preview and not win7:
         parser.error('--preview is only supported for win7')
-    filename = {'windows': RELEASE_NAME + '-Windows-x64桌面版.zip', 'win7': RELEASE_NAME + '-Win7兼容版（32位和64位）.zip',
+    filename = {'offline': RELEASE_NAME + '-离线版.html', 'windows': RELEASE_NAME + '-Windows-x64.zip', 'win7': RELEASE_NAME + '-Win7兼容版（32位和64位）.zip',
                 'mac': RELEASE_NAME + '-Mac-Apple芯片版/启动星穹对决.app'}[args.target]
     if args.workbench:
         if args.target != 'windows' or args.preview:
             parser.error('--workbench is for the x64 Windows preview only')
         filename = RELEASE_NAME + '-Windows-x64桌面版（含教师工作台）.zip'
     dest = (args.out or ROOT / 'release' / filename).resolve()
+    if args.target == 'offline':
+        if args.runtime:
+            parser.error('The offline HTML package does not need a runtime.')
+        if dest.suffix.lower() != '.html':
+            parser.error('The offline game needs a .html output path.')
+        with tempfile.TemporaryDirectory(prefix='star-duel-offline-') as folder:
+            offline(dest, Path(folder))
+        print(dest)
+        return
     files = [ROOT / 'dist/index.html', *FILES[1:]] if args.preview else FILES
     if args.workbench:
         if dest.exists():

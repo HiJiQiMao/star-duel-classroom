@@ -4,7 +4,7 @@ const keys=[['A','S','D','F'],['J','K','L',';']];
 const shortcuts=['KeyA','KeyS','KeyD','KeyF','KeyJ','KeyK','KeyL','Semicolon'];
 const fmtTime=n=>n===Infinity?'∞':`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
 // A race without a deadline has a stopwatch. Both clocks exclude pauses and the opening countdown.
-const stopwatch=g=>(g.finish==='first'||g.mode==='pairs'||g.mode==='randomOne')&&g.limit===Infinity;
+const stopwatch=g=>(g.perfectWin||g.mode==='pairs'||g.mode==='randomOne')&&g.limit===Infinity;
 const clockValue=g=>stopwatch(g)?Math.floor(g.elapsed/1000):Math.max(0,Math.ceil((g.limit-g.elapsed)/1000));
 function clockMarkup(g){return `<div class="clock${stopwatch(g)?' elapsedClock':''}" id="clock" aria-label="${stopwatch(g)?'已用时间':g.limit===Infinity?'不限时':'剩余时间'}">${fmtTime(clockValue(g))}</div>`}
 const player=(i,n)=>{if(mode==='boss')return game?.boss?.player||'';if(mode==='relay')return relayActiveRunner(i);if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);if(useIndividuals())return matchLabel(i);if(!S.rules.turns)return '';const team=teamForSide(i),k=n%team.members.length;return S.useGroups||matchTeams?team.members[k]:nameOf(team,k)};
@@ -23,7 +23,7 @@ function begin(){
  }
  stopGame();const d=deck(),n=questionCount();if(!d.id)return act.library();if(!n){home();return say(mode==='pairs'?pairWarning:mode==='multi'?`当前题库不足 ${partyCount()} 题，请切换题库或减少人数`:'请先导入至少两道题')}
  const hands=mode==='pairs'?drawPairs(d,n,seatCount()):drawQuestions(d,n,mode);
- game={mode,finish:mode==='pairs'?'pairs':racing()?'first':'score',first:null,turn:draftFirst,phase:'answer',moves:[],rushPending:null,advanceAt:null,name:d.name,id:uid(),goal:n,state:'count',start:performance.now(),last:-1,elapsed:0,limit:S.rules.timer?S.rules.timer*1000:Infinity,
+ game={mode,finish:mode==='pairs'?'pairs':'score',perfectWin:perfectWinEnabled(),first:null,turn:draftFirst,phase:'answer',moves:[],rushPending:null,advanceAt:null,name:d.name,id:uid(),goal:n,state:'count',start:performance.now(),last:-1,elapsed:0,limit:S.rules.timer?S.rules.timer*1000:Infinity,
  sides:hands.map((questions,i)=>({i,questions,log:[],unclaimed:0,hits:0,score:0,chain:0,best:0,until:null,stamp:0}))};
  rally.countdown();
  if(mode==='boss'){bossArena(game);play('start');tick();return}
@@ -32,8 +32,8 @@ function begin(){
  if(usesSeats()){partyArena(game);play('start');tick();return}
  const duel=S.rules.stageStyle==='ring';
  const roster=game.sides.map(({i})=>`<div class="duelist c${i}">${duel?ringStage.playerCard(i,heroOf(sideData(i),i)):``}<div class="power"><b><em class="sideTag">${mode==='solo'&&i===1?'AI':(i+1)+'P'}</em>${esc(matchLabel(i))}</b><div class="points"><strong id="pts${i}">0</strong><span>分</span></div><div class="gems" id="meter${i}"><i></i><i></i><i></i></div><small id="combo${i}">答对 3 题放大招</small><span class="hitNumber" id="gain${i}"></span></div></div>`).join('');
- setView('arena',`<div class="stage arena kinetic ${duel?'ringMatch':''} arena-${mode}"><div class="skyline">${theatre.markup()}<div class="arenaBar">${mode==='relay'?missionMarkup(game):duel?`<div class="ringTitle">${mark}<b>${activeMode().name}</b><i>${racing()?'先答完获胜':'星穹擂台'}</i></div>`:mast()}<div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div><div class="fighters">${roster}</div>
- <div class="centerMeter">${duel?'<em>VS</em>':''}${clockMarkup(game)}<span>${activeMode().name}${racing()?' · 先答完获胜':''}</span></div>${mode==='relay'?'':missionMarkup(game)}</div>
+ setView('arena',`<div class="stage arena kinetic ${duel?'ringMatch':''} arena-${mode}"><div class="skyline">${theatre.markup()}<div class="arenaBar">${mode==='relay'?missionMarkup(game):duel?`<div class="ringTitle">${mark}<b>${activeMode().name}</b><i>${canRace(mode)?ruleName(game.perfectWin):'星穹擂台'}</i></div>`:mast()}<div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div><div class="fighters">${roster}</div>
+ <div class="centerMeter">${duel?'<em>VS</em>':''}${clockMarkup(game)}<span>${activeMode().name}${game.perfectWin?' · 满分即胜':''}</span></div>${mode==='relay'?'':missionMarkup(game)}</div>
  <div class="quizArea">${game.sides.map(p=>`<section class="board c${p.i}" id="board${p.i}" aria-label="${sideLabel[p.i]}答题区"></section>`).join('')}</div>
  ${openingScene(game)}</div>`);
  document.body.classList.toggle('riverActive',duel);
@@ -49,7 +49,7 @@ function stepIn(){
  if(mode==='pairs'){showBatch(game.sides,true);play('go');return}
  if(mode==='grid')gridTurn(game);else if(mode==='gomoku')gomokuTurn(game);else{showBatch(game.sides);if(mode==='chaos')startChaosOpening(game)}updateMission(game);if(!game.chaos?.openingActive)play('go');
 }
-act.startNow=()=>{if(game?.state!=='count')return;stopClock();stepIn();wakeClock(game)};
+act.startNow=()=>{if(game?.state!=='count'||document.hidden)return;stopClock();stepIn();wakeClock(game)};
 // Sleep between countdown beats, answer unlocks and timer boundaries. The input
 // handler still checks the absolute deadline, even when the browser is throttled.
 function stopClock(){clearTimeout(clockTimer);clockTimer=0;wakeAt=Infinity}
@@ -76,7 +76,13 @@ function wakeClock(g){
 }
 function tick(now=performance.now()){
  if(!game||game.state==='paused'||game.state==='done')return;
- const g=game;g.elapsed=Math.max(0,now-g.start);
+ const g=game;
+ // The pause dialog needs live boards. Hold the intro clock until the tab is visible.
+ if(g.state==='count'){
+  if(document.hidden){if(g.countHeldAt==null)g.countHeldAt=now;stopClock();return}
+  if(g.countHeldAt!=null){g.start+=now-g.countHeldAt;delete g.countHeldAt}
+ }
+ g.elapsed=Math.max(0,now-g.start);
  if(g.state==='count'){
   if(g.elapsed>=introLength)stepIn();
   else{
@@ -108,7 +114,7 @@ function closeRound(reason){
  g.reason=reason;g.duration=Math.min(g.limit,Math.max(0,g.elapsed));g.state='closing';
  g.endAt=g.elapsed+(g.first!=null?680:Math.max((g.mode==='grid'||g.mode==='gomoku')?1060:560,(g.advanceAt||0)-g.elapsed,...g.sides.map(p=>(p.until||0)-g.elapsed)));
  if(g.mode==='pairs')lockPairs(g);
- else if(g.first!=null){$$('.board .ans').forEach(b=>b.disabled=true);const board=$('#board'+g.first);board.classList.add('firstFinish');board.querySelector('.status').textContent='率先答完！';play('join')}
+ else if(g.first!=null){$$('.board .ans,.board .mixKey').forEach(b=>b.disabled=true);const board=$('#board'+g.first);board.classList.add('firstFinish');board.querySelector('.status').textContent='率先满分！';play('join')}
  $('#clock').classList.remove('elapsedClock','hurry');$('#clock').textContent=g.mode==='boss'?(g.boss.left?'终':'胜'):reason==='时间到'?'00:00':'完成';
  if(reason==='时间到')play('time');
  wakeClock(g);
@@ -129,7 +135,7 @@ function showQuestion(p){showBatch([p])}
 function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
  if(!board)return;if(board.classList.contains('reading'))board.scrollTop=0;board.classList.remove('success','miss','reading','chessSide','gomokuSide','lostRace','readingOpen','passage');
- if(!q){board.innerHTML=`<div class="complete">${icon('trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>为其他选手加油吧</small></div>`;return}
+ if(!q){board.innerHTML=`<div class="complete">${icon(canRace(mode)?'check':'trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>${canRace(mode)?'等待其他选手 · 按总分结算':'为其他选手加油吧'}</small></div>`;return}
  const shared=mode==='rush'&&q.pic;
  const passage=q.prompt.length>160;
  board.classList.toggle('passage',passage&&!shared&&!q.pic);
@@ -236,7 +242,7 @@ function scoreView(p,gain=0,ultimate=false,answered=true){
  if(mode==='randomOne'&&game.goal<3)combo.textContent=`已答对 ${p.hits} 题`;
  if(mode==='pairs')combo.textContent=(p.chain>1?`${p.chain} 连消 · `:'')+(ready?'再消 1 对放大招':`还差 ${3-charge} 对`);
  if(!usesSeats()&&S.rules.stageStyle==='ring')ringStage.syncScore(game,p.i);
- if(gain){if(answered)rally.report(p.i,p.chain,ultimate,ultimate?repertoire[heroOf(sideData(p.i),p.i).id]?.skills[4]?.name:'');const n=number;n.textContent='+'+gain;n.classList.toggle('super',ultimate);flash(n);bump(score,1.4);
+ if(gain){if(answered)rally.report(p.i,p.chain,ultimate,ultimate?skillVoiceTitle(heroOf(sideData(p.i),p.i),4):'');const n=number;n.textContent='+'+gain;n.classList.toggle('super',ultimate);flash(n);bump(score,1.4);
   if(ultimate&&!lowFX()){meter.classList.add('charged')}
  }
 }
@@ -278,7 +284,7 @@ function submitChoice(i,j,serial,value){
  if(g.mode==='relay')resolveRelayHit(g,p,right,ultimate);
  if(g.mode==='chaos'&&typeof resolveChaosAnswer==='function')resolveChaosAnswer(g,p,right);
  // A special attack must never slow a racer down. Misses still leave time to read the correction.
- afterAnswer(g,p,right,(right?(ultimate&&g.finish!=='first'?1390:820):1920)*S.rules.pace);
+ afterAnswer(g,p,right,(right?(ultimate&&!g.perfectWin?1390:820):1920)*S.rules.pace);
  wakeClock(g);
 };
 // Only the latest answer can be undone in modes that affect both teams.
@@ -291,7 +297,7 @@ function rememberRoundAnswer(g,p){
   hits:p.hits, chain:p.chain, best:p.best, unclaimed:p.unclaimed,
   relay:g.relay?.teams.map(t=>({idx:t.idx,hp:t.hp,streak:t.streak,bounty:t.bounty,
    lastStand:t.lastStand,boostNext:t.boostNext,shield:t.shield,runner:{...t.runners[t.idx]}})),
-  charge:g.chaos?.sides[p.i].chargeNext
+  charge:g.chaos?.sides[p.i].chargeNext,choices:g.chaos?.sides[p.i].choices
  };
 }
 function roundLocked(g,i){
@@ -312,7 +318,9 @@ function undoRoundAnswer(g,p){
  if(g.chaos)g.chaos.sides[p.i].chargeNext=a.charge;
  for(const s of g.sides){s.score=a.scores[s.i];scoreView(s)}
  theatre.restoreAttacks(p.i,p.hits-Math.floor(p.hits/3));
- showQuestion(p);updateMission(g);pausePanel();
+ showQuestion(p);
+ if(g.chaos)restoreChaosChoices(g,p,a.choices);
+ updateMission(g);pausePanel();
 }
 function paused(){pauseForPanel(pausePanel)}
 function pauseForPanel(openPanel){
@@ -330,9 +338,9 @@ function pausePanel(){
  if(game.mode==='pairs')return pausePairs(game);
  const g=game,both=g.mode==='rush'||g.mode==='grid'||g.mode==='gomoku';
  const finish=pausedFinish(g);
- const controls=(v,undo,skip)=>`<div class="row">${btn('undo','撤回上题','sm',v,undo?'':'disabled')}${g.finish==='first'?'':btn('skip','跳过本题','sm',v,skip?'':'disabled')}</div>`;
+ const controls=(v,undo,skip)=>`<div class="row">${btn('undo','撤回上题','sm',v,undo?'':'disabled')}${g.perfectWin?'':btn('skip','跳过本题','sm',v,skip?'':'disabled')}</div>`;
  const common=both?controls('both',g.sides.some(p=>p.log.length),g.phase==='answer'):'';
- const note=g.relay||g.chaos?'可撤回双方最近一次答题。使用技能、抽卡、求助或开宝箱后不能撤回。':g.finish==='first'?'先答完获胜，答错也计进度。竞速中可撤回，不能跳题。':(g.mode==='grid'||g.mode==='gomoku')?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
+ const note=g.relay||g.chaos?'可撤回双方最近一次答题。使用技能、抽卡、求助或开宝箱后不能撤回。':g.perfectWin?'先拿满分立即获胜，否则比总分。可撤回，不能跳题。':(g.mode==='grid'||g.mode==='gomoku')?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
  const tip=finish?'旗帜已到终点。可继续撤回，或按空格结算。':note+'按空格继续。';
  const actions=btn('quit','退出')+(finish?'':btn('end','提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
  panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,g.relay||g.chaos?g.roundReview?.side===p.i&&!roundLocked(g,p.i):p.log.length,!finish&&!roundLocked(g,p.i)&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
@@ -343,7 +351,7 @@ act.undo=v=>{
  const p=g.sides[+v];if(!p.log.length)return;if(g.relay||g.chaos)return undoRoundAnswer(g,p);undoAnswer(p);p.until=null;scoreView(p);showQuestion(p);updateMission(g);pausePanel();
 };
 act.skip=v=>{
- const g=game;if(g?.state!=='paused'||g.finish==='first'||pausedFinish(g))return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
+ const g=game;if(g?.state!=='paused'||g.perfectWin||pausedFinish(g))return;if(g.mode==='boss')return skipBoss(g);if(v==='both')return skipShared(g);
  const p=g.sides[+v];if(!p.questions[p.log.length]||p.until!==null||roundLocked(g,p.i))return;rememberRoundAnswer(g,p);appendSkip(p);showQuestion(p);
  if(queuesDone(g))return finishEarly(completedLabel(g));pausePanel();
 };
@@ -356,7 +364,7 @@ act.resume=()=>{
  if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);if(!g.chaos?.openingActive)play('go');tick();
 };
 function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reason=reason;settle()}
-act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':game.finish==='first'?'<p>尚无人答完，按已答题数排名。题数相同再比总分。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
+act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':canRace(game.mode)?'<p>按当前总分结算，同分并列。全员零分时不排名，不计入总榜。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
 act.quit=()=>confirmBox('退出对战','<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
 window.addEventListener('keydown',e=>{
  if(document.getElementById('lockedGate'))return;
@@ -380,4 +388,7 @@ window.addEventListener('keydown',e=>{
  if(q&&(q.kind==='多选题'||q.kind==='排序题'))return act.mixInput(`${i}:${k%4}:${p.stamp}`);
  act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)paused()});
+document.addEventListener('visibilitychange',()=>{
+ if(game?.state==='count')tick();
+ else if(document.hidden)paused();
+});

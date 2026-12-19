@@ -395,7 +395,7 @@ function renderFX(t){
 // The album is a top-layer dialog, so its preview needs a separate drawing surface.
 act.showSpell=id=>{
  const h=starterById.get(id),card=$('.fullPrint');if(!h||!card||card.querySelector('canvas,.artIncantation'))return;
- const k=spellOf(h),label=document.createElement('span');label.className='artIncantation';label.textContent=k.name;card.append(label);
+ const k=spellOf(h),label=document.createElement('span');label.className='artIncantation';label.textContent=skillTitle(h,4);card.append(label);
  specialAudio(h.kit);setTimeout(()=>label.remove(),1540);if(lowFX())return;
  const canvas=document.createElement('canvas'),local=canvas.getContext('2d');card.append(canvas);
  const w=card.clientWidth,b=card.clientHeight,s=Math.min(1.65,devicePixelRatio||1);canvas.width=Math.ceil(w*s);canvas.height=Math.ceil(b*s);local.scale(s,s);

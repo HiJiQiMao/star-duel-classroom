@@ -45,10 +45,10 @@ function decorateResult(r,winner){
  if(r.sides.length===2&&r.mode!=='pairs')$$('.results>section').forEach((el,i)=>{
   const p=r.sides[i],card=el.querySelector('.novaCard');if(!card)return;
   el.classList.add('match-result');const n=attempts(p),all=p.hits>0&&p.hits===r.goal&&n===r.goal;
-  const honor=winner===i&&rec?.turned===i?'逆转取胜':all?'全题命中':p.best>=3?'连对高手':rec?.first===i?'率先得分':p.hits>0?'精准命中':'';
+  const honor=p.inactive?'未作答':winner===i&&rec?.turned===i?'逆转取胜':all?'全题命中':p.best>=3?'连对高手':rec?.first===i?'率先得分':p.hits>0?'精准命中':'';
   const awarded=el.querySelector('.cardStats');
   const heroName=card.querySelector('b')?.textContent||'';
   awarded.insertAdjacentHTML('afterbegin',`<div class="match-honor">${icon(winner===i?'trophy':'star')}<span>${honor||((i+1)+'P　'+esc(heroName))}</span></div>`);
-  awarded.insertAdjacentHTML('beforeend',`<div class="match-stat"><span><strong>${p.hits}<small> / ${n}</small></strong>答对题数</span><span><strong>${p.best}</strong>最高连对</span><span><strong>${Math.floor(p.hits/3)}</strong>释放大招</span></div>`);
+  awarded.insertAdjacentHTML('beforeend',`<div class="match-stat"><span><strong>${p.inactive?'–':p.hits+'<small> / '+n+'</small>'}</strong>答对题数</span><span><strong>${p.best}</strong>最高连对</span><span><strong>${Math.floor(p.hits/3)}</strong>释放大招</span></div>`);
  });
 }

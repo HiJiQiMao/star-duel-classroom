@@ -51,7 +51,8 @@ function afterAnswer(g,p,right,delay){
   updateMission(g);if(!right&&queuesDone(g))closeRound('双方完成');return;
  }
  p.until=g.elapsed+delay;
- if(g.finish==='first'&&p.log.length===p.questions.length){g.first=p.i;return closeRound('率先答完')}
+ // Finishing early requires every answer to be correct. All other results use points.
+ if(g.perfectWin&&right&&p.hits===g.goal){g.first=p.i;return closeRound('率先满分')}
  const o=updateMission(g);
  if(o?.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));
 }

@@ -1,5 +1,6 @@
 // A self-contained strip above the questions. The landscape is rasterised only
 // on resize. All world motion is clipped by the canvas, never by answer boxes.
+const localizedSkill=(h,index=4)=>typeof skillTitle==='function'?skillTitle(h,index):(typeof repertoire!=='undefined'?repertoire?.[h?.id]?.skills?.[index]?.name:'')||h?.spell||'Skill';
 const theatre=(()=>{
  const tau=Math.PI*2,pi=Math.PI;
  const cap=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=cap(x);return x*x*(3-2*x)};
@@ -7,6 +8,19 @@ const theatre=(()=>{
  const smooth=(t,start,span)=>ease(beat(t,start,span));
  const mask='rgba(13,15,40,0)';
  let stage=null;
+ function resetFocus(s){
+  if(!s.focusUntil)return;
+  s.focusUntil=0;
+  s.canvas.parentNode?.classList.remove('ultimateFocus','focus0','focus1');
+ }
+ function focusStage(s,i,now,m){
+  const root=s.canvas.parentNode;if(!root)return;
+  resetFocus(s);
+  // Linked attacks share the centre, regardless of who tapped second.
+  root.classList.add('ultimateFocus');
+  if(!m.linked)root.classList.add('focus'+i);
+  s.focusUntil=now+Math.min(1180,m.life);
+ }
  function backdrop(c,w,h,demo){
   const horizon=h*.62,floor=h*.842;
   const grad=(y,a,b,stops)=>{
@@ -239,7 +253,7 @@ const theatre=(()=>{
  function clear(){
   ringStage.cancelDraft();
   const s=stage;if(!s)return;
-  stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);
+  stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);resetFocus(s);
   s.observer?.disconnect();
   if(s.ring)ringStage.leave(s);else if(s.film)cinema.leave(s);
   stageAnimations('cancel');
@@ -303,6 +317,7 @@ const theatre=(()=>{
    const dt=performance.now()-s.pausedAt;
    for(const u of s.units){if(u.move)u.move.at+=dt;if(u.hit)u.hit.at+=dt}
    if(s.mix)s.mix.at+=dt;
+   if(s.focusUntil)s.focusUntil+=dt;
    s.pausedAt=0;wake(s);
   }
  }
@@ -342,16 +357,17 @@ const theatre=(()=>{
   const s=stage;if(!s)return false;
   const a=s.units[i],other=s.units[1-i],k=a.d.k;
   if(s.pausedAt)return true;
+  if(!ult&&a.move?.ult)resetFocus(s);
   if(ult&&s.demo&&(!s.ring||lowFX()))rally.cast();
   if(lowFX()){
    const skills=(a.handDrawn||a.cartoon)&&repertoire[a.hero.id]?.skills;
-   const chosen=skills?skills[ult?4:skill??a.attacks%4]:null;
+   const slot=ult?4:skill??a.attacks%4,chosen=skills?skills[slot]:null;
    if(!ult&&skills)a.attacks++;
-   flashLabel(s,i,chosen?.name||(ult?k.name:k.small));if(ult)specialAudio(a.hero.kit);return true;
+   flashLabel(s,i,chosen?localizedSkill(a.hero,slot):ult?localizedSkill(a.hero,4):k.small);if(ult)specialAudio(a.hero.kit);return true;
   }
   const kind=[4,8,14,19,22].includes(a.d.id)?4:a.hero.kit;
   const pace=s.demo?1:Math.min(1,S.rules.pace);
-  const life=s.demo?(ult?(s.ring?1960:2700):920):((ult&&game?.finish!=='first'?1350:787)*pace);
+  const life=s.demo?(ult?(s.ring?1960:2700):920):((ult&&!game?.perfectWin?1350:787)*pace);
   const next={at:now,life,kind,ult,close:ult&&[0,4,5].includes(kind),hit:false,impact:ult?.598:.54};
   if(skill!=null)next.skill=skill;
   if(a.move?.linked){
@@ -361,7 +377,7 @@ const theatre=(()=>{
   a.move=next;a.hit=null;
   if(s.ring)ringStage.start(s,i,next);
   if(ult){
-   flashLabel(s,i,next.spec?.name||k.name);if(s.ring||s.film)cinema.sound(0,a.hero.kit,i);else specialAudio(a.hero.kit);
+   flashLabel(s,i,next.spec?localizedSkill(a.hero,next.skill):localizedSkill(a.hero,4));if(s.ring||s.film)cinema.sound(0,a.hero.kit,i);else specialAudio(a.hero.kit);
    const m=other.move;
    if(m?.ult&&!m.hit&&now-m.at<Math.min(m.life*.285,360)){
     const at=(m.at+now)/2;
@@ -371,9 +387,10 @@ const theatre=(()=>{
     s.mix={at:at+next.life*.59,life:next.life*.36};
     if(s.ring&&!s.demo)highlights.clash(game,at+next.life*.52-now);
    }
+   focusStage(s,i,now,next);
   }else{
    if(s.demo)play(i?'blue':'red');
-   if(next.spec)flashLabel(s,i,next.spec.name);
+   if(next.spec)flashLabel(s,i,localizedSkill(a.hero,next.skill));
   }
   if(s.demo&&screen==='dojo'){
    const area=$('.demoSide.seat'+i);
@@ -553,6 +570,7 @@ const theatre=(()=>{
   s.frame=0;
   if(stage!==s||document.hidden||!s.w)return;
   if(screen==='dojo'&&modal.open&&s.canvas.parentNode?.closest('.dojo'))return;
+  if(s.focusUntil&&(s.pausedAt||t)>=s.focusUntil)resetFocus(s);
   const lite=lowFX(),prev=ctx;
   ctx=s.c;ctx.save();
   try{
@@ -569,6 +587,7 @@ const theatre=(()=>{
  document.addEventListener('visibilitychange',()=>{if(stage&&!document.hidden)wake(stage)});
  function rewind(){
   if(!stage)return;
+  resetFocus(stage);
   for(const a of stage.units){a.move=null;a.hit=null;a.flash=0}
   stage.mix=null;stage.wasIdle=false;
   $$('.sparkRoute').forEach(el=>el.remove());
@@ -586,8 +605,8 @@ function demoConsole(i){
  const h=fightersForDemo()[dojoPair[i]],k=spellOf(h),side=i?'右':'左';
  const arrow=(delta)=>`<button class="swapActor" data-do="swapActor" data-v="${i}:${delta}" aria-label="${side}侧${delta<0?'上一':'下一'}位英雄">${icon('right')}</button>`;
  const book=repertoire[h.id];
- const moves=book?book.skills.map((sk,j)=>`<button data-do="trial" class="${j===4?'finisher':'ability'}" data-v="${j===4?i+2:i+':'+j}" title="${esc(sk.action)}" aria-label="${i+1}P ${esc(h.name)} ${esc(sk.name)}"><i>${j===4?'必杀技':'0'+(j+1)}</i><b>${esc(sk.name)}</b></button>`).join(''):
- `<button data-do="trial" data-v="${i}">普攻</button><button data-do="trial" class="finisher" data-v="${i+2}">${icon(k.ico)}${k.name}</button>`;
+ const moves=book?book.skills.map((sk,j)=>`<button data-do="trial" class="${j===4?'finisher':'ability'}" data-v="${j===4?i+2:i+':'+j}" title="${esc(sk.action)}" aria-label="${i+1}P ${esc(h.name)} ${esc(localizedSkill(h,j))}"><i>${j===4?'必杀技':'0'+(j+1)}</i><b>${esc(localizedSkill(h,j))}</b></button>`).join(''):
+ `<button data-do="trial" data-v="${i}">普攻</button><button data-do="trial" class="finisher" data-v="${i+2}">${icon(k.ico)}${localizedSkill(h,4)}</button>`;
  return `<div class="demoSide seat${i}" style="--accent:${k.light};--aura:${k.color}">
   <div class="demoPick">${arrow(-1)}<button class="pickActor" data-do="actorList" data-v="${i}" title="选择英雄" aria-label="${side}侧换英雄，当前${esc(h.name)}"><span class="demoFace">${portrait(h)}</span><span><small>${i+1}P · 换将</small><b>${esc(h.name)}</b></span></button>${arrow(1)}</div>
   <div class="demoMoves">${moves}</div>

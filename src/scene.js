@@ -34,7 +34,7 @@ function openingScene(g){
   const [x,y,span]=h.focus||[50,50,70];
   if(total===2)return `<div class="arrivalWing player${i}" style="--hue:${k.color};--ink:${k.light};--faceX:${x/100};--faceY:${(y/100)*1012/602};--artSpan:${Math.max(109,Math.min(178,8060/span))}cqw">
    <div class="wingArt ${h.img?'ownArt':h.id}">${h.img?portrait(h):''}</div>
-   <div class="wingCaption"><strong>${esc(matchLabel(i))}</strong><span>${esc(h.name)}　·　${esc(k.name)}</span></div>
+   <div class="wingCaption"><strong>${esc(matchLabel(i))}</strong><span>${esc(h.name)}　·　${esc(skillTitle(h,4))}</span></div>
   </div>`;
   return `<span class="introFighter" style="--ink:${k.light};--order:${i}"><span class="introPortrait">${portrait(h)}</span><b>${esc(matchLabel(i))}</b></span>`;
  });

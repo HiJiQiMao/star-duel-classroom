@@ -1,7 +1,7 @@
 // Two original scores. The first visit to each stage decodes its soundtrack once.
 const musicTracks=['@SKYWARD@','@IGNITE@'].map(id=>({id,buf:null,position:0,pending:false,error:false}));
 const viewCombat=view=>view==='arena'||view==='dojo';
-let ac,effectBus,musicBus,track,source,channel;
+let ac,effectBus,voiceBus,musicBus,track,source,channel;
 let startTime=0,readingAloud=false,heardGesture=false;
 function audioButtons(){
  const note=`<svg class="ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M8 17V6l12-3v11M8 9l12-3"/><g fill="currentColor"><ellipse cx="5.4" cy="17.8" rx="2.7" ry="2.15"/><ellipse cx="17.4" cy="14.7" rx="2.7" ry="2.15"/></g><path class="crossNote" d="M3 3l18 18" stroke-linecap="round"/></svg>`;
@@ -30,12 +30,12 @@ function prepareMixer(){
 function createMixer(){
  if(ac)return;
  const audio=new (window.AudioContext||window.webkitAudioContext)();
- const effects=audio.createGain(),music=audio.createGain();
- effects.gain.value=S.sound?.82:0;music.gain.value=0;
+ const effects=audio.createGain(),voice=audio.createGain(),music=audio.createGain();
+ effects.gain.value=S.sound?.82:0;voice.gain.value=0;music.gain.value=0;
  const guard=audio.createDynamicsCompressor();
  guard.threshold.value=-11;guard.knee.value=10;guard.ratio.value=5;guard.attack.value=.003;guard.release.value=.14;
- effects.connect(guard);music.connect(guard);guard.connect(audio.destination);
- ac=audio;effectBus=effects;musicBus=music;ac.onstatechange=syncMix;
+ effects.connect(guard);voice.connect(guard);music.connect(guard);guard.connect(audio.destination);
+ ac=audio;effectBus=effects;voiceBus=voice;musicBus=music;ac.onstatechange=syncMix;
 }
 function unlock(){
  if(!S.sound&&!S.music)return;
@@ -50,8 +50,10 @@ function musicLevel(view,reading){
 function syncMix(){
  if(!ac||!musicBus)return;
  const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
+ const rallySpeaking=!readingAloud&&rally.speaking();
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
- effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.26:.82):0,now,.012);
+ effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.22:rallySpeaking?.54:.82):0,now,.012);
+ voiceBus.gain.setTargetAtTime(S.sound&&!hidden&&rallySpeaking?1:0,now,.006);
  const requested=musicTracks[viewCombat(screen)?1:0];
  const next=requested.error?musicTracks[0]:requested;
  if(active&&!next.buf&&!next.pending&&!next.error){
@@ -78,7 +80,7 @@ function syncMix(){
   channel.gain.setTargetAtTime(track===musicTracks[1]?.78:1,now,.058);
   source.connect(channel);channel.connect(musicBus);source.start(now,track.position);startTime=now;
  }
- musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rally.speaking()):0,now,!active?.009:(readingAloud||rally.speaking())?.026:.15);
+ musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rallySpeaking):0,now,!active?.009:(readingAloud||rallySpeaking)?.026:.15);
  document.body.classList.toggle('hasMusic',!!source&&ac.state==='running');
 }
 function beginAudio(){
@@ -100,7 +102,9 @@ function audioSetting(key){
  S[key]=!S[key];if(key==='sound'&&!S.sound){playCue.stop();rally.stop();stopVoice()}if(key==='music'&&S.music)musicTracks.forEach(m=>m.error=false);
  heardGesture=true;unlock();syncMix();save();paintAudioButtons();
  if(key==='sound'&&S.sound){fillNoise();primeTones();play('next')}
- say((key==='sound'?'音效':'背景音乐')+(S[key]?'已开启':'已关闭'),1000);
+ const linked=key==='sound'&&S.hype&&rally.lang()!=='off';
+ const label=key==='music'?'背景音乐':linked?'音效和播报':'音效';
+ say(label+(S[key]?'已开启':'已关闭')+(linked&&!S.sound?' · 保留劲爆特效':''),1300);
 }
 act.music=()=>audioSetting('music');
 act.sound=()=>audioSetting('sound');
@@ -171,11 +175,18 @@ const playCue=(()=>{
  return cue;
 })();
 
+// Several seats can land the same note in a single frame. One onset is enough.
+const recentNotes=new Map();
 function play(which,chain=1){
  if(which==='wrong')return playCue('miss');
  if(!S.sound||document.hidden)return;
  unlock();if(!ac||!effectBus)return;
  const notes=[440,494,587,659,740,880,988,1175,1319],idx=clamp(chain-1,0,5);
+ if(which==='red'||which==='blue'||which==='select'||which==='wave'||which==='match'){
+  const key=which==='match'?which+idx:which;
+  if(ac.currentTime-(recentNotes.get(key)??-Infinity)<.055)return;
+  recentNotes.set(key,ac.currentTime);
+ }
  const seq=which==='match'?[notes[idx],notes[idx+2],notes[idx+3]]:sounds[which]||[];
  const sweep=which==='enter'||which==='wave',bright=which==='select'||which==='tap'||which==='skill';
  const delta=sweep?.066:bright?.046:which==='win'?.116:which==='match'?.060:.092;

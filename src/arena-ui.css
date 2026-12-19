@@ -32,7 +32,7 @@
  .hall .topbar{height:14.25%;padding-inline:3.8vw}
  .hall .portals{width:min(92.5%,171vh);gap:2.5vh 1.45vw;margin-top:.65vh}
  .hall .portals .portal{background:linear-gradient(140deg,var(--mid),#071127 80%);border:1px solid var(--frame,#6b7796);border-radius:clamp(8px,1.3vmin,18px);box-shadow:0 5px 14px #00032775;transition:transform .18s ease-out,border-color .18s;isolation:isolate;filter:none}
- .hall .portals .portal:before{inset:4px;border:0;background:linear-gradient(90deg,var(--shine),transparent) left top / 16% 1px,linear-gradient(180deg,var(--shine),transparent) left top/1px 19%,linear-gradient(270deg,var(--shine),transparent) right bottom /16% 1px,linear-gradient(0deg,var(--shine),transparent) right bottom/1px 19%;background-repeat:no-repeat;opacity:.67;border-radius:.4em}
+ .hall .portals .portal:before{display:none}
  .hall .portal.solo{--frame:#8d78ab;--shade:#211440;--shine:#e0c6ff}
  .hall .portal.classic{--frame:#bb724d;--shade:#381721;--shine:#ffcb85}
  .hall .portal.random{--frame:#b08050;--shade:#432128;--shine:#ffdd97}
@@ -40,6 +40,7 @@
  .hall .portal.tug{--frame:#439f9f;--shade:#072c36;--shine:#80f1e3}
  .hall .portal.multi{--frame:#848eb3;--shade:#121e3a;--shine:#c9d9ff}
  .hall .portal.grid{--frame:#bf7391;--shade:#40192e;--shine:#ffc1d5}
+ .hall .portal.chaos{--frame:#bd7851;--shade:#35172c;--shine:#ffca89}
  .hall .portal.pairs{--frame:#5c8ab9;--shade:#0c2246;--shine:#9feaff}
  .hall .portals .portal:where(:hover,:focus-visible){transform:translateY(-.45vh);border-color:#f9dda6;box-shadow:0 6px 18px #04061596,0 0 0 1px #ffda883d}
  .hall .portals .portal:active{transform:translateY(0) scale(.99)}
@@ -61,18 +62,17 @@
  .hall .portals .portal.multi .scene .teamSlice span{display:none}
  .hall .portals .portal.multi .scene .teamSlice:after{clip-path:polygon(22% 0,23% 0,1% 100%,0 100%)}
  .hall .portals .portal .portalText{display:flex;inset:0;justify-content:flex-end;align-items:flex-start;padding:0 6.1% 5.9%;gap:clamp(4px,.85vh,12px);text-shadow:none;line-height:1.3;z-index:3}
- .hall .portals .portal .portalText small{position:absolute;top:6.3%;left:5.7%;color:#fff7de;background:linear-gradient(120deg,#071024d9,#0a1025bc);box-shadow:none;border:1px solid #ffffff4f;letter-spacing:.04em;font-size:clamp(11px,min(1.08vw,1.93vh),25px);border-radius:5px;padding:.32em .65em;font-weight:600;min-height:1.82em}
+ .hall .portals .portal .portalText small{position:absolute;top:6.3%;left:5.7%;color:#fff7de;background:linear-gradient(110deg,#061128cc,#08132c88);box-shadow:none;border:0;letter-spacing:.04em;font-size:clamp(11px,min(1.08vw,1.93vh),25px);border-radius:5px;padding:.32em .65em;font-weight:600;min-height:1.82em}
  .hall .portal .portalText small .ico{color:var(--shine);font-size:1.04em}
  .hall .portals .portal .portalText b{position:relative;color:#fff5dd;font:400 clamp(24px,min(3.06vw,5.4vh),78px)/1.08 Xing,"Microsoft YaHei",serif;letter-spacing:.03em;filter:none;text-shadow:0 2px 3px #010619a1;margin-left:-.04em}
  .hall .portals .portal .portalText>span{font:500 clamp(12px,min(1.21vw,2.12vh),29px)/1.35 "Microsoft YaHei",sans-serif;color:#e1e8f5;letter-spacing:.025em;text-shadow:0 1px 2px #000}
- .hall .portals .portal .portalArrow{position:absolute;inset:auto 6.4% 9% auto;color:var(--shine);height:clamp(20px,3.1vmin,40px);width:clamp(20px,3.1vmin,40px);padding:0;background:none;border:1px solid var(--shine);border-radius:3px;transform:rotate(45deg);opacity:.92}
- .hall .portals .portal .portalArrow .ico{width:69%;height:69%;transform:rotate(-45deg);stroke-width:2.4}
+ .hall .portals .portal .portalArrow{position:absolute;inset:auto 6.4% 9% auto;color:var(--shine);height:clamp(20px,3.1vmin,40px);width:clamp(20px,3.1vmin,40px);padding:0;background:none;border:0;transform:none;opacity:.92}
+ .hall .portals .portal .portalArrow .ico{width:90%;height:90%;transform:none;stroke-width:2.4}
  .hall .portal .portalText:after{content:'';position:absolute;width:24%;left:6.3%;bottom:0;height:2px;background:var(--shine);box-shadow:0 0 5px var(--shine);opacity:.86}
  .hall .dock.hallDock,.draft .dock{margin-top:2.7vh;width:min(93%,174vh);background:linear-gradient(95deg,transparent,#142340ab 25%,#142340ab 75%,transparent);border-image:linear-gradient(90deg,transparent,#8296b772 22%,#adbcdb80 50%,#8296b772 78%,transparent) 1}
  .hall .dock.hallDock{height:10.7%}
  .hall .dock.hallDock .quickEntry{background:linear-gradient(120deg,#ffebbd,#eab970);color:#30202a;padding-inline:1.2em;border:1px solid #ffebb4;border-radius:.4em;margin-right:1em;text-shadow:none;min-height:2.5em;font-weight:800}
  .hall .dock.hallDock .quickEntry svg{color:inherit}
- .hall .dock.hallDock .quickEntry+button{border-left:0}
  .hall .dock button:not(.quickEntry):hover,.draft .dock button:hover{background:#ffffff09;color:white}
 
  /* Keep the existing answer geometry and all success and error feedback. */
@@ -119,7 +119,7 @@
  .stage.draft .teamSign:hover{box-shadow:inset 0 1px var(--edge),inset 0 -1px var(--edge)}
  .stage.draft .camp .rosterBar{padding:.93vh min(.67vw,1.15vh);background:linear-gradient(156deg,var(--tint),transparent 65%),#0a152cef;border-color:var(--line);border-radius:.45em;box-shadow:inset 0 2px var(--tint),0 .6vh 1.4vh #050b203a}
  .stage.draft .realmNav b{color:#fff1d6;letter-spacing:.025em;font-weight:700}
- .stage.draft .realmNav button{height:2.16em;font-size:1em;color:var(--edge);background:var(--tint);border-color:var(--line);border-radius:.26em}
+ .stage.draft .realmNav button{height:2.16em;font-size:1em;color:var(--edge);background:none;border:0;border-radius:.26em}
  .stage.draft .realmNav button:enabled:hover,.stage.draft .rosterTools button:enabled:hover{background:var(--sub);border-color:var(--edge)}
  .stage.draft .realmDots{gap:.26em;padding-block:.11em;box-sizing:content-box}
  .stage.draft .realmDots i{width:17%;background:#75809e60;height:3px;border-radius:0;transform:skewX(-26deg)}
@@ -131,7 +131,7 @@
  .stage.draft .portraits .slot.on small{background:linear-gradient(transparent,#37160ec9 35%,#51331bfa);color:#ffebb6;font-weight:800}
  .stage.draft .portraits .slot.on span{top:0;right:0;width:1.28em;height:1.25em;clip-path:polygon(0 0,100% 0,100% 100%,24% 100%,0 76%);background:#ffe19e;display:grid;place-items:center}
  .stage.draft .portraits .slot.on span .ico{position:static;font-size:.97em;color:#4b2517;stroke-width:3}
- .stage.draft .rosterTools button{border-radius:.32em;background:#162444;border-color:#879ec950;font-weight:600}
+ .stage.draft .rosterTools button{border-radius:.32em;background:none;border:0;font-weight:600}
  .stage.draft .rosterTools button svg{color:var(--edge)}
  .stage.draft .camp .stand.hasArt .rig{width:var(--field);max-width:var(--field);height:100%;aspect-ratio:auto}
  .stage.draft .camp .rig:after,.stage.draft .camp .rig:before{display:none}
@@ -185,4 +185,26 @@
  .stage.draft .teamSign{padding-inline:3%}
  .stage.draft .lineUp .cross:not(.unite){width:5.85vw}
  .stage.draft .lineUp .cross:not(.unite) b{font-size:3.15vw}
+}
+
+/* Quiet navigation across the cover, classroom, lobby and practice stage.
+   Retain button size, focus and the text contrast over illustrations. */
+.stage .topbar .btn.toolbar-btn:where(:not(.hypeButton,.pageLock,.prepEntry)),
+.stage .tools .btn.toolbar-btn.audioBtn,.stage .tools .btn.toolbar-btn[data-do=full]{
+ background:none;border-color:transparent;box-shadow:none;border-radius:.55em;color:#d5e1f7
+}
+.stage .topbar .btn.toolbar-btn.musicSwitch[aria-pressed=true],.stage .tools .btn.audioBtn.musicSwitch[aria-pressed=true]{color:#ffe1a3}
+.stage .tools .btn.audioBtn[aria-pressed=false]{color:#aebed5}
+.stage .topbar .btn.toolbar-btn:not(.hypeButton):is(:hover,:focus-visible),
+.stage .tools .btn.toolbar-btn.audioBtn:is(:hover,:focus-visible){background:#e2ecff16;color:#ffecbe}
+.stage .topbar .tools:has(.audioBtn){gap:.2vw}
+.stage.cover .topbar .tools{border-radius:.65em;background:#060f25a6}
+.stage .topbar .btn.hypeButton[aria-pressed=false]{border-color:transparent;box-shadow:none;background:#060f2570}
+.stage .topbar .btn.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#962e23,#7e1e36);box-shadow:none;border-color:#ffa6736b}
+.stage .topbar .tools>.btn:focus-visible,.stage .topbar button:focus-visible,
+.stage .dock>button:focus-visible,.dojo .demoBar button:focus-visible{outline:2px solid #ffe4a2;outline-offset:-2px}
+@media(max-width:759px),(max-height:539px),(max-aspect-ratio:6/5){
+ .hall .portals .portal:before{display:none}
+ .hall .portals .portal{box-shadow:0 4px 10px #060c2888}
+ .hall .portals .portalArrow,.hall .portals .portalText small{border:0}
 }

@@ -24,7 +24,7 @@ const sourceID=sourceMarker;
 const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
 function initData(){
  const full=bundle?.library;
- const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   const s=JSON.parse(localStorage.getItem(storeKey));if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
    if(!Array.isArray(s.history))s.history=[];
@@ -45,6 +45,7 @@ function initData(){
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;
+if(!['zh','en','off'].includes(S.announcer))S.announcer='en';
 // Older lessons and profiles can request retired or legacy stages. Always use the ring arena.
 if(S.rules.stageStyle!=='ring')S.rules.stageStyle='ring';
 delete S.rules.cutin;

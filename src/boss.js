@@ -224,7 +224,7 @@ function bossReveal(g,pick){
  const call=$('#expCall'),name=b.player||'老师点名';
  call.innerHTML=`<div class="expWinner"><small>本题出战</small><strong style="--letters:${Math.max(4,[...name].length)}">${esc(name)}</strong></div>${bossCallButtons(g)}`;
  play('join');
- rally.cue('请作答',7,b.player?'请'+b.player+'作答':'');
+ rally.cue('请作答',7,S.announcer==='en'?'Answer now':b.player?'请'+b.player+'作答':'');
 }
 function bossCallNow(phase,card){
  const g=game;if(g?.mode!=='boss'||g.state!=='play'||g.phase!==phase||modal.open)return;

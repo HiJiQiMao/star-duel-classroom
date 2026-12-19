@@ -72,7 +72,8 @@
 .board.chaosQuake :is(.questionText,.problemArt,.answers,.mixInput){animation:quakeShake .23s ease-in-out infinite alternate}
 @keyframes quakeShake{from{transform:translate(-3px,-2px)}to{transform:translate(3px,2px)}}
 .arena-chaos .board .ans.chaosEliminated:disabled{opacity:.32;text-decoration:line-through}
-.arena-chaos .board .ans.chaosGuided:not(.correct,.incorrect){border-color:#78ffbf;box-shadow:0 0 12px #4ade8088,inset 0 0 12px #22c55e55;background:#14532d}
+.arena.ringMatch.arena-chaos .quizArea .board .ans.chaosGuided:not(.correct):not(.incorrect){border-color:#78ffbf;box-shadow:0 0 18px #4ade80c7,inset 0 0 16px #22c55e66;background:#14532d;outline:2px solid #78ffbf;outline-offset:2px;animation:chaosGuidePulse 1.15s ease-in-out infinite alternate}
+@keyframes chaosGuidePulse{from{filter:brightness(1.04)}to{filter:brightness(1.28)}}
 @media(max-height:560px),(max-width:800px){
  .chaosDraftOverlay{padding:6px;gap:6px}
  .chaosPickCard{padding:1.7em .4em .6em;gap:.24em}

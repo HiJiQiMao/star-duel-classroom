@@ -9,7 +9,7 @@ function fixture(config={}){
   const game={mode:'chaos',state:'play',phase:'answer',start:0,elapsed:0,limit:Infinity,
     sides:[0,1].map(i=>({i,stamp:1,until:null,log:[],questions:[q,q],score:0,hits:0}))};
   const nodes={},act={},modal={open:false};
-  const run=vm.runInNewContext(src('fun.js')+'\n({initChaos,startChaosOpening,chaosOpeningTick,chaosTick,nextChaosWake,chaosCanAnswer,chaosChoiceBlocked,chaosScoreGain,resolveChaosAnswer,CHAOS_SKILLS,parseCustomChaosSkills,gomokuLine,gomokuObjective})',{
+  const run=vm.runInNewContext(src('fun.js')+'\n({initChaos,startChaosOpening,chaosOpeningTick,chaosTick,nextChaosWake,chaosCanAnswer,chaosChoiceBlocked,restoreChaosChoices,chaosScoreGain,resolveChaosAnswer,CHAOS_SKILLS,parseCustomChaosSkills,gomokuLine,gomokuObjective})',{
     game,act,modal,S:{chaosCfg:config,rules:{pace:1}},window:{addEventListener:noop},
     $:selector=>nodes[selector],esc:String,clean:v=>String(v).trim(),keys:[['A','S','D'],['J','K','L']],
     performance:{now:()=>game.now??0},shuffle:a=>[...a],sideLabel:['红方','蓝方'],
@@ -129,12 +129,41 @@ test('Shuffling and eliminating choices preserve their original answer and keybo
   assert.equal(f.chaosChoiceBlocked(g,g.sides[0],2),false);
   g.sides[0].stamp++;assert.equal(f.chaosChoiceBlocked(g,g.sides[0],1),false);
 });
+test('Undo restores guidance, disabled shortcuts and shuffled buttons without returning used cards',()=>{
+  const f=fixture(),{game:g,act,nodes}=f,p=g.sides[0];
+  const build=()=>Array.from({length:4},(_,j)=>({
+    dataset:{v:'0:'+j+':'+p.stamp},classList:new Set(),disabled:false
+  })).map(b=>{b.classList.contains=b.classList.has;return b});
+  const row={children:build(),append(...buttons){this.children=buttons}};
+  nodes['#board0']={classList:{toggle:noop,contains:()=>false},
+    querySelector:s=>s==='.answers'?row:null,querySelectorAll:s=>s==='.ans'?row.children:[]};
+  f.give(0,'eye','guide');f.give(1,'shuffle');
+  act.castChaos('0:0');act.castChaos('1:0');act.castChaos('0:0');
+  const before=f.left.choices;
+  const appearance=()=>row.children.map(b=>[b.dataset.v.split(':')[1],b.disabled,b.classList.has('chaosGuided')]);
+  const initial=appearance();
+  assert.deepEqual(initial.filter(b=>b[2]).map(b=>b[0]),['2']);
+  assert.equal(initial.filter(b=>b[1]).length,2);
+  p.stamp++;row.children=build();f.left.choices=null;
+  f.restoreChaosChoices(g,p,before);
+  assert.deepEqual(appearance(),initial);
+  assert.equal(f.left.hand.length+f.right.hand.length,0);
+  for(const [index,disabled] of initial)assert.equal(f.chaosChoiceBlocked(g,p,+index),disabled);
+  p.stamp++;
+  for(let j=0;j<4;j++)assert.equal(f.chaosChoiceBlocked(g,p,j),false);
+});
 test('A custom-only pool supports points, effects and classroom announcements',()=>{
   const f=fixture(),cards=f.parseCustomChaosSkills('加油 | 加分 | 20\n停一停 | 冰冻 | 2\n鼓励 | 公告 | 加油！');
   assert.equal(cards.length,3);assert.equal(cards[2].customMsg,'加油！');
   f.left.hand=cards;
   f.act.castChaos('0:0');f.act.castChaos('0:0');
   assert.equal(f.game.sides[0].score,20);assert.equal(f.right.frozenUntil,2000);
+});
+test('Precise guidance keeps its green highlight above the desktop ring theme',()=>{
+  const css=src('fun.css');
+  assert.match(css,/\.arena\.ringMatch\.arena-chaos \.quizArea \.board \.ans\.chaosGuided:not\(\.correct\):not\(\.incorrect\)/);
+  assert.match(css,/@keyframes chaosGuidePulse/);
+  assert.doesNotMatch(css.match(/@keyframes chaosGuidePulse.*/)[0],/transform|translate/);
 });
 test('Gomoku detects all four directions, excludes row wrap and updates after a double move or undo',()=>{
   const f=fixture();

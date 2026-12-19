@@ -60,3 +60,21 @@ test('Uploaded heroes retain their original kit and never borrow a built-in moti
  const move={ult:true,life:1300};dance.plan({demo:true},{hero:{id:'custom111',img:'local'}},move);
  assert.deepEqual(move,{ult:true,life:1300});
 });
+test('Compact skill cards stay Chinese while English remains an announcer voice layer',()=>{
+ const heroes=read('heroes.js'),theatre=read('theatre.js'),battle=read('battle.js'),ring=read('ring.js');
+ assert.match(heroes,/const skillTitle=\(h,index=4\)=>/);
+ assert.match(heroes,/const skillVoiceTitle=\(h,index=4\)=>/);
+ assert.match(theatre,/localizedSkill\(h,j\)/);
+ assert.match(battle,/skillVoiceTitle\(heroOf\(sideData\(p\.i\),p\.i\),4\)/);
+ assert.match(ring,/skillVoiceTitle\(a\.hero,m\.skill\)/);
+});
+test('Retired whack-a-mole entry is absent from the playable source',()=>{
+ const retired=new RegExp('\\u6253\\u5730\\u9F20|\\u661F\\u7A79\\u6253\\u5730\\u9F20','i');
+ for(const folder of ['src','scripts','desktop','tests']){
+  for(const name of fs.readdirSync(path.join(root,folder),{withFileTypes:true})){
+   if(!name.isFile()||!/(?:\.js|\.css|\.cjs|\.html)$/i.test(name.name))continue;
+   const text=fs.readFileSync(path.join(root,folder,name.name),'utf8');
+   assert.doesNotMatch(text,retired,`${folder}/${name.name}`);
+  }
+ }
+});

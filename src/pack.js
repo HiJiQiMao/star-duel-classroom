@@ -15,7 +15,7 @@ function selectedHeroes(assigned){
 // Never merge in the original lesson. Deleted students, photos and older decks must stay out.
 function protectedLesson(withNames,withTeams=false,withHeroes=false){
  const assigned=party.map(p=>p.hero);
- return courseText({id:uid(),startMode:bundle?.startMode,rules:S.rules,coverArt:coverPair().map(h=>h.id),
+ return courseText({id:uid(),startMode:bundle?.startMode,rewardPublic:S.rewardPublic!==false,rules:S.rules,coverArt:coverPair().map(h=>h.id),
   ...lessonCast(assigned,withTeams,withHeroes?selectedHeroes(assigned):[]),
   library:bankFields(S),roster:withNames?rosterFields(S):undefined});
 }
@@ -62,7 +62,7 @@ function packDialog(back){
   if(checked('linkHTML'))return linkHTML(back);
   const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
   const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
-  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
+  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rewardPublic:S.rewardPublic!==false,rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
   if(checked('withClasses'))data.roster=rosterFields(S);
   if(!asJSON)data.scope=full?'all':'one';
   if(full)data.library={...bankFields(S),current:selected.id||S.current};

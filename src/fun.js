@@ -165,7 +165,7 @@ act.placeGomoku = v => {
 };
 
 function speakSkill(key,priority=4,text='') {
-  if (S.sound && typeof rally !== 'undefined') rally.cue(key,priority,text);
+  if (S.hype && S.sound && typeof rally !== 'undefined') rally.cue(key,priority,text);
 }
 
 // 觉醒乱斗
@@ -184,9 +184,18 @@ const CHAOS_SKILLS = [
   { id: 'shuffle', ico: '🌀', name: '选项乱序', tag: '干扰', cat: 'prank', desc: '打乱对方当前单选题的选项顺序' },
   { id: 'charge', ico: '💫', name: '能量满溢', tag: '加分', cat: 'buff', desc: '下次答对额外加 10 分' },
   { id: 'magnet', ico: '🧲', name: '积分磁铁', tag: '加分', cat: 'buff', desc: '8 秒内对方每答对 1 题，己方加 5 分' },
-  { id: 'guide', ico: '🎯', name: '精准制导', tag: 'SSR', cat: 'ssr', desc: '高亮本题的正确选项' },
+  { id: 'guide', ico: '🎯', name: '精准制导', tag: 'SSR', cat: 'ssr', desc: '高亮正确选项，适用于单选和判断题' },
   { id: 'quake', ico: '🌪️', name: '狂风乱舞', tag: '干扰', cat: 'prank', desc: '让对方的答题区晃动 3 秒' }
 ];
+
+// English is an optional voice layer. Keep the visual skill cards Chinese,
+// while giving the announcer a real English phrase when the teacher selects it.
+const chaosSkillEnglish = sk => ({
+  freeze: 'Absolute Zero', flip: 'Mirror Flip', fog: 'Veil of Mist', eye: 'True Sight',
+  thunder: 'Sky Thunder', steal: 'Score Shift', double: 'Double Score', swap: 'Fate Exchange',
+  shield: 'Shield Counter', skipWin: 'Instant Pass', bless: 'Holy Blessing', shuffle: 'Chaos Shuffle',
+  charge: 'Energy Overflow', magnet: 'Score Magnet', guide: 'Precision Guidance', quake: 'Gale Dance'
+}[sk?.id] || 'Special Skill');
 
 function defaultChaosCfg() {
   return {
@@ -468,6 +477,7 @@ function finishChaosOpening(g, now) {
   g.last = -1;
   play('go');
   if (typeof rally !== 'undefined') rally.call(0,'开始答题');
+  say('异能已就绪，点答题区上方的技能卡释放',2000);
   syncChaosUI(g);
   wakeClock(g);
 }
@@ -597,7 +607,7 @@ function chaosBoardToolsMarkup(side) {
   if (mode !== 'chaos' || !game?.chaos) return '';
   const cs = game.chaos.sides[side];
   cs._toolsSig = cs._fxSig = cs._buffSig = '';
-  cs.eliminated = null;
+  cs.choices = null;
   return `<span class="chaosTools" id="chaosTools${side}"><span class="chaosHand"></span><span class="chaosBuffs"></span></span>`;
 }
 
@@ -690,9 +700,30 @@ function chaosCanAnswer(g, p) {
   return !g.chaos.openingActive && !cs.drafting && !cs.waitingOther && cs.frozenUntil <= g.elapsed;
 }
 
+// Save only the option indices for this question. An undo rebuilds the DOM with
+// a new stamp, so retaining buttons here would lose the effects or reuse stale input.
+function chaosChoices(cs,p) {
+  if(cs.choices?.stamp!==p.stamp)cs.choices={stamp:p.stamp,removed:new Set()};
+  return cs.choices;
+}
+
 function chaosChoiceBlocked(g, p, j) {
-  const removed = g.chaos?.sides[p.i].eliminated;
-  return !!removed && removed.stamp === p.stamp && removed.indices.has(j);
+  const choices=g.chaos?.sides[p.i].choices;
+  return !!choices && choices.stamp===p.stamp && choices.removed.has(j);
+}
+
+function restoreChaosChoices(g,p,choices) {
+  if(!choices)return;
+  const wrap=$('#board'+p.i)?.querySelector('.answers');
+  if(!wrap)return;
+  const buttons=[...wrap.children];
+  for(const j of choices.removed){
+    buttons[j].disabled=true;
+    buttons[j].classList.add('chaosEliminated');
+  }
+  if(choices.guided!=null)buttons[choices.guided].classList.add('chaosGuided');
+  if(choices.order)wrap.append(...choices.order.map(j=>buttons[j]));
+  g.chaos.sides[p.i].choices={...choices,stamp:p.stamp};
 }
 
 function chaosScoreGain(g, side, baseGain) {
@@ -734,7 +765,7 @@ function chaosPass(g, p, q) {
   reward(board,p.i,ultimate);
   theatre.strikeAt(p.i,ultimate);
   resolveChaosAnswer(g,p,true);
-  afterAnswer(g, p, true, (ultimate&&g.finish!=='first'?1390:820) * S.rules.pace);
+  afterAnswer(g, p, true, (ultimate&&!g.perfectWin?1390:820) * S.rules.pace);
 }
 
 act.castChaos = v => {
@@ -768,7 +799,7 @@ act.castChaos = v => {
   let answerButtons, correct, wrong, wrap;
   const index = b => Number(b.dataset.v.split(':')[1]);
   if (id === 'eye' || id === 'guide') {
-    if (compound(q)) return say('此技能仅适用于单选题或判断题');
+    if (compound(q)) return say('仅适用于单选题或判断题，已保留技能');
     answerButtons = [...$('#board' + side).querySelectorAll('.ans')];
     correct = answerButtons.find(b => q.options[index(b)] === q.answer);
     wrong = answerButtons.filter(b => !b.disabled && q.options[index(b)] !== q.answer);
@@ -786,10 +817,10 @@ act.castChaos = v => {
     play('wrong');
     if (!lowFX()) theatre.flinch(side);
     say(`🛡️ ${other}的护盾挡住「${sk.name}」，${label}冰冻 3 秒`);
-    speakSkill('护盾反击');
+    speakSkill('护盾反击',4,S.announcer==='en'?'Shield Counter':'');
   } else {
     play('skill');
-    speakSkill(sk.name,4,sk.customEffect?sk.name:'');
+    speakSkill(sk.name,4,S.announcer==='en'?chaosSkillEnglish(sk):sk.customEffect?sk.name:'');
     const notice = text => say(`${sk.ico} ${label}使用「${sk.name}」 · ${text}`);
     if (timed) {
       const seconds = amount || 3;
@@ -822,9 +853,9 @@ act.castChaos = v => {
       notice('可抵挡 1 次攻击，反弹冰冻 3 秒');
     } else if (id === 'eye') {
       const removed = shuffle(wrong).slice(0, 2);
-      if(me.eliminated==null)me.eliminated={stamp:pMe.stamp,indices:new Set()};
+      const choices=chaosChoices(me,pMe);
       for (const b of removed) {
-        me.eliminated.indices.add(index(b));
+        choices.removed.add(index(b));
         b.disabled = true;
         b.classList.add('chaosEliminated');
       }
@@ -840,12 +871,14 @@ act.castChaos = v => {
     } else if (id === 'shuffle') {
       const buttons = [...wrap.children], shuffled = shuffle(buttons);
       if (shuffled.every((b, i) => buttons[i] === b)) shuffled.push(shuffled.shift());
+      chaosChoices(foe,pFoe).order=shuffled.map(index);
       wrap.append(...shuffled);
       notice(`${other}的选项已重新排列，按键随选项移动`);
     } else if (id === 'charge') {
       me.chargeNext = true;
       notice('下次答对额外加 10 分');
     } else if (id === 'guide') {
+      chaosChoices(me,pMe).guided=index(correct);
       correct.classList.add('chaosGuided');
       notice('正确选项已高亮');
     } else if (id === 'skipWin') {

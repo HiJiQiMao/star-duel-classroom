@@ -6,6 +6,7 @@ function expeditionAction(q){
  return ({normal:'普通攻击',ultimate:'专属大招',assist:'英雄合击',finish:'终极合击',counter:'沧泷反击'})[q.action]||'';
 }
 function resultTitle(r){
+ if(noScore(r))return r.unranked||'本局无人得分';
  const winner=outcome(r);
  if(r.mode==='boss')return winner==='all'?'全班击败沧泷':r.reason==='老师结算'?'远征小结':'远征未通关';
  if(r.mode==='randomOne')return winner==='all'?'全部答对！':attempts(r.sides[0])===r.goal?'答题完成':'本次成绩';
@@ -19,9 +20,11 @@ function resultDetail(r){
 }
 function matchDetail(r){
  const o=r.objective||{};
+ if(noScore(r))return '不排名 · 不计入总榜';
  if(r.mode==='boss')return `${expeditionLevels[o.level]||'标准'} · 造成 ${o.max-o.left} / ${Number(o.max)} 伤害 · 合击 ${Number(o.combos)||0} 次`;
  if(r.mode==='randomOne')return `已答 ${attempts(r.sides[0])} / ${r.goal} 题 · ${r.sides[0].score} 分`;
  if(r.mode==='pairs')return `已消除 ${Math.max(...r.sides.map(s=>s.hits))} / ${r.goal} 对${r.sides.length===1?'':r.first!=null?' · 先消完获胜':' · 同进度比配错次数'}`;
+ if(r.perfectWin&&r.first!=null)return `答对 ${r.goal} / ${r.goal} 题 · 率先满分`;
  if(r.finish==='first')return r.first!=null?`先答完获胜 · 完成 ${r.goal} 题`:`按进度排名 · 最多答了 ${Math.max(...r.sides.map(attempts))} 题`;
  if(r.mode==='multi')return r.sides.length+' 人 · 比总分 · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='raid')return `合力消耗 ${o.max-o.left} / ${o.max} 点体力 · 合击 ${o.combos||0} 次`;
@@ -81,14 +84,14 @@ function* reportRows(r){
   }
   return;
  }
- const rule=pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?ruleName(r.finish==='first'):'';
+ const rule=pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?reportRuleName(r):'';
  const header=['日期','题库',individualReport(r)?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对','大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
  if(!single)header.push('名次','胜负规则');
  if(pairs)header.push('配错次数');
  yield header;
  for(const [i,s] of r.sides.entries()){
   const count=attempts(s);
-  const row=[date,r.name,s.name,s.score,s.hits,count,s.best,Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,title,detail];
+  const row=[date,r.name,s.name,s.score,s.hits,count,s.best,Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,title,s.inactive?'未作答':detail];
   if(!single)row.push(pairs&&r.sides.length===1?'':ranks[i]??'',rule);
   if(pairs)row.push(count-s.hits);
   yield row;

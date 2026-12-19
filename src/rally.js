@@ -5,17 +5,20 @@ const rally=(()=>{
  const captions=['FIGHT!','FIRST BLOOD','DOUBLE KILL','TRIPLE KILL','QUADRA KILL','PENTA KILL','UNSTOPPABLE','DOMINATING','LEGENDARY','GODLIKE','PERFECT','K.O.','VICTORY'];
  const phrases=['开战','率先得分','两连击','三连击','四连击','五连击','势不可挡','乘胜追击','所向披靡','无人能挡','完美连击','一举制胜','胜利','三','二','一','必杀技'];
  const lang=()=>S.announcer==='off'?'off':S.announcer==='en'?'en':'zh';
+ const han=value=>/[\u3400-\u9fff]/.test(String(value||''));
  const active=()=>lang()!=='off'&&S.sound&&!document.hidden&&!readingAloud&&!wordPending&&!document.getElementById('lockedGate')&&game?.state!=='paused';
- let current=null,pending=null,epoch=0,timer=0,watch=0,localVoice,first=false;
- function voice(){
-  if(localVoice!==undefined)return localVoice;
+ let current=null,pending=null,epoch=0,timer=0,watch=0,localVoice={zh:undefined,en:undefined},first=false;
+ function voice(wanted=lang()){
+  const kind=wanted==='en'?'en':'zh';
+  if(localVoice[kind]!==undefined)return localVoice[kind];
   try{
-   const list=window.speechSynthesis.getVoices().filter(v=>v.localService&&/^zh[-_](CN|Hans)/i.test(v.lang));
-   localVoice=list.find(v=>v.default)||list[0]||null;
-  }catch{localVoice=null}
-  return localVoice;
+   const pattern=kind==='en'?/^en(?:[-_]|$)/i:/^zh[-_](CN|Hans)/i;
+   const list=window.speechSynthesis.getVoices().filter(v=>v.localService&&pattern.test(v.lang));
+   localVoice[kind]=list.find(v=>v.default)||list[0]||null;
+  }catch{localVoice[kind]=null}
+  return localVoice[kind];
  }
- try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{localVoice=undefined})}catch{}
+ try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{localVoice={zh:undefined,en:undefined}})}catch{}
  const hasLine=key=>Object.prototype.hasOwnProperty.call(zh,key);
  function decode(key){
   if(decoded.has(key)){
@@ -81,7 +84,7 @@ const rally=(()=>{
     if(!buf)return finish(entry);
     const s=entry.node=ac.createBufferSource(),g=entry.gain=ac.createGain();
     s.buffer=buf;g.gain.value=typeof entry.key==='number'?.95:1.04;
-    s.connect(g);g.connect(effectBus);
+    s.connect(g);g.connect(voiceBus);
     s.onended=()=>{s.disconnect();g.disconnect();finish(entry)};
     syncMix();s.start();
    }
@@ -93,7 +96,7 @@ const rally=(()=>{
   if(pending&&priority<pending.priority)return;
   if(current&&priority<6&&priority<=current.priority&&now-current.started<Math.min(1200,priority>=4?560:850))return;
   if(current?.key===key&&now-current.started<620&&priority<6)return;
-  if(!local){unlock();if(!ac||!effectBus)return}
+  if(!local){unlock();if(!ac||!voiceBus)return}
   const entry={id:++epoch,at:now,key,priority,voice:local,text:key,ttl,fallback};
   pending=entry;clearTimeout(timer);
   // Coalesce simultaneous inputs before allocating a decoder.
@@ -104,13 +107,28 @@ const rally=(()=>{
  }
  function cue(key,priority=4,text=''){
   if(!active())return;
-  const local=text&&voice();
+  // English mode must never send Chinese skill or student text to a Chinese
+  // local voice. A missing English voice simply leaves this optional cue
+  // silent while the built-in English battle lines remain available.
+  if(lang()==='en'){
+   const englishText=text&&!han(text)?String(text).slice(0,48):'';
+   const local=englishText&&voice('en');
+   if(local)request(englishText,priority,42,680,local);
+   return;
+  }
+  const local=text&&voice('zh');
   if(local)request(String(text).slice(0,34),priority,42,680,local,key);
   else if(hasLine(key))request(key,priority);
  }
  function call(i,custom){
   if(!S.hype||!active())return;
+  // There is no English draft prompt. Save FIGHT for the first answerable frame.
+  if(i===0&&custom==='选取技能'&&lang()==='en')return;
   const beat=i===0||i>=13&&i<=15,end=i===11||i===12;
+  if(lang()==='en'&&custom&&!han(custom)){
+   const local=voice('en');
+   if(local){request(String(custom).slice(0,48),end?8:beat?6:i===16?3:1,beat?0:55,beat?370:610,local);return}
+  }
   const key=lang()==='en'?i:custom&&hasLine(custom)?custom:phrases[i];
   request(key,end?8:beat?6:i===16?3:1,beat?0:55,beat?370:610);
  }
@@ -141,7 +159,7 @@ const rally=(()=>{
   first=true;
  }
  function button(){
-  return `<button type="button" class="btn toolbar-btn hypeButton" data-do="hype" aria-pressed="${!!S.hype}" title="劲爆模式 · 倒计时、连对与大招" aria-label="劲爆模式">${icon('flame')}<span>劲爆模式</span><i></i></button>`;
+  return `<button type="button" class="btn toolbar-btn hypeButton" data-do="hype" aria-pressed="${!!S.hype}" title="劲爆模式 · 增强出招和连击特效，战斗播报跟随音效开关" aria-label="劲爆模式">${icon('flame')}<span>劲爆模式</span><i></i></button>`;
  }
  function apply(){
   document.body.classList.toggle('hype',!!S.hype);
@@ -153,7 +171,7 @@ const rally=(()=>{
  act.hype=()=>{
   S.hype=!S.hype;apply();playCue(S.hype?'hypeOn':'hypeOff');save();
   if(S.hype){
-   request(lang()==='en'?0:'开战',1,0);
+   // Only the actual countdown announces the start. The switch has its own cue.
    say(!S.sound?'劲爆模式已开 · 音效已静音':lang()==='off'?'劲爆模式已开 · 播报已关闭':'劲爆模式已开 · '+(lang()==='en'?'英文':'中文')+'战斗播报',1500);
   }else say('劲爆模式已关',900);
  };

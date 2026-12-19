@@ -3,7 +3,7 @@ function openSkillTrial(team,side){
  if(modal.open)return;
  const chips=team.map((hero,i)=>{
   const k=spellOf(hero);
-  return `<button class="trial-chip" data-do="previewCast" data-v="${i}" style="--glow:${k.light};--edge:${k.color}"><i>${portrait(hero)}</i><span><strong>${esc(hero.name)}</strong><small>${esc(k.name)}</small></span></button>`;
+  return `<button class="trial-chip" data-do="previewCast" data-v="${i}" style="--glow:${k.light};--edge:${k.color}"><i>${portrait(hero)}</i><span><strong>${esc(hero.name)}</strong><small>${esc(skillTitle(hero,4))}</small></span></button>`;
  }).join('');
  const duo=`<button class="trial-chip clashChip" data-do="previewCast" data-v="2">${icon('bolt')}双人大招</button>`;
  const replay=`<button class="repeat-button" data-do="repeatCast">${icon('play')}再放一次</button>`;
@@ -17,7 +17,7 @@ function openSkillTrial(team,side){
   for(const el of modal.querySelectorAll('[data-do=previewCast]'))el.setAttribute('aria-pressed',String(Number(el.dataset.v)===pick));
   const at=performance.now();
   for(let i=0;i<2;i++)if(pick===2||pick===i)theatre.strikeAt(i,true,at);
-  const motion=i=>spellOf(team[i]).name;
+  const motion=i=>skillTitle(team[i],4);
   $('.trial-note').textContent=lowFX()?'轻量模式 · 仅显示招式名':pick===2?motion(0)+'  ×  '+motion(1):motion(pick)+' · 不计分';
  };
  act.repeatCast=()=>act.previewCast(pick);

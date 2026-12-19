@@ -1,4 +1,10 @@
-// Standalone x86 launcher for Windows 7 SP1, including PCs without .NET 4.
+// Native launcher for Windows 7 SP1 and cross-built Windows x64 packages.
+// Both builds use only system libraries and relative paths.
+#ifdef _WIN64
+#define PLATFORM_TIP L"无法启动。请确认系统为 64 位 Windows 10 或 11，并完整解压游戏文件。"
+#else
+#define PLATFORM_TIP L"无法启动。请确认系统为 Windows 7 SP1 或更高版本，并完整解压游戏文件。"
+#endif
 #define _WIN32_WINNT 0x0601
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -36,7 +42,7 @@ static DWORD launch(BOOL check) {
         startup.hStdError = GetStdHandle(STD_ERROR_HANDLE);
     }
     if (!CreateProcessW(game, command, NULL, NULL, check, 0, NULL, folder, &startup, &process)) {
-        if (!check) MessageBoxW(NULL, L"无法启动。请确认系统为 Windows 7 SP1 或更高版本，并完整解压游戏文件。",
+        if (!check) MessageBoxW(NULL, PLATFORM_TIP,
                                L"星穹对决", MB_OK | MB_ICONWARNING);
         return 1;
     }

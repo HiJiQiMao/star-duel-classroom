@@ -6,12 +6,17 @@
 #modal.rwPenalty{--rwAccent:#ffc8ec;--rwAura:#c269f133}
 #modal.rwWindow .dialogTop{background:var(--starMap),linear-gradient(120deg,#2b3d66,#182845 75%,#152441)}
 #modal.rwWindow .body{padding:14px var(--pad)}
-.rwTopBar,.rwTabs,.rwPicker,.rwPopBtns,.rwPrizes h3,.rwHist,.rwTabs button{display:flex;align-items:center;gap:9px}
+.rwTopBar,.rwTabs,.rwVisibility,.rwPicker,.rwPopBtns,.rwPrizes h3,.rwHist,.rwTabs button{display:flex;align-items:center;gap:9px}
 .rwTopBar{justify-content:space-between;gap:12px;margin-bottom:12px}
 .rwTabs{padding:4px;background:#091328;border:1px solid #364968;border-radius:12px;gap:2px}
 .rwTabs button{padding:7px 15px;font-weight:700;color:#b9c7e3;font-size:15px;border-radius:8px;gap:6px;white-space:nowrap}
 .rwTabs button[aria-pressed=true]{color:#321c10;background:linear-gradient(155deg,#fff1bf,#ffcb6d)}
 .rwPenalty .rwTabs button[aria-pressed=true]{background:linear-gradient(155deg,#ffe1f6,#ea9adc);color:#381534}
+.rwVisibility{padding:4px;background:#091328;border:1px solid #364968;border-radius:12px;gap:2px;white-space:nowrap}
+.rwVisibility>span{padding:0 6px;color:var(--dim);font-size:13px;font-weight:600}
+.rwVisibility button{padding:7px 10px;border:0;border-radius:8px;color:#b9c7e3;background:transparent;font-size:13px;font-weight:700;white-space:nowrap}
+.rwVisibility button[aria-pressed=true]{color:#321c10;background:linear-gradient(155deg,#fff1bf,#ffcb6d)}
+.rwPenalty .rwVisibility button[aria-pressed=true]{background:linear-gradient(155deg,#ffe1f6,#ea9adc);color:#381534}
 .rwPicker{flex:1;justify-content:flex-end;min-width:0}
 .rwPicker select{font-size:15px;max-width:226px;min-height:42px;flex:1;min-width:0;text-overflow:ellipsis}
 .rwPicker #rwTargetSel{max-width:175px;color:var(--rwAccent);font-weight:700}
@@ -81,9 +86,10 @@
 @media(max-width:840px),(max-height:680px){
  #modal.rwWindow .body{padding:9px 14px}
  .rwTopBar{gap:8px;margin-bottom:5px}
- .rwPicker,.rwTabs{gap:4px}
+ .rwPicker,.rwTabs,.rwVisibility{gap:4px}
  .rwPicker select,.rwPicker .btn.sm,.rwTabs button{padding:4px 8px;font-size:14px;min-height:34px}
  .rwTabs button{min-height:28px}
+ .rwVisibility button{padding:5px 7px;font-size:13px}
  .rwLayout{gap:9px}
  .rwPrizes{padding:10px}
  .rwPrizes h3{font-size:16px;padding-bottom:7px}
@@ -93,7 +99,7 @@
  .rwPrizes ol{max-height:calc(var(--rwSize) - 34px)}
 }
 @media(max-width:650px){
- .rwPicker .ico,.rwTabs button .ico,.rwWho:before{display:none}
+ .rwPicker .ico,.rwTabs button .ico,.rwWho:before,.rwVisibility>span{display:none}
  .rwWho{font-size:14px}
  .rwEditor{grid-template-columns:minmax(0,1fr)}
  .rwWindow .dialogFoot .btn,.rwPopBtns .btn{padding:6px 9px;font-size:13px;min-height:34px}
