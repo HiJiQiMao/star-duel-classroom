@@ -13,7 +13,9 @@
 | Mac 或希望免安装的电脑 | [离线游戏 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.6.0/StarDuel-Offline.html) | 用 Chrome 或 Edge 打开 StarDuel-Offline.html |
 | 备课、导题、点名、换电脑 | [教师图解手册 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.6.0/StarDuel-Guide.html) | 用浏览器打开 StarDuel-Guide.html，可离线查阅 |
 
-**Windows 10 / 11 版双击入口报错 0xc000007b 时**，先完整解压，再打开「游戏文件 → 程序」，双击 `StarDuel.exe`。能打开就可以照常上课，程序要留在原位置。收到同版本的启动器补丁后，退出游戏并备份整个文件夹，只替换最外层的「启动星穹对决.exe」，保留「游戏文件」里的题库和名单。Win7 兼容版请勿使用此补丁。
+**之前下载的 Windows 10 / 11 版打不开？** 如果双击入口报错 `0xc000007b`，先完整解压，进入「游戏文件 → 程序」，双击 `StarDuel.exe`。能打开就可以照常上课，请把程序留在原位置。
+
+要修复原入口，可[下载 5.6.0 启动器补丁（约 60 KB）](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.6.0/StarDuel-Windows-x64-launcher-patch.zip)。退出游戏，备份整个文件夹，按补丁里的「先看这里.txt」只替换最外层的「启动星穹对决.exe」，保留「游戏文件」里的题库和名单。**新版完整包已修复。能正常打开的老师无需操作，Win7 版请勿使用此补丁。**
 
 Windows 桌面包没有发行者签名。学校电脑限制运行应用时，可用离线游戏 HTML。桌面版保留同级「游戏文件」文件夹，换电脑前请先[备份题库和班级名单](https://hijiqimao.github.io/star-duel-classroom/guide.html#carry)。请勿上传含学生信息的资料。
 
