@@ -130,11 +130,13 @@ def launcher(tmp, win7):
     icon = tmp / 'StarDuel.ico'
     icon.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, width % 256, height % 256,
                                 0, 0, 1, 32, len(png), 22) + png)
-    if os.environ.get('LLVM_MINGW_BIN'):
-        return cross_launcher(tmp, win7, os.environ['LLVM_MINGW_BIN'])
+    # Prefer the tested .NET x64 launcher on Windows, even on a cross-build host.
+    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    toolchain = os.environ.get('LLVM_MINGW_BIN')
+    if toolchain and (win7 or not csc.is_file()):
+        return cross_launcher(tmp, win7, toolchain)
     if win7:
         return win7_launcher(tmp)
-    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     if not csc.is_file():
         raise SystemExit('Build the Windows launcher with the .NET Framework 4 compiler on Windows.')
     exe = tmp / LAUNCHER
@@ -166,7 +168,36 @@ def offline(dest, tmp):
     shutil.move(str(out), str(dest))
 
 
-def windows(runtime, dest, tmp, files, win7, workbench=False):
+def check_windows_launcher(exe, tmp):
+    # Exercise the teacher's actual entry point, including the path to Electron.
+    env = os.environ.copy()
+    for key in ('APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP'):
+        folder = tmp / key
+        folder.mkdir(exist_ok=True)
+        env[key] = str(folder)
+    try:
+        result = subprocess.run([str(exe), '--star-duel-check'], cwd=exe.parent,
+                                env=env, capture_output=True, timeout=60,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise SystemExit(f'Windows launcher check failed: {error}') from error
+    if result.returncode or b'STAR_DUEL_OK' not in result.stdout:
+        detail = result.stderr.decode('utf-8', 'replace')[-500:]
+        raise SystemExit(f'Windows launcher check failed (0x{result.returncode & 0xffffffff:08X}, '
+                         f'expected STAR_DUEL_OK): {detail}')
+    print('Windows launcher: STAR_DUEL_OK')
+
+
+def launcher_patch(exe, dest):
+    guide = (ROOT / 'desktop/launcher-patch.txt').read_text('utf-8')
+    guide = guide.replace('@VERSION@', VERSION).replace('\n', '\r\n')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(dest, 'x', compression=ZIP_DEFLATED) as patch:
+        patch.write(exe, LAUNCHER)
+        patch.writestr('先看这里.txt', guide.encode('utf-8-sig'))
+
+
+def windows(runtime, dest, tmp, files, win7, workbench=False, patch=None):
     prefix = RUNTIME_DIR
     out = tmp / 'bundle.zip'
     with ZipFile(runtime) as raw, ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=6) as bundle:
@@ -191,9 +222,19 @@ def windows(runtime, dest, tmp, files, win7, workbench=False):
             assert exe.read(2) == b'MZ'
         for f in files:
             assert check.read(prefix + 'resources/app/' + f.name) == f.read_bytes()
-        broken = check.testzip()
-        if broken:
-            raise SystemExit('Corrupt entry: ' + broken)
+        if sys.platform == 'win32':
+            # Extraction verifies CRCs and tests the real archive under a non-ASCII path.
+            test_dir = tmp / '课堂 试用'
+            check.extractall(test_dir)
+            exe = test_dir / APP_DIR / LAUNCHER
+            check_windows_launcher(exe, tmp)
+            if patch:
+                launcher_patch(exe, patch)
+        else:
+            broken = check.testzip()
+            if broken:
+                raise SystemExit('Corrupt entry: ' + broken)
+            print('Cross-build only: test the extracted launcher on Windows before release.', file=sys.stderr)
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(out), str(dest))
 
@@ -246,6 +287,7 @@ def main():
     parser.add_argument('--runtime', type=Path, help='Path to the matching official Electron ZIP')
     parser.add_argument('--preview', action='store_true', help='Use dist/index.html from npm run dev (win7 only)')
     parser.add_argument('--workbench', action='store_true', help='Windows x64 two-page preview from dist/desktop')
+    parser.add_argument('--launcher-patch', type=Path, help='Also save the tested Windows x64 launcher and instructions as a ZIP')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     win7 = args.target == 'win7'
@@ -258,6 +300,12 @@ def main():
             parser.error('--workbench is for the x64 Windows preview only')
         filename = RELEASE_NAME + '-Windows-x64桌面版（含教师工作台）.zip'
     dest = (args.out or ROOT / 'release' / filename).resolve()
+    if args.launcher_patch:
+        if args.target != 'windows' or sys.platform != 'win32' or args.workbench:
+            parser.error('--launcher-patch requires a Windows x64 release build on Windows')
+        patch = args.launcher_patch.resolve()
+        if patch.suffix.lower() != '.zip' or patch == dest or patch.exists():
+            parser.error('Choose a new, separate .zip path for --launcher-patch')
     if args.target == 'offline':
         if args.runtime:
             parser.error('The offline HTML package does not need a runtime.')
@@ -291,7 +339,9 @@ def main():
         if args.target == 'mac':
             mac(runtime, dest, tmp)
         else:
-            windows(runtime, dest, tmp, files, win7, args.workbench)
+            windows(runtime, dest, tmp, files, win7, args.workbench, args.launcher_patch)
+            if args.launcher_patch:
+                print(args.launcher_patch.resolve())
     print(dest)
 
 

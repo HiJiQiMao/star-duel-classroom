@@ -13,6 +13,8 @@
 | Mac 或希望免安装的电脑 | [离线游戏 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.6.0/StarDuel-Offline.html) | 用 Chrome 或 Edge 打开 StarDuel-Offline.html |
 | 备课、导题、点名、换电脑 | [教师图解手册 HTML](https://github.com/HiJiQiMao/star-duel-classroom/releases/download/v5.6.0/StarDuel-Guide.html) | 用浏览器打开 StarDuel-Guide.html，可离线查阅 |
 
+**Windows 10 / 11 版双击入口报错 0xc000007b 时**，先完整解压，再打开「游戏文件 → 程序」，双击 `StarDuel.exe`。能打开就可以照常上课，程序要留在原位置。收到同版本的启动器补丁后，退出游戏并备份整个文件夹，只替换最外层的「启动星穹对决.exe」，保留「游戏文件」里的题库和名单。Win7 兼容版请勿使用此补丁。
+
 Windows 桌面包没有发行者签名。学校电脑限制运行应用时，可用离线游戏 HTML。桌面版保留同级「游戏文件」文件夹，换电脑前请先[备份题库和班级名单](https://hijiqimao.github.io/star-duel-classroom/guide.html#carry)。请勿上传含学生信息的资料。
 
 [题库模板和名单模板](https://hijiqimao.github.io/star-duel-classroom/guide.html#downloads) · [使用说明](使用说明.txt) · [常见问题](https://hijiqimao.github.io/star-duel-classroom/guide.html#help)
@@ -400,6 +402,8 @@ Windows 7 SP1 兼容版使用 Electron 22.3.27 和 `desktop/LauncherWin7.c`。�
 python3 scripts/desktop.py windows
 python3 scripts/desktop.py mac
 ```
+
+在 Windows 上打包时，脚本会解压成品并通过最外层启动器运行自检。自检失败会停止输出。需要同时生成 Windows 10 / 11 x64 补丁时，运行 `python scripts/desktop.py windows --launcher-patch release/StarDuel-Windows-x64-launcher-patch.zip`。补丁只包含通过自检的启动器和替换说明，请使用新的 ZIP 文件名。跨平台构建的 Windows 包仍需在 Windows 上解压并运行自检。
 
 Windows 上可将命令中的 `python3` 改为 `python`。Windows 包在 x64 Windows 上构建，使用系统自带的 .NET Framework 4 编译器编译相对路径启动器。Mac 包需要在 macOS 上构建，面向 macOS 13 及以上的 Apple 芯片电脑。Mac 打包会使用本机 `codesign` 临时签名并运行自检。Windows 版没有独立的发行者签名，Mac 版采用本机临时签名，未经 Apple 公证。若学校限制运行外部程序，请使用离线 HTML 或联系管理员审核。
 
