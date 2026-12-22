@@ -57,7 +57,7 @@ function bossKeep(b){
  const {id,stamp,first,used,away=[],last}=b.roll;if(!id)return;
  const active=new Set(S.classes.map(c=>c.id));
  active.add(bossNumberId);
- S.bossProgress=[{id,stamp,first,used:[...used,...away],last},...(S.bossProgress||[]).filter(x=>x.id!==id&&active.has(x.id))];
+ S.bossProgress=[{id,stamp,first,used:away.length?[...used,...away]:used,last},...(S.bossProgress||[]).filter(x=>x.id!==id&&active.has(x.id))];
  b.dirty=true;
 }
 function bossCommit(b){
@@ -68,11 +68,11 @@ function bossCommit(b){
 }
 function bossSide(i){
  const b=game?.boss;
- return i?{name:'水巷龙灵',hero:bossEnemy}:{name:b?.name||'全班',hero:b?.hero.id||'nova00'};
+ return i?{name:raidChapters[b?.raid?.chapter||0].title,hero:b?.raid?.enemy||bossEnemy}:{name:b?.name||'全班',hero:b?.hero.id||'nova00'};
 }
 function bossObjective(g){
  const b=g.boss,log=g.sides[0].log;
- return {max:b.max,left:b.left,level:b.level,combos:log.filter(q=>['assist','finish'].includes(q.action)).length,
+ return {...(b.raid?.chapter?{chapter:b.raid.chapter,stars:raidRating(g)}:{}),max:b.max,left:b.left,level:b.level,combos:log.filter(q=>['assist','finish'].includes(q.action)).length,
   ults:log.filter(q=>q.action==='ultimate').length,participants:new Set(log.filter(q=>q.player&&!q.missed).map(q=>q.player)).size};
 }
 function bossStrike(b,chain,right){
@@ -84,18 +84,18 @@ function bossStrike(b,chain,right){
 }
 function bossArena(g){
  const c=bossClass(),level=bossLevel(),max=bossMax(g.goal,level),roll=bossRoster(c);
- const lineup=shuffle(starters.filter(h=>h.id!==bossEnemy));
- const b=g.boss={name:c?.label||'全班',c,roll,level,max,left:max,player:'',pick:-1,lineup,hero:lineup[0],enraged:false,action:''};
- g.limit=Infinity;g.finish='boss';g.phase='think';
+ const raid=raidSetup(c,g.goal),lineup=shuffle(starters.filter(h=>h.id!==raid.enemy));
+ const b=g.boss={raid,name:c?.label||'全班',c,roll,level,max,left:max,player:'',pick:-1,lineup,hero:lineup[0],enraged:false,action:''};
+ g.limit=raid.chapter===3?raidSeconds(g.goal)*1000:Infinity;g.finish='boss';g.phase='think';
  if(c&&!c.byId)S.lastClass=c.id;
- const dragon=starterById.get(bossEnemy);
+ const dragon=starterById.get(raid.enemy);
  setView('arena',`<div class="stage arena kinetic ringMatch arena-boss"><div class="skyline">${theatre.markup()}
  <div class="raidHud">
-  <section class="expTeam"><div id="expFace" class="expFace">${portrait(b.hero)}</div><div class="expVitals"><div><b>${esc(b.name)}</b><strong id="expScore">0 连对</strong></div><div id="expChain">${'<i></i>'.repeat(5)}</div><small id="expSpell"></small></div></section>
+  <section class="expTeam"><div id="expFace" class="expFace">${portrait(b.hero)}</div><div class="expVitals"><div><b>${esc(b.name)}</b><strong id="expScore">0 连对</strong></div><div id="expChain">${'<i></i>'.repeat(raid.chapter===5?raid.charge:5)}</div><small id="expSpell"></small></div></section>
   <div class="expDial"><b id="clock" role="timer">8</b><small id="expPhase">独立思考</small></div>
-  <section class="expDragon"><div class="expFace">${portrait(dragon)}</div><div class="expVitals"><div><b><em>BOSS</em> 沧泷</b><strong id="expHealth"></strong></div><div class="expLife"><i id="expBar"></i></div><small id="expForm"></small></div></section>
+  <section class="expDragon"><div class="expFace">${portrait(dragon)}</div><div class="expVitals"><div><b><em>${raid.chapter?`关 ${raid.chapter}`:'BOSS'}</em> ${raid.name}</b><strong id="expHealth"></strong></div><div class="expLife"><i id="expBar"></i></div><small id="expForm"></small></div></section>
  </div><div id="expCall" aria-live="polite"></div>
- <div class="arenaBar"><div class="ringTitle">${mark}<b>全班远征</b><i id="expHint"></i></div><div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div></div>
+ <div class="arenaBar"><div class="ringTitle">${mark}<b>${raid.chapter?raidChapters[raid.chapter].title:'全班远征'}</b>${raid.chapter===3?'<strong id="raidTime" role="timer"></strong>':''}<i id="expHint"></i></div><div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div></div>
  <div class="quizArea"><section class="board c0" id="board0" aria-label="全班答题区"></section></div>
  ${openingScene({...g,sides:[{i:0},{i:1}]})}</div>`);
  document.body.classList.add('riverActive');
@@ -107,16 +107,22 @@ function bossHud(g){
  const arena=$('.arena-boss');arena.classList.toggle('awakened',b.enraged);arena.classList.toggle('finishing',ready);
  $('#expHealth').textContent=`${b.left} / ${b.max}`;
  $('#expBar').style.transform=`scaleX(${b.left/b.max})`;
- $('#expForm').textContent=!b.left?'已击败':ready?'破绽出现 · 终极合击就绪':b.enraged?'第二形态 · 怒潮':'第一形态 · 潜龙';
+ const energy=b.raid.chapter===5,cap=energy?b.raid.charge:5;
+ const charged=raidMeter(p,cap,energy?p.hits:chain,g.phase);
+ $('#expForm').textContent=b.raid.chapter?raidHint(b,p,charged):!b.left?'已击败':ready?'破绽出现 · 终极合击就绪':b.enraged?'第二形态 · 怒潮':'第一形态 · 潜龙';
  $('#expScore').textContent=chain+' 连对';
- const charged=chain>0&&chain%5===0&&g.phase==='wait'?5:chain%5;
  $$('#expChain i').forEach((v,i)=>v.classList.toggle('on',charged>i));
  $('#expSpell').textContent=b.hero.name+' · '+b.hero.spell;
  const next=[3-chain%3,5-chain%5],team=next[1]<=next[0];
- $('#expHint').textContent=!b.left?'挑战成功':ready?'答对一题，全班合击！':`再连对 ${Math.min(...next)} 题${team?'联合攻击':'放大招'}`;
+ if(energy)next.push(cap-p.hits%cap);
+ $('#expHint').textContent=!b.left?'挑战成功':ready?'答对一题，全班合击！':energy&&charged===cap?'全班合击！':energy?`再答对 ${next[2]} 题满能合击`:`再连对 ${Math.min(...next)} 题${team?'联合攻击':'放大招'}`;
  theatre.ready(0,!!b.left&&(ready||next.includes(1)));
 }
 function bossClock(g){
+ if(g.boss.raid.chapter===3){
+  const time=$('#raidTime'),n=clockValue(g);
+  if(g.raidLast!==n){time.textContent=fmtTime(n);time.classList.toggle('danger',n<=10);g.raidLast=n}
+ }
  if(g.phase!=='think')return;
  const n=Math.max(0,Math.ceil((g.advanceAt-g.elapsed)/1000));
  if(g.last===n)return;
@@ -128,11 +134,11 @@ function bossQuestion(g){
  b.spin=null;b.action='';b.player='';b.pick=-1;g.last=-1;g.phase='think';g.advanceAt=g.elapsed+bossThinkMs;
  const h=b.lineup[p.log.length%b.lineup.length];
  if(h!==b.hero){b.hero=h;theatre.replace(0,h);$('#expFace').innerHTML=portrait(h)}
- bossHud(g);theatre.prepareAssist(bossStrike(b,p.chain,true).action);showQuestion(p);
- b.cards=bossDeal(b.roll);
+ bossHud(g);theatre.prepareAssist(raidStrike(b,p,true).action);showQuestion(p);
+ b.cards=raidDeal(b);
  bossLockBoard(b.cards.length?'点一张牌抽人，倒计时结束自动翻牌':'先想好答案，倒计时后请老师点名');
  $('#expCall').innerHTML=bossCallButtons(g);
- $('#expPhase').textContent='独立思考';bossClock(g);
+ $('#expPhase').textContent='独立思考';bossClock(g);raidMirror(g);
 }
 function bossLockBoard(message){
  const board=$('#board0');board.classList.add('thinking');
@@ -172,7 +178,7 @@ function bossCallButtons(g){
  return (change?'':bossCards(b.cards?.length||Math.min(3,count)))+'<div class="expCallActions">'+random+btn('bossChoose',icon('people')+(b.c.byId?'指定学号':'指定同学'),'expPick')+'</div>';
 }
 function bossStartDraw(g,card='auto'){
- const b=g.boss,cards=g.phase==='answer'?bossDeal(b.roll,b.pick):b.cards;
+ const b=g.boss,cards=g.phase==='answer'?raidDeal(b,b.pick):b.cards;
  if(!cards.length)return bossReveal(g,-1);
  const chosen=card==='auto'?Math.floor(Math.random()*cards.length):Number(card);
  if(!Number.isInteger(chosen)||chosen<0||chosen>=cards.length)return;
@@ -221,15 +227,15 @@ function bossReveal(g,pick){
  }
  board.querySelector('.turn').textContent=b.player?'请 '+b.player+' 作答':'请老师指定一位同学作答';
  $('#clock').textContent='答';$('#expPhase').textContent='请作答';
- const call=$('#expCall'),name=b.player||'老师点名';
- call.innerHTML=`<div class="expWinner"><small>本题出战</small><strong style="--letters:${Math.max(4,[...name].length)}">${esc(name)}</strong></div>${bossCallButtons(g)}`;
+ const call=$('#expCall'),name=b.player||'老师点名',group=raidGroup(b);
+ call.innerHTML=`<div class="expWinner"><small>${group?esc(group)+' · ':''}本题出战</small><strong style="--letters:${Math.max(4,[...name].length)}">${esc(name)}</strong></div>${bossCallButtons(g)}`;
  play('join');
  rally.cue('请作答',7,S.announcer==='en'?'Answer now':b.player?'请'+b.player+'作答':'');
 }
 function bossCallNow(phase,card){
  const g=game;if(g?.mode!=='boss'||g.state!=='play'||g.phase!==phase||modal.open)return;
  if(phase==='answer'&&g.boss.roll.eligible.length<2)return;
- stopClock();g.elapsed=performance.now()-g.start;bossStartDraw(g,card);wakeClock(g);
+ stopClock();g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');bossStartDraw(g,card);wakeClock(g);
 }
 act.bossCall=card=>bossCallNow('think',card);
 act.bossChange=()=>bossCallNow('answer');
@@ -255,33 +261,42 @@ function advanceBoss(g){
 }
 function resolveBoss(g,p,board,st){
  const b=g.boss,q=p.log[p.log.length-1],{right,action,ultimate,damage}=q;
- const label={counter:'沧泷反击',normal:'命中',ultimate:b.hero.spell,assist:'英雄合击',finish:'全班终极合击'}[action];
+ const label=q.effect||{counter:b.raid.name+'反击',normal:'命中',ultimate:b.hero.spell,assist:'英雄合击',finish:'全班终极合击'}[action];
  g.phase='wait';b.action=action;
- g.moves.push({used:b.roll.used.slice(),away:b.roll.away,last:b.roll.last,counter:!right&&!b.enraged});bossCommit(b);
+ const old=raidMove(g);old.counter=!right&&!b.enraged;g.moves.push(old);raidCommit(g,q,old);bossCommit(b);
  b.left=Math.max(0,b.left-damage);
- st.textContent=right?`${label}  −${damage}`:'沧泷反击 · 连击中断';
+ st.textContent=right?`${label}  −${damage}`:b.raid.name+'反击 · 连击中断';
  $('#expCall').textContent='';$('#clock').textContent=right?'✓':'×';$('#expPhase').textContent=right?'答对了':'再接再厉';
- bossHud(g);
+ bossHud(g);bossClock(g);
  if(right){
   reward(board,0,ultimate);rally.report(0,p.chain,ultimate,action==='ultimate'?repertoire[b.hero.id]?.skills[4]?.name:'');theatre.strikeAt(0,ultimate);
   if(!ultimate)play('red');
  }else{play('wrong');theatre.strikeAt(1,b.enraged)}
  const delay=right?ultimate?(action==='finish'?2010:1580):980:2050;
  g.advanceAt=g.elapsed+Math.max(840,delay*S.rules.pace);
- if(!b.left||queuesDone(g))closeRound(b.left?'题目已答完':'击败沧泷');
+ if(g.elapsed>=g.limit)return closeRound('时间到');
+ if(!b.left||queuesDone(g))closeRound(b.left?'题目已答完':'击败'+b.raid.name);
  wakeClock(g);
 }
 function bossPause(g){
  const b=g.boss,p=g.sides[0],r=b.roll;
  panel(icon('pause')+'全班远征 · 已暂停',`<div class="pauseCards"><section class="c0"><strong>${esc(b.name)} · 已答 ${attempts(p)} / ${g.goal} 题</strong>
- <p>沧泷体力 ${b.left} / ${b.max}　当前 ${p.chain} 连对${r.eligible.length?`　待点名 ${r.eligible.length-r.used.length} 人`:''}</p>
+ <p>${b.raid.name}体力 ${b.left} / ${b.max}　当前 ${p.chain} 连对${r.eligible.length?`　待点名 ${r.eligible.length-r.used.length} 人`:''}</p>
  <div class="row">${btn('undo','撤回上题','sm','0',p.log.length?'':'disabled')}${btn('skip','跳过本题','sm','0',g.phase==='wait'?'disabled':'')}</div></section></div>
- <p class="note">撤回会恢复沧泷体力、连击和点名进度。跳题不消耗点名机会，也不计入错题。</p>`,btn('quit','退出')+btn('end','提前结算')+'<i class="fill"></i>'+btn('resume',icon('play')+'继续游戏','primary'),{block:true,close:act.resume});
+ <p class="note">撤回会恢复${b.raid.name}体力、连击和点名进度。跳题不消耗点名机会，也不计入错题。${b.raid.chapter?'跳题会影响星级。':''}</p>`,btn('quit','退出')+btn('end','提前结算')+'<i class="fill"></i>'+btn('resume',icon('play')+'继续游戏','primary'),{block:true,close:act.resume});
+}
+function raidUndo(g,old){
+ const b=g.boss,r=b.raid;
+ b.roll.used=old.used;if(old.length!=null)b.roll.used.length=old.length;b.roll.away=old.away;b.roll.last=old.last;
+ if(!r)return;
+ r.frozen=old.frozen;r.mirror=old.mirror;r.nextGroup=old.nextGroup;
+ if(old.broken!=null)r.armor.delete(old.broken);
+ if(r.chapter===3)g.limit=g.elapsed+old.remaining;
 }
 function undoBoss(g){
  const b=g.boss,p=g.sides[0];if(!p.log.length)return;
  const q=p.log.pop(),old=g.moves.pop();getScores(p);
- b.left=Math.min(b.max,b.left+(q.damage||0));b.roll.used=old.used;b.roll.away=old.away;b.roll.last=old.last;bossKeep(b);
+ b.left=Math.min(b.max,b.left+(q.damage||0));raidUndo(g,old);bossKeep(b);
  // A new hero enters every question. Only ordinary dragon counters cycle.
  theatre.restoreAttacks(0,0);
  theatre.restoreAttacks(1,g.moves.reduce((n,m)=>m.counter?n+1:n,0));
@@ -289,7 +304,7 @@ function undoBoss(g){
 }
 function skipBoss(g){
  const b=g.boss,p=g.sides[0];if(g.phase==='wait'||queuesDone(g))return;
- g.moves.push({used:b.roll.used.slice(),away:b.roll.away,last:b.roll.last});
+ g.moves.push(raidMove(g));
  recordAnswer(p,{...p.questions[p.log.length],chosen:'',player:'',right:false,missed:true,gain:0});
  if(queuesDone(g))return finishEarly('题目已答完');
  bossQuestion(g);bossPause(g);

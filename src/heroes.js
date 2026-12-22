@@ -39,13 +39,20 @@ function loadHeroImage(e){
  const input=e.target,file=input.files[0];input.value='';if(!file)return;
  if(file.size>15*1024*1024)return say('请选择小于 15 MB 的图片');
  if(!/^image\/(png|webp|jpeg)$/i.test(file.type)&&!(!file.type&&/\.(png|jpe?g|webp)$/i.test(file.name)))return say('请选择 PNG、JPG 或 WebP 图片');
- const reader=new FileReader(),img=new Image(),fail=()=>{if(input.isConnected)say('图片无法读取，请换一张图片')};
- reader.onerror=img.onerror=fail;reader.onload=()=>{if(input.isConnected)img.src=reader.result};
+ // Only the most recent selection can open the cropper. A blob URL avoids
+ // retaining a second, base64-encoded copy of the full-size source image.
+ const img=new Image(),url=URL.createObjectURL(file);input.pendingImage=img;
+ const finish=()=>{
+  URL.revokeObjectURL(url);img.onload=img.onerror=null;
+  if(input.pendingImage!==img)return false;
+  delete input.pendingImage;return input.isConnected;
+ };
+ img.onerror=()=>{if(finish())say('图片无法读取，请换一张图片')};
  img.onload=()=>{
-  if(!input.isConnected)return;
+  if(!finish())return;
   if(!img.naturalWidth||!img.naturalHeight||img.naturalWidth*img.naturalHeight>5e7)return say('图片尺寸过大或无法识别，请缩小后重试');
   try{avatarEditor(img,file.name.replace(/\.[^.]+$/,'').slice(0,7))}catch{say('这张图片无法处理，请更换图片')}
- };reader.readAsDataURL(file);
+ };img.src=url;
 }
 function avatarEditor(img,name){
  const inDojo=screen==='dojo',side=Number($('#heroUpload')?.dataset.side||0);
@@ -53,8 +60,16 @@ function avatarEditor(img,name){
  const sampler=probe.getContext('2d');sampler.drawImage(img,0,0,36,36);
  const pix=sampler.getImageData(0,0,36,36).data;
  let photo=!inDojo&&!pix.some((n,k)=>k%4===3&&n<190),kit=2,zoom=1,px=0,py=0;
- panel(icon('upload')+'创建新英雄',`<div class="maker"><div><div class="cropBox"><canvas id="crop" width="480" height="480" aria-label="拖动图片调整位置"></canvas></div><div class="row zoom">${icon('minus')}<input id="zoom" type="range" aria-label="缩放" min="0.6" max="3.5" value="1" step="0.01">${icon('plus')}</div></div><div><label class="fieldTitle" for="heroName">英雄名字</label><input id="heroName" value="${esc(name)}" maxlength="7" placeholder="为英雄取个名字"><b class="fieldTitle">出场造型</b><div class="choices">${btn('shape','完整立绘','pick',0)}${btn('shape','圆形头像','pick',1)}</div><b class="fieldTitle">专属大招</b><div class="choices">${kits.map((r,i)=>btn('kit',icon(r.ico)+r.name,'pick',i)).join('')}</div></div></div><p class="note heroNote">拖动图片调整位置，滑动下方横条缩放。透明底图片适合立绘，普通照片可选圆形头像。图片仅在本机处理。</p>`,btn('close','返回')+btn('addHero','加入并选用','primary'),{size:'mid',block:true,close:()=>inDojo?act.actorList(side):heroPicker(true)});
- const c=$('#crop'),ctx=c.getContext('2d'),z=$('#zoom');let drag;
+ panel(icon('upload')+'创建新英雄',`<div class="maker"><div><div class="cropBox"><canvas id="crop" width="480" height="480" aria-label="拖动图片调整位置"></canvas></div><div class="row zoom">${icon('minus')}<input id="zoom" type="range" aria-label="缩放" min="0.6" max="3.5" value="1" step="0.01">${icon('plus')}</div></div><div><label class="fieldTitle" for="heroName">英雄名字</label><input id="heroName" value="${esc(name)}" maxlength="7" placeholder="为英雄取个名字"><b class="fieldTitle">出场造型</b><div class="choices">${btn('shape','完整立绘','pick',0)}${btn('shape','圆形头像','pick',1)}</div><b class="fieldTitle">专属大招</b><div class="choices">${kits.map((r,i)=>btn('kit',icon(r.ico)+r.name,'pick',i)).join('')}</div></div></div><p class="note heroNote">拖动图片调整位置，滑动下方横条缩放。透明底图片适合立绘，普通照片可选圆形头像。图片仅在本机处理。</p>`,btn('close','返回')+btn('addHero','加入并选用','primary'),{size:'mid',block:true,dispose,close:()=>inDojo?act.actorList(side):heroPicker(true)});
+ const c=$('#crop'),ctx=c.getContext('2d'),z=$('#zoom');let drag,frame=0;
+ function dispose(){
+  cancelAnimationFrame(frame);frame=0;
+  for(const key of ['shape','kit','addHero'])delete act[key];
+  c.onpointerdown=c.onpointermove=c.onlostpointercapture=z.oninput=null;
+  c.width=c.height=1;img.removeAttribute('src');
+ }
+ function preview(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})}
+ function flush(){cancelAnimationFrame(frame);frame=0;paint()}
  function paint(target=ctx){
   const scale=480*zoom/(photo?Math.min:Math.max)(img.naturalWidth,img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;
   px=clamp(px,-(photo?Math.max(0,w/2-240):w/2+155),photo?Math.max(0,w/2-240):w/2+155);py=clamp(py,-(photo?Math.max(0,h/2-240):h/2+155),photo?Math.max(0,h/2-240):h/2+155);
@@ -62,14 +77,15 @@ function avatarEditor(img,name){
  }
  function sync(){
   c.classList.toggle('round',photo);z.min=photo?'1':'0.6';z.value=zoom;zoom=+z.value;
-  for(const [action,n] of [['shape',+photo],['kit',kit]])$$(`[data-do="${action}"]`).forEach(b=>{b.classList.toggle('active',+b.dataset.v===n);b.setAttribute('aria-pressed',+b.dataset.v===n)});paint();
+  for(const [action,n] of [['shape',+photo],['kit',kit]])$$(`[data-do="${action}"]`).forEach(b=>{b.classList.toggle('active',+b.dataset.v===n);b.setAttribute('aria-pressed',+b.dataset.v===n)});flush();
  }
- z.oninput=()=>{zoom=+z.value;paint()};
+ z.oninput=()=>{zoom=+z.value;preview()};
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,px,py,id:e.pointerId}};
- c.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;px=drag.px+(e.clientX-drag.x)*480/c.clientWidth;py=drag.py+(e.clientY-drag.y)*480/c.clientHeight;paint()};c.onlostpointercapture=()=>drag=null;
+ c.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;px=drag.px+(e.clientX-drag.x)*480/c.clientWidth;py=drag.py+(e.clientY-drag.y)*480/c.clientHeight;preview()};c.onlostpointercapture=()=>drag=null;
  act.shape=v=>{photo=!!+v;zoom=1;px=py=0;sync()};act.kit=v=>{kit=+v;sync()};sync();
  act.addHero=()=>{
   const name=clean($('#heroName').value);if(!name)return say('先给英雄起个名字');
+  if(frame)flush();
   if(!ctx.getImageData(0,0,480,480).data.some((n,i)=>i%4===3&&n>30))return say('画面没有可见内容，请调整位置');
   // Re-render from the source for HD displays; the drag preview stays inexpensive.
   const art=document.createElement('canvas');

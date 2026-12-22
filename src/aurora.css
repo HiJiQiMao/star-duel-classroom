@@ -1,5 +1,5 @@
 /* Roster workspace */
-.classPanel .classPicker,.classPanel .classEmpty,.classImports,.classDeletes{display:flex;align-items:center;gap:.65em}
+.classPanel .classPicker,.classPanel .classEmpty,.classImports{display:flex;align-items:center;gap:.65em}
 .classPicker select{flex:1;min-width:0}
 .classEmpty{flex-direction:column;justify-content:center;padding:2em 0}
 .classEmpty p{margin:0;text-align:center;color:#c5d6f6}

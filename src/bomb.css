@@ -1,0 +1,135 @@
+/* A single silk flower travels between the real participants in this round. */
+.flowerPaint{position:absolute;pointer-events:none;overflow:hidden}
+.bombPoster,.bombRecap,.bombRun,.arena-bomb .flowerIntro.launch{
+ position:relative;isolation:isolate;overflow:hidden;color:#fff5d8;
+ background:radial-gradient(ellipse at 50% 44%,#9d503f 0%,#622f45 32%,#321e39 60%,#0d1932 97%)
+}
+.flowerScene,.flowerScene svg,.drumArt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flowerScene{z-index:-1;overflow:hidden}
+.flowerScene:before{content:'';position:absolute;inset:0;background:var(--sky) center 55%/cover no-repeat;opacity:.35}
+.flowerScene svg:first-child{top:auto;height:64%;opacity:.16}
+.flowerTitle,.flowerFinish,.flowerScore,.flowerSide{text-shadow:0 .1em .2em #180b20,0 0 .42em #160c22}
+.flowerScene i,.silkPetal:before{position:absolute;width:clamp(5px,.61vw,18px);height:clamp(9px,1.25vw,35px);border-radius:100% 0 85% 8%;background:linear-gradient(60deg,#e33c54,#ffb18e 72%,#fff6cf);transform:rotate(48deg)}
+.flowerScene i:nth-child(odd){transform:rotate(-61deg);opacity:.7}
+body:not(.lite) .flowerScene i{animation:flowerSway var(--drift) var(--lag) ease-in-out infinite alternate}
+@keyframes flowerSway{from{transform:translate(-1vw,-2.5vh) rotate(-60deg)}to{transform:translate(2vw,4vh) rotate(135deg)}}
+.festivalDrum,.silkFlower,.drumArt{display:block;pointer-events:none;position:relative;flex:none;overflow:visible}
+.drumArt .festivalDrum{inset:13.5% 5% auto;width:90%;height:78.75%}
+.flowerStick{transform-origin:18px 10px}
+.bombLobby .expPanel{border-color:#d8ad756b;background:linear-gradient(115deg,#29213f,#152039 75%,#101933)}
+.bombLobby .expForm{padding-inline:7%;background:linear-gradient(145deg,#53283e40,transparent)}
+.bombLobby .expControl select option{background:#10233f;color:white}
+.bombLobby .expControl .ico:first-child{color:#ffcd86}
+.bombLobby .expControl:hover,.bombLobby .expControl:focus-within{border-color:#ffce83}
+.bombLobby .expSetting>b{color:#f4e5d7}
+.bombLobby .expSetting>small{color:#bdcce2}
+.bombLobby .expRange{color:#ffe0a6;border-color:#a88569;background:#453046}
+.bombPoster{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;padding:0 0 1.4em;text-align:center}
+.bombPoster .drumArt{width:min(91%,50vh);aspect-ratio:1}
+.bombPoster h1{font:400 3.15em/1.2 STKaiti,KaiTi,Xing,serif;letter-spacing:.11em;padding-left:.11em;color:#ffedb8;text-shadow:0 .045em #a34728,0 .1em .28em #22091d}
+.bombPoster p{line-height:1.75;color:#fff2df;margin:.65em auto 0}.bombPoster b{color:#ffda7d;font-size:1.25em}
+#bombGoal{background:#142e51;border:1px solid #9edaf95e;font-size:1.1em;padding:0 .3em;min-height:0;height:1.9em;color:#ffe1a7;text-align:center;width:5em}
+.arena-bomb .flowerIntro.launch{position:absolute;gap:2vh;inset:0;text-align:center}
+.arena-bomb .flowerIntro:before,.arena-bomb .flowerIntro:after{display:none}
+.flowerIntro .readyHint{overflow-wrap:anywhere;max-height:12vh;overflow:hidden}
+.flowerIntro .flowerCount{position:relative;width:min(75vw,50vh)}
+.flowerCount .festivalDrum{width:100%}
+.flowerIntro #count{position:absolute;top:65%;left:50%;translate:-50% -50%;font:900 min(11vw,7.6vh)/1.1 Arial,sans-serif;white-space:nowrap;color:#fff7bc;text-shadow:0 2px #91211c,0 0 .14em #801329,0 0 .25em #6c1032;background:#811128;border:solid .04em #ffd271;box-shadow:0 .04em .22em #521328;min-width:1.46em;border-radius:2em;padding:.08em .24em}
+.flowerIntro p{font-size:clamp(14px,2.8vmin,37px);max-width:92vw}
+.arena.arena-bomb.ringMatch{--ring-height:41;--flower-bar:clamp(32px,6.2vh,88px);background:#0e142d}
+.arena.arena-bomb.ringMatch .arenaBar{height:var(--flower-bar);background:linear-gradient(#16162f,#0d1024);border-top:1px solid #ffca8054}
+.arena-bomb .skyline{background:#0c1934}
+.arena.arena-bomb.ringMatch .arenaBar .btn{height:calc(var(--flower-bar) - 6px);min-height:0}
+.bombRun{
+ position:absolute;inset:0 0 var(--flower-bar);display:grid;grid-template-columns:20% 60% 20%;align-items:center;
+ background:radial-gradient(ellipse at 50% 44%,#84313f 0%,#50213e 33%,#241c38 60%,#121c39 90%);
+ text-align:center;font-size:clamp(13px,2.45vmin,44px);font-weight:650;font-variant-numeric:tabular-nums
+}
+.bombRun .flowerScene svg:first-child{height:100%}
+.bombRun .flowerScene svg+svg{opacity:.37}
+.bombRun .bombFuse{position:absolute;left:0;right:0;top:0;background:#332a46;height:clamp(3px,.65vh,9px);overflow:hidden}
+.bombFuse i,.arena-bomb .board .track.bombTrack i{display:block;background:linear-gradient(90deg,#ff685e,#ffdd89);width:100%;height:100%;transform-origin:left;border-radius:inherit;transition:transform .28s ease-out}
+.bombRun.hurry .bombFuse i{background:#ff795a}
+.arena-bomb .board .track.bombTrack{background:#ffffff1c;overflow:hidden;border-radius:1em}
+.arena-bomb .board .track.bombTrack i{background:linear-gradient(90deg,#40ccb4,#c5ffcb)}
+.bombTimer,.flowerScore,.flowerNow,.flowerSide{display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0}
+.bombTimer .festivalDrum{width:min(18vw,25vh);margin-top:1vh}
+.bombTimer #clock{position:relative;margin-top:-1.4vh;min-width:4.1em;border-radius:1em;padding:.1em .43em;background:#180f25ed;border:1px solid #fcca8380;font:900 4.7vmin/1.04 Arial,sans-serif;letter-spacing:.04em;color:#fff0b6;font-variant-numeric:tabular-nums}
+.bombTimer #clock.hurry{color:#ff9979;border-color:#ff795a}
+.flowerTrack{display:grid;grid-template-columns:26% 48% 26%;align-items:center;position:relative;min-width:0;height:100%;padding-bottom:1vh}
+.flowerSide{position:relative;gap:.43em;color:#dfd7e6;padding:.8em 0;margin-top:4vh}
+.flowerSide b,.flowerNow strong{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.flowerSide b{font-size:1.27em}
+.flowerSide small,.flowerScore span{font-size:.9em;color:#ccb9c7;font-weight:500}
+.flowerSide:after{content:'';position:absolute;width:.72em;height:.72em;border:solid #ffcb75ad;border-width:.14em .14em 0 0;transform:rotate(45deg)}
+.flowerFrom:after{right:-.2em}.flowerTo:after{left:-.64em}
+.flowerNow{position:relative;align-self:center;isolation:isolate;gap:.15em}
+.flowerNow:before{
+ content:'';position:absolute;inset:26% 7% -5%;z-index:-1;
+ background:radial-gradient(ellipse at 50% 36%,#cb353c 0%,#8c1531 63%,#5f1430);
+ border-radius:1em;border:.1em solid #ffd37e;box-shadow:inset 0 0 0 .2em #9b1f2d,inset 0 0 0 .25em #ffc4728f,0 .3em 1.5em #2306228f
+}
+.flowerToken{--flower-x:-22.2vw;--flower-y:74%;position:relative;width:min(12vw,17vh);margin-top:-1.05vh}
+.flowerToken:before{content:'';position:absolute;inset:-15%;background:radial-gradient(ellipse,#ffb33e72 20%,transparent 70%)}
+.silkFlower{width:100%;height:auto}
+.silkPetal{position:absolute;inset:0;opacity:0;pointer-events:none}
+.silkPetal:before{content:'';left:47%;top:45%;width:8%;height:15%}
+#bombTurn{font-size:.9em;letter-spacing:.12em;color:#ffdd99;margin-top:-.2em}
+#bombName{font-size:min(4.05vw,6.65vh);line-height:1.15;max-width:78%;padding-bottom:.14em;color:#fff6dc;text-shadow:0 .05em .08em #5d1123}
+#bombName.longHolder{font-size:min(2.54vw,4vh);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.flowerScore{gap:.36em}
+.flowerScore small{font-size:1em;color:#ffdaad}
+#bombHits{font-size:min(3.3vw,5.7vh);line-height:1.25;font-weight:800}
+.flowerScore span{padding:.29em .84em;border-block:1px solid #ffdfab4f;color:#ffddad}
+.bombRun.landed .flowerNow:before{background:radial-gradient(#f66242,#9c1828);box-shadow:0 0 2em #ffb64b99}
+.bombRun.frozen *{animation-play-state:paused!important}
+.bombResult.expResult{background:linear-gradient(#20142d8f,#0d1027b3)}
+.bombRecap{display:flex;align-items:center;justify-content:center;gap:3vw;width:min(88vw,54em);min-height:32vh;flex:none;margin:2.5vh auto;padding:2vh 4vw;border:1px solid #eea97380;border-radius:1.3em;font-size:clamp(14px,2.4vh,32px)}
+.bombRecap>.silkFlower,.bombRecap>.drumArt{width:26vh;aspect-ratio:1}
+.flowerFinish{min-width:0;flex:0 1 auto;overflow-wrap:anywhere;text-align:center}
+.flowerFinish h2{font-size:1.09em;letter-spacing:.17em;color:#ffdda0;font-weight:600}
+.flowerFinish strong{font-size:2.4em;display:block;margin:.15em 0;line-height:1.18}
+#bombReveal{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;justify-content:center;color:#ffdf97;max-height:max(96px,20vh);overflow:auto;margin-top:.7em;font-size:1em;padding-bottom:.24em}
+#bombReveal .btn{display:inline-flex;font-size:1em;margin:0;min-height:2.5em;padding:.5em .88em}
+.stage.draft .funModeTabs .btn{padding-inline:.68em}
+@media(max-width:1100px){.bombLobby .expForm{padding-inline:5%}.funSwitcher nav .btn{padding-inline:.52em}.funSwitcher nav .ico{display:none}}
+@media(max-width:760px){.stage.draft .funModeTabs .btn{padding-inline:.32em}}
+@media(max-aspect-ratio:4/5),(max-width:565px){
+ .bombPoster{flex-direction:row;gap:0;padding:.6em 0;min-height:7em}
+ .bombPoster .drumArt{width:min(39vw,25vh)}
+ .bombPoster h1{font-size:2.15em}.bombPoster p{font-size:.84em}
+ .bombLobby .expForm{gap:.76em}
+ .bombRecap>.silkFlower,.bombRecap>.drumArt{width:23vmin}
+ .flowerFinish strong{font-size:1.8em}
+ .bombRecap{min-height:23vh;padding:2vh 2vw;gap:.4em}
+}
+@media(max-aspect-ratio:1/1){
+ .arena.arena-bomb.ringMatch{--ring-height:35;--flower-bar:clamp(35px,5.3vh,72px)}
+ .bombRun{grid-template-columns:24% 52% 24%}
+ .flowerTrack{display:flex;justify-content:center;padding-bottom:3.4vh}
+ .flowerSide{display:none}
+ .flowerFrom{position:absolute;display:flex;flex-direction:row;bottom:.5vh;left:0;width:100%;padding:0;margin:0;line-height:1.25}
+ .flowerFrom:after{display:none}.flowerFrom b,.flowerFrom small{font-size:clamp(11px,3.1vw,24px)}.flowerFrom small{flex:none}
+ .flowerFrom b{color:#ffdfa8}
+ .flowerNow{width:100%}
+ .flowerToken{--flower-x:0px;--flower-y:17vh;width:min(23vw,13vh)}
+ #bombTurn{font-size:clamp(11px,2.65vw,24px)}
+ #bombName{font-size:min(6.9vw,4.25vh)}#bombName.longHolder{font-size:3.8vw}
+ .bombTimer .festivalDrum{width:24vw;margin-bottom:1.5vh}
+ .bombTimer #clock{font-size:4.25vw}
+ #bombHits{font-size:5.45vw}.flowerScore small,.flowerScore span{font-size:clamp(11px,2.6vw,24px);padding-inline:.22em}
+}
+@media(max-height:550px) and (min-aspect-ratio:1/1){
+ .arena.arena-bomb.ringMatch{--ring-height:43;--flower-bar:31px}
+ .bombLobby .expPanel{min-height:24.5em}
+ .bombPoster h1{font-size:2.2em}.bombPoster p{font-size:.91em}
+ .bombPoster .drumArt{width:min(81%,44vh)}
+ .bombRun{font-size:clamp(10px,2.9vh,16px)}.flowerToken{width:15vh}
+ .bombTimer .festivalDrum{width:min(14vw,23vh)}.bombTimer #clock{font-size:4.8vh}
+ .flowerFinish strong{font-size:1.8em}
+ #bombReveal{margin-top:.3em}
+}
+@media(max-width:380px){
+ .partySwitcher nav .ico,.partySwitcher nav em{display:none}.partySwitcher nav .btn{padding-inline:.43em}.partySwitcher nav{font-size:13px}
+ .bombLobby .expForm{gap:.62em}.bombPoster p{font-size:.76em}
+}

@@ -20,7 +20,7 @@ function cover(){
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
- <div class="coverIntro">${direct?lesson:'<b>八种玩法<span>·</span>三十位英雄<span>·</span>1–12 人同屏</b><p>答对就出招，累计 <strong>3</strong> 次释放大招</p>'}</div>
+ <div class="coverIntro">${direct?lesson:'<b>九种玩法<span>·</span>三十位英雄<span>·</span>1–12 人同屏</b><p>答对就出招，累计 <strong>3</strong> 次释放大招</p>'}</div>
  <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
  <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" data-v="cover" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);

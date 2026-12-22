@@ -2,7 +2,7 @@
 const defaultRoll=()=>({single:false,type:'id',first:1,last:40,names:'',absent:'',used:[],round:1});
 let pair=null,pairCounted=false,rolling=0,rollForm;
 // One local number range. Only attendance is shared, never a draw's turn or the class roster.
-const numberNote='随机 PK、全班远征、抽奖和按学号选人共用范围和缺席设置。各自记进度，不改班级名单和已保存的分组。';
+const numberNote='随机 PK、全班远征、击鼓传花、抽奖和按学号选人共用范围和缺席设置。各自记进度，不改班级名单和已保存的分组。';
 function numberRange(state=S){
  const r=state.roll?.type==='id'&&state.roll;
  // Preserve a customized legacy PK roll, or a legacy expedition if PK was still at its default.
@@ -56,11 +56,11 @@ function saveNumberRange(settings,switchToNumbers=false){
  if(screen==='draw'&&(invalid||switchToNumbers&&!current)){pair=null;pairCounted=false}
  return true;
 }
-function numberRangeRow(where,back){
+function numberRangeRow(where,back,groupButton=''){
  if(where!=='hall'&&where!=='prep')return '';
  const {first,last,list}=numberRange();
  act.classRange=()=>editNumberRange('参与',back,back);
- return '<div class="numberRow"><div><b>通用学号　'+(first===last?first:first+'–'+last)+' 号 · '+list.length+' 人</b><small>无需导入名单，按学号抽人、抽奖或分组</small></div>'+btn('classRange',icon('gear')+'设置学号','sm')+'</div>';
+ return '<div class="numberRow"><div><b>通用学号　'+(first===last?first:first+'–'+last)+' 号 · '+list.length+' 人</b><small>无需导入名单，按学号抽人、抽奖或分组</small></div>'+btn('classRange',icon('gear')+'设置学号','sm')+groupButton+'</div>';
 }
 function editNumberRange(verb,onSave,close=dismiss,note=''){
  const c=numberRange();

@@ -9,7 +9,7 @@ function teachingList(r){
   if(!row){
    const answers=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
    row={pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
-     options:(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
+     options:isSequence(q.kind)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
   row.count++;
@@ -36,7 +36,7 @@ function openLecture(r,back){
  };
  act.saveMistakes=()=>{
   const data=[mixedColumns,...rows.map(({prompt,answer,options,note,kind,pic})=>{
-   const wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind?[]:options;
+   const wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind)?[]:options;
    return [prompt,answer,wrong[0]||'',wrong[1]||'',wrong[2]||'',note,kind||'',pic||''];
   })];
   if(typeof exportWorkbook==='function')exportWorkbook('星穹对决-课堂错题',data);

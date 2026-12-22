@@ -95,6 +95,15 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 /* Give independent pictures the inner half of each lane. Keep hands on the outer edges. */
 .quizArea .problemArt img{height:calc(100% - clamp(18px,3.15vmin,29px))}
 .quizArea .problemArt small{bottom:1px;right:50%;transform:translateX(50%);background:#e4edf9;color:#173e6b;padding:.16em .75em}
+/* Give a small question an adjacent thumbnail. Keep the zoom label off the image. */
+@media(max-width:759px){
+ .arena .quizArea .board.hasArt:not(.reading) .question{flex-direction:row;padding-block:2px;gap:7px}
+ .arena .quizArea .board.hasArt:not(.reading) .questionText{flex:1;min-width:0;max-height:100%;overflow:auto;touch-action:pan-y;scrollbar-width:thin}
+ .arena .quizArea .board.hasArt:not(.reading) .problemArt{display:flex;align-items:center;flex:0 0 43%;padding-right:2px}
+ .arena .quizArea .board.hasArt:not(.reading) .problemArt img{position:static;min-width:0;flex:1;height:100%}
+ .arena .quizArea .board.hasArt:not(.reading) .problemArt small{position:static;transform:none;flex:none;padding:.25em .15em;white-space:nowrap}
+ .arena .quizArea .board.hasArt:not(.reading) .question .read{position:static;flex:none}
+}
 @media (min-width:760px){
  .arena .quizArea .board.hasArt:not(.reading){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,auto) minmax(0,1fr);column-gap:1vmin;row-gap:.7vmin}
  .quizArea .hasArt .qTop,.quizArea .hasArt .track,.quizArea .hasArt .questionText{grid-column:1/-1}
@@ -131,7 +140,7 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .arena .board.reading.hasArt .questionText{max-height:none;max-width:100%}
 .arena .board.reading.hasArt .question{flex-direction:column-reverse}
 .arena .board.reading .problemArt{min-height:18vh}
-.arena .board.readingOpen{padding-top:0;scroll-padding-top:3.4em;scrollbar-width:thin}
+.arena .board.readingOpen{container:answerBoard / size;padding-top:0;scroll-padding-top:3.4em;scrollbar-width:thin}
 .arena .board.readingOpen .qTop{position:sticky;top:0;z-index:3;background:var(--deep,#101c36);padding:.5em 0;flex:none;border-bottom:1px solid #ffffff33}
 .arena .board.readingOpen .track{display:none}
 .arena .board.readingOpen .question{display:flex;flex:none;margin:0;padding:.8em 0}
@@ -175,3 +184,61 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 @media (max-width:660px) and (orientation:portrait){
  .arena .board .passagePause{display:none}
 }
+
+/* Ordered answers stay visible while scrolling long prompts or many tiles. */
+.sequenceSample{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:.5em 0;color:#c2d4ec;font-size:14px;line-height:1.55}
+.sequenceSample span{flex:1 1 290px}
+.sequenceInput{--tile-cols:2;min-width:0}
+.sequenceInput .mixKeys,.arena .board.reading .mixInput.sequenceInput.shortTiles .mixKeys{grid-template-columns:repeat(var(--tile-cols),minmax(0,1fr));gap:clamp(4px,.72vmin,8px)}
+.sequenceInput .mixChoice:last-child:nth-child(3){grid-column:auto}
+.sequenceInput .mixChoice{position:relative;min-width:0;padding:.25em .4em;gap:.32em;overflow-wrap:anywhere}
+.sequenceInput .mixChoice span{min-width:0}
+.sequenceInput .mixChoice kbd:empty{display:none}
+.sequenceInput .mixChoice kbd{font-size:clamp(10px,1.55vmin,16px);flex:none}
+.sequenceInput .mixChoice.marked{box-shadow:inset 0 -3px 0 #65ecbd}
+.sequenceInput .mixChoice.marked kbd{background:#dbfff0;color:#0b463c}
+.sequenceInput .mixBar{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;isolation:isolate}
+.sequenceInput .mixBar.withGroup{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sequenceInput .mixBar .mixKey{padding:.25em .18em;min-height:2em;font-size:clamp(13px,2vmin,22px);white-space:nowrap}
+.sequenceInput .mixBar output{grid-column:1/-1;display:block;min-height:2em;max-height:calc(4.8em + 2px);line-height:1.4;padding:.28em .55em;font-size:clamp(14px,2.28vmin,26px);touch-action:pan-y;white-space:normal;overflow-wrap:anywhere}
+.sequenceInput .orderStatus{display:flex;align-items:stretch;gap:6px;min-width:0;grid-column:1/-1}
+.sequenceInput .orderStatus output{flex:1}
+.orderCount{display:flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;padding:0 .65em;border-radius:8px;border:1px solid #477093;background:#142f4b;color:#c4e6ff;font-size:clamp(12px,1.85vmin,20px);font-variant-numeric:tabular-nums;font-weight:600}
+.arena .board.readingOpen .orderCount{font-size:clamp(14px,2.4vmin,27px)}
+.partyLane .orderCount{padding-inline:.35em;font-size:clamp(11px,4cqmin,18px)}
+.spellTiles .mixBar output{text-align:center;font-family:Consolas,monospace;font-weight:700;word-spacing:.05em}
+.spellTiles .mixChoice span{font-family:'Segoe UI',sans-serif;font-size:1.2em;font-weight:700;text-transform:none}
+/* Short lanes need the whole scroll area for answer tiles. Only pin the
+   controls when the board can also show the header and a row of choices. */
+.arena .board.readingOpen .sequenceInput .mixBar{position:static;padding-block:5px}
+@container answerBoard (min-height:300px){
+ .arena .board.readingOpen .sequenceInput .mixBar{position:sticky}
+}
+.arena .board.reading .sequenceInput.shortTiles .mixChoice{align-items:center;justify-content:center;text-align:center;min-height:2.65em;padding:.35em .1em;gap:.28em}
+.arena .board.reading .sequenceInput .mixChoice{scroll-margin-block:4em 7em}
+.shortTiles .mixChoice kbd{position:absolute;left:4px;top:4px;font-size:clamp(10px,1.55vmin,16px)}
+.arena .board.readingOpen .sequenceInput.shortTiles .mixChoice{font-size:clamp(20px,4vmin,42px);min-height:clamp(54px,10vmin,114px)}
+.arena .board.readingOpen .sequenceInput .mixBar output{font-size:clamp(17px,3vmin,36px)}
+.arena .board.readingOpen .sequenceInput .mixBar .mixKey{font-size:clamp(14px,2.5vmin,28px)}
+.arena .board.readingOpen .sequenceInput.shortTiles .mixKeys{gap:clamp(6px,1.2vmin,16px)}
+.arena .board.reading:not(.readingOpen) .sequenceInput .mixBar{position:static}
+@media(max-height:510px) and (orientation:landscape){
+ .arena .board.reading:not(.readingOpen) .sequenceInput.shortTiles .mixChoice{min-height:32px;padding-block:1px}
+}
+/* A single row fits the answer and actions only on wider two-player boards. */
+@media(max-height:510px) and (min-width:780px) and (orientation:landscape){
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .mixBar{grid-template-columns:minmax(0,1fr) repeat(3,auto)}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .mixBar.withGroup{grid-template-columns:minmax(0,1fr) repeat(4,auto)}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .orderStatus{grid-column:auto;gap:3px}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .orderCount{padding-inline:.35em;font-size:11px}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .mixBar output{grid-column:auto;font-size:12px;max-height:2.6em}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .orderStatus output{line-height:1.18;max-height:2.8em;padding:0 .25em;align-content:safe center}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .mixBar .mixKey{padding-inline:.55em;font-size:12px}
+ .arena .quizArea>.board.reading:not(.readingOpen) .sequenceInput .mixBar output:only-child{grid-column:1/-1}
+}
+@media(pointer:coarse){.sequenceInput .mixBar.withGroup{grid-template-columns:repeat(3,minmax(0,1fr))}.sequenceInput .mixBar .keyGroup,.sequenceInput .mixChoice:not(.marked) kbd{display:none}}
+.arena .partyLane .sequenceInput .mixBar .mixKey{font-size:clamp(12px,4cqmin,18px)}
+.practice .sequenceInput{height:auto;max-height:none}
+.practice .sequenceInput .mixChoice{min-height:2.7em;touch-action:pan-y}
+.practice .sequenceInput .mixBar{position:sticky;bottom:0;background:#111d37;padding-block:6px}
+@media(max-width:720px){.sequenceInput .mixChoice kbd{padding:.12em .22em}.sequenceInput .mixBar .mixKey{font-size:12px}}

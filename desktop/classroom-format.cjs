@@ -11,15 +11,19 @@ function classroomFormat(){
   for(const row of d.list){
    if(!Array.isArray(row)||row.length<2||row.length>8)throw Error('question');
    const combined=row[6]==='多选题'||row[6]==='排序题';
-   if(!row.every((s,i)=>text(s,combined&&i===1?4*limits[1]+3:limits[i]))
+   if(!row.every((s,i)=>text(s,combined&&i===1?(row[6]==='排序题'?16:4)*(limits[1]+1)-1:limits[i]))
       ||!row[0].trim()||!row[1].trim())throw Error('question');
    if(combined&&row[1].split(/[、|｜]/).some(s=>s.length>limits[1]))throw Error('option');
+   if(row[6]==='排序题'||row[6]==='单词拼写'){
+    const spell=row[6]==='单词拼写',parts=spell?[...row[1]]:row[1].split(/[、|｜]/),extra=row.slice(2,5).filter(Boolean);
+    if(parts.length<2||parts.length+extra.length>16||parts.some(s=>!s.trim())||spell&&parts.concat(extra).some(s=>!/^[a-zA-Z]$/.test(s)))throw Error('option');
+   }
   }
   if(d.subjects!==undefined&&(!Array.isArray(d.subjects)||d.subjects.length!==d.list.length
      ||!d.subjects.every(s=>text(s,40))))throw Error('subjects');
   const images=Object.create(null);
   for(const row of d.list){
-   if(row[6]&&!['判断题','数字填空','多选题','排序题','整题截图'].includes(row[6]))throw Error('type');
+   if(row[6]&&!['判断题','数字填空','多选题','排序题','整题截图','单词拼写'].includes(row[6]))throw Error('type');
    const name=row[7];if(!name||images[name])continue;
    const url=d.images?.[name];
    if(name.length>120||/[\\/:*?"<>|]/.test(name)||!/\.(png|webp|jpe?g)$/i.test(name)

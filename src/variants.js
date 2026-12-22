@@ -27,6 +27,7 @@ function updateMission(g){
  return o;
 }
 function advanceBoards(g){
+ if(g.bomb)return advanceBomb(g);
  if(g.mode==='boss')return advanceBoss(g);
  if(g.mode==='rush'||g.mode==='grid'||g.mode==='gomoku'){
   if(g.advanceAt===null||g.elapsed<g.advanceAt)return;

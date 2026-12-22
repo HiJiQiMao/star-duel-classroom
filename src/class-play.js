@@ -1,6 +1,6 @@
 function rosterEntry(place){
  const selected=desktopArena&&place==='hall'&&S.classes?.find(c=>c.id===S.roll?.classId);
- const label=desktopArena?(selected?'班级':place==='seats'?'名单选人':'选择班级'):place==='hall'?'班级名单':place==='seats'?'名单选人':place==='quick'?'班级名单':'Excel 名单';
+ const label=place==='hall'?'班级管理':desktopArena&&place!=='seats'?'选择班级':place==='seats'?'名单选人':place==='quick'?'班级名单':'Excel 名单';
  return `<button class="rosterEntry ${place==='hall'||place==='seats'?'':'btn sm'}" data-do="classroomList" data-v="${place}">${icon('people')}<span>${label}${desktopArena&&selected?'<b>'+esc(selected.label)+'</b>':''}</span></button>`;
 }
 function bindClassPlay(where,classes,current,picked,cancel,dispose){
@@ -15,7 +15,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
    else if(teams)actions=use('随机分成两队','teams',true);
    else if(quick)actions=setup.id==='solo'?use('选择一名学生','solo',true):['random','randomOne'].includes(setup.id)?use('用于本局点名','quick',true):use('随机分成两队','teams',true);
    else if(draw)actions=use('用这份名单抽人','draw',true);
-   else actions=use('随机分队','teams')+use('单人点名','one')+use('双人 PK','two',!desktopArena)+(desktopArena?use('选用本班','select',true):'');
+   else actions=use('随机分两队','teams')+use('单人点名','one')+use('双人 PK','two',!desktopArena)+(desktopArena?use('选用本班','select',true):'');
   }
   return actions;
  }
@@ -82,5 +82,18 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   if(what==='select'){hall();return say('已切换到「'+chosen.label+'」')}
   if(quick){renderLaunch();say(chosen.label+' · 已用于点名')}else drawRoom();
  };
- return {buttons,seatInfo};
+ // Keep the current selection and undo history alive while editing a class's groups.
+ function groupButton(back){
+  if(where!=='hall'&&where!=='prep')return '';
+  act.classGroups=()=>openClassGroups(current(),back);
+  return btn('classGroups',icon('layers')+'分组管理','sm classGroupEntry','','aria-haspopup="dialog"');
+ }
+ function options(){
+  const selected=current();
+  return classes().map((c,i)=>{
+   const count=c.id&&storedGroups(c.id)?.length;
+   return `<option value="${i}" ${c===selected?'selected':''}>${esc(c.label)} · ${c.people.length} 人${count?' · 已分 '+count+' 组':''}</option>`;
+  }).join('');
+ }
+ return {buttons,seatInfo,groupButton,options};
 }

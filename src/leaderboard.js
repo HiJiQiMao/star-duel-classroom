@@ -35,7 +35,27 @@ function classInfo(c, idx = 0) {
 // Filter a live class without editing the saved groups or their rotation.
 // Members and class lists are replaced on save. A turn can reuse this result.
 const attendanceCache=new WeakMap();
+// Numbered groups and range settings are replaced when the teacher saves.
+// Resolve all teams once per change. Empty teams stay selectable for editing
+// but cannot be drawn, picked to play or silently replaced by another team.
+let numberAttendance;
+function currentNumberGroup(g){
+ const set=S.groups,range=S.numberRange,roll=range?null:S.roll,legacy=range?null:S.bossNumbers;
+ const prev=numberAttendance;
+ if(!prev||prev.set!==set||prev.range!==range||prev.roll!==roll||prev.legacy!==legacy){
+  const live=presentNumberGroups(set,numberRange());
+  const allowed=live&&new Map(live.map(team=>[team.id,team.members]));
+  const teams=new Map();
+  if(allowed)for(const t of set){
+   const members=allowed.get(t.id)||[];
+   teams.set(t,members.length===t.members.length?t:{...t,members});
+  }
+  numberAttendance={set,range,roll,legacy,teams};
+ }
+ return numberAttendance.teams.get(g)||g;
+}
 function presentGroup(g){
+ if(g.classId==='')return currentNumberGroup(g);
  const c=g.classId&&S.classes?.find(x=>x.id===g.classId);
  if(!Array.isArray(c?.people))return g;
  const absent=classAbsences(c);
@@ -146,7 +166,7 @@ function addGroupPoint(name, delta, flag) { updateStat('groups', name, delta, fl
 function addStudentPoint(name, delta, flag) { updateStat('students', name, delta, flag); }
 
 function hasCompetitionActivity(report) {
-  if (noScore(report)) return false;
+  if (report.mode==='bomb'||noScore(report)) return false;
   // A teacher can skip the whole deck, or stop solo after only the AI answered.
   return report.sides.some((s,i) => !(i && (report.mode==='solo'||report.mode==='boss')) && participated(s));
 }
@@ -298,22 +318,81 @@ function renderLeaderboardModal(keep = false) {
 let groupDraft, groupReturn='';
 const groupSource=groups=>groups?.[0]?.classId||'';
 function storedGroups(classId){
- return groupSource(S.groups)===classId ? S.groups : S.groupSets?.find(set=>groupSource(set)===classId);
+ if(groupSource(S.groups)===classId)return S.groups;
+ if(Array.isArray(S.groupSets))return S.groupSets.find(set=>groupSource(set)===classId);
 }
 function editGroupSet(groups){
  groupDraft=groups.map(g=>({...g,members:g.members.slice(),played:Array.isArray(g.played)?g.played.slice():[],original:g.name}));
 }
-function closeGroups(){
+function closeGroups(savedId){
  const back=groupReturn;
  groupReturn='';groupDraft=null;
  if(back==='pick'||back==='pickQuick')return teamPicker(back==='pickQuick');
  if(back==='quick')return renderLaunch();
+ if(typeof back==='function')return back(savedId);
  dismiss();
 }
 function resetGroupDraft() {
   ensureClassroomMeta();
   editGroupSet(S.groups);
 }
+// Match the maximum size of an imported class or a student number range.
+const maxGroupCount = 200;
+function groupCountField(count){
+  return `<label class="lbCountLabel">自定义<input id="lbCount" inputmode="numeric" aria-label="自定义组数" aria-describedby="lbCountHint" value="${esc(count)}" autocomplete="off">组</label>`;
+}
+function readGroupCount(raw=$('#lbCount').value){
+  const text=String(raw).normalize('NFKC').trim();
+  return /^\d+$/.test(text) && +text>=2 && +text<=maxGroupCount ? +text : null;
+}
+const groupCountError=`组数请填 2 至 ${maxGroupCount} 的整数`;
+function groupCountIssue(count,total){
+  if(!Number.isInteger(count)||count<2||count>maxGroupCount)return groupCountError;
+  if(total<2)return '请至少输入 2 位同学';
+  if(count>total)return `名单仅 ${total} 人，最多分 ${total} 组`;
+  return '';
+}
+function groupCountHint(count,total){
+  const issue=groupCountIssue(count,total);
+  if(issue)return issue;
+  const each=Math.floor(total/count),extra=total%count;
+  const part=(n,size)=>`${n} 组${n===1?'':'各'} ${size} 人`;
+  return `${total} 人分 ${count} 组 · `+(extra?`${part(extra,each+1)}，${part(count-extra,each)}`:`每组 ${each} 人`);
+}
+// Only regenerate the original numbered examples. Never drop individual names from a real roster.
+function sampleGroups(set=groupDraft){
+  return !groupSource(set) && set.every((g,i)=>g.members.length===4 &&
+    g.members.every((n,k)=>n===`${i+1}组-${k+1}号`));
+}
+function bindGroupCount(start,paste=false){
+  const field=$('#lbCount'),hint=$('#lbCountHint');
+  field.value=String(start);
+  field.onfocus=()=>field.select();
+  field.oninput=()=>{
+    const count=readGroupCount();
+    if(paste){
+      hint.textContent=groupCountHint(count,splitNames($('#lbPasteArea').value).length);
+      return;
+    }
+    const total=groupDraft.reduce((sum,g)=>sum+g.members.length,0);
+    const changed=count!==groupDraft.length;
+    const roster=S.classes?.find(c=>c.id===groupSource(groupDraft));
+    $('[data-do=lbExpand]').hidden=!(count>groupDraft.length)||count>(roster?.people?.length??maxGroupCount);
+    const average=total/groupDraft.length;
+    const balanced=groupDraft.every(g=>Math.abs(g.members.length-average)<1);
+    hint.textContent=!count?groupCountError:sampleGroups()?'示例名单 · 每组 4 人':
+      changed?'随机重分预览 · '+groupCountHint(count,total):
+      balanced?groupCountHint(count,total):`已分 ${groupDraft.length} 组 · 共 ${total} 人`;
+  };
+  field.onkeydown=e=>{
+    if(e.key!=='Enter'||e.isComposing)return;
+    e.preventDefault();
+    if(paste)act.lbDoPaste();else act.lbSplitN();
+  };
+  if(paste)$('#lbPasteArea').oninput=field.oninput;
+  field.oninput();
+}
+
 // Separate Multi-Team / Group Manager (多队分组管理)
 function renderGroupsModal(keep = false) {
   ensureClassroomMeta();
@@ -325,18 +404,21 @@ function renderGroupsModal(keep = false) {
     return `<option value="${idx}" ${info.id===active?'selected':''}>${esc(info.name)}（${info.people.length}人）${storedGroups(info.id)?' · 已分组':''}</option>`;
   }).join('');
   const splitBar = `<div class="lbSplitBar">
-    ${classOpts ? `<div class="lbSplitRow"><label for="lbClassPick">当前班级</label>
+    <div class="lbSplitRow">
+      ${classOpts ? `<label for="lbClassPick">当前班级</label>
       <select id="lbClassPick" class="lbSelect">${classOpts}
       ${active&&activeIndex<0?'<option value="-2" selected disabled>原班级（仅保留分组）</option>':''}
       ${storedGroups('')||!active?'<option value="-1" '+(!active?'selected':'')+'>自定义分组</option>':''}</select>
-      ${activeIndex>=0?btn('lbSyncClass','同步最新名单','sm'):''}
-    </div>` : ''}
-    <div class="lbSplitRow">
-      <span>随机重分</span>
-      ${[2, 3, 4, 6, 8].map(n => btn('lbSplitN', n + ' 组', 'sm ' + (groupDraft.length === n ? 'primary' : 'subtle'), String(n))).join('')}
-      ${btn('lbPasteSplit', '粘贴名单分组', 'sm')}
-      ${btn('lbNumbers', '按学号分组', 'sm')}
+      ${activeIndex>=0?btn('lbSyncClass','同步最新名单','sm'):''}` : '<span>名单来源</span>'}
+      ${btn('lbPasteSplit','粘贴名单分组','sm')}
+      ${btn('lbNumbers','按学号分组','sm')}
     </div>
+    <div class="lbSplitRow">
+      <span>快速重分</span>
+      ${[2,3,4,6,8,9].map(n=>btn('lbSplitN',n+' 组','sm '+(groupDraft.length===n?'primary':'subtle'),n)).join('')}
+      <div class="lbCustom">${groupCountField(groupDraft.length)}${btn('lbSplitN','随机重分','sm')}${btn('lbExpand','只加空组','sm','','hidden')}</div>
+    </div>
+    <div id="lbCountHint" role="status"></div>
   </div>`;
 
   const cards = groupDraft.map((g, gi) => `<div class="lbGroupBox">
@@ -344,20 +426,34 @@ function renderGroupsModal(keep = false) {
       <input class="lbGroupName" data-gname="${gi}" value="${esc(g.name)}" maxlength="10" aria-label="第${gi + 1}组名">
       <small>${g.members.length} 人（已轮 ${g.played.length}）</small>
     </div>
-    <textarea class="lbGroupMems" data-gmems="${gi}" rows="4" placeholder="每行一位同学姓名">${esc(g.members.join('\n'))}</textarea>
+    <textarea class="lbGroupMems" data-gmems="${gi}" aria-label="第${gi + 1}组成员" rows="${Math.max(2,Math.min(g.members.length,7))}" placeholder="每行一位同学姓名">${esc(g.members.join('\n'))}</textarea>
   </div>`).join('');
 
-  panel(icon('people') + '多队分组管理（共 ' + groupDraft.length + ' 队）',
-    `${splitBar}<p class="note">切换班级会载入已保存的分组，未保存的修改将丢失。保存后，团队对战和车轮战共用这套分组。</p><div class="lbGroupGrid">${cards}</div>`,
-    btn('lbResetPlayed', '重置轮换进度', 'subtle') + '<i class="fill"></i>' + btn('lbSaveGroups', '保存分组', 'primary') + btn('close', '返回'),
-    { size: 'wide', keep, close:closeGroups });
+  const jump=groupDraft.length<9?'':`<select id="lbJump" aria-label="定位小组"><option value="">定位小组</option>${groupDraft.map((g,i)=>`<option value="${i}">${esc(g.name)}</option>`).join('')}</select>`;
+  panel(icon('layers') + '分组管理 · ' + groupDraft.length + ' 组',
+    `${splitBar}<p class="note">调大组数可只加空组。随机重分会重置轮换，换班前请保存。团队对战和车轮战每局选两组。</p><div class="lbGroupGrid">${cards}</div>`,
+    btn('lbResetPlayed', '重置轮换进度', 'subtle') + jump + '<i class="fill"></i>' + btn('lbSaveGroups', '保存分组', 'primary') + btn('close', '返回'),
+    { size: 'wide groupWindow', keep, close:closeGroups });
+  bindGroupCount(groupDraft.length);
 
   const picker=$('#lbClassPick');
   if(picker)picker.onchange=()=>{if(!act.lbImportClass())picker.value=String(active&&activeIndex<0?-2:activeIndex)};
-  $$('[data-gname]').forEach(el => el.oninput = () => { groupDraft[+el.dataset.gname].name=clean(el.value); });
+  const locator=$('#lbJump');
+  if(locator)locator.onchange=()=>{
+    if(locator.value==='')return;
+    focusGroup(+locator.value);
+    locator.value='';
+  };
+  $$('[data-gname]').forEach(el => el.oninput = () => {
+    const i=+el.dataset.gname;
+    groupDraft[i].name=clean(el.value);
+    if(locator)locator.options[i+1].textContent=groupDraft[i].name||`第 ${i+1} 组`;
+  });
   $$('[data-gmems]').forEach(el => el.oninput = () => {
     const g = groupDraft[+el.dataset.gmems];
-    g.members = el.value.split(/[\n,，、\t;；]+/).map(clean).filter(Boolean);
+    g.members = splitNames(el.value);
+    el.rows=Math.max(2,Math.min(g.members.length,7));
+    $('#lbCount').oninput();
     el.closest('.lbGroupBox').querySelector('small').textContent = g.members.length + ' 人';
   });
 }
@@ -398,45 +494,54 @@ act.lbClear = () => confirmBox('开启新赛季', '<p>将清空本赛季团队�
   act.leaderboard();
 }, () => renderLeaderboardModal(), 'bad');
 
-function distributeIntoNGroups(names, count, classId) {
-  if (names.length===1) { say('请至少输入 2 位同学'); return false; }
-  if (new Set(names).size !== names.length) { say('名单有重名，请加上学号区分'); return false; }
-  const pool = shuffle(names.filter(Boolean));
-  if (pool.length) count = Math.min(count, pool.length);
-  const next = Array.from({ length: count }, (_, i) => ({
-    id: 'g' + (i + 1), classId,
-    name: (i + 1) + '组',
-    members: [],
-    played: []
-  }));
-  if (!pool.length) {
-    next.forEach((g, i) => { g.members = [1, 2, 3, 4].map(k => (i + 1) + '组-' + k + '号'); });
-  } else {
-    pool.forEach((name, idx) => next[idx % count].members.push(name));
-  }
-  groupDraft = next;
+function focusGroup(index,field='gmems'){
+  const input=$(`[data-${field}="${index}"]`);
+  input.closest('.lbGroupBox').scrollIntoView({block:'center'});
+  input.focus({preventScroll:true});
+}
+function newGroup(index,classId){
+  return {id:'g'+index,classId,name:index+'组',members:[],played:[]};
+}
+function distributeIntoNGroups(names,count,classId,retain=false){
+  const issue=groupCountIssue(count,names.length);
+  if(issue){say(issue);return false}
+  if(new Set(names).size!==names.length){say('名单有重名，请加上学号区分');return false}
+  const next=Array.from({length:count},(_,i)=>retain&&groupDraft[i]?
+    {...groupDraft[i],members:[],played:[]}:newGroup(i+1,classId));
+  shuffle(names).forEach((name,idx)=>next[idx%count].members.push(name));
+  groupDraft=next;
   return true;
 }
 
 act.lbSplitN = v => {
-  const n = Number(v);
-  const existing = groupDraft.flatMap(g => g.members).filter(x => groupSource(groupDraft)||!/^\d+组-\d+号$/.test(x));
-  if (!distributeIntoNGroups(existing, n, groupDraft[0]?.classId)) return;
-  say(`已分成 ${groupDraft.length} 组`);
+  const n=readGroupCount(v||$('#lbCount').value);
+  if(!n)return say(groupCountError);
+  if(sampleGroups()){
+    groupDraft=Array.from({length:n},(_,i)=>({...(groupDraft[i]||newGroup(i+1)),played:[],members:[1,2,3,4].map(k=>`${i+1}组-${k}号`)}));
+  }else if(!distributeIntoNGroups(groupDraft.flatMap(g=>g.members),n,groupDraft[0].classId,true))return;
   renderGroupsModal(true);
+  say(`已分成 ${n} 组，保存后生效`);
+};
+
+act.lbExpand = () => {
+  const count=readGroupCount(),first=groupDraft.length;
+  if(!count||count<=first)return;
+  const roster=S.classes?.find(c=>c.id===groupSource(groupDraft));
+  if(roster&&count>roster.people.length)return say(groupCountIssue(count,roster.people.length));
+  while(groupDraft.length<count)groupDraft.push(newGroup(groupDraft.length+1,groupDraft[0].classId));
+  renderGroupsModal(true);
+  focusGroup(first);
+  say('已保留原分组，请给新增的组填写成员');
 };
 
 act.lbNumbers = () => {
   const {list}=numberRange();
-  if(!distributeIntoNGroups(list,groupDraft.length||4,''))return;
+  if(!distributeIntoNGroups(list,readGroupCount(),''))return;
   renderGroupsModal(true);
   say('已按在场学号预分 '+list.length+' 人，保存后替换自定义分组。');
 };
 
-act.lbImportClass = () => {
-  const sel = $('#lbClassPick');
-  const cls = (S.classes || [])[Number(sel?.value || 0)];
-  const info = cls ? classInfo(cls, Number(sel?.value || 0)) : null;
+function loadGroupClass(info,count,explicit=false){
   const saved=storedGroups(info?.id||'');
   if(saved){
     editGroupSet(saved);
@@ -444,11 +549,36 @@ act.lbImportClass = () => {
     say('已载入原分组，点击保存分组后使用');
     return true;
   }
-  if (!info || !info.people.length) {say('该班级暂无学生名单');return false}
-  if (!distributeIntoNGroups(info.people, groupDraft.length || 4, info.id)) return;
+  if(!info?.people.length){say('该班级暂无学生名单');return false}
+  if(info.people.length<2){say('本班只有 1 人，至少需要 2 人才能分组');return false}
+  if(!distributeIntoNGroups(info.people,explicit?count:Math.min(count,info.people.length),info.id))return false;
+  renderGroupsModal();
   say(`已按「${info.name}」平均分成 ${groupDraft.length} 组`);
-  renderGroupsModal(true);
   return true;
+}
+function openClassGroups(cls,back=''){
+  ensureClassroomMeta();
+  if(cls){
+    if(!loadGroupClass(classInfo(cls),4))return false;
+  }else{
+    // With no imported classes, reopen a customized roster or preview present numbers.
+    const custom=storedGroups('');
+    if(custom&&!sampleGroups(custom))loadGroupClass(null,4);
+    else{
+      const {list}=numberRange();
+      if(list.length<2){say('请先在「设置学号」中保留至少 2 位同学');return false}
+      if(!distributeIntoNGroups(list,Math.min(4,list.length),''))return false;
+      renderGroupsModal();
+      say('已按在场学号预分，保存后生效');
+    }
+  }
+  groupReturn=back;
+  return true;
+}
+act.lbImportClass = () => {
+  const index=Number($('#lbClassPick').value),cls=S.classes?.[index];
+  const count=readGroupCount();
+  return loadGroupClass(cls?classInfo(cls,index):null,count,count!==groupDraft.length);
 };
 
 act.lbSyncClass = () => {
@@ -472,16 +602,19 @@ act.lbSyncClass = () => {
 };
 
 act.lbPasteSplit = () => {
-  const cur = groupDraft.flatMap(g => g.members).join('\n');
-  panel(icon('people') + '粘贴名单自动分组', `<p class="note">每行一位同学姓名（可用逗号、顿号分隔），将平均随机分进当前 ${groupDraft.length} 个小组。</p><textarea id="lbPasteArea" rows="8" placeholder="林晓雨&#10;陈星&#10;周一帆&#10;李乐">${esc(cur)}</textarea>`,
-    btn('close', '返回') + btn('lbDoPaste', '随机分组', 'primary'), { size: 'small', close: () => renderGroupsModal() });
+  const cur=sampleGroups()?'':groupDraft.flatMap(g=>g.members).join('\n');
+  const count=$('#lbCount').value;
+  panel(icon('people')+'粘贴名单分组',`<p class="note">每行一位同学，也可用逗号、顿号分隔。保存后替换自定义分组。</p>
+    <textarea id="lbPasteArea" aria-label="学生名单" rows="8" placeholder="林晓雨&#10;陈星&#10;周一帆&#10;李乐">${esc(cur)}</textarea>
+    ${groupCountField(count)}<div id="lbCountHint" role="status"></div>`,
+    btn('close','返回')+btn('lbDoPaste','随机分组','primary'),{size:'small groupWindow',close:()=>renderGroupsModal()});
+  bindGroupCount(count,true);
 };
 act.lbDoPaste = () => {
-  const names = ($('#lbPasteArea')?.value || '').split(/[\n,，、\t;；]+/).map(clean).filter(Boolean);
-  if (names.length < 2) return say('请至少输入 2 位同学');
-  if (!distributeIntoNGroups(names, groupDraft.length || 4)) return;
-  say(`已将 ${names.length} 人随机分成 ${groupDraft.length} 组`);
+  const names=splitNames($('#lbPasteArea').value);
+  if(!distributeIntoNGroups(names,readGroupCount()))return;
   renderGroupsModal();
+  say(`已将 ${names.length} 人随机分成 ${groupDraft.length} 组`);
 };
 
 act.lbResetPlayed = () => {
@@ -489,14 +622,20 @@ act.lbResetPlayed = () => {
   say('保存后将重置轮换进度'); renderGroupsModal(true);
 };
 act.lbSaveGroups = () => {
-  const names = new Set(), people = new Set();
-  for (const g of groupDraft) {
-    if (!g.name || names.has(g.name)) return say('组名不能为空或重复');
-    if (!g.members.length) return say(g.name+' 还没有成员');
+  const count=readGroupCount();
+  if(!count)return say(groupCountError);
+  if(count!==groupDraft.length)return say('组数尚未应用，请先按新组数分组，或改回 '+groupDraft.length+' 组');
+  const names=new Set(),people=new Map();
+  const source=groupSource(groupDraft),cls=S.classes?.find(c=>c.id===source);
+  const allowed=cls&&new Set([...cls.people,...(storedGroups(source)||[]).flatMap(g=>g.members)]);
+  for (const [i,g] of groupDraft.entries()) {
+    if (!g.name || names.has(g.name)) {focusGroup(i,'gname');return say('组名不能为空或重复')}
+    if (!g.members.length) {focusGroup(i);return say(g.name+' 还没有成员')}
     names.add(g.name);
     for (const n of g.members) {
-      if (people.has(n)) return say(n+' 重复出现，请加学号区分或只保留一次');
-      people.add(n);
+      if (people.has(n)) {focusGroup(i);return say(`${n} 重复出现（${people.get(n)}、${g.name}），请只保留一次`)}
+      if (allowed&&!allowed.has(n)) {focusGroup(i);return say(n+' 不在本班名单中，请核对姓名或先更新班级名单')}
+      people.set(n,g.name);
     }
   }
   const previous = {groups:S.groups,sets:S.groupSets,use:S.useGroups,lastClass:S.lastClass,scores:S.points.groups,left:S.rules.relayLeft,right:S.rules.relayRight};
@@ -511,8 +650,7 @@ act.lbSaveGroups = () => {
   for (const key of from) delete scores[key];
   for (const [name,rec] of transfers) scores[name]=rec;
   S.points.groups=scores;
-  const source=groupSource(groupDraft);
-  if(source&&S.classes?.some(c=>c.id===source))S.lastClass=source;
+  if(cls)S.lastClass=source;
   if(source!==groupSource(S.groups)){
     S.groupSets=[...(S.groupSets||[]).filter(set=>groupSource(set)!==source&&groupSource(set)!==groupSource(S.groups)),S.groups];
   }
@@ -535,7 +673,7 @@ act.lbSaveGroups = () => {
   const origin=groupReturn;
   if(typeof duelPlayers!=='undefined'){duelPlayers=null;matchTeams=null}
   if((origin==='pickQuick'||origin==='quick')&&setup){delete setup.line;delete setup.temp}
-  closeGroups();
+  closeGroups(source);
   if (screen==='home'){
     if(mode==='relay')refreshRelaySetup();
     else if(typeof refreshLineup==='function')refreshLineup();

@@ -114,10 +114,11 @@ function startLuckyDraw(kind, report = null, fromRank = false) {
 
 act.luckyRange = () => {
   if (luckyState.spinning || luckyState.source!=='numbers') return;
-  const index=luckyState.sources.findIndex(s=>s.id==='numbers');
   const back=()=>openLuckyDraw(luckyState.kind);
   editNumberRange('抽奖',()=>{
-    luckyState.sources[index]=numberSource();
+    // Refresh groups as well as individual numbers without losing the match snapshot.
+    const result=luckyState.sources.filter(s=>s.id.startsWith('result:'));
+    luckyState.sources=result.concat(luckySources());
     luckyState.target='';
     if(screen==='draw'&&S.roll?.type==='id')drawRoom();
     back();
@@ -385,19 +386,19 @@ act.drawRewardSwitch = kind => {
   openLuckyDraw(kind, true);
 };
 
-act.editRewards = () => {
+act.editRewards = from => {
   if (luckyState.spinning) return;
   if(typeof rally!=='undefined')rally.stop();
   luckyState.award=null;
   ensureRewards();
   panel(icon('edit') + '编辑奖励与趣味惩罚',
     `<p class="note">每行一项，空行会自动跳过。重复填写可增加抽中概率。奖励写成「星穹积分 +10 分」（1–99 分），抽中后可手动加分。抽奖界面可选择公开奖池，或抽中后再揭晓。按学号抽奖只展示结果，不入榜。</p>
-    <div class="rwEditor">
+    <div class="rwEditor"${from==='bomb'?' data-from="bomb"':''}>
       <label>奖励<textarea id="rwWinText" rows="8">${esc(S.rewards.win.join('\n'))}</textarea></label>
       <label>趣味惩罚<textarea id="rwLoseText" rows="8">${esc(S.rewards.lose.join('\n'))}</textarea></label>
     </div>`,
     btn('resetRewards', '恢复默认', 'subtle') + '<i class="fill"></i>' + btn('close', '取消') + btn('saveRewards', '保存', 'primary'),
-    { size: 'wide rwWindow', close: () => openLuckyDraw(luckyState.kind) });
+    { size: 'wide rwWindow', close: () => from==='bomb'?dismiss():openLuckyDraw(luckyState.kind) });
 };
 
 act.resetRewards = () => {
@@ -417,6 +418,6 @@ act.saveRewards = () => {
     S.rewards = previous;
     return say('本次修改未保存，请检查本机存储空间。');
   }
-  openLuckyDraw(luckyState.kind);
+  if($('.rwEditor')?.dataset?.from==='bomb'){dismiss();bombLobby()}else openLuckyDraw(luckyState.kind);
   say('奖励与惩罚已保存');
 };

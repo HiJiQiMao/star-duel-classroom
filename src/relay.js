@@ -383,8 +383,9 @@ function bindRelaySetupBar() {
 
 act.randomRelayPair = () => {
   ensureClassroomMeta();
-  if (S.groups.length < 2) return;
-  const pair = shuffle([...S.groups]).slice(0, 2);
+  const pool = S.groups.filter(g => presentGroup(g).members.length);
+  if (pool.length < 2) return say('在场队伍不足两队，请调整分组');
+  const pair = shuffle(pool).slice(0, 2);
   S.rules.relayLeft = pair[0].id;
   S.rules.relayRight = pair[1].id;
   save();

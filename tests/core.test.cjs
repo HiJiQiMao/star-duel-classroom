@@ -17,7 +17,7 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -176,6 +176,39 @@ test('Full release version is consistent across game, launchers and included gui
   assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes('NOVA '+version+' · 群星演武'),file);
  }
 });
+test('The versioned teacher guide offers the same templates and examples as the game',()=>{
+ const version=require('../package.json').version;
+ const guide=fs.readFileSync(path.join(root,'00-星穹对决-NOVA-'+version+'-教师图解手册.html'),'utf8');
+ for(const text of ['NOVA '+version,'击鼓传花','远征地图 2.0','单词拼写','分组管理'])assert.ok(guide.includes(text),text);
+ for(const name of ['混合题库模板.xlsx','通用题库模板.xlsx','学生名单模板.xlsx']){
+  const copies=guide.split('download="'+name+'"').slice(1);
+  assert.ok(copies.length,name);
+  const original=fs.readFileSync(path.join(root,name));
+  for(const copy of copies){
+   const encoded=copy.match(/^\s+href="data:[^"]*?;base64,([^"]+)"/);
+   assert.ok(encoded&&Buffer.from(encoded[1],'base64').equals(original),name);
+  }
+ }
+ const sample=guide.match(/<pre[^>]* id="example">([^<]+)<\/pre>/)[1];
+ const rows=api.parseText(sample);
+ const expected=json(api.prepareRows(rows).list);
+ assert.ok(expected.some(r=>r[6]==='单词拼写'&&r[1]==='doctor'));
+ assert.ok(expected.some(r=>r[6]==='排序题'&&r[1].split('、').length>4));
+ const start=guide.indexOf('const clean=v=>'),end=guide.indexOf("let task='own'",start);
+ assert.ok(start>=0&&end>start);
+ const checker=vm.runInNewContext(guide.slice(start,end)+'\n({parseText,prepareRows})');
+ assert.deepEqual(json(checker.prepareRows(checker.parseText(sample)).list),expected);
+ for(const length of [2,6,16,17]){
+  for(const kind of ['单词拼写','排序题']){
+   const value=kind==='单词拼写'?'a'.repeat(length):Array(length).fill('5').join('、');
+   const row=['长度测试',value,'','','','',kind,''];
+   for(const parser of [api,checker]){
+    if(length>16)assert.throws(()=>parser.prepareRows([row],false,true));
+    else assert.equal(parser.prepareRows([row],false,true).list[0][1],value);
+   }
+  }
+ }
+});
 test('Standalone document contains 30 playable NOVA heroes and no external resources',()=>{
  assert.equal(api.starters.length,30);
  assert.deepEqual(json(api.realmHeroes.map(a=>a.length)),[10,10,10]);
@@ -256,6 +289,54 @@ test('2-column, true/false, letter-key, TSV and CSV imports round-trip',()=>{
  const odd=prepareRows(parseText('甲,红\n乙,蓝\n丙,白\n丁,黑\n戊,绿')).list;
  const d={list:odd,subjects:['a','b','b','c','d']};assert.equal(questionCount(d,{goal:8}),2);
  for(const q of drawQuestions(d,2).flat())assert.ok(q.options.length>=2);
+});
+test('Preparation merges only visible sheets, keeps sheet indices and flags formulas without results',()=>{
+ const book=XLSX.utils.book_new();
+ for(const [label,rows] of [['说明',[['填写帮助']]],['隐藏表',[['不能导入','内容']]],['题库',[['题目','答案'],['一','甲'],['二','乙'],['三','丙']]]]){
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(rows),label);
+ }
+ XLSX.utils.book_set_sheet_visibility(book,1,1);
+ book.Sheets['题库'].B4={t:'n',f:'1/0'};
+ const bytes=XLSX.write(book,{type:'array',bookType:'xlsx'});
+ const result=api.preparationSheets(XLSX,new Uint8Array(bytes),true);
+ assert.deepEqual(json(result.sheets.map(s=>[s.index,s.label])),[[0,'说明'],[2,'题库']]);
+ assert.equal(result.art.size,0);
+ const rows=result.sheets[1].rows,review={issues:[]};
+ assert.equal(api.questionHeader(rows[0]),'standard');
+ assert.equal(prepareRows(rows,true,true,review).list.length,2);
+ assert.equal(review.issues[0].line,4);assert.match(review.issues[0].message,/公式/);
+});
+test('The preparation reader rejects a truncated or oversized worksheet before collecting media',()=>{
+ const read=ref=>api.preparationSheets({read:()=>({SheetNames:['题库'],Sheets:{题库:{'!ref':'A1:B8','!fullref':ref}}}),utils:XLSX.utils},null,true);
+ assert.throws(()=>read('A1:B5002'),/5000/);
+});
+test('UTF-16 spreadsheets retain non-ASCII text and leading empty cells are never shifted',()=>{
+ const text='\ufeff题目\t答案\r\n医生\tdoctor\r\n苹果\tapple';
+ for(const bytes of [Buffer.from(text,'utf16le'),Buffer.from(text,'utf16le').swap16(),Buffer.from(text,'utf8')]){
+  const rows=api.readLocalFile({name:'题库.tsv'},bytes);
+  assert.deepEqual(json(prepareRows(rows).list.map(r=>r.slice(0,2))),[['医生','doctor'],['苹果','apple']]);
+ }
+ const review={issues:[]};
+ const {list}=prepareRows(parseText('\t答案\t干扰项\n甲\t1\n乙\t2'),true,true,review);
+ assert.equal(list.length,2);assert.equal(review.issues[0].line,1);
+ assert.equal(api.pictureFile({name:'题图.JPEG',type:''}),true);
+ assert.equal(api.pictureFile({name:'题图.png',type:'text/plain'}),false);
+ assert.equal(api.pictureFile({name:'练习.xlsx',type:''}),false);
+});
+test('Lesson pictures are decoded once per import and interrupted or damaged imports cannot continue silently',async()=>{
+ const decoded=[];
+ context.Image=class{
+  async decode(){decoded.push(this.src);if(this.src==='broken')throw Error('decode failed')}
+  removeAttribute(){}
+ };
+ try{
+  const bank={images:{'图.png':'shared','图二.png':'shared'}};
+  await api.checkLessonPictures([bank,bank,null],[{name:'自选',img:'hero'}],()=>true);
+  assert.deepEqual(decoded,['shared','hero']);
+  await api.checkLessonPictures([bank],[],()=>false);assert.equal(decoded.length,2);
+  await assert.rejects(api.checkLessonPictures([{images:{'题图.png':'broken'}}],[],()=>true),/题图.png/);
+  await assert.rejects(api.checkLessonPictures([],[{name:'火',img:'broken'}],()=>true),/英雄图片/);
+ }finally{delete context.Image}
 });
 test('The Excel reader accepts XLSX and XLS, using only the first sheet',()=>{
  const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([api.columns,...api.examples]),'题库');
@@ -897,6 +978,14 @@ test('Missing idle scheduling still allows full 3D, while an unavailable GPU kee
  assert.ok(!fallback.calls.includes('prepare'));
 });
 
+test('Relay lessons preserve all runners, five-player teams and disabled help or chests',()=>{
+ for(const relaySize of [0,3,5])for(const relayHelp of [false,true])for(const relayChest of [false,true]){
+  const rules=api.courseRules({relaySize,relayHelp,relayChest});
+  assert.deepEqual([rules.relaySize,rules.relayHelp,rules.relayChest],[relaySize,relayHelp,relayChest]);
+ }
+ const invalid=api.courseRules({relaySize:4,relayHelp:'false',relayChest:0});
+ assert.deepEqual([invalid.relaySize,invalid.relayHelp,invalid.relayChest],[3,true,true]);
+});
 test('JSON lessons restore independent BOSS, team and single goals without changing local animation settings',()=>{
  const prev=api.S.motion;
  try{
@@ -1310,8 +1399,107 @@ test('Multi-select grades whole options and preserves a compound distractor in r
  assert.equal(submit({kind:'排序题',options:['乙','甲']},[1,0]),'甲、乙');
  assert.equal(submit({kind:'数字填空'},['-','2','.','3']),'-2.3');
 });
+test('Spelling and long sequences round-trip, preserve duplicates and consume each tile once',()=>{
+ const input=[['医生','doctor','','','','','单词拼写'],['香蕉','banana','e','','','','拼写题'],
+  ['从小到大','3、5、5、9、12、18','4','','','','排序题'],['顺序','a、a、b','','','','','排序题']];
+ const {list}=prepareRows(input);
+ assert.deepEqual(prepareRows(parseText(asText(list))).list,list);
+ assert.equal(list[1][6],'单词拼写');
+ const [all]=drawQuestions({list},list.length,'rush');
+ for(const q of all){
+  const letters=q.kind==='单词拼写',target=letters?[...q.answer]:q.answer.split('、');
+  assert.notDeepEqual(json(q.options.slice(0,target.length)),target);
+  const spare=Array.from(q.options);
+  const picks=target.map(x=>{const i=spare.lastIndexOf(x);assert.ok(i>=0);spare[i]=null;return i});
+  const result=api.pickInput(q,{picks},'ok');
+  assert.equal(result,q.answer);assert.ok(api.isRight(q,result));
+  const wrong=[...picks];[wrong[0],wrong[wrong.length-1]]=[wrong.at(-1),wrong[0]];
+  assert.equal(api.isRight(q,api.pickInput(q,{picks:wrong},'ok')),false);
+  const [lesson]=api.teachingList({mode:'classic',sides:[{log:[{...q,right:false,chosen:'wrong'}]}]});
+  assert.deepEqual(json(lesson.options),spare.filter(Boolean));
+ }
+ const q=all.find(x=>x.answer==='doctor');
+ assert.equal(q.options.filter(x=>x==='o').length,2);
+ const p={picks:[]},out={},tiles=q.options.map(()=>({firstElementChild:{dataset:{hint:'A'}},classList:{toggle(){}},setAttribute(){}}));
+ const root={querySelector:()=>out,querySelectorAll:()=>tiles};
+ const use=k=>api.pickInput(q,p,String(k),root),a=q.options.indexOf('o'),b=q.options.lastIndexOf('o');
+ use(a);use(b);assert.deepEqual(p.picks,[a,b]);use('undo');assert.deepEqual(p.picks,[a]);
+ use(a);assert.deepEqual(p.picks,[]);use(b);use('clear');assert.equal(p.picks.length,0);
+});
+test('Ordering keeps the count outside the answer and updates it on undo, repeat and clear',()=>{
+ const q={kind:'排序题',answer:'3、5、5、9、12、18',options:['5','3','9','18','12','5','4']};
+ const markup=api.sequenceMarkup(q.kind,[],q.options,6);
+ assert.match(markup,/按顺序点选<\/output><small class="orderCount">已选 0\/6<\/small>/);
+ assert.doesNotMatch(api.sequenceMarkup('单词拼写',[],['o','o'],2),/orderCount/);
+ const p={picks:[]},out={nextElementSibling:{}},root={querySelector:()=>out,querySelectorAll:()=>[]};
+ const use=k=>api.pickInput(q,p,String(k),root);
+ for(const key of [0,1,2,3,4,5])use(key);
+ assert.equal(out.textContent,'5 → 3 → 9 → 18 → 12 → 5');
+ assert.equal(out.nextElementSibling.textContent,'已选 6/6');
+ use('undo');assert.equal(out.nextElementSibling.textContent,'已选 5/6');
+ use(0);assert.equal(out.textContent,'3 → 9 → 18 → 12');
+ use('clear');assert.equal(out.textContent,'按顺序点选');assert.equal(out.nextElementSibling.textContent,'已选 0/6');
+});
+test('Hidden system scrollbars do not prevent paging, dragging or restoring the bank list',()=>{
+ const up={},down={},thumb={style:{},getBoundingClientRect:()=>({top:0,height:36})};
+ const track={clientHeight:200,firstElementChild:thumb,setPointerCapture(){},setAttribute(k,v){this[k]=v}};
+ const rail={querySelector:()=>track,querySelectorAll:()=>[up,down]};
+ const menu={classList:{toggle(){}},nextElementSibling:rail,clientHeight:300,scrollHeight:2100};
+ let top=900;const c=api.bindBankScroll(menu,v=>top=v,top);
+ assert.equal(rail.hidden,false);assert.equal(track['aria-valuenow'],'50');assert.equal(top,900);
+ down.onclick();menu.onscroll();assert.ok(top>900);up.onclick();menu.onscroll();assert.equal(top,900);
+ track.onkeydown({key:'Home',preventDefault(){}});menu.onscroll();assert.equal(up.disabled,true);
+ track.onpointerdown({button:0,isPrimary:true,pointerId:7,clientY:0,target:thumb});
+ track.onpointermove({pointerId:7,clientY:164});menu.onscroll();assert.equal(top,1800);assert.equal(down.disabled,true);
+ track.onlostpointercapture();menu.scrollHeight=300;c.refresh();assert.equal(rail.hidden,true);c.dispose();
+});
+test('Embedded pictures follow the same optional number column as the imported questions',()=>{
+ const row=['医生','doctor','','','','','单词拼写','题图.png'];
+ assert.equal(api.prepPictureColumn([row]),7);
+ assert.equal(api.prepPictureColumn([api.mixedColumns,row]),7);
+ assert.equal(api.prepPictureColumn([['题目','A','B','C','D','答案','解析']]),-1);
+ for(const heading of ['序号','题号','编号']){
+  const rows=[[],[heading,...api.mixedColumns],['1',...row]];
+  assert.equal(api.prepPictureColumn(rows),8);
+  assert.deepEqual(json(prepareRows(rows,true,true).list[0]),row);
+ }
+});
+test('Sort questions from saved decks and reviews accept the correct tile order for all separators',()=>{
+ for(const sep of ['、','|','｜']){
+  const answer=['甲','乙','乙'].join(sep),row=['顺序',answer,'丙','','','','排序题'];
+  const q=drawQuestions({list:[row]},1,'rush')[0][0];
+  const picks=[q.options.indexOf('甲'),q.options.indexOf('乙'),q.options.lastIndexOf('乙')];
+  assert.equal(api.isRight(q,api.pickInput(q,{picks},'ok')),true);
+  assert.equal(api.isRight(q,api.pickInput(q,{picks:picks.reverse()},'ok')),false);
+  assert.equal(api.isRight(q,'甲、乙'),false);
+  assert.equal(row[1],answer);
+ }
+});
+test('Solo AI records a full playable sequence on a miss and respects the target length',()=>{
+ const {list}=prepareRows([['医生','doctor','x','','','','单词拼写'],['排序','红、蓝、蓝、黄','绿','','','','排序题']]);
+ const [hand]=drawQuestions({list},list.length,'rush');
+ for(const q of hand){
+  const hit=api.soloCompoundAnswer(q,true),miss=api.soloCompoundAnswer(q,false);
+  const parts=v=>q.kind==='单词拼写'?[...v]:v.split('、');
+  assert.equal(hit,q.answer);assert.equal(api.isRight(q,miss),false);
+  assert.deepEqual(parts(miss),json(q.options.slice(0,parts(hit).length)));
+ }
+ assert.equal(api.soloCompoundAnswer({kind:'数字填空',answer:'0'},false),'1');
+ assert.deepEqual(json(api.soloCompoundAnswer({kind:'多选题',answer:'a、b'},true)),['a','b']);
+});
+test('Sequence limits are independent of multiple choice, including optional extra letters',()=>{
+ const row=(answer,extra='',kind='排序题')=>['顺序',answer,extra,'','','',kind];
+ const validate=r=>prepareRows([r],false,true).list[0];
+ const long=Array.from({length:16},(_,i)=>String(i).repeat(200));
+ assert.equal(validate(row(long.join('、')))[1],long.join('、'));
+ assert.equal(validate(row('abcdefghijklmnop','','单词拼写'))[1].length,16);
+ assert.equal(validate(row('1、2','3'))[2],'3');
+ for(const r of [row('a'),row('a、、b'),row(long.join('、'),'x'),row('a、b','x、y'),row('1、2、3、4','5','多选题'),
+  ...['abc123','d、o、c','a','abcdefghijklmnopq','go home'].map(x=>row(x,'','单词拼写')),
+  row('doctor','O','单词拼写'),row('doctor','xx','单词拼写'),row('abcdefghijklmnop','x','单词拼写')])assert.throws(()=>validate(r));
+});
 test('Reject malformed compound questions and missing pictures, and drop unused image data',()=>{
- const bad=[['1、1','3','多选题'],['1、2','2','多选题'],['0.0.1','','数字填空'],['1、2','3','排序题'],['B','','整题截图'],['X','','判断题']];
+ const bad=[['1、1','3','多选题'],['1、2','2','多选题'],['0.0.1','','数字填空'],['1、2','2','排序题'],['B','','整题截图'],['X','','判断题']];
  for(const [answer,distractor,kind] of bad)assert.throws(()=>prepareRows([['测',answer,distractor,'','','',kind],...api.mixedExamples]));
  const list=prepareRows([['看图','A','','','','','整题截图','图.png'],['看图','C','','','','','整题截图','图2.png'],...api.mixedExamples]).list;
  const src='data:image/png;base64,AAAA',images={'图.png':src,'图2.png':src,'图3.png':src};

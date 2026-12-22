@@ -34,6 +34,28 @@ function renderer(){
  return {...modules,state,S,ctx};
 }
 
+test('Party preparation uses byte-identical mesh buffers and safely falls back if workers fail',async()=>{
+ const source=read('rigs-real/workshop-rig.js').replace('return { setEnv,','return { buildMesh, setEnv,');
+ let code,worker,closed=0;
+ const env={URL:{createObjectURL:blob=>(code=blob.code,'blob:local'),revokeObjectURL:nothing},
+  Blob:class{constructor(parts){this.code=parts.join('')}},setTimeout,clearTimeout,
+  Worker:class{
+   constructor(){worker=this;this.world=vm.createContext({postMessage:data=>this.onmessage({data})});vm.runInContext(code,this.world)}
+   postMessage(data){queueMicrotask(()=>this.world.onmessage({data}))}
+   terminate(){closed++}
+  }};
+ const r=vm.runInNewContext(source+'\nworkshopRig',env);
+ const models=[1,8].map(n=>r.specs.get(n));
+ const result=await Promise.all(models.map(g=>r.prepareMesh(g)));
+ for(const [i,mesh] of result.entries()){
+  const expected=r.buildMesh(models[i]);
+  for(const key of ['pts','tris'])assert.ok(Buffer.from(mesh[key].buffer).equals(Buffer.from(expected[key].buffer)));
+ }
+ worker.postMessage=nothing;
+ const waiting=r.prepareMesh(models[0]);worker.onerror({preventDefault:nothing});
+ assert.equal(await waiting,null);assert.equal(closed,1);
+ delete env.Worker;assert.equal(r.prepareMesh(models[1]),null);
+});
 test('All mesh actors have finite transforms and props use skill weight independently of idle sway',()=>{
  const {workshopRig:r}=renderer();
  assert.equal(r.specs.size,25);

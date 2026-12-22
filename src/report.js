@@ -3,12 +3,15 @@ let lastReport=null,practice=null;
 const expeditionLevels=['轻松','标准','困难'];
 function expeditionAction(q){
  if(q.missed)return '跳过';
+ if(q.effect)return q.effect;
+ if(q.action==='counter'&&q.chapter)return '首领反击';
  return ({normal:'普通攻击',ultimate:'专属大招',assist:'英雄合击',finish:'终极合击',counter:'沧泷反击'})[q.action]||'';
 }
 function resultTitle(r){
  if(noScore(r))return r.unranked||'本局无人得分';
  const winner=outcome(r);
- if(r.mode==='boss')return winner==='all'?'全班击败沧泷':r.reason==='老师结算'?'远征小结':'远征未通关';
+ if(r.mode==='bomb')return winner==='all'?'传花完成！':r.reason==='时间到'?'鼓声停了！':'传花小结';
+ if(r.mode==='boss')return winner==='all'?(r.objective.chapter?'通关 · '+raidChapters[r.objective.chapter].title:'全班击败沧泷'):r.reason==='时间到'?'远征超时':r.reason==='老师结算'?'远征小结':'远征未通关';
  if(r.mode==='randomOne')return winner==='all'?'全部答对！':attempts(r.sides[0])===r.goal?'答题完成':'本次成绩';
  if(r.mode==='pairs'&&r.sides.length===1)return winner==='all'?'全部消除！':'挑战未完成';
  if(usesSeats(r.mode))return winner===-1?'并列第一':r.sides[winner].name+' · 第一名';
@@ -21,7 +24,8 @@ function resultDetail(r){
 function matchDetail(r){
  const o=r.objective||{};
  if(noScore(r))return '不排名 · 不计入总榜';
- if(r.mode==='boss')return `${expeditionLevels[o.level]||'标准'} · 造成 ${o.max-o.left} / ${Number(o.max)} 伤害 · 合击 ${Number(o.combos)||0} 次`;
+ if(r.mode==='bomb')return `传递 ${Number(o.passes)||0} 次 · 答对 ${r.sides[0].hits} / ${r.goal} 题`;
+ if(r.mode==='boss')return (o.chapter?`第 ${Number(o.chapter)} 关 · ${Number(o.stars)} 星 · `:'')+`${expeditionLevels[o.level]||'标准'} · 造成 ${o.max-o.left} / ${Number(o.max)} 伤害 · 合击 ${Number(o.combos)||0} 次`;
  if(r.mode==='randomOne')return `已答 ${attempts(r.sides[0])} / ${r.goal} 题 · ${r.sides[0].score} 分`;
  if(r.mode==='pairs')return `已消除 ${Math.max(...r.sides.map(s=>s.hits))} / ${r.goal} 对${r.sides.length===1?'':r.first!=null?' · 先消完获胜':' · 同进度比配错次数'}`;
  if(r.perfectWin&&r.first!=null)return `答对 ${r.goal} / ${r.goal} 题 · 率先满分`;
@@ -73,10 +77,18 @@ function* reportRows(r){
  const order=race||pairs?rankings(r):[],ranks=[];
  for(const row of order)ranks[row.i]=row.rank;
  const title=resultTitle(r),detail=resultDetail(r),date=new Date(r.date).toLocaleString('zh-CN');
+ if(r.mode==='bomb'){
+  yield ['日期','题库','班级','玩法','结果','答对','已答','传递次数','限时（秒）','用时（秒）'];
+  const s=r.sides[0];
+  yield [date,r.name,s.name,modeInfo(r.mode).name,title,s.hits,attempts(s),r.objective.passes,r.objective.seconds,r.seconds];
+  yield [];yield ['持有者','题号','题目','所选答案','正确答案','是否答对'];
+  for(const [i,q] of s.log.entries())yield [q.player,i+1,q.prompt,q.chosen,q.answer,q.right?'是':'否'];
+  return;
+ }
  if(r.mode==='boss'){
   const s=r.sides[0],o=r.objective;
-  yield ['日期','题库','班级','玩法','难度','结果','已答','答对','最长连对','出战人数','大招次数','合击次数','造成伤害','BOSS 总血量','总分','用时（秒）'];
-  yield [date,r.name,s.name,modeInfo(r.mode).name,expeditionLevels[o.level],title,attempts(s),s.hits,s.best,o.participants||'',o.ults,o.combos,o.max-o.left,o.max,s.score,r.seconds];
+  yield ['日期','题库','班级','玩法','难度','结果','已答','答对','最长连对','出战人数','大招次数','合击次数','造成伤害','BOSS 总血量','总分','用时（秒）',...(o.chapter?['关卡','星级']:[])];
+  yield [date,r.name,s.name,modeInfo(r.mode).name,expeditionLevels[o.level],title,attempts(s),s.hits,s.best,o.participants||'',o.ults,o.combos,o.max-o.left,o.max,s.score,r.seconds,...(o.chapter?[raidChapters[o.chapter].title,o.stars]:[])];
   yield [];
   yield ['答题人','题号','学科','题目','所选答案','正确答案','得分','解析','出战英雄','战斗动作','造成伤害'];
   for(const [n,q] of s.log.entries()){
@@ -117,7 +129,7 @@ function practiceCard(){
  const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+btn('retry','再练一遍','primary'),{size:'small',close:exitPractice});return}
  // Shuffle only the current card. The answer shown after a tap keeps the same order.
  if(p.chosen<0){
-  p.options=q.kind==='整题截图'||q.kind==='判断题'?[...q.options]:shuffle(q.options);
+  p.options=q.kind==='整题截图'||q.kind==='判断题'?[...q.options]:shuffledOptions(q.kind,q.answer,q.options);
   p.picks=[];p.pad=null;p.i=0;p.stamp=p.n;
  }
  const done=p.chosen>=0;

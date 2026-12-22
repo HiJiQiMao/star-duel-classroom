@@ -30,6 +30,7 @@ function readLocalFile(file,content){
  if(workbookFile(file.name))return worksheetRows(sheetAPI(),content);
  const bytes=new Uint8Array(content);let value;
  if(bytes[0]===255&&bytes[1]===254)value=new TextDecoder('utf-16le').decode(bytes);
+ else if(bytes[0]===254&&bytes[1]===255)value=new TextDecoder('utf-16be').decode(bytes);
  else try{value=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{value=new TextDecoder('gb18030').decode(bytes)}
  return parseText(value);
 }
@@ -38,8 +39,14 @@ const mixedExamples=[
  ['地球是恒星。','错','','','','地球是行星。','判断题',''],
  ['计算 \\sqrt{16} + \\frac{1}{2}','4.5','','','','','数字填空',''],
  ['选出偶数','2、4','1','3','','能被 2 整除。','多选题',''],
- ['从小到大排列','1、3、5、7','','','','','排序题','']
+ ['从小到大排列','1、3、5、7','','','','','排序题',''],
+ ['医生','doctor','','','','注意有两个 o。','单词拼写',''],
+ ['香蕉','banana','e','','','注意 a 和 n 的个数。','单词拼写',''],
+ ['连词成句：我每天去上学。','I、go、to、school、every、day','','','','','排序题',''],
+ ['按从小到大的顺序排列所有数字','3、5、5、9、12、18','','','','相同数字都要选。','排序题','']
 ];
+const sequenceExamples=mixedExamples.slice(5);
+const sequenceTip='A 列填「医生」，B 列填 doctor，G 列选「单词拼写」。排序题按正确顺序填，例如 3、5、5、9、12、18。C 至 E 列可留空，或每格填一个干扰项。';
 act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
@@ -53,6 +60,9 @@ function questionHeader(row=[]){
  if(/^(?:选项\s*)?a(?:\s*选项)?$/.test(second)&&/^(?:选项\s*)?b(?:\s*选项)?$/.test(norm(row[2]))&&
     /^(?:(?:正确|参考|标准)?答案|正确选项|(?:correct )?answer|key)(?:\s*\(.*\))?$/.test(norm(row[5])))return 'indexed';
  return /答案|释义|^中文$|^含义$|^answer$|^meaning$/.test(second)?'standard':'';
+}
+function questionOffset(row,header){
+ return header&&/^(?:题号|序号|编号)$/.test(norm(row[0]))?1:0;
 }
 function bankProblem(list){
  if(list.length<2)return '请至少准备两道不同的题';
@@ -74,7 +84,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   lines.push(i+1);return true;
  });
  const header=detectHeader&&questionHeader(rows[0]),oldKeys=header==='indexed';
- const offset=header&&/^(?:题号|序号|编号)$/.test(norm(rows[0][0]))?1:0;
+ const offset=questionOffset(rows[0],header);
  if(review)review.header=header?data[lines[0]-1]:null;
  if(header){rows.shift();lines.shift()}
  if(rows.length>5000)throw Error('一次最多导入 5000 道题');
@@ -128,22 +138,31 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    if(!validNumber(a))fail('的填空答案应为最多 14 位的数字，可含负号和小数点');
   }
   let parts;
-  if(kind==='多选题'||kind==='排序题'){
-   parts=splitAnswer(a);
-   if(parts.length<2||parts.some(x=>!x)||parts.length+[b,c,d].filter(Boolean).length>4)fail('请用顿号分隔正确项，总共 2 至 4 项');
+  if(kind==='多选题'||isSequence(kind)){
+   if(kind==='单词拼写'){
+    a=a.normalize('NFKC');
+    if(!/^[a-zA-Z]{2,16}$/.test(a))fail('的单词拼写请直接填写 2 至 16 个英文字母，例如 doctor。短语请用排序题');
+    if([b,c,d].some(x=>x&&!/^[a-zA-Z]$/.test(x)))fail('的拼写干扰项每格只能填一个英文字母');
+   }
+   parts=answerParts(kind,a);
+   const count=parts.length+[b,c,d].filter(Boolean).length;
+   if(parts.length<2||parts.some(x=>!x)||count>(kind==='多选题'?4:16))fail(kind==='多选题'?'请用顿号分隔正确项，总共 2 至 4 项':'请填至少两项，排序项用顿号分隔，含干扰项最多 16 项');
    parts.forEach((x,i)=>check(x,questionLimits.option,'B','正确答案第 '+(i+1)+' 项'));
-   if(kind==='多选题'&&!b&&!c&&!d)fail('的多选题需要至少一个干扰项');
-   if(new Set(parts.map(keyOf)).size!==parts.length)fail('有重复选项');
-   a=parts.join('、');
+   if(kind==='多选题'){
+    if(!b&&!c&&!d)fail('的多选题需要至少一个干扰项');
+    if(new Set(parts.map(keyOf)).size!==parts.length)fail('有重复选项');
+   }
+   if(kind==='排序题'&&[b,c,d].some(x=>x&&/[、|｜]/.test(x)))fail('的排序干扰项每格只能填一项');
+   a=kind==='单词拼写'?a:parts.join('、');
   }
-  if((kind==='数字填空'||kind==='排序题')&&(b||c||d))fail('的数字填空和排序题请留空干扰项');
+  if(kind==='数字填空'&&(b||c||d))fail('的数字填空请留空干扰项');
   const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
   if(seen.has(promptKey)){
    if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
    skipped++;return;
   }
   if(b||c||d){
-   const choices=new Set(kind==='多选题'?parts.map(keyOf):[answerKey]);
+   const choices=new Set(parts?parts.map(keyOf):[answerKey]);
    for(const value of [b,c,d])if(value){
     const key=keyOf(value);
     if(choices.has(key))fail('有重复选项，请改成不同的答案');
@@ -219,6 +238,7 @@ function editor(){
  ${mode==='pairs'?'':rowCreator()}
  <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
  <p class="note">${mode==='pairs'?'每行一对，左列题目，右列正确答案。至少需要两个不同答案，也可使用其他模式的题库。':'先导入表格，再批量选择图片。第 G 列留空为单选题，第 H 列填文件名（如 地图.png），多题可共用一张图。'}</p>
+ ${mode==='pairs'?'':`<div class="sequenceSample">${btn('sequenceSample','填入拼写和排序示例','sm subtle')}<span>${sequenceTip}</span></div>`}
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
  const raw=$('#raw'),name=$('#deckName'),status=$('#validation'),fileInput=$('#file');
@@ -235,7 +255,7 @@ function editor(){
   reviewBox.scrollIntoView({block:'nearest'});
  }
  function importTable(rows,current,fileName=''){
-  if(prepImportKind(rows)==='c')throw Error('这是学生名单，请从「班级名单」导入。');
+  if(prepImportKind(rows)==='c')throw Error('这是学生名单，请从「班级管理」导入。');
   const review={issues:[],existing:current};
   const incoming=prepareRows(rows,true,true,review);
   const count=incoming.list.length;
@@ -269,7 +289,7 @@ function editor(){
  // Do not keep the detached textarea and its parsed 5000 rows alive in act.
  function disposeEditor(){
   clearTimeout(timer);controller.abort();
-  for(const action of ['sample','clearRaw','readFile','saveDeck'])delete act[action];
+  for(const action of ['sample','sequenceSample','clearRaw','readFile','saveDeck'])delete act[action];
   editDeck=null;
  }
  function validated(text,{list,skipped}){
@@ -309,19 +329,34 @@ function editor(){
  };
  if(mode!=='pairs')wireCreator(raw,images,()=>{changedArt=imported=true;cachedText=null;raw.oninput()},setLoading);
  raw.oninput();
+ act.sequenceSample=()=>{
+  if(loading)return;
+  try{
+   const rows=raw.value.trim()?parseText(raw.value):[];
+   const first=rows.find(r=>r.some(clean));
+   if(questionHeader(first)==='indexed')return say('当前为 A 至 D 选项表，请在新题库中使用拼写和排序示例');
+   const seen=new Set(rows.map(r=>norm(r[0]))),add=sequenceExamples.filter(r=>!seen.has(norm(r[0])));
+   if(!add.length)return say('示例已在题库中');
+   if(first&&/^(?:序号|题号|编号)$/.test(norm(first[0])))return say('当前表格有编号列，请在新题库中使用拼写和排序示例');
+   raw.value=asText(rows.concat(add));if(!name.value)name.value='拼写与排序练习';raw.oninput();
+   raw.scrollTop=raw.scrollHeight;
+  }catch(e){say(e.message)}
+ };
  act.sample=()=>{raw.value+=(raw.value.trim()?'\n':'')+asText(examples);if(!name.value)name.value='示例挑战';parse()};
  act.clearRaw=()=>{raw.value='';imported=false;hideReview();raw.oninput()};
  act.readFile=()=>fileInput.click();
  function setLoading(active){
   loading=active;raw.readOnly=active;fileInput.disabled=active;if($('#batchPictures'))$('#batchPictures').disabled=active;
-  for(const action of ['readFile','clearRaw','sample','saveDeck'])
-   modal.querySelector('[data-do="'+action+'"]').disabled=active;
+  for(const action of ['readFile','clearRaw','sample','sequenceSample','saveDeck']){
+   const button=modal.querySelector('[data-do="'+action+'"]');if(button)button.disabled=active;
+  }
  }
  fileInput.onchange=()=>readTable(fileInput.files[0]);
  fileInput.addEventListener('bankfile',e=>readTable(e.detail));
  async function readTable(file){
   fileInput.value='';
   if(loading||!file)return;
+  if(!/\.(xlsx?|csv|tsv|txt)$/i.test(file.name))return say('请选择 Excel、CSV、TXT 或 TSV 题库文件');
   if(file.size>8*1024*1024)return say('文件超过 8 MB，请仅保留题目后重试');
   let current=[];
   try{if(raw.value.trim())current=prepareRows(parseText(raw.value),true,true).list}
@@ -422,6 +457,28 @@ function courseBanks(data){
  if(!list.some(d=>d.id===result.current))result.current=list[0]?.id||'';
  return result;
 }
+// A syntactically valid data URL can still contain a truncated picture. Decode
+// each distinct imported image once before the user confirms a replacement.
+async function checkLessonPictures(banks,heroes,active){
+ const checked=new Set();
+ async function verify(src,label){
+  if(checked.has(src))return;
+  const image=new Image();
+  try{
+   image.decoding='async';image.src=src;await image.decode();
+   checked.add(src);
+  }catch{throw Object.assign(Error('课件中的'+label+'无法读取，请检查原图后重新导出。'),{lesson:true})}
+  finally{image.removeAttribute('src')}
+ }
+ for(const bank of banks)for(const [name,data] of Object.entries(bank?.images||{})){
+  if(!active())return;
+  await verify(data,'题图「'+name+'」');
+ }
+ for(const h of heroes){
+  if(!active())return;
+  await verify(h.img,'英雄图片「'+h.name+'」');
+ }
+}
 function courseRoster(raw){
  if(!raw)return null;
  const labels=new Set(),classes=raw.classes.map(c=>{
@@ -441,10 +498,11 @@ function courseRules(r){
  const choices={
   finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
   draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],
-  illustrated:[true,false],turns:[true,false],bossLevel:[0,1,2]
+  illustrated:[true,false],turns:[true,false],bossLevel:[0,1,2],
+  relaySize:[0,3,5],relayHelp:[true,false],relayChest:[true,false]
  };
  for(const [key,values] of Object.entries(choices))if(values.includes(r[key]))rules[key]=r[key];
- for(const key of ['goal','singleGoal','bossGoal'])if(validGoal(r[key]))rules[key]=r[key];
+ for(const key of ['goal','singleGoal','bossGoal','bombGoal'])if(validGoal(r[key]))rules[key]=r[key];
  return rules;
 }
 async function loadCourse(e,drop){
@@ -461,6 +519,9 @@ async function loadCourse(e,drop){
   const rules=courseRules(r);
   const custom=(materialsOnly?[]:data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=materialsOnly?null:data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
+  const importedBanks=data.library?[...incoming.decks,...Object.values(incoming.unitChanges)]:[incoming.decks[0]];
+  await checkLessonPictures(importedBanks,custom,()=>input.isConnected);
+  if(!input.isConnected)return;
   const seats=partySetup(data.partyHeroes,custom);
   const portable=portableClasses?.status()||sourceData?.connected();
   const carry=roster&&portable?'<p class="note">导入后，学生姓名会随整个游戏文件夹一起复制。请勿公开分享。</p>':'';

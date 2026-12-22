@@ -6,16 +6,17 @@ function funModeSwitcherMarkup() {
     const freqText = cfg.intervalSec > 0 ? `每 ${cfg.intervalSec} 秒补给` : '仅开局抽';
     return `<div class="draftOptions chaosCfgQuick">${btn('editChaosCfg', icon('gear') + `配置异能（${activeCount} 种 · ${freqText}）`, 'selected')}</div>`;
   }
-  if (!['grid', 'gomoku', 'pairs'].includes(mode)) return '';
+  if (!['grid', 'gomoku', 'pairs', 'bomb'].includes(mode)) return '';
   return `<div class="draftOptions funModeTabs" aria-label="娱乐模式子玩法">
     ${btn('switchFunMode', '三子连线', mode === 'grid' ? 'selected' : '', 'grid', `aria-pressed="${mode === 'grid'}"`)}
     ${btn('switchFunMode', '五子棋', mode === 'gomoku' ? 'selected' : '', 'gomoku', `aria-pressed="${mode === 'gomoku'}"`)}
     ${btn('switchFunMode', '知识消消乐', mode === 'pairs' ? 'selected' : '', 'pairs', `aria-pressed="${mode === 'pairs'}"`)}
+    ${btn('switchFunMode', '击鼓传花', '', 'bomb')}
   </div>`;
 }
 
 act.switchFunMode = v => {
-  if (!['grid', 'gomoku', 'pairs'].includes(v) || mode === v) return;
+  if (!['grid', 'gomoku', 'pairs', 'bomb'].includes(v) || mode === v) return;
   mode = v;
   playCue('switch', v === 'pairs' ? 2 : v === 'gomoku' ? 1 : 0);
   home();

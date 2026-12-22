@@ -1,4 +1,4 @@
-// Native launcher for Windows 7 SP1 and cross-built Windows x64 packages.
+// Native launcher for Windows 7 SP1 and Windows x64 packages.
 // Both builds use only system libraries and relative paths.
 #ifdef _WIN64
 #define PLATFORM_TIP L"无法启动。请确认系统为 64 位 Windows 10 或 11，并完整解压游戏文件。"

@@ -36,22 +36,56 @@ function worksheetRows(api,content,roster=false){
   throw Error('单次导入最多 5000 行，请分批导入');
  return sheetValues(api,ws,{r:bounds.e.r,c:roster?Math.min(bounds.e.c,31):8});
 }
+// The preparation room merges visible worksheets. Keep the media from the
+// parser's existing ZIP pass, without copying large grids into the XML DOM.
+function preparationSheets(api,bytes,withArt){
+ const book=api.read(bytes,{type:'array',cellHTML:false,cellFormula:true,sheetStubs:true,sheetRows:5002,bookFiles:withArt});
+ const sheets=[];
+ for(const [index,label] of book.SheetNames.entries()){
+  if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
+  const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
+  const end=api.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
+  if(end.r>5000)throw Error('单张表最多 5000 道题');
+  sheets.push({index,label,rows:sheetValues(api,sheet,{r:end.r,c:Math.min(31,end.c)})});
+ }
+ const art=new Map(),files=book.files;
+ if(files&&Object.keys(files).some(k=>k.startsWith('xl/drawings/'))){
+  const decoder=new TextDecoder();
+  for(const [key,file] of Object.entries(files)){
+   if(!file?.content)continue;
+   if(/^xl\/worksheets\/[^/]+\.xml$/.test(key)){
+    const text=decoder.decode(file.content);
+    if(/<(?:[\w.-]+:)?drawing\b/.test(text))art.set(key,text.replace(/<(?:[\w.-]+:)?sheetData\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?sheetData\s*>/,''));
+   }else if(/^xl\/(?:workbook\.xml$|_rels\/workbook\.xml\.rels$|worksheets\/_rels\/|drawings\/|media\/)/.test(key))art.set(key,file.content);
+  }
+ }
+ return {sheets,art};
+}
 function workerRead(event){
- try{postMessage({rows:worksheetRows(XLSX,event.data.bytes,event.data.roster)})}
+ const {bytes,roster,preparation,withArt}=event.data;
+ try{postMessage({rows:preparation?preparationSheets(XLSX,bytes,withArt):worksheetRows(XLSX,bytes,roster)})}
  catch(e){postMessage({problem:e.message||'无法读取工作表'})}
 }
 const workbookFile=name=>/\.xlsx?$/i.test(name);
 // One short-lived parser per import. Send bytes as data, never as script source.
 // A failed file is not retried. Only worker startup failures use the main thread.
-async function importRows(file,signal,roster=false){
+async function importRows(file,signal,roster=false,preparation=false){
  const content=await file.arrayBuffer();
  if(signal.aborted)return;
  if(!workbookFile(file.name))return readLocalFile(file,content);
- const fallback=bytes=>worksheetRows(sheetAPI(),bytes,roster);
+ // SheetJS can interpret arbitrary bytes as a one-cell text sheet. Reject a
+ // renamed or damaged XLSX before it becomes a plausible one-student roster.
+ if(/\.xlsx$/i.test(file.name)){
+  const head=new Uint8Array(content,0,Math.min(4,content.byteLength));
+  if(content.byteLength<30||head[0]!==0x50||head[1]!==0x4b||head[2]!==3||head[3]!==4)
+   throw Error('无法识别 XLSX 工作簿，请在 Excel 中另存为未加密的 .xlsx 或 CSV 后重试');
+ }
+ const withArt=preparation&&/\.xlsx$/i.test(file.name);
+ const fallback=bytes=>preparation?preparationSheets(sheetAPI(),bytes,withArt):worksheetRows(sheetAPI(),bytes,roster);
  if(typeof Worker==='undefined')return fallback(content);
  let worker,url;
  try{
-  const code=[document.getElementById('sheet').textContent,'\n;',sheetValues.toString(),'\n',worksheetRows.toString(),'\nonmessage=',workerRead.toString(),';'];
+  const code=[document.getElementById('sheet').textContent,'\n;',sheetValues.toString(),'\n',worksheetRows.toString(),'\n',preparationSheets.toString(),'\nonmessage=',workerRead.toString(),';'];
   url=URL.createObjectURL(new Blob(code,{type:'text/javascript'}));
   worker=new Worker(url);
  }catch{return fallback(content)}
@@ -65,7 +99,7 @@ async function importRows(file,signal,roster=false){
    worker.onmessage=e=>resolve(e.data);
    worker.onerror=e=>{e.preventDefault();resolve(null)};
    worker.onmessageerror=cancel;
-   worker.postMessage({bytes:content,roster},[content]);
+   worker.postMessage({bytes:content,roster,preparation,withArt},[content]);
   });
   if(signal.aborted)return;
   if(!result)return fallback(await file.arrayBuffer());

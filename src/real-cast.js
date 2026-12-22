@@ -82,9 +82,10 @@ const realCast = (() => {
         if (rigCache.size <= limit) break;
       }
     }
-    entry.pending = loadSheet(String(model.sheet)).then(im => {
+    const mesh = limit === 12 ? workshopRig.prepareMesh(model) : null;
+    entry.pending = Promise.all([loadSheet(String(model.sheet)), mesh]).then(([im, buffers]) => {
       if (rigCache.get(h) !== entry) return;
-      entry.fig = workshopRig.equipSkin(model, im);
+      entry.fig = workshopRig.equipSkin(model, im, buffers);
     });
     return entry;
   }

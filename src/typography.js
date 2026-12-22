@@ -40,7 +40,7 @@ function toggleReading(board,open){
  }
 }
 function fitText(boards){
- const labels=[];
+ const labels=[],lanes=[];
  const shared=game?.mode==='rush'&&game.hasCenter;
  for(const root of boards){
   collapsedLayouts.delete(root);
@@ -50,6 +50,16 @@ function fitText(boards){
    continue;
   }
   root.classList.remove('reading');
+  lanes.push({root,tiles:root.querySelector('.sequenceInput')});
+ }
+ // Reset every lane before measuring. Switching one board to reading mode
+ // must not trigger another layout for each of the remaining players.
+ for(const lane of lanes){
+  const tiles=lane.tiles;
+  lane.read=tiles&&(tiles.querySelectorAll('.mixChoice').length>8||tiles.querySelector('.mixKeys').clientHeight<82);
+ }
+ for(const {root,read} of lanes){
+  if(read){root.classList.add('reading');continue}
   const targets=(shared||root.classList.contains('passage')?'':'.questionText,')+'.ans>span,.mixChoice';
   for(const el of root.querySelectorAll(targets)){
    if(el.style.fontSize)el.style.fontSize='';

@@ -16,7 +16,7 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
+const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
@@ -147,13 +147,17 @@ function setView(view,html){
  if(view==='cover'||view==='modes')updatePasswordLock();
  syncMix();sceneMotion(view,previous);
 }
+// Release panel-owned resources on both close and replacement.
+let disposePanel;
 function dismiss(){
+ disposePanel?.();disposePanel=null;
  if(modal.open)clearShow();
  clearTimeout(msgTimer);toast.classList.remove('show');document.body.appendChild(toast);
  if(modal.open){modal.close();if(screen==='dojo')theatre.resumeDemo()}
  modal.innerHTML='';exitModal=()=>{};ignoreClose=false;
 }
 function panel(title,body,foot='',opts={}){
+ disposePanel?.();disposePanel=opts.dispose;
  const oldTop=modal.open&&opts.keep?modal.querySelector('.body')?.scrollTop:0;
  document.body.appendChild(toast);
  modal.className=opts.size||'';exitModal=opts.close||dismiss;ignoreClose=!!opts.block;

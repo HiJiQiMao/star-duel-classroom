@@ -97,28 +97,28 @@ def cross_launcher(tmp, win7, toolchain):
     triple = 'i686' if win7 else 'x86_64'
     prefix = str(Path(toolchain).resolve() / (triple + '-w64-mingw32-'))
     entry = '_WinMainCRTStartup@0' if win7 else 'WinMainCRTStartup'
-    subsystem = '6.01' if win7 else '10.00'
     exe = tmp / LAUNCHER
     subprocess.run([prefix + 'windres', '-i', 'LauncherWin7.rc', '-O', 'coff', '-o', 'icon.o'], cwd=tmp, check=True)
     subprocess.run([prefix + 'clang', '-Os', '-Wall', '-Werror', '-nostdlib', '-mwindows',
-                    '-Wl,--entry,' + entry, '-Wl,--subsystem,windows:' + subsystem,
+                    '-Wl,--entry,' + entry, '-Wl,--subsystem,windows:6.01',
                     'LauncherWin7.c', 'icon.o', '-lkernel32', '-luser32', '-lshell32', '-lshlwapi',
                     '-o', str(exe)], cwd=tmp, check=True)
     return exe
 
 
-def win7_launcher(tmp):
+def msvc_launcher(tmp, win7):
+    vcvars_name, machine = ('vcvars32.bat', 'X86') if win7 else ('vcvars64.bat', 'X64')
     # Only the build machine needs MSVC and the Windows SDK. No .NET or VC runtime on the teacher's PC.
     vswhere = Path(os.environ.get('ProgramFiles(x86)', 'C:/Program Files (x86)')) / 'Microsoft Visual Studio/Installer/vswhere.exe'
     vcvars = subprocess.check_output([str(vswhere), '-utf8', '-latest', '-products', '*', '-requires',
                                      'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-find',
-                                     r'VC\Auxiliary\Build\vcvars32.bat'], encoding='utf-8').strip() if vswhere.is_file() else ''
+                                     rf'VC\Auxiliary\Build\{vcvars_name}'], encoding='utf-8').strip() if vswhere.is_file() else ''
     if not vcvars or not Path(vcvars).is_file():
-        raise SystemExit('Build win7 on Windows with Visual Studio C++ x86 Build Tools and the Windows SDK.')
+        raise SystemExit(f'Build on Windows with Visual Studio C++ {machine} Build Tools and the Windows SDK.')
     native_launcher_sources(tmp)
     subprocess.run(f'call "{vcvars}" >nul && rc.exe /nologo LauncherWin7.rc && '
                    'cl.exe /nologo /utf-8 /O1 /Zl /W4 /WX LauncherWin7.c LauncherWin7.res '
-                   '/link /NODEFAULTLIB /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS,6.01 /MACHINE:X86 '
+                   f'/link /NODEFAULTLIB /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS,6.01 /MACHINE:{machine} '
                    'kernel32.lib user32.lib shell32.lib shlwapi.lib', cwd=tmp, shell=True, check=True)
     return tmp / 'LauncherWin7.exe'
 
@@ -130,20 +130,13 @@ def launcher(tmp, win7):
     icon = tmp / 'StarDuel.ico'
     icon.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, width % 256, height % 256,
                                 0, 0, 1, 32, len(png), 22) + png)
-    # Prefer the tested .NET x64 launcher on Windows, even on a cross-build host.
-    csc = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    # The tiny no-CRT stub targets the same 6.01 subsystem on both architectures.
+    # A 10.00 stub can fail in the loader before it can even show PLATFORM_TIP.
+    # Electron still determines which Windows versions can run the game.
     toolchain = os.environ.get('LLVM_MINGW_BIN')
-    if toolchain and (win7 or not csc.is_file()):
+    if toolchain:
         return cross_launcher(tmp, win7, toolchain)
-    if win7:
-        return win7_launcher(tmp)
-    if not csc.is_file():
-        raise SystemExit('Build the Windows launcher with the .NET Framework 4 compiler on Windows.')
-    exe = tmp / LAUNCHER
-    subprocess.run([str(csc), '/nologo', '/codepage:65001', '/target:winexe', '/optimize+',
-                    '/platform:x64', '/reference:System.Windows.Forms.dll',
-                    '/win32icon:' + str(icon), '/out:' + str(exe), str(ROOT / 'desktop/Launcher.cs')], check=True)
-    return exe
+    return msvc_launcher(tmp, win7)
 
 
 def materials(bundle, workbench=False):

@@ -46,7 +46,7 @@ act.prepare=()=>{
 act.teacherSection=section=>openTeacher(section);
 function manageLink(section){
  return ['cover','modes'].includes(screen)||!deck().id?
-  btn('teacherSection',icon('book')+(section==='people'?'管理班级':'管理题库'),'sm subtle',section):'';
+  btn('teacherSection',icon('book')+(section==='people'?'导入与编辑名单':'管理题库'),'sm subtle',section):'';
 }
 
 // The picker only reads names, counts and IDs. Never traverse question
@@ -56,8 +56,9 @@ function library(){
  const all=decks();
  const search=all.length?'<label class="quickFind">'+icon('find')+'<input type="search" id="bankFind" autocomplete="off" placeholder="搜索题库名称或学科" aria-label="搜索题库"></label>':'';
  const none='<div class="classEmpty">'+icon('book')+'<h3>还没有题库</h3><p>请在教师工作台新建、导入或恢复内置题库。</p></div>';
- panel(icon('book')+'题库',bankStorageBanner()+search+(all.length?'<div class="quickBanks"></div>':none),
-  manageLink('banks')+'<i class="fill"></i>'+btn('close','返回'),{size:'pickBank'});
+ let scrollControl;
+ panel(icon('book')+'题库',bankStorageBanner()+search+(all.length?bankViewport('','quickBanks'):none),
+  manageLink('banks')+'<i class="fill"></i>'+btn('close','返回'),{size:'pickBank',dispose:()=>scrollControl?.dispose()});
  if(!all.length)return;
  const input=$('#bankFind'),box=$('.quickBanks');
  const rows=all.map(d=>({d,key:norm(d.name+' '+(d.tag||'')),custom:!baseDeck(d.id)}));
@@ -70,7 +71,10 @@ function library(){
     ${selected?icon('check'):icon('right')}</button>`
   }).join('')||'<p class="note">没有匹配的题库，请换个关键词。</p>';
  }
- input.oninput=render;render();
+ render();
+ const menu=box.parentElement;
+ scrollControl=bindBankScroll(menu);
+ input.oninput=()=>{render();menu.scrollTop=0;scrollControl.refresh()};
  box.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
 }
 act.pickBank=id=>{
@@ -89,7 +93,7 @@ act.classroomList=where=>{
  let chosen=(forDraw&&list.find(c=>c.id===S.roll?.classId))||list.find(c=>c.id===S.lastClass)||list[0];
  function dispose(){
   delete act.classRange;
-  for(const k of ['selectOne','chooseSample','resetPick','classUse','carryClasses'])delete act[k];
+  for(const k of ['selectOne','chooseSample','resetPick','classUse','classGroups','carryClasses'])delete act[k];
  }
  function cancel(){
   dispose();
@@ -99,13 +103,17 @@ act.classroomList=where=>{
  function show(){
   const warning=portableClasses?.status().warning;
   const status=warning?'<p class="note">'+esc(warning)+'</p>':'';
-  const options=list.map((c,i)=>`<option value="${i}" ${chosen===c?'selected':''}>${esc(c.label)} · ${c.people.length} 人</option>`).join('');
-  const roster=chosen?`<div class="classPicker"><select aria-label="切换班级" id="classChoice">${options}</select></div>
+  const groupButton=play.groupButton(id=>{
+   if(id)chosen=list.find(c=>c.id===id)||chosen;
+   show();
+  });
+  const roster=chosen?`<div class="classPicker"><select aria-label="切换班级" id="classChoice">${play.options()}</select>${groupButton}</div>
    ${seats?'<div class="spread"><b id="seatTarget"></b>'+btn('chooseSample','随机选人','sm')+btn('resetPick','清空','sm subtle')+'</div>':''}
    <div id="classStudents" class="classGrid">${chosen.people.map((name,i)=>seats?btn('selectOne',esc(name),'sm',i):'<span>'+esc(name)+'</span>').join('')}</div>
-   <p class="note" id="classHint">${where==='hall'?'选用后，点名会使用这个班级。已有队伍保持不变。':''}</p>`:
-   '<div class="classEmpty">'+icon('people')+'<h3>还没有班级</h3><p>在教师工作台的「班级名单」中导入表格或粘贴姓名。</p></div>';
-  panel(icon('people')+'选择班级',status+numberRangeRow(where,show)+roster,btn('close','返回','subtle')+manageLink('people')+
+   <p class="note" id="classHint">${where==='hall'?'「选用本班」切换点名名单。固定队以保存的分组为准。':''}</p>`:
+   '<div class="classEmpty">'+icon('people')+'<h3>还没有班级</h3><p>在教师工作台的「班级管理」中导入表格或粘贴姓名。</p></div>';
+  const range=numberRangeRow(where,show,chosen?'':groupButton);
+  panel(icon('people')+(groupButton?'班级管理':'选择班级'),status+(chosen?roster+range:range+roster),btn('close','返回','subtle')+manageLink('people')+
    '<i class="fill"></i>'+play.buttons(!!chosen),{size:'wide classPanel playClasses',close:cancel});
   if(!chosen)return;
   $('#classChoice').onchange=e=>{chosen=list[+e.target.value];picked.length=0;show()};

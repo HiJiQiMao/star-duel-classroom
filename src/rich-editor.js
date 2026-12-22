@@ -1,25 +1,82 @@
-const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图'];
+const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图','单词拼写'];
 function typeName(raw,fail){
  if(!raw)return '';
- const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空题':'数字填空','填空':'数字填空','多选':'多选题','排序':'排序题','截图题':'整题截图'})[raw]||raw;
+ const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空题':'数字填空','填空':'数字填空','多选':'多选题','排序':'排序题','拼写':'单词拼写','拼写题':'单词拼写','单词拼写题':'单词拼写','截图题':'整题截图'})[raw]||raw;
  if(!questionKinds.includes(name))fail('的题型不认识，请按混合模板填写');
  return name==='单选题'?'':name;
 }
 const imageName=s=>s.length<=120&&!/[\\/:*?"<>|]/.test(s)&&/\.(?:png|webp|jpe?g)$/i.test(s);
+// Keep a bounded cache of verified, immutable data strings. A changed image with
+// the same filename always goes through validation, including imported lessons.
+const verifiedArt=new Set();let verifiedBytes=0;
+function validPicture(data){
+ if(typeof data!=='string'||data.length>4194304)return false;
+ if(verifiedArt.has(data))return true;
+ if(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))return false;
+ while(verifiedArt.size>=128||verifiedBytes+data.length>16*1024*1024){
+  const first=verifiedArt.values().next().value;verifiedBytes-=first.length;verifiedArt.delete(first);
+ }
+ verifiedArt.add(data);verifiedBytes+=data.length;return true;
+}
 function attachImages(d,source){
  const images=Object.create(null);let bytes=0;
  for(const row of d.list){
   const name=row[7];if(!name||images[name])continue;
   const data=source?.[name];
-  if(!imageName(name)||typeof data!=='string'||data.length>4194304||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))throw Error('缺少或无法读取「'+name+'」，请点击批量配图');
+  if(!imageName(name)||!validPicture(data))throw Error('缺少或无法读取「'+name+'」，请点击批量配图');
   if((bytes+=data.length)>48*1024*1024)throw Error('题图过多，请分成多个题库');
   images[name]=data;
  }
  if(bytes)d.images=images;else delete d.images;
  return d;
 }
+// Some drag sources omit the MIME type. The browser still decodes the actual bytes.
+const pictureFile=f=>!!f&&(/^image\//i.test(f.type)||!f.type&&/\.(?:png|webp|jpe?g)$/i.test(f.name));
+// Decode and resize off the UI thread. Only one idle worker can be cached.
+// Concurrent calls never share a message handler or a pending conversion.
+async function convertPicture(event){
+ let bitmap;
+ try{
+  bitmap=await createImageBitmap(event.data);
+  const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
+  const canvas=new OffscreenCanvas(Math.max(1,Math.round(bitmap.width*scale)),Math.max(1,Math.round(bitmap.height*scale)));
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();bitmap=null;
+  const blob=await canvas.convertToBlob({type:'image/webp',quality:.93});
+  if(blob.size>3100000){postMessage({large:true});return}
+  postMessage({data:new FileReaderSync().readAsDataURL(blob)});
+ }catch{postMessage(null)}finally{bitmap?.close()}
+}
+let idlePictureWorker,pictureExpiry;
+async function pictureInBackground(file){
+ if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined')return;
+ let worker=idlePictureWorker,url,timer;
+ idlePictureWorker=null;clearTimeout(pictureExpiry);
+ try{
+  if(!worker){
+   url=URL.createObjectURL(new Blob(['onmessage=',convertPicture.toString()],{type:'text/javascript'}));
+   worker=new Worker(url);
+  }
+  const result=await new Promise(resolve=>{
+   worker.onmessage=e=>resolve(e.data);
+   worker.onerror=e=>{e.preventDefault();resolve(null)};
+   worker.onmessageerror=()=>resolve(null);
+   timer=setTimeout(()=>resolve(null),30000);worker.postMessage(file);
+  });
+  if(result&&!idlePictureWorker){
+   worker.onmessage=worker.onmessageerror=worker.onerror=null;
+   idlePictureWorker=worker;worker=null;
+   pictureExpiry=setTimeout(()=>{idlePictureWorker.terminate();idlePictureWorker=null},1000);
+  }
+  return result;
+ }catch{return null}finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
+}
 async function importPicture(file){
- if(!/^image\/(png|webp|jpeg)$/.test(file.type)||file.size>16*1024*1024)throw Error('请用不超过 16 MB 的 PNG、JPG 或 WebP 图片');
+ if(!(file.type?/^image\/(png|webp|jpeg)$/i.test(file.type):pictureFile(file))||file.size>16*1024*1024)throw Error('请用不超过 16 MB 的 PNG、JPG 或 WebP 图片');
+ const result=await pictureInBackground(file);
+ if(result?.large)throw Error('图片过大，请先裁去空白');
+ if(result?.data)return result.data;
  const url=URL.createObjectURL(file),img=new Image();
  try{
   img.src=url;await img.decode();
@@ -38,7 +95,7 @@ async function importPicture(file){
  finally{URL.revokeObjectURL(url)}
 }
 const pictureAccept='image/jpeg,image/png,image/webp';
-const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','按正确顺序用顿号分开 2 至 4 项，系统打乱。','上传含题干和选项的截图，答案填 A、B、C 或 D。'];
+const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。'];
 function kindOptions(kind=''){
  return questionKinds.map((x,i)=>`<option ${kind===x?'selected':''} value="${i?x:''}">${x}</option>`).join('');
 }
@@ -69,19 +126,19 @@ function wireRich(fields,images,initial,saveButton){
  remove.onclick=()=>{pic='';refresh()};
  async function load(file){
   if(!file||working)return;
-  working=true;saveButton.disabled=true;
+  working=true;saveButton.disabled=true;$('#kindHelp').textContent='正在处理题图…';
   try{
    const data=await importPicture(file);if(!picker.isConnected)return;
    const filename=clean(file.name);
    pic=imageName(filename)&&!images[filename]?filename:'题图-'+uid()+'.webp';
    images[pic]=data;refresh();
   }catch(e){if(picker.isConnected)say(e.message)}
-  finally{working=false;saveButton.disabled=false}
+  finally{working=false;saveButton.disabled=false;if(picker.isConnected)$('#kindHelp').textContent=typeHelp[kind.selectedIndex]+'　可粘贴截图'}
  }
  picker.onchange=()=>{load(picker.files[0]);picker.value=''};
  picker.closest('.body').addEventListener('paste',e=>{
   if(/[\t\n\r]/.test(e.clipboardData?.getData('text/plain')||''))return;
-  const f=e.clipboardData?.files[0];if(!f?.type.startsWith('image/'))return;
+  const f=e.clipboardData?.files[0];if(!pictureFile(f))return;
   e.preventDefault();load(f);
  });
  refresh();
@@ -96,7 +153,7 @@ function wireCreator(raw,images,onChange,setLoading){
  const batch=$('#batchPictures'),add=$('#appendRow'),fields=$$('.quickInput');
  const info=wireRich(fields,images,'',add);
  raw.closest('.body').addEventListener('paste',e=>{
-  if(e.defaultPrevented&&e.clipboardData?.files[0]?.type.startsWith('image/'))$('.rowMaker').open=true;
+  if(e.defaultPrevented&&pictureFile(e.clipboardData?.files[0]))$('.rowMaker').open=true;
  });
  add.onclick=()=>{
   if(raw.readOnly)return;

@@ -14,11 +14,23 @@ body:has(.pageSwitch){cursor:progress}
 .quickFind{display:flex;align-items:center;gap:10px;padding:0 13px;margin-bottom:14px;background:#091429;border:1px solid #475d83;border-radius:10px;color:#afc1e4}
 .quickFind:focus-within{border-color:#e4c58f}
 #modal.pickBank .quickFind input{background:transparent;border:0;box-shadow:none;outline:none;color:#fff;padding:10px 0;min-width:0;flex:1}
+.pickBank .body{display:flex;flex-direction:column;min-height:0}
+.pickBank .quickFind{flex:none}
+.pickBank .bankViewport{flex:0 1 auto;min-height:70px}
 .quickBanks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .quickBanks .pickBankRow{display:flex;text-align:left;gap:12px;border:1px solid #809fe13d;border-radius:12px;padding:14px;background:#20345777;color:#dce8ff;white-space:normal;align-items:center}
 .pickBankRow>span{flex:1;min-width:0;overflow-wrap:anywhere}.pickBankRow strong{font-size:16px;display:block}.pickBankRow small{display:block;font-size:13px;color:#afc2e6;margin-top:5px}
 .quickBanks .pickBankRow[aria-pressed=true]{border-color:#ecc587;background:#67523445;color:#ffe0aa}
 .pickBankRow:hover{filter:brightness(1.25)}.playClasses .dialogFoot{flex-wrap:wrap}
 #modal.playClasses #classChoice{max-width:100%;width:100%}
+.playClasses #classHint:not(:empty){margin-bottom:12px}
 @media(max-width:1040px){.coverCommands .prepEntry span{display:none}.coverCommands .prepEntry{padding-inline:.7em}.dock .rosterEntry b{max-width:7em}}
 @media(max-width:600px){.quickBanks{grid-template-columns:1fr}}
+@media(orientation:landscape){
+ .hall .dock.hallDock{grid-template-columns:1.12fr .88fr repeat(3,1fr)}
+}
+@media(orientation:portrait){
+ .hall .dock.hallDock{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .hall .dock.hallDock>button{grid-column:span 2}
+ .hall .dock.hallDock>button:nth-child(n+4){grid-column:span 3}
+}

@@ -97,7 +97,8 @@ dialog::backdrop{background:#050b1ebb}
 #slot,.zone,.refIntro{display:flex;border-radius:10px;background:#132644;border:1px dashed #6688bb;padding:15px;align-items:center;gap:13px;font-size:14px;overflow-wrap:anywhere}
 #slot img,.refIntro img{width:106px;height:68px;object-fit:contain}#slot small{display:block}.zone{padding:25px 14px;flex-direction:column;gap:8px;color:#ffe09d;white-space:normal}.zone svg{width:30px;height:30px}
 #error{color:#ffab91;font-size:14px}#error:empty{display:none}
-.bankTools{justify-content:space-between}.menuopts,.bankList{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.bankTools{justify-content:space-between}.menuopts,.bankList,.bankItems{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+.dbody .bankViewport{flex:0 1 auto;min-height:100px}
 .bankRow,.menuitem{justify-content:start;text-align:left;padding:12px 14px;font-size:15px;border:1px solid var(--stroke);background:#172945;border-radius:9px}
 .bankRow .svg{width:17px;color:var(--gold)}.bankRow.chosen{border-color:#ffcf8299;background:#e0b56e16;color:var(--gold)}
 #zoom{border-color:#a7bee658;width:fit-content;max-width:95vw;max-height:96vh}#zoom::backdrop{background:#040916ed}#zoom>img{display:block;object-fit:contain;max-width:94vw;min-width:min(460px,90vw);max-height:calc(94dvh - 130px);background:#05122b}
@@ -169,6 +170,16 @@ dialog::backdrop{background:#050b1ebb}
 }
 
 
+.choices.spellChoices{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:9px}
+.spellChoices .choice{justify-content:center;position:relative;padding-inline:4px}
+.spellChoices .choice.right svg{position:absolute;right:4px;top:5px;width:17px;height:17px}
+.spellChoices .choice span{text-align:center;font:700 26px 'Segoe UI',sans-serif}
+.spellChoices .choice b{position:absolute;left:3px;top:3px;min-width:19px;height:19px;font-size:12px}
+.choices .choice b:empty{display:none}
+.present .inline{flex-wrap:wrap;gap:8px}
+.present .inline .orderStatus{display:flex;flex:1 1 300px;align-items:center;gap:10px;min-width:0}
+.present .inline .orderCount{flex:none;color:#c4e6ff;background:#142f4b;border:1px solid #477093;border-radius:8px;padding:.3em .65em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.present .inline>span,.present .inline output{min-width:0;flex:1 1 210px;overflow-wrap:anywhere;max-height:5em;overflow:auto;color:var(--mint);line-height:1.5}
 #pickGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #pickGrid button{display:flex;flex-direction:column;gap:5px;overflow:hidden;width:100%;border:1px solid #50668d;padding:8px}
 #pickGrid button:hover{border-color:var(--gold)}#pickGrid img{width:100%;height:92px;object-fit:contain;background:#0f1a31;border-radius:5px}

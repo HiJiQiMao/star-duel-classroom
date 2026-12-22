@@ -2,7 +2,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const code = ['mode-info','report','leaderboard','draw','relay'].map(name =>
+const code = ['mode-info','report','leaderboard','draw','boss-lobby','relay'].map(name =>
   fs.readFileSync(path.join(__dirname,'../src',name+'.js'),'utf8')).join('\n');
 const json = value => JSON.parse(JSON.stringify(value));
 const side = (name,score) => ({name,score,log:[{right:score>0}],hits:Number(score>0)});
@@ -14,7 +14,11 @@ function setup(points) {
     {id:'g2',name:'蓝组',members:['丙','丁'],played:[]}
   ]};
   const act = {}, ui = {saves:0,nodes:{}};
-  const $ = key => ui.nodes[key] ??= {};
+  const $ = key => {
+    if(key==='#lbJump'&&!ui.body?.includes('id="lbJump"'))return null;
+    return ui.nodes[key] ??= {options:Array.from({length: key==='#lbJump'?201:0},()=>({})),
+      closest:()=>({scrollIntoView(){}}),focus:()=>{ui.focus=key}};
+  };
   function panel(title,body,foot,opts) {
     ui.body=body;
     ui.nodes={};
@@ -33,13 +37,13 @@ function setup(points) {
     el.oninput();
   }
   // dismiss removes a dialog. Only a user closing it invokes the close callback.
-  const env = {S,act,panel,$,$$,screen:'modes',dismiss:()=>{ui.body='';ui.close=null},
+  const env = {S,act,panel,$,$$,home:()=>{},idxList:n=>Array.from({length:n},(_,i)=>i),screen:'modes',dismiss:()=>{ui.body='';ui.close=null},
     btn:()=>'',icon:()=>'',esc:String,clean:v=>String(v??'').trim(),norm:v=>String(v??'').trim().normalize('NFKC').toLowerCase(),shuffle:a=>[...a],
     save:()=>{ui.saves++;return !ui.full},say:text=>{ui.message=text},
     confirmBox:(title,body,label,yes,no)=>{ui.yes=yes;ui.no=no}
   };
   const api = vm.runInNewContext(code + '\nensureClassroomMeta();' +
-    '({prepareStandings,recordLeaderboard,sortedEntries,winRateText,addStudentPoint,initRelay,relayObjective})',env);
+    '({prepareStandings,recordLeaderboard,sortedEntries,winRateText,addStudentPoint,initRelay,relayObjective,openClassGroups})',env);
   return {...api,S,act,ui,input,$};
 }
 
@@ -379,4 +383,151 @@ test('Individual results in dual modes only affect the student leaderboard',()=>
   assert.equal(a.S.points.students[key].wins,6);
   assert.equal(a.S.points.groups[key],undefined);
   assert.equal(a.S.points.groups.小李,undefined);
+});
+
+function sampleClass(a,n,id='a'){
+  const cls={id,label:'测试班'+id,people:Array.from({length:n},(_,i)=>'同学'+(i+1))};
+  a.S.classes=[...(a.S.classes||[]),cls];
+  return cls;
+}
+function enterCount(a,n){
+  const input=a.$('#lbCount');
+  input.value=String(n);input.oninput();
+}
+test('Class management keeps its own return target on cancel, save and retry',()=>{
+  const a=setup(),first=sampleClass(a,45),second=sampleClass(a,49,'b');
+  const returned=[],back=id=>returned.push(id),original=json(a.S.groups);
+  a.openClassGroups(first,back);
+  a.act.lbSplitN('9');a.ui.close();
+  assert.deepEqual(returned,[undefined]);
+  assert.deepEqual(json(a.S.groups),original);
+  a.openClassGroups(first,back);
+  a.$('#lbClassPick').value='1';a.act.lbImportClass();
+  a.ui.full=true;a.act.lbSaveGroups();
+  assert.equal(returned.length,1);
+  assert.deepEqual(json(a.S.groups),original);
+  a.ui.full=false;a.act.lbSaveGroups();
+  assert.deepEqual(returned,[undefined,second.id]);
+  assert.equal(a.S.groups[0].classId,second.id);
+  a.act.manageGroups();a.ui.close();
+  assert.equal(returned.length,2);
+});
+
+test('Without an imported class, preview present numbers and keep the last custom teams',()=>{
+  const a=setup();a.S.groups=undefined;
+  a.S.numberRange={first:1,last:11,absent:'1-2'};
+  a.openClassGroups();a.act.lbSplitN('3');a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups.map(g=>g.members.length)),[3,3,3]);
+  assert.ok(!a.S.groups.flatMap(g=>g.members).includes('2 号'));
+  const saved=json(a.S.groups);
+  a.S.numberRange={first:1,last:40,absent:''};
+  a.openClassGroups();a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups),saved);
+});
+
+test('A single-person class gets a roster message and leaves existing teams alone',()=>{
+  const a=setup(),only=sampleClass(a,1),before=json(a.S.groups);
+  assert.equal(a.openClassGroups(only),false);
+  assert.match(a.ui.message,/至少需要 2 人/);
+  assert.deepEqual(json(a.S.groups),before);
+});
+
+test('Nine groups from 45 students and 12 from 49 stay separate across classes',()=>{
+  const a=setup(),one=sampleClass(a,45),two=sampleClass(a,49,'b');
+  a.openClassGroups(one);a.act.lbSplitN('9');
+  assert.match(a.$('#lbCountHint').textContent,/45 人分 9 组 · 每组 5 人/);
+  a.input('gname',8,'九班先锋');a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups.map(g=>g.members.length)),Array(9).fill(5));
+  const before=json(a.S.groups);
+  a.openClassGroups(two);enterCount(a,'１２');
+  assert.match(a.$('#lbCountHint').textContent,/1 组 5 人，11 组各 4 人/);
+  a.act.lbSaveGroups();assert.match(a.ui.message,/尚未应用/);
+  assert.deepEqual(json(a.S.groups),before);
+  a.act.lbSplitN();a.act.lbSaveGroups();
+  assert.equal(a.S.groups.length,12);
+  assert.deepEqual(json(a.S.groups.flatMap(g=>g.members)).sort(),two.people.slice().sort());
+  a.openClassGroups(one);a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups),before);
+});
+
+test('Invalid counts and small rosters cannot silently change an existing grouping',()=>{
+  const a=setup();a.act.manageGroups();const before=json(a.S);
+  for(const bad of ['','1','0','-4','2.5','1e2','201','99'.repeat(100)]){
+    enterCount(a,bad);a.act.lbSplitN();a.act.lbSaveGroups();
+    assert.match(a.ui.message,/整数/);assert.equal(a.ui.gmems.length,2);
+  }
+  enterCount(a,9);a.act.lbSplitN();assert.match(a.ui.message,/最多分 4 组/);
+  assert.deepEqual(json(a.S),before);assert.equal(a.ui.saves,0);
+  a.ui.close();a.openClassGroups(sampleClass(a,3));
+  assert.equal(a.ui.gmems.length,3);enterCount(a,4);a.act.lbExpand();
+  assert.equal(a.ui.gmems.length,3);assert.match(a.ui.message,/最多分 3 组/);
+  for(let i=0;i<3;i++)a.input('gmems',i,'');
+  a.act.lbSplitN('2');assert.match(a.ui.message,/至少输入/);
+});
+
+test('Expand a saved lineup without erasing existing turns, and focus bad entries before saving',()=>{
+  const a=setup();a.act.manageGroups();enterCount(a,3);a.act.lbExpand();
+  a.act.lbSaveGroups();assert.match(a.ui.message,/还没有成员/);assert.equal(a.ui.focus,'[data-gmems="2"]');
+  a.input('gmems',2,'乙');a.act.lbSaveGroups();assert.match(a.ui.message,/重复出现/);
+  a.input('gmems',0,'甲');a.ui.full=true;a.act.lbSaveGroups();
+  assert.equal(a.S.groups.length,2);assert.match(a.ui.message,/未保存/);
+  a.ui.full=false;a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups.map(g=>g.members)),[['甲'],['丙','丁'],['乙']]);
+  assert.deepEqual(json(a.S.groups[0].played),['甲']);
+  a.openClassGroups(sampleClass(a,20));a.input('gmems',0,'名单外同学');a.act.lbSaveGroups();
+  assert.match(a.ui.message,/不在本班/);assert.equal(a.S.groups.length,3);
+});
+
+test('A large split can select the last group, then shrink with two distinct valid relay sides',()=>{
+  const a=setup(),cls=sampleClass(a,200);
+  a.openClassGroups(cls);enterCount(a,200);a.act.lbSplitN();a.act.lbSaveGroups();
+  assert.equal(a.S.groups.length,200);
+  assert.deepEqual(json(a.S.groups.flatMap(g=>g.members)).sort(),cls.people.slice().sort());
+  a.S.rules.relayLeft='g200';a.S.rules.relayRight='g199';
+  const game={};a.initRelay(game);
+  assert.deepEqual(json(game.relay.teams.map(t=>t.runners[0].name)),[a.S.groups[199].members[0],a.S.groups[198].members[0]]);
+  a.act.manageGroups();a.act.lbSplitN('7');a.act.lbSaveGroups();
+  assert.deepEqual([a.S.rules.relayLeft,a.S.rules.relayRight],['g1','g2']);
+  assert.deepEqual(json(a.S.groups.map(g=>g.members.length)),[29,29,29,29,28,28,28]);
+});
+
+test('Pasted names and non-absent numbers use the requested count and reject duplicates',()=>{
+  const a=setup();a.act.manageGroups();enterCount(a,9);a.act.lbPasteSplit();
+  assert.equal(a.$('#lbCount').value,'9');
+  a.$('#lbPasteArea').value='甲、乙、甲';enterCount(a,2);a.act.lbDoPaste();assert.match(a.ui.message,/重名/);
+  a.$('#lbPasteArea').value=Array.from({length:25},(_,i)=>'学生'+i).join('、');
+  enterCount(a,5);a.act.lbDoPaste();a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups.map(g=>g.members.length)),[5,5,5,5,5]);
+  a.S.numberRange={first:1,last:40,absent:'1-4'};
+  a.act.manageGroups();enterCount(a,9);a.act.lbNumbers();a.act.lbSaveGroups();
+  assert.deepEqual(json(a.S.groups.map(g=>g.members.length)),Array(9).fill(4));
+  assert.ok(!a.S.groups.flatMap(g=>g.members).includes('1 号'));
+});
+
+test('Relay random draw excludes fully absent teams, and keeps selections with fewer than two eligible teams',()=>{
+  const a=setup(),cls=sampleClass(a,12);a.openClassGroups(cls);a.act.lbSplitN('12');a.act.lbSaveGroups();
+  cls.progress={absent:a.S.groups.slice(0,10).flatMap(g=>g.members).join('、')};
+  a.act.randomRelayPair();assert.deepEqual([a.S.rules.relayLeft,a.S.rules.relayRight],['g11','g12']);
+  const saves=a.ui.saves;
+  cls.progress.absent+='、'+a.S.groups[10].members[0];a.act.randomRelayPair();
+  assert.match(a.ui.message,/不足两队/);assert.equal(a.ui.saves,saves);
+  assert.equal(a.S.groups.length,12);
+});
+
+test('Fixed teams and relay honor changed number attendance, keeping the original team and turn order',()=>{
+  const a=setup();
+  a.S.numberRange={first:1,last:6,absent:''};
+  a.act.manageGroups();enterCount(a,2);a.act.lbNumbers();a.act.lbSaveGroups();
+  const [left,right]=a.S.groups;
+  const saved=json(a.S.groups);
+  a.S.numberRange={first:1,last:6,absent:'1,2'};
+  const game={};a.initRelay(game);
+  assert.deepEqual(json(game.relay.teams.map(t=>t.runners.map(x=>x.name))),[['3 号','5 号'],['4 号','6 号']]);
+  a.S.numberRange={first:1,last:6,absent:'1,3,5'};
+  a.act.randomRelayPair();
+  assert.match(a.ui.message,/两队|队伍|两组|足够/);
+  a.S.numberRange={first:1,last:6,absent:''};
+  const next={};a.initRelay(next);
+  assert.deepEqual(json(next.relay.teams.map(t=>t.runners.map(x=>x.name))),[json(left.members),json(right.members)]);
+  assert.deepEqual(json(a.S.groups),saved);
 });

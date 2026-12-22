@@ -250,3 +250,11 @@ test('Copied picture banks open offline with both questions and one embedded ima
  const reader=openBanks(b);reader.load();assert.equal(reader.save(JSON.stringify(invalid)).status,'invalid');
  assert.equal(fs.readFileSync(path.join(b,file),'utf8'),bytes);
 });
+
+test('Portable bank carries spelling and sixteen long repeated sort tiles',t=>{
+ const dir=directory(t),s=state(),d=s.decks[0];
+ d.list=[['医生','doctor','x','','','','单词拼写',''],['大排序',Array.from({length:16},(_,i)=>String(i%9).repeat(500)).join('、'),'','','','','排序题','']];
+ const svc=attach(openBanks(dir),s);assert.equal(svc.status().warning,'');
+ const fresh=state();attach(openBanks(dir),fresh);
+ assert.deepEqual(JSON.parse(JSON.stringify(fresh.decks[0])),d);
+});

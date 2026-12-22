@@ -22,7 +22,7 @@ const partyCount=(r=S.rules)=>Number.isInteger(r.partySize)?clamp(r.partySize,3,
 const seatCount=(r=S.rules,id=mode)=>id==='randomOne'?1:id==='pairs'?(Number.isInteger(r.pairSize)?clamp(r.pairSize,1,4):2):partyCount(r);
 const maxGoal=5000;
 const validGoal=n=>Number.isInteger(n)&&n>=1&&n<=maxGoal;
-const goalKey=id=>id==='boss'?'bossGoal':id==='randomOne'?'singleGoal':'goal';
+const goalKey=id=>id==='bomb'?'bombGoal':id==='boss'?'bossGoal':id==='randomOne'?'singleGoal':'goal';
 const goalMinimum=id=>id==='pairs'?2:1;
 function requestedGoal(r,id){
  const key=goalKey(id);
@@ -30,7 +30,7 @@ function requestedGoal(r,id){
 }
 function capacity(d,r,id){
  if(id==='pairs')return pairPool(d).length;
- const seats=id==='rush'||id==='randomOne'||id==='boss'?1:id==='multi'?partyCount(r):2;
+ const seats=id==='rush'||id==='randomOne'||id==='boss'||id==='bomb'?1:id==='multi'?partyCount(r):2;
  return Math.floor(d.list.length/seats);
 }
 function questionCount(d=deck(),r=S.rules,id=mode){
@@ -81,7 +81,7 @@ function otherAnswers(rows,answer){
  return out;
 }
 function drawQuestions(d,goal,id='classic',size=partyCount()){
- const count=id==='randomOne'||id==='boss'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
+ const count=id==='randomOne'||id==='boss'||id==='bomb'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
  const packs=groupRows(d).map(({tag,list})=>({tag,list,used:0}));
  function make(row,tag,list){
   const [prompt,answer,b,c,e,note]=row;

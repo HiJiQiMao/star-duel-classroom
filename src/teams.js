@@ -31,7 +31,14 @@ act.shuffleTeams=()=>spreadTeams(rosters.flatMap(t=>t.members),rosters[0].classI
 act.saveTeams=()=>{
  const teams=rosters.map((t,i)=>({hero:t.hero,classId:t.classId,name:clean(t.name)||defaults(i).name,members:t.members.map(m=>({...m,name:clean(m.name)}))}));
  if(teams[0].name===teams[1].name)return say('请为两支队伍设置不同的名字');
- S.useGroups=false;duelPlayers=null;matchTeams=null;S.teams=teams;S.rules.turns=$('#teamTurns').checked;save();
+ const previous={teams:S.teams,useGroups:S.useGroups,turns:S.rules.turns};
+ S.useGroups=false;S.teams=teams;S.rules.turns=$('#teamTurns').checked;
+ if(!save(true)){
+  S.teams=previous.teams;S.rules.turns=previous.turns;
+  if(previous.useGroups===undefined)delete S.useGroups;else S.useGroups=previous.useGroups;
+  return say('阵容未保存，已保留编辑内容。请检查本机存储空间后重试。',4800);
+ }
+ duelPlayers=null;matchTeams=null;
  if(quickTeams){quickTeams=false;renderLaunch();say('已更新两队阵容');return}
  refreshSetup();
 };

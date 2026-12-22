@@ -51,6 +51,7 @@ function syncMix(){
  if(!ac||!musicBus)return;
  const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
  const rallySpeaking=!readingAloud&&rally.speaking();
+ if(game?.bomb&&(!S.sound||hidden||readingAloud||game.state==='paused'))flowerAudio.stop();
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
  effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.22:rallySpeaking?.54:.82):0,now,.012);
  voiceBus.gain.setTargetAtTime(S.sound&&!hidden&&rallySpeaking?1:0,now,.006);
@@ -80,7 +81,8 @@ function syncMix(){
   channel.gain.setTargetAtTime(track===musicTracks[1]?.78:1,now,.058);
   source.connect(channel);channel.connect(musicBus);source.start(now,track.position);startTime=now;
  }
- musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rallySpeaking):0,now,!active?.009:(readingAloud||rallySpeaking)?.026:.15);
+ const backing=game?.bomb&&S.sound ? .38 : 1;
+ musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rallySpeaking)*backing:0,now,!active?.009:(readingAloud||rallySpeaking)?.026:.15);
  document.body.classList.toggle('hasMusic',!!source&&ac.state==='running');
 }
 function beginAudio(){

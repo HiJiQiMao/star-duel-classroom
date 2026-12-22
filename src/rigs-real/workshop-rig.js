@@ -813,6 +813,60 @@ function binding(g){
  return out
  }
 }
+// Use the same arithmetic and typed arrays for synchronous and background builds.
+function buildMesh(g){
+ const bind=binding(g);
+ const steps=(g.h===20||g.h===1||g.h===19||g.h===27)?155:100;
+ const columns=Math.ceil((shapeBoundary(g.right,0)-shapeBoundary(g.left,0))*steps/500);
+ const pts=new Float32Array((steps+1)*(columns+1)*10),tris=new Uint16Array(steps*columns*6);
+ let vertex=0,tri=0;
+ for(let r=0;r<=steps;r++){
+ const y=r*500/steps,l=shapeBoundary(g.left,y),right=shapeBoundary(g.right,y);
+ for(let i=0;i<=columns;i++){
+ const x=l+(right-l)*i/columns;pts[vertex++]=x;pts[vertex++]=y;
+ pts.set(bind(x,y),vertex);vertex+=8;
+ if(i&&r){const a=r*(columns+1)+i,b=a-columns-1;
+ tris[tri++]=b-1;tris[tri++]=b;tris[tri++]=a;tris[tri++]=a;tris[tri++]=a-1;tris[tri++]=b-1}
+ }}
+ return {pts,tris};
+}
+// A single short-lived worker serves simultaneous players. Only the vertex
+// and index buffers cross threads. Texture upload stays with the WebGL context.
+let meshWorker,meshTimer,meshId=0;
+const meshJobs=new Map();
+function stopMeshWorker(){
+ clearTimeout(meshTimer);meshWorker?.terminate();meshWorker=null;
+ for(const resolve of meshJobs.values())resolve(null);
+ meshJobs.clear();
+}
+function prepareMesh(model){
+ if(typeof Worker==='undefined')return null;
+ let url;
+ try{
+  if(!meshWorker){
+   const source=[`const keys=${JSON.stringify(keys)},clamp=${clamp},smooth=${smooth},ease=${ease};`,
+    shapeBoundary,distanceSquared,signed,binding,buildMesh,
+    `onmessage=({data:{id,model}})=>{
+     const mesh=buildMesh(model);
+     postMessage({id,mesh},[mesh.pts.buffer,mesh.tris.buffer]);
+    }`].join('\n');
+   url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   const w=meshWorker=new Worker(url);
+   w.onerror=e=>{e.preventDefault();if(meshWorker===w)stopMeshWorker()};
+   w.onmessageerror=()=>{if(meshWorker===w)stopMeshWorker()};
+   w.onmessage=({data:{id,mesh}})=>{
+    if(meshWorker!==w)return;
+    meshJobs.get(id)?.(mesh);meshJobs.delete(id);
+    if(!meshJobs.size){clearTimeout(meshTimer);meshTimer=setTimeout(stopMeshWorker,1000)}
+   };
+  }
+  clearTimeout(meshTimer);meshTimer=setTimeout(stopMeshWorker,15000);
+  const id=++meshId;
+  meshWorker.postMessage({id,model});
+  return new Promise(resolve=>meshJobs.set(id,resolve));
+ }catch{stopMeshWorker();return null}
+ finally{if(url)URL.revokeObjectURL(url)}
+}
 function createGpu(){
  if(typeof document==="undefined"||typeof document.createElement!=="function")return null;const layer=bitmap(8,8);let gl=layer.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
  if(!gl)return null;
@@ -844,20 +898,8 @@ function createGpu(){
  let lost=false;
  layer.addEventListener?.('webglcontextlost',()=>{lost=true});
  function valid(){if(!lost&&gl.isContextLost())lost=true;return !lost}
- const atlasCache=new WeakMap();function equip(g,img){
- const bind=binding(g);
- const steps=(g.h===20||g.h===1||g.h===19||g.h===27)?155:100;
- const columns=Math.ceil((shapeBoundary(g.right,0)-shapeBoundary(g.left,0))*steps/500);
- const pts=new Float32Array((steps+1)*(columns+1)*10),tris=new Uint16Array(steps*columns*6);
- let vertex=0,tri=0;
- for(let r=0;r<=steps;r++){
- const y=r*500/steps,l=shapeBoundary(g.left,y),right=shapeBoundary(g.right,y);
- for(let i=0;i<=columns;i++){
- const x=l+(right-l)*i/columns;pts[vertex++]=x;pts[vertex++]=y;
- pts.set(bind(x,y),vertex);vertex+=8;
- if(i&&r){const a=r*(columns+1)+i,b=a-columns-1;
- tris[tri++]=b-1;tris[tri++]=b;tris[tri++]=a;tris[tri++]=a;tris[tri++]=a-1;tris[tri++]=b-1}
- }}
+ const atlasCache=new WeakMap();function equip(g,img,mesh){
+ const {pts,tris}=mesh||buildMesh(g);
  const vao=gl.createVertexArray();gl.bindVertexArray(vao);
  function upload(type,arr){const buffer=gl.createBuffer();gl.bindBuffer(type,buffer);gl.bufferData(type,arr,gl.STATIC_DRAW);return buffer}
  const verts=upload(gl.ARRAY_BUFFER,pts),idx=upload(gl.ELEMENT_ARRAY_BUFFER,tris);
@@ -926,13 +968,13 @@ function plates(g,img){
  return {x,y,w,h,cv,id}
  }).filter(Boolean)
 }
-function equipSkin(g,img){
+function equipSkin(g,img,mesh){
  if(gpu===undefined){
  try{gpu=createGpu()}catch{gpu=null}
  }
  let rig=null;
  if(gpu&&gpu.valid()){
- try{rig=gpu.equip(g,img)}catch{rig=null}
+ try{rig=gpu.equip(g,img,mesh)}catch{rig=null}
  }
  return {g,img,rig,flat:rig?null:plates(g,img)}
 }
@@ -1139,5 +1181,5 @@ function solo(a){
   function bindTwins(img) { master = img; if (!twinsBound) { guards.forEach(bind); twinsBound = true; } }
   function isIdleReady() { return restBound; }
   function isTwinsReady() { return twinsBound; }
-  return { setEnv, bindIdle, bindTwins, isIdleReady, isTwinsReady, specs, guards, score, emptyPose, solo, animateRig, equipSkin, drawSkin, detail, shapeBoundary, motion, figure, drawStance, hasGpu, bell, ease, clamp };
+  return { setEnv, bindIdle, bindTwins, isIdleReady, isTwinsReady, specs, guards, score, emptyPose, solo, animateRig, prepareMesh, equipSkin, drawSkin, detail, shapeBoundary, motion, figure, drawStance, hasGpu, bell, ease, clamp };
 })();

@@ -46,6 +46,14 @@ function rosterPreview(rows,{head,name,num}){
  if(people.length>200)issues.push('每个班最多 200 人，请分班导入');
  return {people,duplicates,empty,issues};
 }
+// Use the same name matching as roll call, then persist the current spelling.
+// An unrelated edit must not put an excluded student back into the draw.
+function rosterProgress(people,history){
+ const names=new Map(people.map(n=>[norm(n),n]));
+ const retained=list=>[...new Set(list.map(n=>names.get(norm(n))).filter(Boolean))];
+ return {round:history.round||1,used:retained(Array.isArray(history.used)?history.used:[]),
+  absent:retained(splitNames(history.absent)).join('、')};
+}
 act.nameTemplate=()=>exportWorkbook('星穹对决-学生名单模板',[
  ['姓名','学号（选填）'],['顾言','01'],['许知夏','02'],['陈墨','03'],['叶青','04'],['林云','05'],['顾言','06']
 ],'班级名单');
@@ -82,32 +90,36 @@ act.classroomList=where=>{
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
   session=null;delete act.managePeople;delete act.classRange;
-  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','undoClasses','carryClasses','packClasses'])delete act[key];
+  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','classDeletes','classGroups','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  const play=bindClassPlay(where,classes,()=>chosen,picked,cancel,dispose);
  function show(){
   editing=null;
   const cls=classes(),list=chosen?.people||[],ready=!!chosen;
-  const groups=cls.map((c,i)=>`<option value="${i}" ${c===chosen?'selected':''}>${esc(c.label)} · ${c.people.length} 人</option>`).join('');
   const filePicker='<input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden>';
   const template=btn('nameTemplate',icon('download')+'下载模板','sm subtle');
   const paste=btn('newClass',icon('copy')+'粘贴名单','sm');
   const imports=ready?`<div class="classImports">${template+paste}</div>`:'';
   const drop=`<button type="button" id="classDrop" data-do="readNames">${icon('upload')}<span><b>拖入学生名单，或点击选择文件</b><b class="dropActive">松开鼠标，预览学生名单</b><small>Excel、CSV、TXT、TSV · 每次一份，最大 8 MB</small></span></button>`;
-  const roster=ready?`${drop}<div class="classPicker"><select id="classChoice" aria-label="切换班级">${groups}</select>
-   ${btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('managePeople',icon('selectList')+'批量删学生','sm subtle')}
-   <div class="classDeletes">${btn('deleteClass',icon('trash')+'删除本班','sm subtle dangerLink')+btn('manageClasses','批量删班级','sm subtle dangerLink')}</div></div>
+  const groupButton=play.groupButton(id=>{
+   if(id)chosen=classes().find(c=>c.id===id)||chosen;
+   show();
+  });
+  const roster=ready?`<div class="classPicker"><select id="classChoice" aria-label="切换班级">${play.options()}</select>
+   ${groupButton+btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('classDeletes',icon('trash')+'删除选项','sm subtle dangerLink','','aria-haspopup="dialog"')}</div>
    ${seats?`<div class="spread"><b id="seatTarget"></b>${btn('chooseSample','随机选人','sm')}${btn('resetPick','清空','sm subtle')}</div>`:''}
    <div class="classGrid" id="classStudents">${list.map((person,i)=>seats?btn('selectOne',esc(person),'sm',i):`<span>${esc(person)}</span>`).join('')}</div>`:
    `<div class="classEmpty"><h3>添加第一个班级</h3><p>先预览名单，确认无误后再保存。</p>${drop}
    <div class="center">${paste+template}</div>
    <small>读取首张表的前 32 列 · 每班最多 200 人<br>支持单列姓名，重名时请填写学号。</small></div>`;
+  const range=numberRangeRow(where,show,ready?'':groupButton);
+  const contents=ready?roster+drop+range:range+roster;
   const actions=play.buttons(ready);
   const store=portableClasses?.status();
   const status=!store?htmlStorageBanner(true,where):store.warning?
    `<div class="classStorage warning" role="status"><span>${esc(store.warning)}</span>${store.ready?btn('carryClasses','重试保存','sm'):''}</div>`:'';
   const tools=(ready?btn('packClasses',icon('download')+'导出课件','sm subtle'):'')+(undoClasses?btn('undoClasses','撤销删除','sm'):'');
-  panel(icon('people')+'班级名单',filePicker+status+numberRangeRow(where,show)+roster+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready?'战报记录实际参赛人。':''}</p>`,
+  panel(icon('people')+(groupButton?'班级管理':'班级名单'),filePicker+status+contents+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready&&!groupButton?'战报记录实际参赛人。':''}</p>`,
    btn('close','返回','subtle')+tools+'<i class="fill"></i>'+actions,{close:cancel,size:ready?'wide classPanel':'classPanel',tools:imports});
   const file=$('#classFile');
   file.onchange=()=>{if(file.files.length)read(file.files);file.value=''};
@@ -117,6 +129,10 @@ act.classroomList=where=>{
   if(seats&&ready)play.seatInfo();
  }
  act.packClasses=()=>{viewed=deck();packDialog(show)};
+ act.classDeletes=()=>panel(icon('trash')+'删除选项',
+  '<p class="note">当前班级 · '+esc(chosen.label)+'</p><div class="classDeleteOptions">'+
+  btn('managePeople','批量删学生')+btn('deleteClass','删除本班','subtle dangerLink')+btn('manageClasses','批量删班级','subtle dangerLink')+'</div>',
+  btn('close','返回'),{size:'small',close:show});
  act.carryClasses=()=>{portableClasses.write(true);show()};
  act.editClass=()=>{
   editing=chosen;
@@ -142,6 +158,7 @@ act.classroomList=where=>{
  }
  function preview(rows,title){
   if(!rows.length||rows.length>5001){show();return say('请检查工作表是否为空或超过 5000 行')}
+  if(!editing&&questionHeader(rows.find(r=>r.some(clean)))){show();return say('这是题库表格，请从「导入题库」导入。',4000)}
   const cols=detectRoster(rows),column=n=>n<26?String.fromCharCode(65+n):'A'+String.fromCharCode(39+n);
   const options=v=>idxList(cols.width).map(i=>`<option value="${i}" ${v===i?'selected':''}>${column(i)} 列 ${esc(clean(rows[cols.head]?.[i]).slice(0,8))}</option>`).join('');
   panel(icon('people')+'预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
@@ -171,9 +188,8 @@ act.classroomList=where=>{
   chosen={id:editing?.id||uid(),label:fileName,people:session.people};
   const current=editing&&oldRoll?.classId===chosen.id;
   if(editing){
-   const set=new Set(chosen.people),history=current?oldRoll:editing.progress;
-   if(history)chosen.progress={used:(Array.isArray(history.used)?history.used:[]).filter(n=>set.has(n)),round:history.round||1,
-    absent:splitNames(history.absent).filter(n=>set.has(n)).join('、')};
+   const history=current?oldRoll:editing.progress;
+   if(history)chosen.progress=rosterProgress(chosen.people,history);
    if(current){
     S.roll={...oldRoll,...chosen.progress,names:chosen.people.join('\n'),classTitle:chosen.label};
     try{rollStatus(S.roll)}catch{
@@ -215,7 +231,7 @@ act.classroomList=where=>{
   if(ids.size===chosen.people.length)return removeClasses(new Set([chosen.id]));
   const prev=snapshot(),people=chosen.people.filter(n=>!ids.has(n)),current=S.roll?.classId===chosen.id;
   const updated={...chosen,people},progress=current?S.roll:chosen.progress;
-  if(progress)updated.progress={round:progress.round||1,used:(Array.isArray(progress.used)?progress.used:[]).filter(n=>people.includes(n)),absent:splitNames(progress.absent).filter(n=>people.includes(n)).join('、')};
+  if(progress)updated.progress=rosterProgress(people,progress);
   const change={...prev,chosen:updated,classes:prev.classes.map(c=>c===chosen?updated:c)};
   if(current){
    change.roll={...S.roll,...updated.progress,names:people.join('\n')};

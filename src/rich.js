@@ -1,17 +1,38 @@
 // Optional G/H columns. Old six-column banks stay unchanged.
 const splitAnswer=a=>a.split(/[、|｜]/).map(clean);
+const isSequence=kind=>kind==='排序题'||kind==='单词拼写';
+const answerParts=(kind,answer)=>kind==='单词拼写'?[...answer]:splitAnswer(answer);
+const sequenceText=(kind,parts)=>parts.join(kind==='单词拼写'?'':'、');
+// Equal labels still represent separate tiles. Never start with a solved prefix.
+function shuffledOptions(kind,answer,items){
+ const result=shuffle(items);
+ if(isSequence(kind)){
+  const parts=answerParts(kind,answer);
+  if(parts.every((v,i)=>result[i]===v)){
+   const other=result.findIndex(v=>v!==result[0]);
+   if(other>0)[result[0],result[other]]=[result[other],result[0]];
+  }
+ }
+ return result;
+}
+function spareTiles(kind,answer,options){
+ const left=[...options];
+ for(const value of answerParts(kind,answer)){
+  const i=left.indexOf(value);if(i>=0)left.splice(i,1);
+ }
+ return left;
+}
 const validNumber=s=>s.length<=14&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s);
 function mixedQuestion([prompt,answer,b,c,d,note,kind,pic],tag){
  const base={prompt,answer,note,kind,tag,pic};
  if(kind==='整题截图')return {...base,options:['A','B','C','D']};
  if(kind==='判断题')return {...base,options:['对','错']};
  if(kind==='数字填空')return {...base,options:[]};
- const parts=splitAnswer(answer);
- const options=shuffle(parts.concat([b,c,d].filter(Boolean)));
- if(kind==='排序题'&&options.join('、')===answer)options.push(options.shift());
+ const parts=answerParts(kind,answer);
+ const options=shuffledOptions(kind,answer,parts.concat([b,c,d].filter(Boolean)));
  return {...base,options};
 }
-const compound=q=>q.kind==='数字填空'||q.kind==='多选题'||q.kind==='排序题';
+const compound=q=>q.kind==='数字填空'||q.kind==='多选题'||isSequence(q.kind);
 // Keep each picked option intact until grading. A single distractor can itself
 // contain a separator, e.g. the button “2、3” alongside buttons “2” and “3”.
 function chosenText(value){
@@ -23,7 +44,8 @@ function isRight(q,value){
   const picked=Array.isArray(value)?value:splitAnswer(value),expected=splitAnswer(q.answer);
   return picked.length===expected.length&&expected.every(x=>picked.includes(x));
  }
- return value===q.answer;
+ // Portable decks and saved reports may retain the original | or ｜ separators.
+ return value===q.answer||q.kind==='排序题'&&value===sequenceText(q.kind,splitAnswer(q.answer));
 }
 // Only generate the markup below. No evaluation or HTML from imported cells.
 const mathCache=new Map();
@@ -67,22 +89,39 @@ function pictureSlot(name){
  return name?`<button type="button" class="problemArt" data-do="zoomProblem" title="点按放大" aria-label="放大题图"><img decoding="async" alt="${esc(name)}"><small>放大 ⤢</small></button>`:'';
 }
 function showArt(root,source,name){
- const img=root.querySelector('.problemArt img');if(!img||!source?.[name])return;
+ const img=root.querySelector('.problemArt img');if(!img)return;
  const lane=game?.sides.find(p=>p.nextArt?.name===name);
- if(lane){const ready=lane.nextArt.img;ready.alt=name;img.replaceWith(ready);lane.nextArt=null}
- else img.src=source[name];
+ if(lane){const ready=lane.nextArt.img;ready.alt=name;img.replaceWith(ready);lane.nextArt=null;return}
+ try{const src=source?.[name];if(src){img.src=src;return}}catch{}
+ img.alt='题图暂时无法读取';say('题图暂时无法读取，请检查原图是否可用');
 }
-// Decode at most the next two distinct pictures between actions. No background loop.
+function cancelProblemWarmup(p){
+ const job=p.warmJob;if(!job)return;
+ p.warmJob=null;
+ if(job.idle)window.cancelIdleCallback?.(job.handle);else clearTimeout(job.handle);
+}
+// Only two lanes can hold a warm image. Desktop image properties perform a
+// synchronous bridge read on first access, so resolve them inside the idle job.
 function warmProblem(p,n){
- const name=p.questions[n+1]?.pic;
- if(!name||name===p.questions[n].pic||p.i>1||p.i===1&&game.mode==='rush'||typeof Image==='undefined')return;
- const owner=game,src=deck().images?.[name];if(!src)return;
+ if(p.i>1||p.i===1&&game.mode==='rush'||typeof Image==='undefined')return;
+ const owner=game,name=p.questions[n+1]?.pic;
+ if(p.warmJob?.n===n&&p.warmJob.name===name)return;
+ cancelProblemWarmup(p);
+ if(p.nextArt?.name!==name)p.nextArt=null;
+ if(!name||name===p.questions[n].pic||p.nextArt)return;
+ const job=p.warmJob={name,n,idle:!!window.requestIdleCallback};
  const load=()=>{
-  if(owner!==game||document.hidden||p.log.length!==n||owner.state!=='play')return;
+  if(p.warmJob!==job)return;
+  p.warmJob=null;
+  if(owner!==game||document.hidden||p.log.length!==n||owner.state!=='play'||owner.sides.some(s=>s.nextArt?.name===name))return;
+  // A disconnected desktop drive can fail a speculative read. Leave the
+  // current question usable and let the normal display path retry later.
+  let src;try{src=deck().images?.[name]}catch{return}
+  if(!src)return;
   const img=new Image();img.decoding='async';img.src=src;
   p.nextArt={name,img};img.decode?.().catch(()=>{});
  };
- if(window.requestIdleCallback)window.requestIdleCallback(load,{timeout:750});else setTimeout(load,180);
+ job.handle=job.idle?window.requestIdleCallback(load,{timeout:750}):setTimeout(load,180);
 }
 function drawCenter(q){
  const area=$('.quizArea');if(!area)return;
@@ -108,19 +147,64 @@ act.zoomProblem=(_,button)=>{
  $('.largeArt').src=img.src;
 };
 function reportArt(q,r){
- const src=q.pic&&r?.deckId&&deckById(r.deckId)?.images?.[q.pic];
- return src?`<img loading="lazy" class="reportArt" src="${esc(src)}" alt="题图">`:'';
+ if(!q.pic)return '';
+ // The desktop bridge can lose access to a picture after a report was saved.
+ // Keep text, answers and practice usable. Reopening a review retries the read.
+ const images=r?.deckId&&deckById(r.deckId)?.images;
+ let src;try{src=images?.[q.pic]}catch{}
+ return src?`<img loading="lazy" class="reportArt" src="${esc(src)}" alt="题图">`:
+  '<span class="note">题图暂时无法读取，请检查原题库或重新连接存储设备。</span>';
+}
+function sequenceDisplay(kind,picks,choices,total){
+ const values=picks.map(i=>choices[i]);
+ if(kind==='单词拼写')return values.join(' ')+(values.length?'  ':'')+Array(total-values.length).fill('＿').join(' ');
+ return values.length?values.join(' → '):'按顺序点选';
+}
+function orderCount(selected,total){return `已选 ${selected}/${total}`}
+function sequenceMarkup(kind,picks,choices,total){
+ const spell=kind==='单词拼写';
+ const value=`<output aria-live="polite" aria-label="${spell?'拼写进度':'已选顺序'}">${esc(sequenceDisplay(kind,picks,choices,total))}</output>`;
+ return spell?value:`<div class="orderStatus">${value}<small class="orderCount">${orderCount(picks.length,total)}</small></div>`;
+}
+function updateSequence(out,kind,picks,choices,total){
+ out.textContent=sequenceDisplay(kind,picks,choices,total);
+ if(kind==='排序题')out.nextElementSibling.textContent=orderCount(picks.length,total);
+ followSequence(out);
 }
 function inputPanel(q,p,practiceMode=false){
- const number=q.kind==='数字填空',ordered=q.kind==='排序题',disabled=!practiceMode&&mode==='solo'&&p.i===1;
+ const number=q.kind==='数字填空',ordered=isSequence(q.kind),disabled=!practiceMode&&mode==='solo'&&p.i===1;
  const hints=practiceMode||mode==='multi'||disabled?'ABCD':keys[p.i];
  const key=(label,v,style='')=>`<button class="mixKey ${style}" data-do="${practiceMode?'practiceInput':'mixInput'}" data-v="${p.i}:${v}:${p.stamp}" ${disabled?'disabled':''}>${label}</button>`;
+ if(ordered){
+  const spell=q.kind==='单词拼写',target=answerParts(q.kind,q.answer).length;
+  const keyboard=!practiceMode&&!disabled&&!!keys[p.i]&&(!usesSeats(mode)||mode==='randomOne');
+  const compact=q.options.every(v=>v.length<=9),columns=compact?Math.min(4,Math.ceil(q.options.length/2)):2;
+  const tiles=q.options.map((v,j)=>key(`<kbd data-hint="${keyboard?hints[j%4]:''}">${keyboard&&j<4?hints[j]:''}</kbd><span>${typeset(v)}</span>`,j,'mixChoice')).join('');
+  const group=keyboard&&q.options.length>4?key((p.i?'U':'Q')+' 换键','group','keyGroup'):'';
+  return `<div class="mixInput sequenceInput ${compact?'shortTiles':''} ${spell?'spellTiles':''}" style="--tile-cols:${Math.max(2,columns)}"><div class="mixKeys">${tiles}</div>
+   <div class="mixBar${group?' withGroup':''}">${sequenceMarkup(q.kind,[],q.options,target)}
+   ${group}${key('撤回','undo')}${key('清空','clear')}${key('提交','ok','mixOK')}</div></div>`;
+ }
  const body=number?['1','2','3','4','5','6','7','8','9','-','0','.'].map(x=>key(x,x)).join(''):
   q.options.map((x,j)=>key('<kbd data-hint="'+hints[j]+'">'+hints[j]+'</kbd><span>'+typeset(x)+'</span>',j,'mixChoice')).join('');
- return `<div class="mixInput ${number?'digits':''}"><div class="mixKeys">${body}</div><div class="mixBar"><output>${number?'输入数字':ordered?'依次点选':'可选多项'}</output>${number?key('手写','pen','penToggle'):''}${key(number?'⌫':'重选','clear')}${key('提交','ok','mixOK')}</div></div>`;
+ return `<div class="mixInput ${number?'digits':''}"><div class="mixKeys">${body}</div><div class="mixBar"><output>${number?'输入数字':'可选多项'}</output>${number?key('手写','pen','penToggle'):''}${key(number?'⌫':'重选','clear')}${key('提交','ok','mixOK')}</div></div>`;
+}
+// Selection and scoring stay synchronous. Read all progress heights together
+// before the next paint, skipping outputs replaced by a submit or a new round.
+const sequenceScroll=new Set();
+function followSequence(out){
+ if(!out.isConnected)return;
+ if(!sequenceScroll.size)requestAnimationFrame(()=>{
+  const pending=[];
+  for(const node of sequenceScroll)if(node.isConnected)pending.push([node,node.scrollHeight]);
+  sequenceScroll.clear();
+  for(const [node,height] of pending)node.scrollTop=height;
+ });
+ sequenceScroll.add(out);
 }
 function pickInput(q,p,key,root){
- const number=q.kind==='数字填空',ordered=q.kind==='排序题';
+ const number=q.kind==='数字填空',ordered=isSequence(q.kind);
+ const total=ordered&&q.answer?answerParts(q.kind,q.answer).length:q.options?.length;
  const a=p.picks;
  if(key==='pen'){togglePad(root,p);return}
  if(p.pad?.writing){
@@ -129,27 +213,38 @@ function pickInput(q,p,key,root){
  }
  if(key==='ok'){
   if(number&&!validNumber(a.join('')))return say('请填写有效数字');
-  if(ordered&&a.length!==q.options.length)return say('请按顺序选完全部选项');
+  if(ordered&&a.length!==total)return say('请按顺序选满 '+total+' 项再提交');
   if(!a.length)return say('请先选择答案');
   if(number)return a.join('');
   const picked=a.map(j=>q.options[j]);
-  return ordered?picked.join('、'):picked;
+  return ordered?sequenceText(q.kind,picked):picked;
  }
- if(key==='clear'){if(number)a.pop();else a.length=0}
+ if(ordered&&key==='group')p.tilePage=((p.tilePage||0)+1)%Math.ceil(q.options.length/4);
+ else if(ordered&&key==='undo')a.pop();
+ else if(key==='clear'){if(number)a.pop();else a.length=0}
  else if(number){
   if(key==='-'){if(a[0]==='-')a.shift();else if(a.length<14)a.unshift('-')}
   else if(a.length<14&&(/^\d$/.test(key)||key==='.'&&!a.includes('.')))a.push(key);
  }else if(q.options[+key]!=null){
-  const pos=a.indexOf(+key);if(pos<0)a.push(+key);else a.splice(pos,1);
+  const pos=a.indexOf(+key);
+  if(pos>=0)a.splice(pos,1);
+  else if(ordered&&a.length===total)return say('已选满，请撤回或提交');
+  else a.push(+key);
  }
  const out=root.querySelector('output');
  const choices=root.querySelectorAll('.mixChoice');
- const hint=j=>choices[j]?.firstElementChild?.dataset?.hint||'ABCD'[j];
- out.textContent=number?a.join('')||'输入数字':a.map(hint).join(ordered?' → ':' + ')||(ordered?'依次点选':'可选多项');
+ if(number)out.textContent=a.join('')||'输入数字';
+ else if(ordered)updateSequence(out,q.kind,a,q.options,total);
+ else out.textContent=a.map(i=>choices[i].firstElementChild.dataset.hint).join(' + ')||'可选多项';
  choices.forEach((b,j)=>{
-  const index=a.indexOf(j);b.classList.toggle('marked',index>=0);
-  b.firstElementChild.textContent=ordered&&index>=0?index+1:hint(j);
+  const index=a.indexOf(j),badge=b.firstElementChild;
+  b.classList.toggle('marked',index>=0);
+  b.setAttribute('aria-pressed',String(index>=0));
+  const inGroup=!ordered||Math.floor(j/4)===(p.tilePage||0);
+  const label=ordered&&index>=0?String(index+1):inGroup?badge.dataset.hint:'';
+  if(badge.textContent!==label)badge.textContent=label;
  });
+ if(key==='group')choices[p.tilePage*4]?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function lockInput(root,q,conceal){
  root.querySelectorAll('.mixKey').forEach(b=>b.disabled=true);

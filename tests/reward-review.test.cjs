@@ -3,7 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name + '.js'), 'utf8');
-const code = ['mode-info', 'leaderboard', 'draw', 'reward'].map(read).join('\n');
+const code = ['mode-info', 'leaderboard', 'draw', 'boss-lobby', 'reward'].map(read).join('\n');
 const idle = () => {};
 
 function setup(lastReport = null) {
@@ -17,13 +17,14 @@ function setup(lastReport = null) {
   const act = {}, timers = new Map(), modal = {querySelectorAll:() => [$('#rwSrcSel'), $('#rwTargetSel')]};
   let nodes, seq = 0;
   function $(selector) {
-    return nodes[selector] ??= {style:{},classList:{add:idle,remove:idle}};
+    return nodes[selector] ??= {value:'',style:{},classList:{add:idle,remove:idle}};
   }
   function panel(title, body, footer, options) {
     nodes = {};
     Object.assign(modal, {open:true, body, close:options.close});
   }
   const env = {
+    $$:()=>[],
     S, act, lastReport, modal, $, panel, screen:'modes',
     clean:v=>String(v??'').trim(), norm:v=>String(v??'').trim().normalize('NFKC').toLowerCase(), esc:v=>String(v).replaceAll('<','&lt;'),
     idxList:n=>Array.from({length:n},(_,i)=>i),
@@ -199,6 +200,36 @@ test('Reward wheel exposes the saved numeric roster before a class is imported',
   a.choose('#rwSrcSel','numbers');
   assert.deepEqual([...a.luckyCandidates()], ['1 号','3 号','4 号']);
 });
+test('Reward sources follow numeric attendance edits without changing saved teams or match results',()=>{
+  const a=setup({mode:'classic',sides:[{name:'胜队',score:10,hits:1,log:[{}]},{name:'负队',score:0,hits:0,log:[{}]}]});
+  a.S.classes=[];
+  a.S.numberRange={first:1,last:4,absent:''};
+  a.S.groups=[{id:'a',name:'A组',classId:'',members:['1 号','2 号'],played:[]},
+    {id:'b',name:'B组',classId:'',members:['3 号','4 号'],played:['3 号']}];
+  const initial=JSON.stringify(a.S.groups);
+  a.act.drawReward();
+  a.choose('#rwSrcSel','numbers');
+  a.act.luckyRange();
+  a.$('#expFirst').value='1';a.$('#expLast').value='4';a.$('#expAbsent').value='1-3';
+  a.act.numberRangeSave();
+  assert.deepEqual([...a.luckyCandidates()],['4 号']);
+  a.choose('#rwSrcSel','group');
+  assert.deepEqual([...a.luckyCandidates()],['B组']);
+  assert.ok(!a.state.sources.some(s=>s.label.includes('A组')));
+  const b=a.state.sources.find(s=>s.label.includes('B组'));
+  a.choose('#rwSrcSel',b.id);
+  assert.deepEqual([...a.luckyCandidates()],['4 号']);
+  a.choose('#rwSrcSel','result:win');
+  assert.deepEqual([...a.luckyCandidates()],['胜队']);
+  a.act.luckyHub();
+  a.choose('#rwSrcSel','group');
+  assert.deepEqual([...a.luckyCandidates()],['B组']);
+  assert.equal(JSON.stringify(a.S.groups),initial);
+  a.S.numberRange={...a.S.numberRange,absent:''};
+  a.act.luckyHub();a.choose('#rwSrcSel','group');
+  assert.deepEqual([...a.luckyCandidates()],['A组','B组']);
+});
+
 test('Prize visibility can stay public or reveal only after the draw',()=>{
   const a=setup();
   a.act.luckyHub();

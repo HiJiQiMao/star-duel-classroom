@@ -108,7 +108,7 @@ function library(){
  const options=list.map(d=>`<option value="${esc(d.id)}" ${d.id===viewed.id?'selected':''}>${d.id===S.current?'✓ ':''}${esc(d.name)}（${d.list.length} 题）</option>`).join('');
  const menu=list.map(d=>`<button type="button" class="bankLink" data-do="topic" data-v="${esc(d.id)}" aria-pressed="${viewed.id===d.id}">
  ${icon(subjectIcon(d))}<span><strong>${esc(d.name)}</strong><small>${labels(d)} · ${d.list.length} 题${d.id===S.current?'<b>'+icon('check')+'使用中</b>':''}</small></span></button>`).join('');
- const shelf=`<aside class="shelf"><div class="shelfHeading">全部题库 <span>${list.length}</span></div><div class="bankList">${menu}</div>
+ const shelf=`<aside class="shelf"><div class="shelfHeading">全部题库 <span>${list.length}</span></div>${bankViewport(menu)}
  ${empty?'':`<select id="decks" aria-label="选择题库">${options}</select>`}
  <div class="shelfActions">${btn('restoreBanks',icon('restore')+'恢复内置','sm subtle','',Object.keys(S.unitChanges).length?'':'disabled')}
  ${empty?'':btn('manageBanks',icon('selectList')+'批量删题库','sm subtle','','aria-label="批量删除题库" title="批量删除题库"')}</div></aside>`;
@@ -121,17 +121,19 @@ function library(){
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
  const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle','','title="导入 JSON 或未加锁的 HTML 课件"')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json,.html,.htm"></div>`;
  const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
- panel(icon('book')+'题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary});
+ let scrollControl;
+ panel(icon('book')+'题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary,dispose:()=>scrollControl?.dispose()});
  $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());
  $('#course').onchange=loadCourse;
  if(empty)return;
- const menuEl=$('.bankList');menuEl.scrollTop=bankScroll;
+ const menuEl=$('#modal .bankList');
+ scrollControl=bindBankScroll(menuEl,top=>bankScroll=top,bankScroll);
  const selected=menuEl.querySelector('[aria-pressed="true"]');
  if(selected&&menuEl.clientHeight){
   const item=selected.getBoundingClientRect(),box=menuEl.getBoundingClientRect();
   if(item.top<box.top||item.bottom>box.bottom)menuEl.scrollTop+=item.top-box.top-5;
  }
- menuEl.onscroll=()=>{bankScroll=menuEl.scrollTop};
+ scrollControl.refresh();
  $('#decks').onchange=e=>act.topic(e.target.value);
  $('#wSearch').oninput=e=>{search=e.target.value;pageNo=0;displayRows()};
  displayRows(tableScroll);
@@ -163,7 +165,7 @@ function displayRows(top=0){
   const options=[b,c,d].filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
   return `<tr>
  <td>${i+1}</td><td>${typeset(w)}${viewed.list[i][6]||viewed.list[i][7]?`<small>${esc(viewed.list[i][6]||"单选题")}　${esc(viewed.list[i][7])}</small>`:""}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||'<em>自动生成</em>'}</td>
+ <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||(isSequence(viewed.list[i][6])?'<em>无</em>':'<em>自动生成</em>')}</td>
  <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
@@ -241,7 +243,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
  ${field(0,'题目',null,'输入题干，最多 2000 个字符',3)}
  ${field(1,'正确答案',null,'每个选项最多 500 个字符',2)+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
- <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}数字填空、排序和截图题无需干扰项。</p>
+ <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}排序和拼写可选填干扰项，每格一项。数字填空和截图题请留空。</p>
  ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),null,'选填，最多 500 个字符',2)).join('')}
  ${field(5,'解析',null,'选填，最多 3000 个字符',3)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});

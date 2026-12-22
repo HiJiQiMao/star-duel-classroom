@@ -98,6 +98,18 @@ function partyArena(g){
  };
  setView('arena',`<div class="stage arena arena-multi${g.mode==='randomOne'?' arena-randomOne':matching?' arena-pairs count'+n:''}"><header class="partyTop"><b>${icon(activeMode().icon)}${activeMode().name} <span>${headline}</span></b>${clockMarkup(g)}<div class="tools">${btn('pause',icon('pause')+'暂停','toolbar-btn')}${toolsBar(false)}</div></header><div class="partyGrid">${g.sides.map(field).join('')}</div>${openingScene(game)}</div>`);
  positionParty();
+ if(g.mode==='multi'&&!lowFX()&&realCast.enabled()&&window.requestIdleCallback){
+  // Spread first-use decoding over the opening instead of doing it on a hit.
+  // The regular cast path reuses these same cached rigs, even while loading.
+  const heroes=[...new Set(g.sides.map(p=>heroOf(party[p.i],p.i)))];
+  function prepareNext(){
+   if(game!==g||g.state==='done'||document.hidden||lowFX()||!realCast.enabled())return;
+   const actor={hero:heroes.shift()};
+   duelCast.load({units:[actor,{back:0}]},actor);
+   if(heroes.length)requestIdleCallback(prepareNext);
+  }
+  requestIdleCallback(prepareNext);
+ }
 }
 // Score every pointer immediately. Read the geometry of simultaneous hits together
 // on the next paint, before any spell label or portrait animation changes layout.

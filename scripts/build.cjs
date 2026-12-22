@@ -37,7 +37,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','roster-stage','leaderboard','reward','relay','fun'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
@@ -73,15 +73,15 @@ const resources={
  TERRACE:mediaRef('terrace',ringImage('terrace.png')),
  CALLS:mediaSet('calls',Array.from({length:17},(_,i)=>fs.readFileSync(path.join(root,'src/ring/voices',String(i).padStart(3,'0')+'.mp3')).toString('base64'))),
  NOVA:JSON.stringify(heroes).replace(/</g,'\\u003c'),
- PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')),
+ PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')+'\n'+stylesheet('bank-scroll')),
  DECKS:r('decks.json'),QUESTIONS:r('questions.json'),AUDIO:mediaSet('words',JSON.parse(r('clips.json'))),MANDARIN:mediaSet('mandarin',JSON.parse(r('ring/voices/mandarin.json'))),
  IGNITE:mediaRef('music-ignite',fs.readFileSync(path.join(root,'src/ignite.mp3')).toString('base64')),
  SKYWARD:mediaRef('music-skyward',fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64'))
 };
 const modules=[
  'resources','visuals','app','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
- 'download','workbook','rich','rich-editor','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
- 'report','history','leaderboard','reward','relay','fun','results','party','boss-lobby','boss','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','boot'
+ 'download','workbook','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
+ 'report','history','leaderboard','reward','relay','fun','results','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','boot'
 ];
 const used=new Set();
 // The launcher uses a loopback service. Normal HTML previews stay self-contained.
@@ -148,12 +148,12 @@ if(process.argv.includes('--split')){
  const management=new Set(['workbook','rich-editor','library','banks','collections','pack','websave','history','roster','prep']);
  const game=modules.filter(id=>!management.has(id)&&id!=='boot').concat('desktop-switch','desktop-game','boot');
  const teacher=['visuals','app','portable','mode-info','draw','decks','heroes','lesson-setup','download',
-  'workbook','rich','rich-editor','library','banks','collections','pack','websave','class-play','roster',
-  'report','lecture','history','prep','desktop-switch','workbench'];
+  'workbook','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','class-play','roster',
+  'report','lecture','history','leaderboard','prep','desktop-switch','workbench'];
  resources.TEACHERART=JSON.stringify(artwork.nova05);
  // Review cards, practice buttons and classroom grids share the game's
  // dialog styles. No battle code or character sprite sheets are needed.
- const teacherCSS=['style','lobby','battle','responsive','variants','party','banks','classroom','aurora','dialogs','startup','rich'].map(stylesheet).join('\n')
+ const teacherCSS=['style','lobby','battle','responsive','variants','party','bank-scroll','banks','classroom','aurora','dialogs','startup','rich','leaderboard'].map(stylesheet).join('\n')
   .replace('@TITLE@',asset('title.woff2','font/woff2'))+
   '\nbody[data-view=prep] #stars,body[data-view=prep] #landscape{display:none}body[data-view=prep]{background:#0c1630}';
  const teacherHead=head.replace(css,()=>teacherCSS).replace('全英雄版</title>','教师工作台</title>');

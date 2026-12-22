@@ -16,6 +16,11 @@ function prepImportKind(rows,label=''){
  if(meta.num<0&&norm(row[0])==='name'&&/^(姓名|名字)$/.test(norm(row[1])))return 'q';
  return 'c';
 }
+function prepPictureColumn(rows){
+ const first=rows.find(r=>r.some(clean)),header=questionHeader(first);
+ // The A-D answer-key layout has no picture field.
+ return header==='indexed'?-1:7+questionOffset(first,header);
+}
 function checkPictureNames(files,images){
  // One file can serve several rows. Several files with the same key are ambiguous.
  const names=new Set([...images.keys()].map(norm));
@@ -54,8 +59,9 @@ for(const draft of [...prepSession.drafts.values()]){
  }
 }
 if(!banks.length)banks.push(bank('新题库',[]));
-let active=banks.find(b=>b.id===S.current)||banks[0],view='desk',only=false,batch=false,selected=new Set(),visible=[],issues=[],reveal=true,limit=75;
-let trial=false,checked=false,picks=[],typing='',dirty=false,timer,undo=null,images=new Map(),warnings=[],working=false,localOK=true;
+let active=banks.find(b=>b.id===S.current)||banks[0],view='desk',only=false,batch=false,selected=new Set(),visible=[],issues=[],reveal=true,listStart=0;
+const pageSize=100,checkedRows=new WeakSet(),searchText=new WeakMap();
+let trial=false,checked=false,revealed=false,picks=[],typing='',dirty=false,timer,undo=null,images=new Map(),warnings=[],working=false,localOK=true;
 const loose=prepSession.loose;
 let rejectBatches=[];
 function rejectLinks(container){
@@ -102,6 +108,8 @@ function syncBank(subjectSource=active.original){
   if(b.original&&deckById(b.id)!==b.original)throw Error('游戏中的原题库发生了变化，已保留草稿。');
   applyDeckChange(next.id,next);S.current=next.id;
   b.original=next;b.rows=next.list.slice();b.problem='';
+  for(const r of b.rows)checkedRows.add(r);
+  prepSession.checks.set(next,issues);
   for(const src of Object.values(next.images||{}))loose.delete(src);
   // Keep only pictures still referenced by rows. Deleted rows have a single undo snapshot.
   b.pics=new Map(Object.entries(next.images||{}));
@@ -119,7 +127,7 @@ function syncBank(subjectSource=active.original){
 function title(){
  $('#desk').hidden=view!=='desk';$('#gallery').hidden=view!=='gallery';$('#review').hidden=view!=='review';
  $('.rightTools [data-a=try]').hidden=view==='review';
- if(view!=='gallery'&&$('#tiles').childElementCount){$('#tiles').textContent='';photos=[];filtered=[];galleryChoice=null}
+ if(view!=='gallery'&&$('#tiles').childElementCount){stopThumbnails($('#tiles'));$('#tiles').textContent='';photos=[];filtered=[];galleryChoice=null}
  if(view!=='review')$('#misses').textContent='';
  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.a===view));
  $('#title').innerHTML=`<span class="bookTop">${ic('books')} 切换题库 ${ic('right')}</span><strong>${esc(active.name)}</strong><span class="bookSub">${active.rows.length} 道题 <i></i> ${active.problem||!active.original?'待同步':active.id===S.current?'游戏使用中':'点击切换'}</span>`;
@@ -131,9 +139,13 @@ function render(subjectSource){
  title();list();question();
  if(view==='gallery')showImages();else if(view==='review')showReview()
 }
+let bankScrollControl;
 function manager(){
  popup('切换题库',`<div class="bankTools">${btn('new','新建题库','btn','plus')}${btn('rename','重命名当前题库','flat','edit')}${window.starDuelPages?btn('manager','管理全部题库','quiet','books'):''}</div>
- <div class="bankList">${banks.map((b,i)=>`<button data-bank="${i}" class="bankRow ${active===b?'chosen':''}">${ic('book')}<span class="flex cut">${esc(b.name)}</span><small>${b.rows.length} 题 · ${b.problem||!b.original?'草稿':b.id===S.current?'使用中':baseDeck(b.id)?'内置':'我的'}</small>${ic('right')}</button>`).join('')}</div>`,'',null,true)
+ ${bankViewport(banks.map((b,i)=>`<button data-bank="${i}" class="bankRow ${active===b?'chosen':''}">${ic('book')}<span class="flex cut">${esc(b.name)}</span><small>${b.rows.length} 题 · ${b.problem||!b.original?'草稿':b.id===S.current?'使用中':baseDeck(b.id)?'内置':'我的'}</small>${ic('right')}</button>`).join(''))}`,'',null,true);
+ const menu=$d.querySelector('.bankList');
+ bankScrollControl=bindBankScroll(menu);
+ menu.querySelector('.chosen')?.scrollIntoView({block:'nearest'});
 }
 function exportPrep(){
  if(!active.original||active.problem)return say('请先补全当前草稿，至少保留两道完整的题目。');
@@ -148,7 +160,7 @@ function chooseBank(b){
 }
 function returnGame(){
  if(working)return;
- const exit=()=>{clearTimeout(timer);hall();if(libraryNotice())window.setTimeout(()=>gameNotice(libraryNotice()),150)};
+ const exit=()=>{delete prepSession.refreshReview;clearTimeout(timer);stopThumbnails($('#tiles'));stopThumbnails($('#pickGrid'));hall();if(libraryNotice())window.setTimeout(()=>gameNotice(libraryNotice()),150)};
  if(active.problem||!active.original)return ask('返回游戏？','未完成的题目将留在本次备课草稿中，游戏仍使用原有题库。关闭前请回来补全。',exit,'返回游戏');
  exit()
 }
@@ -183,58 +195,76 @@ function scan(b){
   if(!clean(r[1]))return '缺答案';
   if((r[7]&&!b.pics.has(r[7]))||(r[6]==='整题截图'&&!r[7]))return '缺图';
   const key=norm(r[0])+'\t'+norm(r[7]);if(seen.has(key))return '重复';seen.add(key);
-  try{prepareRows([r],false,true)}catch{return '格式'}
+  if(!checkedRows.has(r))try{prepareRows([r],false,true);checkedRows.add(r)}catch{return '格式'}
   return ''
  });
  if(immutable)prepSession.checks.set(immutable,results);
  return results;
 }
+// Rows are replaced on edit. Cache search strings by identity and render only
+// the current page even when a search or picture link jumps to the last item.
+function searchable(r){
+ if(!searchText.has(r))searchText.set(r,norm(r.slice(0,6).join(' ')));
+ return searchText.get(r);
+}
 function list(focus=true){
  const key=norm($('#find').value),qty=issues.filter(Boolean).length;
- visible=active.rows.map((r,i)=>i).filter(i=>(!only||issues[i])&&(!key||norm(active.rows[i].slice(0,6).join(' ')).includes(key)));
+ visible=active.rows.map((r,i)=>i).filter(i=>(!only||issues[i])&&(!key||searchable(active.rows[i]).includes(key)));
  if(visible.length&&!visible.includes(active.at))active.at=visible[0];
  $('#tabs').innerHTML=`<button data-a="all" class="${only?'':'on'}">全部<span class="count">${active.rows.length}</span></button><button data-a="only" class="${only?'on':''}">待处理<span class="count ${qty?'warn':''}">${qty}</span></button>`;
- limit=Math.max(limit,visible.indexOf(active.at)+12);
- $('#list').innerHTML=visible.slice(0,limit).map(i=>{
+ if(focus)listStart=Math.floor(Math.max(0,visible.indexOf(active.at))/pageSize)*pageSize;
+ const end=listStart+pageSize;
+ $('#list').innerHTML=(listStart?btn('earlier','上一页','btn wide'):'')+visible.slice(listStart,end).map(i=>{
  const r=active.rows[i];
  return `<button class="item ${active.at===i?'on':''}" data-q="${i}" title="${esc(r[0])}">${batch?`<span class="check ${selected.has(i)?'sel':''}">${selected.has(i)?ic('ok'):''}</span>`:''}<span class="num">${num(i)}</span><span class="cut flex">${esc(r[0]||'未填写题干')}</span>${issues[i]?`<span class="warn">${issues[i]}</span>`:r[7]?ic('art'):''}</button>`
- }).join('')+(visible.length>limit?btn('load','加载更多','btn wide'):'')||'<div class="empty">没有匹配的题目</div>';
+ }).join('')+(visible.length>end?btn('load','下一页','btn wide'):'')||'<div class="empty">没有匹配的题目</div>';
  $('#batch').innerHTML=`<div class="railFoot">${batch?btn('select','全选','quiet')+btn('deleteMany','删除 ('+selected.size+')','danger')+btn('batch','取消','smallbtn'):btn('batch','批量管理','smallbtn','batch')+(undo?.bank===active?btn('undo','撤销删除','quiet'):btn('append','追加导入','smallbtn','up')+btn('add','加题','smallbtn','plus'))}</div>`;
  if(focus)$('#list .on')?.scrollIntoView({block:'nearest'});
 }
+let trialOptions=null;
 function options(r){
- const [,a,b,c,d,,k]=r;
+ const [,a='',b,c,d,,k]=r;
  if(k==='判断题')return ['对','错'];if(k==='整题截图')return [...letters];if(k==='数字填空')return [];
- const ans=['多选题','排序题'].includes(k)?splitAnswer(a):[a],opts=[...ans,b,c,d].filter(Boolean);
+ const ans=k==='多选题'||isSequence(k)?answerParts(k,a):[a],opts=[...ans,b,c,d].filter(Boolean);
+ if(isSequence(k)&&a){
+  if(trial){
+   if(trialOptions?.row!==r)trialOptions={row:r,values:shuffledOptions(k,a,opts)};
+   return trialOptions.values;
+  }
+  const different=opts.findIndex(v=>v!==opts[0]);
+  if(different>0)[opts[0],opts[different]]=[opts[different],opts[0]];
+  return opts;
+ }
  if(!k&&a&&opts.length===1){for(const [j,x] of active.rows.entries()){if(!issues[j]&&!x[6]&&x[1]&&!opts.includes(x[1]))opts.push(x[1]);if(opts.length===4)break}}
  if(opts.length>1&&a)opts.unshift(...opts.splice(-1-active.at%(opts.length-1)));
  return opts
 }
 function body(r,show,inClass=false){
- const [q,a,b,c,d,why,k,pic]=r,src=picSrc(r),err=issues[active.at],order=k==='排序题',multi=k==='多选题',digit=k==='数字填空',snap=k==='整题截图',choices=options(r),tag=inClass?'button':'div';
+ const [q,a,b,c,d,why,k,pic]=r,src=picSrc(r),err=issues[active.at],order=isSequence(k),multi=k==='多选题',digit=k==='数字填空',snap=k==='整题截图',choices=options(r),tag=inClass?'button':'div';
  const answers=multi?splitAnswer(a):[a];
- let problem='',result='';
+ let problem='',result='',correct=false;
  if(err&&!inClass){
  let msg=({缺图:'缺少题图'+(pic?' · '+esc(pic):''),缺答案:'还没有正确答案，请补充后核对选项。',重复:'题干和配图与前面的题目相同，请核对。',缺题干:'题干还是空的。',格式:'请检查题型和选项。'})[err];
  if(err==='格式')try{prepareRows([r],false,true)}catch(e){msg=esc(e.message.replace(/^第 1 行的?/,'→ '))}
  if(err==='缺答案'){
  const set=k==='判断题'?['对','错']:k==='整题截图'?[...letters]:null;
- const form=set?`<div class="row">${set.map(x=>`<button class="btn" data-correct="${x}">${x}</button>`).join('')}</div>`:`<div class="parts"><input class="field" aria-label="补充正确答案" id="fast" placeholder="${multi||order?'多个答案用顿号隔开':digit?'输入数字':'填写正确答案'}">${btn('fast',only&&visible.length>1?'保存并继续':'保存答案','btn primary')}</div>`;
+ const form=set?`<div class="row">${set.map(x=>`<button class="btn" data-correct="${x}">${x}</button>`).join('')}</div>`:`<div class="parts"><input class="field" aria-label="补充正确答案" id="fast" placeholder="${k==='单词拼写'?'直接填英文单词，例如 doctor':multi||order?'多个答案用顿号隔开':digit?'输入数字':'填写正确答案'}">${btn('fast',only&&visible.length>1?'保存并继续':'保存答案','btn primary')}</div>`;
  problem=`<div class="quickfix"><div class="row"><strong>补充正确答案</strong><small>${set?'点选后自动保存':'按回车保存'}</small></div>${form}<p id="fastErr"></p></div>`;
  }else problem=err==='缺图'?`<div class="issue pic">${ic('art')}<b>${msg}</b><small>把图片拖到这里，或按 Ctrl + V 粘贴</small>${btn('image','选择图片')}</div>`:`<div class="issue row">${msg}${btn('edit',err==='缺答案'?'补答案':'去修改')}</div>`
  }
- if(inClass&&checked){
- const answer=digit?typing.trim():picks.map(i=>choices[i]).join('、');
- const ok=digit?validNumber(answer)&&Number(a)===Number(answer):multi?picks.length===answers.length&&picks.every(i=>answers.includes(choices[i])):a===answer;
- result=`<em>${ok?'答对了！':'再想想，正确答案是 '+typeset(a)+'。'}</em> `
+ if(inClass&&checked&&!revealed){
+ const selected=picks.map(i=>choices[i]);
+ const answer=digit?typing.trim():multi?selected:sequenceText(k,selected);
+ correct=isRight({kind:k,answer:a},answer);
+ result=`<em>${correct?'答对了！':order||digit?'再想想。':'再想想，正确答案是 '+typeset(a)+'。'}</em> `
  }
- return `<h3 class="question">${typeset(q||'尚未填写题目')}</h3>${src?`<button class="art" data-a="zoom" aria-label="放大题图"><img alt="${esc(pic)}" src="${src}"><span class="zoomCue">${ic('expand')}</span></button>`:''}${problem}
- ${digit?`<div class="choices"><input type="text" class="field" inputmode="decimal" id="number" value="${esc(inClass?typing:'')}" placeholder="填写数字" ${inClass&&!checked?'':'disabled'}>${show?'正确答案　'+typeset(a):''}</div>`:`<div class="choices">${choices.map((o,i)=>{
- const right=show&&!order&&answers.includes(o),picked=inClass&&picks.includes(i);
- return `<${tag} class="choice ${right?'right':picked?(checked?'wrong':'picked'):''}" ${inClass?'data-pick="'+i+'"':''}><b>${order&&picked?picks.indexOf(i)+1:letters[i]}</b><span>${snap?'选项 '+o:typeset(o)}</span>${right?ic('correct'):''}</${tag}>`
+ return `<h3 class="question">${typeset(q||'尚未填写题目')}</h3>${src?`<button class="art" data-a="zoom" aria-label="放大题图"><img alt="${esc(pic)}" decoding="async"><span class="zoomCue">${ic('expand')}</span></button>`:''}${problem}
+ ${digit?`<div class="choices"><input type="text" class="field" inputmode="decimal" id="number" value="${esc(inClass?typing:'')}" placeholder="填写数字" ${inClass&&!checked?'':'disabled'}>${show?'正确答案　'+typeset(a):''}</div>`:`<div class="choices ${k==='单词拼写'?'spellChoices':''}">${choices.map((o,i)=>{
+ const picked=inClass&&!revealed&&picks.includes(i),right=show&&(order?picked&&correct:answers.includes(o));
+ return `<${tag} class="choice ${right?'right':picked?(checked?'wrong':'picked'):''}" ${inClass?'data-pick="'+i+'"':''}><b>${order&&picked?picks.indexOf(i)+1:order?'':letters[i]}</b><span>${snap?'选项 '+o:typeset(o)}</span>${right?ic('correct'):''}</${tag}>`
  }).join('')}</div>`}
- ${inClass&&!checked&&(order||multi||digit)?`<div class="row inline"><span>${digit?'输入数字后提交':order?'按顺序选择，再次点击可取消':'选择全部正确项'}</span>${btn('answer','提交答案','btn primary')}</div>`:''}
- ${show&&(result||why||order)?`<div class="explain">${ic('bulb')}<strong>${order?'正确顺序':'答案解析'}</strong><p>${result}${order?typeset(a)+'　':''}${typeset(why)}</p></div>`:''}`
+ ${inClass&&!checked&&(order||multi||digit)?`<div class="row inline">${order?sequenceMarkup(k,picks,choices,answerParts(k,a).length):`<span>${digit?'输入数字后提交':'选择全部正确项'}</span>`}${order?btn('undoPick','撤回')+btn('clearPick','清空'):''}${btn('answer','提交答案','btn primary')}</div>`:''}
+ ${show&&(result||why||order)?`<div class="explain">${ic('bulb')}<strong>${k==='单词拼写'?'正确拼写':order?'正确顺序':'答案解析'}</strong><p>${result}${order?typeset(a)+'　':''}${typeset(why)}</p></div>`:''}`
 }
 function question(){
  if(trial)return showTrial();
@@ -242,15 +272,22 @@ function question(){
  if(!r||n<0){$('#sheet').innerHTML=`<div class="empty"><h2>${!r?'这套题库还是空的':'没有匹配的题目'}</h2>${!r?btn('append','导入题目','btn primary'):btn('clear','查看全部')}</div>`;return}
  $('#sheet').innerHTML=`<div class="sheetBody ${r[7]||issues[i]?'':'noart'}"><div class="bar"><div class="parts"><span class="qno">第 ${num(i)} 题</span><span class="pill">${esc(r[6]||'单选题')}</span></div><div class="row">${btn('edit','编辑题目','edit','edit')}<button data-a="more" class="icon dot" title="更多操作" aria-label="更多操作">${ic('more')}</button></div></div>${body(r,reveal)}</div>
  <footer><button class="mobile btn" data-a="showList">${ic('list')} 目录</button><label class="switch"><input id="reveal" type="checkbox" ${reveal?'checked':''}>显示答案</label><div class="row"><button class="btn" data-a="prev" ${n<1?'disabled':''}>${ic('left')}上一题</button><small>${n+1} / ${visible.length}</small><button class="btn primary" data-a="next" ${n===visible.length-1?'disabled':''}>下一题${ic('right')}</button></div></footer>`;
+ if($('#sheet .art img'))$('#sheet .art img').src=picSrc(r);
  $('#reveal').onchange=e=>{reveal=e.target.checked;question()}
 }
-function go(i){active.at=i;checked=false;picks=[];typing='';if(!trial){list();$('#desk').classList.remove('showRail')}question()}
-function clearFilters(){only=batch=false;selected.clear();$('#find').value='';limit=75}
+function go(i){trialOptions=null;active.at=i;checked=revealed=false;picks=[];typing='';if(!trial){
+ const item=$('#list [data-q="'+i+'"]');
+ if(item){$('#list .on')?.classList.remove('on');item.classList.add('on');item.scrollIntoView({block:'nearest'})}else list();
+ $('#desk').classList.remove('showRail')
+}question()}
+function clearFilters(){only=batch=false;selected.clear();$('#find').value='';listStart=0}
 function openBank(b){$('#desk').classList.remove('showRail');active=b;view='desk';clearFilters();render()}
-$('#find').oninput=()=>{limit=75;list();question()};
+$('#find').oninput=()=>{listStart=0;list();question()};
 let edits=null,commitAction=null,trialSet=[],draftPic=null,oldRow=-1;
-function dismiss(){if($d.open)$d.close();$d.textContent='';edits=null;draftPic=null;commitAction=null;pendingFiles=[]}
+function releaseBankScroll(){bankScrollControl?.dispose();bankScrollControl=null}
+function dismiss(){releaseBankScroll();importController?.abort();if($d.open)$d.close();$d.textContent='';edits=null;draftPic=null;commitAction=null;pendingFiles=[]}
 function popup(h,html,yes='',run=null,wide=false){
+ releaseBankScroll();
  $('#toast').hidden=true;
  $d.className=wide?'large':'';
  $d.innerHTML=`<div class="dhead row"><h2>${esc(h)}</h2><button class="icon" data-a="close" aria-label="关闭">${ic('x')}</button></div><div class="dbody">${html}<p id="error" role="alert"></p></div>${yes?`<div class="dfoot">${btn('close','取消')}${btn('commit',esc(yes),'btn primary')}</div>`:''}`;
@@ -283,8 +320,30 @@ function removeRows(set){
 }
 function hookImage(){
  const area=$('#slot');if(!area)return;
- area.innerHTML=`${draftPic?'<img alt="题图" src="'+draftPic+'">':ic('art')}<div class="flex">${draftPic?'已添加配图':edits?.[7]?'缺少 '+esc(edits[7]):'添加配图（选填）'}<small>拖入图片或按 Ctrl + V 粘贴</small></div>${btn('pickStored','图片库')}${btn('image',draftPic?'换图':'上传')}${draftPic||edits[7]?btn('dropPicture','移除','quiet'):''}`
+ area.innerHTML=`${draftPic?'<img alt="题图" decoding="async">':ic('art')}<div class="flex">${draftPic?'已添加配图':edits?.[7]?'缺少 '+esc(edits[7]):'添加配图（选填）'}<small>拖入图片或按 Ctrl + V 粘贴</small></div>${btn('pickStored','图片库')}${btn('image',draftPic?'换图':'上传')}${draftPic||edits[7]?btn('dropPicture','移除','quiet'):''}`
+ if(draftPic)area.querySelector('img').src=draftPic;
 }
+// Data URLs already reside in memory. Delay attaching them until the tile is
+// near the viewport so a bank with many images doesn't decode them all at once.
+const thumbnails=new WeakMap();
+function stopThumbnails(container){
+ thumbnails.get(container)?.disconnect();thumbnails.delete(container);
+}
+function loadThumbnails(container,source){
+ stopThumbnails(container);
+ const nodes=container.querySelectorAll('img');
+ const load=img=>{img.decoding='async';img.src=source(img)};
+ if(nodes.length<=6||typeof IntersectionObserver==='undefined'){nodes.forEach(load);return}
+ const visible=new IntersectionObserver(entries=>{
+  if(thumbnails.get(container)!==visible)return;
+  for(const {target,isIntersecting} of entries)if(isIntersecting){
+   visible.unobserve(target);if(target.isConnected)load(target);
+  }
+ },{rootMargin:'100px'});
+ thumbnails.set(container,visible);
+ nodes.forEach(img=>visible.observe(img));
+}
+$('#picker').addEventListener('close',()=>stopThumbnails($('#pickGrid')));
 function chooseStored(){
  catalogueImages();
  const box=$('#picker');
@@ -292,7 +351,7 @@ function chooseStored(){
  function draw(){
   const key=norm($('#pickFind').value),grid=$('#pickGrid');
   grid.innerHTML=photos.map((p,j)=>!key||norm(p.name).includes(key)||p.refs.some(r=>norm(r.b.name).includes(key))?`<button data-stored="${j}"><img loading="lazy" alt="${esc(p.name)}"><small class="cut">${esc(p.name)}</small></button>`:'').join('')||'<small>没有匹配的图片。</small>';
-  $$('#pickGrid img').forEach(img=>img.src=photos[+img.parentElement.dataset.stored].src)
+  loadThumbnails(grid,img=>photos[+img.parentElement.dataset.stored].src)
  }
  $('#pickFind').oninput=draw;draw();box.showModal()
 }
@@ -308,7 +367,7 @@ function edit(mode){
 }
 function answerFields(){
  const k=$('#kind').value,yes=k==='判断题',snap=k==='整题截图',opts=yes?['对','错']:snap?[...letters]:null,keys=k==='多选题'||k==='排序题';
- $('#answers').innerHTML=`<label>${k==='排序题'?'正确顺序':'正确答案'} ${keys?'<small>用顿号分隔，例如 1、2、3</small>':''}${opts?`<select id="q1" class="field"><option value="">请选择</option>${opts.map(v=>`<option ${v===edits[1]?'selected':''}>${v}</option>`).join('')}</select>`:`<input id="q1" class="field" value="${esc(edits[1])}" placeholder="${k==='数字填空'?'填写数字':'输入正确答案'}">`}</label>${k==='单选题'||k==='多选题'?`<label>干扰项 <small>${k==='单选题'?'留空时，游戏会从同题库其他单选题中取答案':'至少一项，和正确项合计不超过四项'}</small></label><div class="row">${[2,3,4].map(i=>`<input aria-label="干扰项${i-1}" placeholder="干扰项 ${i-1}" class="field" id="q${i}" value="${esc(edits[i])}">`).join('')}</div>`:''}`
+ $('#answers').innerHTML=`<label>${k==='排序题'?'正确顺序':'正确答案'} ${isSequence(k)?'<small>'+typeHelp[questionKinds.indexOf(k)]+'</small>':keys?'<small>用顿号分隔，例如 1、2、3</small>':''}${opts?`<select id="q1" class="field"><option value="">请选择</option>${opts.map(v=>`<option ${v===edits[1]?'selected':''}>${v}</option>`).join('')}</select>`:`<input id="q1" class="field" value="${esc(edits[1])}" placeholder="${k==='数字填空'?'填写数字':'输入正确答案'}">`}</label>${k==='单选题'||k==='多选题'||isSequence(k)?`<label>干扰项 <small>${isSequence(k)?'选填，每格一项，含正确项共不超过 16 项':k==='单选题'?'留空时，游戏会从同题库其他单选题中取答案':'至少一项，和正确项合计不超过四项'}</small></label><div class="row">${[2,3,4].map(i=>`<input aria-label="干扰项${i-1}" placeholder="干扰项 ${i-1}" class="field" id="q${i}" value="${esc(edits[i])}">`).join('')}</div>`:''}`
 }
 function quickFix(value){
  const r=[...row()];r[1]=clean(value);
@@ -333,7 +392,9 @@ function applyEdit(){
 async function addPic(f){
  if(!f||working)return;
  const b=active,q=row(),draft=edits;if(!q&&!edits)return;
+ const submit=draft&&$('[data-a="commit"]'),label=submit?.textContent;
  working=true;
+ if(submit){submit.disabled=true;submit.textContent='正在处理题图…'}else say('正在处理题图…');
  try{
  const data=await importPicture(f),key=uniqueName(b.pics,f.name,data);
  if(draft!==edits)return;
@@ -341,7 +402,10 @@ async function addPic(f){
  else if(b===active&&q===row()&&!$d.open){
  b.pics.set(key,data);const next=q.slice();next[6]=next[6]||'';next[7]=key;b.rows[b.at]=next;changed();render();say('已更新本题图片')
  }
- }catch(e){err(e.message)}finally{working=false}
+ }catch(e){if(draft===edits)err(e.message)}finally{
+  working=false;
+  if(submit){submit.disabled=false;submit.textContent=label}
+ }
 }
 $('#picture').onchange=e=>{const f=e.target.files[0];e.target.value='';addPic(f)};
 function valid(){return active.rows.map((r,i)=>i).filter(i=>!issues[i])}
@@ -354,74 +418,101 @@ function showTrial(){
  const n=trialSet.indexOf(active.at),omitted=active.rows.length-trialSet.length;
  $('#stage').innerHTML=`<div class="present"><div class="bar"><button class="btn" data-a="back">${ic('left')}返回备课</button><div class="cut">${esc(active.name)}</div><span class="pill">试讲预览</span></div><section class="paper"><div class="sheetBody"><div class="parts"><b>第 ${active.at+1} 题</b><span class="pill">${esc(row()[6]||'单选题')}</span></div>${body(row(),checked,true)}</div>
  <footer><div class="row">${btn('reveal',checked?'重新作答':'公布答案')}<small>${omitted?'已跳过 '+omitted+' 道待处理题':''}</small></div><div class="row"><button class="btn" data-a="prev" ${n<1?'disabled':''}>上一题</button><span>${n+1} / ${trialSet.length}</span>${n<trialSet.length-1?btn('next','下一题','btn primary'):btn('back','结束试讲','btn primary')}</div></footer></section></div>`;
+ if($('#stage .art img'))$('#stage .art img').src=picSrc(row());
  if($('#number'))$('#number').oninput=e=>typing=e.target.value
 }
 function back(){trial=false;$('#stage').hidden=true;$('#stage').innerHTML='';clearFilters();render()}
 function answer(){
- const k=row()[6];if(k==='数字填空'?!validNumber(typing.trim()):k==='排序题'?picks.length!==options(row()).length:!picks.length)return say('请先完成作答');
+ const k=row()[6];if(k==='数字填空'?!validNumber(typing.trim()):isSequence(k)?picks.length!==answerParts(k,row()[1]).length:!picks.length)return say('请先完成作答');
  checked=true;showTrial()
+}
+// Preserve the current picture, scroll position and shuffled tile order on each tap.
+function updateTrialPicks(){
+ const k=row()[6],seq=isSequence(k);
+ $$('#stage [data-pick]').forEach((el,i)=>{
+  const pos=picks.indexOf(i);el.classList.toggle('picked',pos>=0);
+  if(seq)el.querySelector('b').textContent=pos>=0?pos+1:'';
+ });
+ if(seq)updateSequence($('#stage .inline output'),k,picks,options(row()),answerParts(k,row()[1]).length);
 }
 function pick(i){
  if(checked)return;
- if(['多选题','排序题'].includes(row()[6])){if(picks.includes(i))picks=picks.filter(j=>j!==i);else picks.push(i)}
+ const k=row()[6];
+ if(k==='多选题'||isSequence(k)){
+  if(picks.includes(i))picks=picks.filter(j=>j!==i);
+  else if(isSequence(k)&&picks.length>=answerParts(k,row()[1]).length)return say('已选满，请撤回或提交');
+  else picks.push(i);
+  return updateTrialPicks();
+ }
  else{picks=[i];checked=true}
  showTrial()
 }
 function step(dir){
  const a=trial?trialSet:visible;const i=a[a.indexOf(active.at)+dir];if(i!=null)go(i)
 }
-function xmlTools(bytes){
- const z=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'}),paths=new Map(z.FullPaths.map((s,i)=>[s.replace(/^[^/]+\//,''),z.FileIndex[i]]));
- const xml=path=>new DOMParser().parseFromString(new TextDecoder().decode(new Uint8Array(paths.get(path)?.content||[])),'application/xml');
+function xmlTools(paths,progress,signal){
+ // Each workbook has its own media paths. Reusing one image across anchors or
+ // sheets should decode it once, without retaining blobs after this import.
+ const imported=new Map(),relations=new Map();
+ const xml=path=>{
+  const content=paths.get(path);
+  return new DOMParser().parseFromString(typeof content==='string'?content:new TextDecoder().decode(content),'application/xml');
+ };
  const tags=(node,key)=>node?[...node.getElementsByTagNameNS('*',key)]:[];
  const relation=(path,id)=>{
-  const pre=path.slice(0,path.lastIndexOf('/')+1),rels=xml(pre+'_rels/'+path.slice(pre.length)+'.rels');
-  const rel=tags(rels,'Relationship').find(n=>n.getAttribute('Id')===id);
+  const pre=path.slice(0,path.lastIndexOf('/')+1);
+  if(!relations.has(path)){
+   const rels=xml(pre+'_rels/'+path.slice(pre.length)+'.rels');
+   relations.set(path,new Map(tags(rels,'Relationship').map(n=>[n.getAttribute('Id'),n])));
+  }
+  const rel=relations.get(path).get(id);
   if(!rel||rel.getAttribute('TargetMode')==='External')return '';
   const url=new URL(rel.getAttribute('Target'),'https://workbook.invalid/'+pre);
   return url.host==='workbook.invalid'?decodeURIComponent(url.pathname.slice(1)):'';
  };
- return async function(sheet,index,rows){
+ return async function(index,rows){
+  const pictureCol=prepPictureColumn(rows);if(pictureCol<0)return 0;
   const book='xl/workbook.xml',r=tags(xml(book),'sheet')[index];
   const path=relation(book,r?.getAttribute('r:id'));
+  if(!paths.has(path))return 0;
   const ref=tags(xml(path),'drawing')[0];if(!ref)return 0;
   const drawing=relation(path,ref.getAttribute('r:id'));if(!drawing)return 0;
   const doc=xml(drawing);let count=0;
   for(const frame of [...tags(doc,'oneCellAnchor'),...tags(doc,'twoCellAnchor')]){
    const pos=tags(frame,'from')[0],i=Number(tags(pos,'row')[0]?.textContent),col=Number(tags(pos,'col')[0]?.textContent);
-   if(col!==7||!rows[i]?.[0])continue;
+   if(col!==pictureCol||!rows[i]?.[pictureCol-7])continue;
+   if(signal.aborted)return;
    const pic=relation(drawing,tags(frame,'blip')[0]?.getAttribute('r:embed')),file=paths.get(pic);
-   if(!file||!imageName(pic.split('/').pop()))continue;
-   const mime='image/'+pic.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
-   const data=await importPicture(new Blob([new Uint8Array(file.content)],{type:mime}));
-   const key=addPhoto(pic.split('/').pop(),data);
-   rows[i][7]=key;count++;
+   if(!file||!imageName(pic.split('/').pop())){issue('第 '+(i+1)+' 行内嵌图无法读取，请检查图片格式。');continue}
+   if(!imported.has(pic)){
+    if(progress)progress.textContent='正在处理表格内题图 '+(imported.size+1)+'…';
+    const mime='image/'+pic.split('.').pop().toLowerCase().replace(/^jpg$/,'jpeg');
+    let data;
+    try{data=await importPicture(new Blob([file],{type:mime}))}
+    catch{imported.set(pic,null)}
+    if(signal.aborted)return;
+    if(data)imported.set(pic,addPhoto(pic.split('/').pop(),data));
+   }
+   if(!imported.get(pic)){issue('第 '+(i+1)+' 行内嵌图损坏或过大，请重新配图。');continue}
+   rows[i][pictureCol]=imported.get(pic);count++;
   }
   return count;
  }
 }
-async function sheetFile(file){
+async function sheetFile(file,progress,signal){
  if(file.size>16*1024*1024)throw Error('表格过大，请分批导入');
- const bytes=await file.arrayBuffer(),name=file.name.replace(/\.[^.]+$/,'');
- if(!/\.xlsx?$/i.test(file.name)){
-  if(!/\.(csv|tsv|txt)$/i.test(file.name))throw Error('请选择 Excel、CSV、TXT 或图片。');
-  let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{text=new TextDecoder('gb18030').decode(bytes)}
-  loadRows(parseText(text),name);return;
- }
- const book=sheetAPI().read(bytes,{type:'array',cellHTML:false,cellFormula:true,sheetStubs:true,sheetRows:5002});
- let any=false,art;
- for(const [index,label] of book.SheetNames.entries()){
-  if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
-  const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
-  const end=XLSX.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
-  if(end.r>5000)throw Error('单张表最多 5000 道题');
-  const rows=sheetValues(XLSX,sheet,{r:end.r,c:Math.min(31,end.c)});
+ if(!/\.(xlsx?|csv|tsv|txt)$/i.test(file.name))throw Error('请选择 Excel、CSV、TXT 或图片。');
+ const name=file.name.replace(/\.[^.]+$/,'');
+ const result=await importRows(file,signal,false,true);
+ if(signal.aborted)return;
+ if(!workbookFile(file.name)){loadRows(result,name);return}
+ const art=result.art.size?xmlTools(result.art,progress,signal):null;
+ let any=false;
+ for(const {index,label,rows} of result.sheets){
   const kind=prepImportKind(rows,label);
   if(!kind)continue;
-  const isClass=kind==='c';
-  if(!isClass&&/\.xlsx$/i.test(file.name)){
-   try{if(!art)art=xmlTools(bytes);await art(sheet,index,rows)}catch{issue('表格中的图片未能全部读取，可手动把图片拖到页面中。')}
-  }
+  if(kind==='q'&&art)await art(index,rows);
+  if(signal.aborted)return;
   loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,kind);any=true;
  }
  if(!any)throw Error('没有可用的题目或姓名。');
@@ -459,7 +550,7 @@ function drawTiles(){
   <p class="cut">${r?esc(r.b.name)+' · 第 '+(r.i+1)+' 题':'本次打开期间保留，配题后随题库保存'}</p>
   <div class="row">${r?`<button class="quiet" data-refs="${j}">查看关联题目 ${ic('right')}</button>`:`<button class="flat danger" data-trash="${j}">移除</button>`}<button class="btn" data-assign="${j}">配给题目</button></div></article>`
  }).join('')+(filtered.length>galleryLimit?btn('moreTiles','查看更多','btn wide'):'')||`<div class="empty">${ic('art')}<h2>${key?'没有匹配的图片':scope==='free'?'没有未配题的图片':'这里还没有题图'}</h2>${key?'换个关键词试试':'把图片拖到这里，或按 Ctrl + V 粘贴。'}</div>`;
- $$('.picture img').forEach((img,i)=>img.src=filtered[i].src)
+ loadThumbnails($('#tiles'),img=>filtered[+img.parentElement.dataset.photo].src)
 }
 function zoomAt(p){
  galleryChoice=p;const box=$('#zoom'),n=filtered.indexOf(p);
@@ -516,8 +607,10 @@ async function addImages(files){
  working=true;let count=0,problem='';
  try{
   catalogueImages();const existing=new Set(photos.map(p=>p.src));
+  let processed=0;
   for(const file of files){
    try{
+    $('#stats').textContent=`正在处理题图 ${++processed} / ${files.length}`;
     const src=await importPicture(file);
     if(existing.has(src))continue;
     keepLoose(file.name,src);existing.add(src);count++
@@ -604,11 +697,12 @@ function repeatMisses(){
 }
 
 
-let intent='',pending=[],pendingFiles=[],autoName='';
+let intent='',pending=[],pendingFiles=[],autoName='',importController=null,importBytes=0;
 function openImport(mode){
  intent=mode;pendingFiles=[];const extra=mode==='append';
  popup(extra?'追加到当前题库':'导入题库',`<button data-a="browse" class="zone" id="zone">${ic('up')}<b>${'拖入文件，或点这里选择'}</b><small>${'可多选 Excel、CSV、TXT 和题图，或打开已导出的 HTML 课件'}</small></button>
- <div class="row"><span class="muted">${'也可以从 Excel 整段粘贴'}</span>${btn('template','下载模板','quiet','down')}</div>
+ <div class="row"><span class="muted">${'也可以从 Excel 整段粘贴'}</span>${btn('sequenceSample','填入拼写和排序示例','quiet')}${btn('template','下载模板','quiet','down')}</div>
+ <small>${sequenceTip}</small>
  <textarea rows="4" class="field" id="raw" placeholder="${'一行一道题，题目和答案用制表符或英文逗号分隔&#10;一周有几天？,7,5,6,8'}"></textarea>
  ${extra?'<small>将追加到「'+esc(active.name)+'」，保留原有题目。</small>':`<input id="customName" aria-label="名称" class="field" placeholder="${'题库名'}（默认使用文件名）" maxlength="${30}">`}
  <small>表格 H 列填图片文件名，按名称匹配。只导入图片时每张图生成一道截图题。单独存图请到「图片管理」。</small>`,'导入并检查',accept,true);
@@ -618,46 +712,56 @@ function fileSelection(list){
  pendingFiles=list;resetIssue();$('#zone b').textContent=list.length?'已选择 '+list.length+' 个文件':'点击选择文件';$('#zone small').textContent=list.slice(0,3).map(f=>f.name).join(' · ')+(list.length>3?' 等':'')
 }
 $('#files').onchange=e=>{fileSelection([...e.target.files]);e.target.value=''};
-function issue(s){warnings.push(s)}
+function issue(s){if(warnings.length<4)warnings.push(s);else if(warnings.length===4)warnings.push('另有提示，请检查导入结果。')}
 function addPhoto(name,src){
- if(images.has(name)&&images.get(name)!==src)name='图'+uid()+'.webp';
- if([...images.values()].reduce((n,v)=>n+v.length,0)+src.length>48*1024*1024)throw Error('图片总量过大，请分批处理');
+ if(images.get(name)===src)return name;
+ if(images.has(name))name='图'+uid()+'.webp';
+ if((importBytes+=src.length)>48*1024*1024)throw Error('图片总量过大，请分批处理');
  images.set(name,src);return name
 }
-function loadRows(rows,name,kind=prepImportKind(rows)){
+function loadRows(rows,name,kind=prepImportKind(rows),detectHeader=true){
  if(!kind)return;
  if(!autoName)autoName=name;
- if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级名单」导入。');
+ if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级管理」导入。');
  const existing=intent==='append'?active.rows.concat(pending):pending;
  const review={name,issues:[],existing};
- const {list,skipped}=prepareRows(rows,true,true,review);
+ const {list,skipped}=prepareRows(rows,detectHeader,true,review);
+ for(const r of list)checkedRows.add(r);
  if(review.issues.length)rejectBatches.push(review);
  if(skipped)issue('已合并 '+skipped+' 道重复题');
  pending.push(...list);
 }
 async function accept(){
  if(working)return;
- const raw=$('#raw').value.trim(),name=clean($('#customName')?.value),files=[...pendingFiles],append=intent==='append';
+ const text=$('#raw').value,raw=text.trim()?text:'',name=clean($('#customName')?.value),files=[...pendingFiles],append=intent==='append';
  if(!raw&&!files.length)return err('请选择文件或粘贴内容');
- resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];
+ resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];importBytes=0;
+ importController=new AbortController();const {signal}=importController;
  const submit=$('[data-a="commit"]'),old=submit.textContent;submit.disabled=true;submit.textContent='整理中…';
  const stamp=$('#raw');
  try{
- const pics=files.filter(f=>/^image\//.test(f.type)),tables=files.filter(f=>!pics.includes(f));
+ const pics=[],tables=[];
+ for(const file of files)(pictureFile(file)?pics:tables).push(file);
  for(const f of tables){
  if(/\.html?$/i.test(f.name)){
   if(files.length!==1||raw)throw Error('请单独选择一份未加密的星穹对决课件。');
   const pack=await lessonData(f),deck=pack?.deck||pack?.library?.decks?.find(d=>d.id===pack.library.current)||pack?.library?.unitChanges?.[pack.library.current];
   if(!deck||!Array.isArray(deck.list)||pack.gate||pack.startup)throw Error('请选择备课室保存的单题库课件。');
+  if(signal.aborted)return;
   const verified=attachImages({list:prepareRows(deck.list,false).list},deck.images);
-  pending=verified.list;images=new Map(Object.entries(verified.images||{}));autoName=clean(deck.name)||'随堂练习';if(pack.roster)issue('仅导入题目，未读取姓名。')
- }else await sheetFile(f)
+  await checkLessonPictures([verified],[],()=>!signal.aborted);
+  if(signal.aborted)return;
+  images=new Map(Object.entries(verified.images||{}));autoName=clean(deck.name)||'随堂练习';
+  if(append)loadRows(verified.list,autoName,'q',false);else pending=verified.list;
+  if(pack.roster)issue('仅导入题目，未读取姓名。')
+ }else await sheetFile(f,submit,signal);
+ if(signal.aborted)return;
  }
  if(raw)loadRows(parseText(raw),'随堂练习');
  if(stamp!==$('#raw'))return;
  const photoMode=!tables.length&&!raw&&!append;let used=0,unlinked=0;
  if(!photoMode)checkPictureNames(pics,images);
- const fixed=new Map(),byName=new Map();
+ const fixed=new Map(),byName=new Map(),extras=new Map();
  if(!photoMode&&pics.length){
   function addMatch(r,i){
    if(!r[7])return;
@@ -670,12 +774,17 @@ async function accept(){
   for(const r of pending)addMatch(r);
   if(append)active.rows.forEach(addMatch);
  }
+ let converted=0;
  for(const f of pics){
- const img=await importPicture(f),key=addPhoto(clean(f.name),img);
+ if(stamp!==$('#raw'))return;
+ submit.textContent=`正在处理题图 ${++converted} / ${pics.length}`;
+ const img=await importPicture(f);
+ if(signal.aborted)return;
+ const key=addPhoto(imageName(clean(f.name))?clean(f.name):'题图-'+uid()+'.webp',img);
  if(photoMode)pending.push(['看图作答（第 '+(pending.length+1)+' 题）','','','','','','整题截图',key]);
  else{
  const match=byName.get(norm(f.name));
- if(!match||!match.rows.length&&!match.missing.length){keepLoose(f.name,img);unlinked++}
+ if(!match||!match.rows.length&&!match.missing.length){if(!loose.has(img))extras.set(img,f.name);unlinked++}
  else{
   for(const i of match.missing)fixed.set(i,key);
   for(const r of match.rows)r[7]=key;
@@ -683,20 +792,30 @@ async function accept(){
  }
  }
  if(stamp!==$('#raw'))return;
+ if(pending.length+(append?active.rows.length:0)>5000)throw Error('一套题库最多 5000 道题。');
+ // Publish unmatched pictures only after the entire selection succeeded.
+ if(extras.size){
+  let bytes=0;
+  for(const src of loose.keys())bytes+=src.length;
+  for(const src of extras.keys())bytes+=src.length;
+  if(bytes>48*1024*1024)throw Error('未配题图片太多，请先配题或移除不用的图片。');
+  for(const [src,name] of extras)loose.set(src,name);
+ }
  if(!pending.length&&!fixed.size){
   if(unlinked){dismiss();action('gallery');return say('未找到同名题目，请选择图片配给题目。')}
   throw Error(rejectBatches[0]?.issues[0].message||'没有找到题目，请检查表格。')
  }
- if(pending.length+(append?active.rows.length:0)>5000)throw Error('一套题库最多 5000 道题。');
  if(unlinked)issue(unlinked+' 张图已放入图片管理。');
  const b=append?active:bank((name||autoName||'截图题库').slice(0,30),[]);
+ const looseByName=new Map();
+ for(const [src,name] of loose){const key=norm(name);looseByName.set(key,looseByName.has(key)?null:src)}
  let first=b.rows.length;
  for(const [i,key] of fixed){b.rows[i]=b.rows[i].slice();b.rows[i][7]=key;first=Math.min(first,i)}
  for(const r of [...pending,...Array.from(fixed.keys()).map(i=>b.rows[i])]){
  let key=r[7];if(!key)continue;
  if(!images.has(key)){
-  const available=[...loose].filter(([,name])=>norm(name)===norm(key));
-  if(available.length===1&&!b.pics.has(key))images.set(key,available[0][0]);
+  const available=looseByName.get(norm(key));
+  if(available&&!b.pics.has(key))images.set(key,available);
  }
  if(!images.has(key))continue;
  const src=images.get(key);if(b.pics.has(key)&&b.pics.get(key)!==src){let existing=[...b.pics.keys()].find(k=>b.pics.get(k)===src);r[7]=key=existing||'配图-'+uid()+'.webp'}
@@ -707,17 +826,17 @@ async function accept(){
  const missing=issues.filter(Boolean).length,excluded=rejectBatches.reduce((n,r)=>n+r.issues.length,0);
  say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':excluded?'':'格式检查通过')+
   (excluded?excluded+' 行未导入，可在底部下载检查':'')+(warnings.length?'　'+warnings.join(' '):''),3900)
- }catch(e){err(e.message);if($('#error'))rejectLinks($('#error'))}
- finally{pending=[];images.clear();working=false;submit.disabled=false;submit.textContent=old}
+ }catch(e){if(!signal.aborted){err(e.message);if($('#error'))rejectLinks($('#error'))}}
+ finally{importController=null;pending=[];images.clear();working=false;submit.disabled=false;submit.textContent=old}
 }
 function template(){act.mixedTemplate()}
 function placeFiles(files){
  if(!files.length||working||trial||$('#zoom').open)return;
- if(!$d.open&&view==='gallery'&&files.every(f=>f.type.startsWith('image/')))return addImages(files);
+ if(!$d.open&&view==='gallery'&&files.every(pictureFile))return addImages(files);
  if($d.open&&$('#raw'))return fileSelection(files);
- if(files.length===1&&/^image\//.test(files[0].type)&&(edits||!$d.open&&view==='desk'&&row()))return addPic(files[0]);
+ if(files.length===1&&pictureFile(files[0])&&(edits||!$d.open&&view==='desk'&&row()))return addPic(files[0]);
  if($d.open)return;
- openImport(view==='desk'&&files.every(f=>/^image\//.test(f.type))?'append':'import');fileSelection(files)
+ openImport(view==='desk'&&files.every(pictureFile)?'append':'import');fileSelection(files)
 }
 let dragTimeout;
 root.addEventListener('dragover',e=>{
@@ -759,16 +878,25 @@ function action(a){
  case 'commit':press();break;
  case 'import':case 'append':openImport(a);break;
  case 'browse':$('#files').click();break;
+ case 'sequenceSample':{
+  const raw=$('#raw');if(raw.value.trim()||pendingFiles.length)return err('请先清空输入框和已选文件，再填入示例');
+  raw.value=asText(sequenceExamples);resetIssue();if($('#customName')&&!$('#customName').value)$('#customName').value='拼写与排序练习';break
+ }
  case 'template':template();break;
  case 'edit':case 'copy':dismiss();edit(a);break;
  case 'more':more();break;
- case 'load':limit+=100;list(false);break;
+ case 'load':case 'earlier':{
+  listStart+=a==='load'?pageSize:-pageSize;list(false);
+  $('#list').scrollTop=a==='load'?0:$('#list').scrollHeight;break
+ }
  case 'all':case 'clear':case 'only':case 'resolve':dismiss();filter(a==='only'||a==='resolve');if(a==='resolve')$('#desk').classList.add('showRail');break;
  case 'prev':case 'next':step(a==='prev'?-1:1);break;
  case 'try':beginTrial();break;
+ case 'undoPick':picks.pop();updateTrialPicks();break;
+ case 'clearPick':picks=[];updateTrialPicks();break;
  case 'answer':answer();break;
  case 'back':back();break;
- case 'reveal':if(checked){go(active.at)}else{checked=true;showTrial()}break;
+ case 'reveal':if(checked){go(active.at)}else{checked=revealed=true;showTrial()}break;
  case 'save':exportPrep();break;
  case 'dropPicture':draftPic=null;edits[7]='';hookImage();break;
  case 'removePic':{
@@ -792,7 +920,8 @@ function action(a){
  }
 }
 root.addEventListener('click',e=>{
- const t=e.target.closest('button,[data-a]');if(!t||t.disabled||working)return;
+ const t=e.target.closest('button,[data-a]');if(!t||t.disabled)return;
+ if(working){if(t.dataset.a==='close'&&$d.open)dismiss();return}
  const d=t.dataset;
  if(d.correct!=null)return quickFix(d.correct);if(d.a)return action(d.a);
  if(d.period!=null){reviewScope=d.period;return showReview()}
