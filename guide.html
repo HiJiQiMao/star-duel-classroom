@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星穹对决 · 教师图解手册</title>
+  <style>
+    body { margin: 12vh auto; max-width: 34rem; padding: 0 1.5rem; font: 1.1rem/1.7 system-ui, sans-serif; color: #142e49; background: #f4f8fb; }
+    h1 { font-size: 1.6rem; }
+    a { color: #0757a2; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>星穹对决 · 教师图解手册</h1>
+    <p>如果没有自动打开，请点<a id="manual" href="./00-星穹对决-NOVA-6.0.0-教师图解手册.html">查看 6.0.0 图解手册</a>。</p>
+  </main>
+  <script>
+    // Pages can serve this repository directly or deploy the full manual at guide.html.
+    const manual = document.getElementById('manual')
+    manual.href += location.search + location.hash
+    location.replace(manual.href)
+  </script>
+</body>
+</html>
