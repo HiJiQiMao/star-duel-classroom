@@ -19,7 +19,7 @@ const ringStage=(()=>{
  const smooth=(p,a,b)=>{const n=u(p,a,b);return n*n*(3-2*n)};
  const pi=Math.PI,sin=Math.sin;
  function preload(n){
-  if(!sheets[n]){const pic=sheets[n]=new Image();pic.decoding='async';pic.src=mediaData(src[n])}
+  if(!sheets[n]){const pic=sheets[n]=new Image();setStageImage(pic,mediaData(src[n]))}
   return sheets[n];
  }
  // Only uploaded characters need the legacy pose sheets. A built-in pair
@@ -145,7 +145,7 @@ const ringStage=(()=>{
  }
  function warmDraft(){
   cancelDraft();
-  if(!window.requestIdleCallback||lowFX()||S.rules.stageStyle!=='ring'||screen!=='home')return;
+  if(document.readyState==='loading'||!window.requestIdleCallback||lowFX()||S.rules.stageStyle!=='ring'||screen!=='home')return;
   const s=draft={work:0,detached:false,units:[]};
   s.timer=setTimeout(()=>{
    if(s.detached||document.hidden||screen!=='home'||lowFX()||S.rules.stageStyle!=='ring')return;
@@ -231,6 +231,10 @@ const ringStage=(()=>{
   const m=a.move,other=s.units[1-a.index];
   const p=a.p,b=s.body;
   a.drive=0;a.y=s.floor;a.id=m?0:arcade.frame(a);a.back=0;a.bright=false;a.recoil=0;
+  // The opponent can be interrupted, paused or replaced. Derive anticipation
+  // entirely from the shared fight clock so a rewind clears it immediately.
+  const contact=other.move?.impact||.49;
+  a.brace=!m&&!a.hit&&other.move?smooth(other.p,.12,contact*.72)*(1-smooth(other.p,contact*.83,contact)):0;
   if(m){
    if(m.ult)specials.pose(a,s,p,b,m);
    heroMotion.travel(s,a);
@@ -688,7 +692,7 @@ const ringStage=(()=>{
   }
  }
  function warm(){
-  if(sheets[0]||document.hidden||modal.open||lowFX()||!['cover','modes','home'].includes(screen))return;
+  if(document.readyState==='loading'||sheets[0]||document.hidden||modal.open||lowFX()||!['cover','modes','home'].includes(screen))return;
   // The same backdrop may have been requested by a faster route into play.
   const pic=preload(0);
   if(pic.decode)pic.decode().catch(()=>{});

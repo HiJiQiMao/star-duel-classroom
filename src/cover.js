@@ -3,6 +3,30 @@ function celestialDial(){
  const gems=idxList(8).map(n=>`<path transform="rotate(${n*45})" d="M0 -265 5 -243 0 -218 -5 -243Z"/>`).join('');
  return `<svg viewBox="-270 -270 540 540" class="dial" fill="none" stroke="currentColor" stroke-width=".86" aria-hidden="true"><circle r="243"/><circle r="224" stroke-opacity=".54"/><circle r="197" stroke-dasharray="2 6"/><g opacity=".8">${marks}</g><g fill="currentColor">${gems}</g><g opacity=".46"><path d="M0 -243 172 172 -243 0 172 -172 0 243 -172 -172 243 0 -172 172Z"/><path d="M-224 0 0 -224 224 0 0 224Z"/></g></svg>`;
 }
+// A pair of open orbits and thirty lights, one for each original hero.
+// Only the small points of light move. The artwork and title never move a target.
+function coverOrbit(){
+ const stars=idxList(30).map(i=>{
+  const t=(i*12-90)*Math.PI/180,r=238+[0,14,-7,4,10][i%5];
+  const x=(r*Math.cos(t)).toFixed(1),y=(r*Math.sin(t)).toFixed(1);
+  return i%5?`<circle cx="${x}" cy="${y}" r="${i%2?1.25:1.8}"/>`:`<path transform="translate(${x} ${y})" d="M0-8 1.8-1.8 8 0 1.8 1.8 0 8-1.8 1.8-8 0-1.8-1.8Z"/>`;
+ }).join('');
+ return `<svg class="skyMap" viewBox="-370 -280 740 560" aria-hidden="true" fill="none">
+  <defs><linearGradient id="arcLight" x2="100%" y2="80%"><stop stop-color="var(--leftBeam)"/><stop offset=".48" stop-color="#fff3c5"/><stop offset="1" stop-color="var(--rightBeam)"/></linearGradient></defs>
+  <g stroke="url(#arcLight)" stroke-width=".9"><circle r="238" opacity=".53"/><circle r="246" stroke-dasharray="1.1 5.5" opacity=".75"/>
+  <path opacity=".74" d="M-272 121A300 300 0 0 1-157-218 M-246 93A258 258 0 0 1 101-234 M-77 257A270 270 0 0 0 230-131 M66-264A275 275 0 0 1 263 77"/>
+  <ellipse rx="345" ry="103" transform="rotate(-27)" opacity=".48"/><ellipse rx="333" ry="117" transform="rotate(24)" opacity=".48"/>
+  <path opacity=".86" d="M-338 96Q-300 288 149 1M-156 1Q246 242 301 155"/></g>
+  <g fill="url(#arcLight)">${stars}</g></svg>`;
+}
+function resonanceSeal(){
+ return `<svg class="resonanceSeal" viewBox="0 0 160 84" fill="none" aria-hidden="true">
+ <path d="M10 38Q44 58 80 80 61 56 56 37 34 44 10 38ZM150 38Q116 58 80 80 99 56 104 37 126 44 150 38Z" fill="currentColor" opacity=".76"/>
+ <path d="M2 16Q28 32 54 29L60 52Q31 46 2 16ZM158 16Q132 32 106 29L100 52Q129 46 158 16Z" fill="currentColor"/>
+ <path d="M80 1 94 31 80 63 66 31 80 1ZM80 21 75 32 80 43 85 32Z" fill-rule="evenodd" fill="currentColor"/>
+ <path d="M24 7 56 20 80 77 104 20 136 7M47 11 60 16 65 29M113 11 100 16 95 29" stroke="currentColor" stroke-width="1.6"/>
+ </svg>`;
+}
 function cover(){
  stopGame();stopRolling();mode='classic';pair=null;duelPlayers=null;matchTeams=null;locked=[false,false];
  const faces=coverPair(),direct=usesSeats(bundle?.startMode||'classic'),matching=bundle?.startMode==='pairs';
@@ -14,22 +38,27 @@ function cover(){
  const preview=(h,i)=>`<button type="button" class="coverHero side${i}" data-do="coverCast" data-v="${i}" style="${tint(h)}" aria-label="${skillTitle(h,4)} · ${h.name} · 点击试招">
   <span aria-hidden="true" class="pointerGlow"></span>
  </button>`;
- const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="${h.name} ${h.alias||skillTitle(h,4)}，查看英雄档案" data-do="album" data-v="${h.id}"><i></i><b>${h.name}</b><small>${h.alias||skillTitle(h,4)}</small>${icon('right')}</button>`;
- setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div>${celestialDial()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
- <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong><i></i><span>群星演武</span></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
+ const tag=(h,i)=>`<button class="coverName side${i}" style="${tint(h)}" aria-label="${h.name} ${h.alias||skillTitle(h,4)}，查看英雄档案" data-do="album" data-v="${h.id}">${chronicle.emblem(h)}<span><b>${h.name}</b><small>${h.alias}</small><em>${chronicle.get(h).line}</em></span>${icon('right')}</button>`;
+ setView('cover',`<div class="stage cover" style="--leftBeam:${faces[0].light};--rightBeam:${faces[1].light}">${faces.map(side).join('')}<div class="coverFade"></div><div class="dawn" aria-hidden="true"></div>${coverOrbit()}<div class="twinSeal" aria-hidden="true"></div>${coverLights()}
+ <header class="topbar"><div class="novaLogo">${mark}<strong>NOVA @VERSION@</strong></div><div class="coverCommands">${desktopArena?teacherEntry():''}${rally.button()}${toolsBar(false)}</div></header>
  ${faces.map(preview).join('')}
- <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${mark}<i></i></div>
+ <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${resonanceSeal()}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
- <div class="coverIntro">${direct?lesson:'<b>九种玩法<span>·</span>三十位英雄<span>·</span>1–12 人同屏</b><p>答对就出招，累计 <strong>3</strong> 次释放大招</p>'}</div>
+ <div class="coverIntro ${direct?'coverLesson':''}">${direct?lesson:'<b class="coverChapter"><i></i>星海共鸣<i></i></b><p>双人并肩闯关　·　全班分组夺旗</p>'}</div>
  <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
  <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" data-v="cover" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);
  const root=$('.cover');bindCover(root);
  // Give the visible portraits priority before decoding the next screen.
  if(window.requestIdleCallback){
-  if(!direct&&!drawing)setTimeout(()=>{
-   if(root.isConnected&&!modal.open)warmArtwork(Object.values(hallArt).flat());
-  },190);
+  if(!direct&&!drawing){
+   const preloadHall=()=>requestIdleCallback(()=>{
+    if(!root.isConnected||modal.open||document.hidden)return;
+    const ids=Object.values(hallArt).flat();installArtwork(ids);warmArtwork(ids);
+   },{timeout:250});
+   if(document.readyState==='complete')preloadHall();
+   else window.addEventListener('load',preloadHall,{once:true});
+  }
   setTimeout(()=>{
    if(root.isConnected&&!modal.open)requestIdleCallback(ringStage.warm);
   },980);
@@ -41,20 +70,54 @@ act.enterGame=()=>{
  if(bundle?.startMode==='randomOne')openSingleDraw();else if(bundle&&usesSeats(bundle.startMode||'classic')){mode=bundle.startMode;home()}else hall();
  play('enter');
 };
-// This album edits only the opening artwork. It never locks a player's choice.
-function album(id){
- const h=starterById.get(id)||coverPair()[0],k=spellOf(h),page=h.group,idx=starters.indexOf(h),shown=coverPair();
- const navigation=realms.map((name,i)=>btn('album',name,i===page?'selected':'',realmHeroes[i][0].id,`aria-pressed="${i===page}"`)).join('');
- const cards=realmHeroes[page].map(x=>`<button class="albumSlot ${h===x?'selected':''}" aria-pressed="${h===x}" data-do="album" data-v="${x.id}"><span>${portrait(x)}</span>${x.name}</button>`).join('');
+// Only the two explicit cover controls ever write a preference. A visit to
+// the practice stage carries the current chapter and both heroes in memory.
+function album(id,chapter=false,restoreFocus=''){
+ const h=starterById.get(id)||coverPair()[0],entry=chronicle.get(h),mate=starters[entry.partner];
+ const k=spellOf(h),shown=coverPair(),number=String(entry.i+1).padStart(2,'0');
+ const navigation=realms.map((label,i)=>`<button type="button" data-do="album" data-v="${realmHeroes[i][0].id}" aria-pressed="${i===h.group}">${label}</button>`).join('');
+ const cards=realmHeroes[h.group].map(x=>`<button type="button" class="albumSlot ${h===x?'selected':''}" aria-pressed="${h===x}" data-do="album" data-v="${x.id}"><span>${portrait(x)}</span><b>${x.name}</b></button>`).join('');
+ const story=chapter===true;
+ const change=(text,page)=>`<button type="button" aria-pressed="${story===page}" data-do="albumPage" data-v="${h.id}:${+page}">${text}</button>`;
+ const tools=`<nav class="albumTabs" aria-label="英雄阵营">${navigation}</nav>`;
+ const key=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();const next=(entry.i+(e.key==='ArrowLeft'?-1:1)+starters.length)%starters.length;
+  album(starters[next].id,story,'.albumSlot.selected');
+ };
  panel(icon('hero')+'英雄图鉴',`<div class="atlas" style="--light:${k.light};--aura:${k.color}">
- <div class="fullPrint ${h.id}" role="group" aria-label="${h.name}的完整立绘">${atmosphere(h)}<button data-do="showSpell" data-v="${h.id}" class="artTry">${icon('play')}试放大招</button></div>
- <div class="atlasInfo"><div class="albumTabs">${navigation}</div>
- <div class="atlasCounter"><span>NOVA　/　${String(idx+1).padStart(2,'0')}　·　30</span>${h.role}</div>
- <div class="atlasName"><b>${h.name}</b><span>${icon(k.ico)}${skillTitle(h,4)}</span></div>
- <p>${h.bio}</p><div class="albumSlots">${cards}</div>
- <div class="albumSet">${[0,1].map(i=>btn('useCover',shown[i]===h?'已在封面'+(i?'右侧':'左侧'):'设为封面'+(i?'右侧':'左侧'),'sm',i+':'+h.id,shown[i]===h?'disabled':'')).join('')}</div></div></div>`, '',{size:'artBook'});
+  <div class="fullPrint ${h.id}" role="group" aria-label="${h.name}的完整立绘">${atmosphere(h)}<button data-do="showSpell" data-v="${h.id}" class="artTry">${icon('play')}试放大招</button></div>
+  <div class="atlasIdentity">
+   <div class="atlasName">${chronicle.emblem(h)}<h3>${h.name}</h3><span><small>№ ${number}${h.alias?'　'+h.alias:''}</small><b>${h.role}</b></span></div>
+   <p class="atlasLine">「${entry.line}」</p>
+   <div class="atlasAbility">${icon(k.ico)}${skillTitle(h,4)}</div>
+  </div>
+  <div class="atlasChapter" aria-live="polite">
+   <div class="atlasPages">${change('英雄档案',false)}${change('搭档故事',true)}
+   <button class="atlasMate" type="button" data-do="albumMate" data-v="${mate.id}" aria-label="翻到搭档${mate.name}的档案"><span>${portrait(mate)}</span>搭档 · ${mate.name}${icon('right')}</button></div>
+   <p>${story?`<strong>${entry.title}</strong>${entry.story}`:h.bio}</p>
+  </div>
+  <nav class="albumSlots" aria-label="${realms[h.group]}英雄">${cards}</nav>
+  <div class="albumSet">${[0,1].map(i=>btn('useCover',shown[i]===h?'已在封面'+(i?'右侧':'左侧'):'设为封面'+(i?'右侧':'左侧'),'sm',i+':'+h.id,shown[i]===h?'disabled':'')).join('')}
+   ${btn('albumDojo',icon('flame')+'搭档试招','sm',h.id+':'+Number(story))}${btn('albumDuo',icon('spark')+'双星同行','sm primary',h.id)}</div>
+ </div>`, '',{size:'artBook',tools,dispose:()=>modal.removeEventListener('keydown',key)});
+ modal.addEventListener('keydown',key);
+ if(restoreFocus)modal.querySelector(restoreFocus)?.focus({preventScroll:true});
 }
-act.album=album;
+act.album=(id,button,e)=>album(id,false,e?.detail===0?(button?.closest('.albumTabs')?'.albumTabs [aria-pressed=true]':'.albumSlot.selected'):'');
+act.albumPage=(v,b,e)=>{const [id,page]=v.split(':');album(id,page==='1',e?.detail===0?'.atlasPages [aria-pressed=true]':'')};
+act.albumMate=(id,b,e)=>album(id,false,e?.detail===0?'.atlasMate':'');
+act.albumDuo=id=>{
+ const h=starterById.get(id),entry=chronicle.get(h);
+ if(!entry||!modal.open||!modal.classList.contains('artBook'))return;
+ if(!deck().id)return act.library();
+ voyage.setup('duo',[h,starters[entry.partner]]);
+};
+act.albumDojo=v=>{
+ const [id,page]=v.split(':'),entry=chronicle.get(starterById.get(id));
+ if(!entry||!modal.open||!modal.classList.contains('artBook'))return;
+ openDojo('cover',{id,story:page==='1',pair:[entry.i,entry.partner]});
+};
 act.useCover=v=>{
  const [side,id]=v.split(':'),i=+side,shown=coverPair().map(h=>h.id);
  if(shown[1-i]===id)shown[1-i]=shown[i];shown[i]=id;
@@ -63,7 +126,7 @@ act.useCover=v=>{
 
 // The artwork is a preview surface. Keep the opening illustration, player picks and locks independent.
 function bindCover(root){
- const gate=root.querySelector('.enterGame');
+ const gate=root.querySelector('.enterGame'),faces=coverPair();
  const buttons=[...root.querySelectorAll('.coverHero')];
  const names=[...root.querySelectorAll('.coverName')];
  const alive=()=>root.isConnected&&!modal.open;
@@ -72,7 +135,7 @@ function bindCover(root){
  // Ease the playback rate while preserving the current angle. Changing CSS duration jumps in phase.
  function orbitSpeed(speed){
   if(lowFX())return;
-  const animations=[...root.querySelectorAll(':scope > .dial,.orbital')].flatMap(el=>el.getAnimations?.()||[]);
+  const animations=[...root.querySelectorAll('.orbital')].flatMap(el=>el.getAnimations?.()||[]);
   if(!animations.length)return;
   cancelAnimationFrame(orbitFrame);
   const from=animations[0].playbackRate,begin=performance.now();
@@ -97,7 +160,9 @@ function bindCover(root){
     part.classList.toggle('previewing',current);
     part.classList.toggle('casting',!!active[i]);
    }
-   const small=button.querySelector('small');if(small)small.textContent=active[i]?(active[i].duo?'双星合击':'大招释放'):current?'点击试放大招':'点击试招';
+   const h=faces[i],note=names[i].querySelector('em');
+   const text=active[i]?(active[i].duo?chronicle.get(h).reply:skillTitle(h,4)):current?(inspecting===names[i]?'查看英雄档案和搭档故事':'点击试招 · '+skillTitle(h,4)):chronicle.get(h).line;
+   if(note.textContent!==text)note.textContent=text;
   });
  }
  for(const key of [...buttons,...names,gate]){

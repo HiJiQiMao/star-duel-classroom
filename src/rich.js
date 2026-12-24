@@ -141,7 +141,8 @@ function drawCenter(q){
 }
 act.zoomProblem=(_,button)=>{
  if(game?.state!=='play')return;
- const img=button.querySelector('img');if(!img?.src)return;
+ const img=button.querySelector('img');if(!img?.hasAttribute('src'))return;
+ if(game.mode==='multi'&&button.closest('.partyLane'))return openStationArt(button,img);
  paused();if(game.state!=='paused')return;
  panel('查看题图 · 已暂停','<img class="largeArt" alt="题图">',btn('resume','返回答题','primary'),{close:act.resume,size:'zoomArt',block:true});
  $('.largeArt').src=img.src;
@@ -207,6 +208,7 @@ function pickInput(q,p,key,root){
  const total=ordered&&q.answer?answerParts(q.kind,q.answer).length:q.options?.length;
  const a=p.picks;
  if(key==='pen'){togglePad(root,p);return}
+ if(key==='write'){if(number&&p.pad)p.pad.commit();return}
  if(p.pad?.writing){
   if(key==='clear'){p.pad.clear();return}
   if(key==='ok'&&!p.pad.commit())return;
@@ -337,7 +339,10 @@ function togglePad(root,p){
   p.picks.push(digit);root.querySelector('output').textContent=p.picks.join('');clear();return true;
  };
  p.pad={get writing(){return lines.length>0},clear,commit};
- write.onclick=()=>{if(!toggle.disabled)commit()};
+ // Use the same stamped action as the other keys. Only the primary finger
+ // is guaranteed a synthetic click on multi-touch displays.
+ write.dataset.do=toggle.dataset.do;
+ write.dataset.v=toggle.dataset.v.replace(':pen:',':write:');
  function point(e){
   return [(e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height];
  }

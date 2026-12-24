@@ -166,7 +166,7 @@ function addGroupPoint(name, delta, flag) { updateStat('groups', name, delta, fl
 function addStudentPoint(name, delta, flag) { updateStat('students', name, delta, flag); }
 
 function hasCompetitionActivity(report) {
-  if (report.mode==='bomb'||noScore(report)) return false;
+  if (['bomb','duo','flags'].includes(report.mode)||noScore(report)) return false;
   // A teacher can skip the whole deck, or stop solo after only the AI answered.
   return report.sides.some((s,i) => !(i && (report.mode==='solo'||report.mode==='boss')) && participated(s));
 }
@@ -418,6 +418,10 @@ function renderGroupsModal(keep = false) {
       ${[2,3,4,6,8,9].map(n=>btn('lbSplitN',n+' 组','sm '+(groupDraft.length===n?'primary':'subtle'),n)).join('')}
       <div class="lbCustom">${groupCountField(groupDraft.length)}${btn('lbSplitN','随机重分','sm')}${btn('lbExpand','只加空组','sm','','hidden')}</div>
     </div>
+    <div class="lbSplitRow lbMoveRow">
+      <span>名单调整</span>${btn('lbQuickMove','批量移动学生','sm primary')}
+      <small>勾选多人后选择目标组，原有分组和题库不会被随机打乱</small>
+    </div>
     <div id="lbCountHint" role="status"></div>
   </div>`;
 
@@ -499,6 +503,52 @@ function focusGroup(index,field='gmems'){
   input.closest('.lbGroupBox').scrollIntoView({block:'center'});
   input.focus({preventScroll:true});
 }
+function moveStudentRows(){
+  return groupDraft.flatMap((g,gi)=>g.members.map((name,mi)=>({name,gi,mi,group:g.name||`${gi+1}组`})));
+}
+act.lbQuickMove=()=>{
+  const rows=moveStudentRows();
+  if(!rows.length)return say('当前分组还没有学生');
+  const targets=groupDraft.map((g,i)=>`<option value="${i}">${esc(g.name||`${i+1}组`)}</option>`).join('');
+  const list=rows.map(({name,gi,mi,group})=>`<label class="lbMoveStudent" data-move-label="${esc(norm(name))}"><input type="checkbox" data-move-id="${gi}:${mi}"><span>${esc(name)}</span><small>${esc(group)}</small></label>`).join('');
+  panel(icon('swap')+'批量移动学生',`<p class="note">勾选学生后选择目标组。移动会清除这些学生在原组的轮换进度，避免换组后重复点名。</p>
+    <div class="lbMoveTools"><input id="lbMoveSearch" type="search" placeholder="搜索姓名" aria-label="搜索姓名"><label>移动到<select id="lbMoveTarget" class="lbSelect">${targets}</select></label><button type="button" class="btn sm subtle" id="lbMoveAll">全选可见</button></div>
+    <div id="lbMoveList" class="lbMoveList">${list}</div><p id="lbMoveHint" class="note" role="status">已选择 0 人</p>`,
+    btn('close','返回','subtle')+btn('lbApplyMove','应用移动','primary'),{size:'small groupWindow',close:()=>renderGroupsModal(true)});
+  const search=$('#lbMoveSearch'),all=$('#lbMoveAll'),hint=$('#lbMoveHint');
+  const visible=()=>[...document.querySelectorAll('.lbMoveStudent')].filter(el=>!el.hidden);
+  const update=()=>{
+    const q=norm(search.value);
+    $$('.lbMoveStudent').forEach(el=>{el.hidden=!!q&&!el.dataset.moveLabel.includes(q)});
+    const count=$$('#lbMoveList input:checked').length;
+    hint.textContent=`已选择 ${count} 人`;
+  };
+  search.oninput=update;
+  $('#lbMoveList').onchange=update;
+  all.onclick=()=>{for(const row of visible())row.querySelector('input').checked=true;update()};
+  update();
+};
+act.lbApplyMove=()=>{
+  const target=Number($('#lbMoveTarget')?.value);
+  const checks=$$('#lbMoveList input[data-move-id]:checked');
+  if(!Number.isInteger(target)||!checks.length)return say('请先选择学生和目标组');
+  const selected=checks.map(input=>input.dataset.moveId.split(':').map(Number)).filter(([gi,mi])=>groupDraft[gi]?.members[mi]!=null);
+  const moving=selected.filter(([gi])=>gi!==target);
+  if(!moving.length)return say('所选学生已经在目标组');
+  const byGroup=new Map();
+  for(const [gi,mi] of moving){if(!byGroup.has(gi))byGroup.set(gi,[]);byGroup.get(gi).push(mi)}
+  const names=[];
+  for(const [gi,indexes] of byGroup){
+    const g=groupDraft[gi];
+    indexes.sort((a,b)=>b-a);
+    for(const mi of indexes){const [name]=g.members.splice(mi,1);if(name)names.unshift(name)}
+    g.played=g.played.filter(name=>!names.includes(name));
+  }
+  const targetNames=new Set(groupDraft[target].members);
+  groupDraft[target].members.push(...names.filter(name=>!targetNames.has(name)));
+  renderGroupsModal(true);
+  say(`已移动 ${names.length} 人到「${groupDraft[target].name}」`);
+};
 function newGroup(index,classId){
   return {id:'g'+index,classId,name:index+'组',members:[],played:[]};
 }

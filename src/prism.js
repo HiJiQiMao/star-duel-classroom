@@ -41,29 +41,33 @@ const prismRig=(()=>{
   function turn(id,x,y,r){ c.save();rotate(c,x,y,r);drawLayer(id);c.restore() }
   const p=a.move?a.p:0,ult=!!a.move?.ult,impact=a.move?.impact||.55,R=a.recoil||0;
   const wind=ease(p,.008,impact*.49)-ease(p,impact*.49,impact*.81),cast=ease(p,impact*.51,impact*.83)-ease(p,impact+.075,1),breath=lite?0:Math.sin(t*2.76),pulse=lite?0:Math.sin(t*3.45+.7),flutter=lite?0:Math.sin(t*2.4);
-  const release=(ult?1.18:1)*cast;
-  const angle=.021*breath+.136*wind-.122*release+.21*R,drift=-breath*4+R*6,fly=ult?1:0;
+  // Slash passes through a high wrist; the rain cast stays aloft. In a step the
+  // wings tuck in, then fan out on recovery. The barrier opens both arms.
+  const type=ult?-1:a.move?.skill,slash=type===0,rain=type===1,step=type===2,ward=type===3;
+  const release=(ult?1.18:1)*cast,brace=a.brace||0;
+  const pass=ease(p,impact*.42,impact*.72)-ease(p,impact*.72,impact);
+  const angle=.021*breath+.136*wind+(step?.155:rain?.08:ward?-.042:-.122)*release+.21*R,drift=-breath*4+R*6,fly=ult?1:0;
   const pos=c.getTransform();
   c.save();c.translate(0,drift);
   turn('veilL',1330,417,-.046*flutter-.11*release-.08*wind);
   turn('veilR',1394,418,-.045*pulse-.18*release-.06*wind);
-  turn('leftLeg',1346,423,.035*cast+fly*.15*wind-.022*R);
+  turn('leftLeg',1346,423,(step?.164:.035)*cast+fly*.15*wind-.022*R);
   turn('rightLeg',1388,420,-.025*cast-fly*.2*cast+.032*R);
   turn('sashR',1402,404,.054*flutter-.25*release-.15*R);
   turn('sashL',1330,387,.029*pulse-.13*cast-.071*wind);
   drawLayer('tabard');
   rotate(c,1368,387,angle);
-  const beat=flutter*.078+wind*.355+release*.073+R*.16;
+  const beat=flutter*.078+.32*brace+wind*.355+release*(step?.54:ward?-.253:rain?-.08:.073)+R*.16-(step?.23*pass:0);
   turn('wingA',1424,258,beat*.83);
   turn('wingB',1424,258,beat*.35);
   turn('wingC',1424,258,-beat*.46);
-  turn('backArm',1416,261,-.04*pulse-.52*release+.11*wind-.29*R);
+  turn('backArm',1416,261,-.04*pulse-(ward?.94:rain?.16:step?.27:.52)*release+.11*wind-.29*R);
   drawLayer('core');turn('head',1354,217,-.6*angle+.035*pulse-.138*R);
-  const upper=.05*breath-.51*wind+release*.795-R*.48;
+  const upper=.05*breath-.21*brace-.51*wind+release*(rain?1.13:step?-.26:ward?.72:slash?.565:.795)-R*.48+(slash?.55*pass:0);
   rotate(c,1309,265,upper);turn('ribbon',1270,298,-upper*.79+flutter*.07);drawLayer('sleeve');
-  const lower=.046*pulse+.68*wind-.61*cast-.64*R;
+  const lower=.046*pulse+.31*brace+.68*wind+(rain?.18:step?.48:ward?-.16:slash?-1.01:-.61)*cast-.64*R+(slash?.61*pass:0);
   rotate(c,1251,337,lower-upper);drawLayer('forearm');
-  rotate(c,1189,274,-lower+wind*.25+.43*cast+R*.3);drawLayer('palm');
+  rotate(c,1189,274,-lower+wind*.25+(rain?-.21:ward?.83:slash?-.15:.43)*cast+R*.3);drawLayer('palm');
   const map=pos.inverse().multiply(c.getTransform()),hand=map.transformPoint({x:1148,y:257});
   c.restore();
   const size=(1+.1*pulse+.32*wind+.25*(a.ready?1:0))*(1-cast*.9),gy=hand.y-46-7*flutter;

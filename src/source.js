@@ -23,7 +23,11 @@ function openSourceData(id){
   return classProfile(local,id,initial.roster);
  }
  function persistDraft(){
-  try{localStorage.setItem(storeKey,classroomJSON(profile()));unsaved=false}
+  try{
+   if(typeof pictureStore!=='undefined')pictureStore.save(profile());
+   else localStorage.setItem(storeKey,classroomJSON(profile()));
+   unsaved=false;
+  }
   catch{unsaved=changed()}
  }
  function apply(key,next){

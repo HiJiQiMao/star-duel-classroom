@@ -7,15 +7,15 @@ const fmtTime=n=>n===Infinity?'∞':`${String(Math.floor(n/60)).padStart(2,'0')}
 const stopwatch=g=>(g.perfectWin||g.mode==='pairs'||g.mode==='randomOne')&&g.limit===Infinity;
 const clockValue=g=>stopwatch(g)?Math.floor(g.elapsed/1000):Math.max(0,Math.ceil((g.limit-g.elapsed)/1000));
 function clockMarkup(g){return `<div class="clock${stopwatch(g)?' elapsedClock':''}" id="clock" aria-label="${stopwatch(g)?'已用时间':g.limit===Infinity?'不限时':'剩余时间'}">${fmtTime(clockValue(g))}</div>`}
-const player=(i,n)=>{if(mode==='bomb')return bombHolder(game);if(mode==='boss')return game?.boss?.player||'';if(mode==='relay')return relayActiveRunner(i);if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);if(useIndividuals())return matchLabel(i);if(!S.rules.turns)return '';const team=teamForSide(i),k=n%team.members.length;return S.useGroups||matchTeams?team.members[k]:nameOf(team,k)};
-function stopGame(){if(game?.bomb)flowerAudio.stop();if(game)for(const p of game.sides)if(p.warmJob)cancelProblemWarmup(p);if(game?.boss?.dirty&&game.state!=='done')save();highlights.clear();stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
-function begin(){
+const player=(i,n)=>{if(game?.voyage)return game.voyage.names[i]||'';if(mode==='bomb')return bombHolder(game);if(mode==='boss')return game?.boss?.player||'';if(mode==='relay')return relayActiveRunner(i);if(['random','multi','solo','randomOne'].includes(mode))return matchLabel(i);if(useIndividuals())return matchLabel(i);if(!S.rules.turns)return '';const team=teamForSide(i),k=n%team.members.length;return S.useGroups||matchTeams?team.members[k]:nameOf(team,k)};
+function stopGame(){if(game?.voyage)voyage.dispose(game);if(game?.bomb)flowerAudio.stop();if(game)for(const p of game.sides)if(p.warmJob)cancelProblemWarmup(p);if(game?.boss?.dirty&&game.state!=='done')save();highlights.clear();stopClock();clearTimeout(soloTimer);soloTimer=0;game=null;stopVoice();clearShow()}
+function begin(series){
  const bomb=mode==='bomb'?bombOptions():null;
  if(bomb&&!bombReady(bomb))return;
  if((mode==='relay'||supportsLineup(mode)&&!useIndividuals()&&(S.useGroups||matchTeams))&&relayTeams().some(g=>!g.members.length)){
   home();return say('有队伍没有在场成员，请换队或更新分组');
  }
- if(mode==='multi'||mode==='pairs'){
+ if(!series&&(mode==='multi'||mode==='pairs')){
   const ids=new Set();
   for(let i=0;i<seatCount();i++){
    const key=JSON.stringify([party[i].classId||'',matchLabel(i)]);
@@ -23,16 +23,17 @@ function begin(){
    ids.add(key);
   }
  }
- stopGame();const d=deck(),n=questionCount();if(!d.id)return act.library();if(!n){home();return say(mode==='pairs'?pairWarning:mode==='multi'?`当前题库不足 ${partyCount()} 题，请切换题库或减少人数`:'请先导入至少两道题')}
- const hands=mode==='pairs'?drawPairs(d,n,seatCount()):drawQuestions(d,n,mode);
- game={mode,finish:mode==='pairs'?'pairs':'score',perfectWin:perfectWinEnabled(),first:null,turn:draftFirst,phase:'answer',moves:[],rushPending:null,advanceAt:null,name:d.name,id:uid(),goal:n,state:'count',start:performance.now(),last:-1,elapsed:0,limit:S.rules.timer?S.rules.timer*1000:Infinity,
- sides:hands.map((questions,i)=>({i,questions,log:[],unclaimed:0,hits:0,score:0,chain:0,best:0,until:null,stamp:0}))};
+ stopGame();const d=deck(),n=series?.goal??questionCount();if(!d.id)return act.library();if(!n){home();return say(mode==='pairs'?pairIssue(deck()):mode==='multi'?`当前题库不足 ${partyCount()} 题，请切换题库或减少人数`:'请先导入至少两道题')}
+ const seats=series?batches.current(series):null;
+ const hands=series?batches.questions(series):mode==='pairs'?drawPairs(d,n,seatCount()):drawQuestions(d,n,mode);
+ game={mode,series,finish:mode==='pairs'?'pairs':'score',perfectWin:!series&&perfectWinEnabled(),first:null,turn:draftFirst,phase:'answer',moves:[],rushPending:null,advanceAt:null,name:d.name,id:uid(),goal:n,state:'count',start:performance.now(),last:-1,elapsed:0,limit:(series?.timer??S.rules.timer)*1000||Infinity,
+ sides:hands.map((questions,i)=>({i,seat:seats?.[i],questions,log:[],unclaimed:0,hits:0,score:0,chain:0,best:0,until:null,stamp:0}))};
  if(mode==='bomb'){bombArena(game,bomb);tick();return}
  rally.countdown();
  if(mode==='boss'){bossArena(game);play('start');tick();return}
  if(mode==='relay')initRelay(game);
  if(mode==='chaos')initChaos(game);
- if(usesSeats()){partyArena(game);play('start');tick();return}
+ if(usesSeats()){partyArena(game);play('start');tick();prepareBoards(game);return}
  const duel=S.rules.stageStyle==='ring';
  const roster=game.sides.map(({i})=>`<div class="duelist c${i}">${duel?ringStage.playerCard(i,heroOf(sideData(i),i)):``}<div class="power"><b><em class="sideTag">${mode==='solo'&&i===1?'AI':(i+1)+'P'}</em>${esc(matchLabel(i))}</b><div class="points"><strong id="pts${i}">0</strong><span>分</span></div><div class="gems" id="meter${i}"><i></i><i></i><i></i></div><small id="combo${i}">答对 3 题放大招</small><span class="hitNumber" id="gain${i}"></span></div></div>`).join('');
  setView('arena',`<div class="stage arena kinetic ${duel?'ringMatch':''} arena-${mode}"><div class="skyline">${theatre.markup()}<div class="arenaBar">${mode==='relay'?missionMarkup(game):duel?`<div class="ringTitle">${mark}<b>${activeMode().name}</b><i>${canRace(mode)?ruleName(game.perfectWin):'星穹擂台'}</i></div>`:mast()}<div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div><div class="fighters">${roster}</div>
@@ -40,18 +41,43 @@ function begin(){
  <div class="quizArea">${game.sides.map(p=>`<section class="board c${p.i}" id="board${p.i}" aria-label="${sideLabel[p.i]}答题区"></section>`).join('')}</div>
  ${openingScene(game)}</div>`);
  document.body.classList.toggle('riverActive',duel);
- theatre.mount(game.sides.map(({i})=>heroOf(sideData(i),i)));
- play('start');tick();
+ theatre.planIntro(game.sides.map(({i})=>heroOf(sideData(i),i)));
+ play('start');tick();prepareBoards(game);
+}
+// Measure the opening questions during the countdown, before the game clock
+// starts. Stateful modes (shared questions, chess, pairs, drafts) deal on demand.
+function prepareBoards(g){
+ if(!window.requestIdleCallback||!['classic','solo','random','randomOne','multi','tug','raid'].includes(g.mode))return;
+ const current=()=>game===g&&g.state==='count'&&!document.hidden;
+ requestAnimationFrame(()=>{
+  if(!current())return;
+  requestIdleCallback(()=>{
+   if(!current())return;
+   const boards=g.sides.map(p=>$('#board'+p.i));
+   if(boards.some(b=>!b||!('inert' in b)))return;
+   for(const board of boards){board.inert=true;board.setAttribute('aria-hidden','true');board.classList.add('waitingForStart')}
+   g.openingBoards=boards;
+   showBatch(g.sides);
+  },{timeout:1000});
+ });
+}
+function revealBoards(g){
+ if(!g.openingBoards)return showBatch(g.sides);
+ for(const board of g.openingBoards){board.classList.remove('waitingForStart');board.removeAttribute('aria-hidden');board.inert=false}
+ delete g.openingBoards;
+ for(const p of g.sides)if(p.questions[1]?.pic)warmProblem(p,0);
+ if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);
 }
 function stepIn(){
  if(!game||game.state!=='count')return;
+ if(!usesSeats()&&mode!=='bomb')theatre.prepareIntro();
  document.querySelector('.countdown')?.remove();game.state='play';game.start=performance.now();game.last=-1;
  game.elapsed=0;if(distinctPick()||mode==='grid'||mode==='gomoku'){S.nextFirst=1-draftFirst;save()}countPair();
  if(mode==='bomb'){flowerAudio.stop();bombQuestion(game);return}
  if(!game.fightCue)rally.call(0,game.chaos?.opening&&game.chaos.pool.length>1?'选取技能':undefined);
  if(mode==='boss'){bossQuestion(game);play('go');return}
  if(mode==='pairs'){showBatch(game.sides,true);play('go');return}
- if(mode==='grid')gridTurn(game);else if(mode==='gomoku')gomokuTurn(game);else{showBatch(game.sides);if(mode==='chaos')startChaosOpening(game)}updateMission(game);if(!game.chaos?.openingActive)play('go');
+ if(mode==='grid')gridTurn(game);else if(mode==='gomoku')gomokuTurn(game);else{revealBoards(game);if(mode==='chaos')startChaosOpening(game)}updateMission(game);if(!game.chaos?.openingActive)play('go');
 }
 act.startNow=()=>{if(game?.state!=='count'||document.hidden)return;stopClock();stepIn();wakeClock(game)};
 // Sleep between countdown beats, answer unlocks and timer boundaries. The input
@@ -148,7 +174,7 @@ function showBatch(players,matching=false){
 function showQuestion(p){showBatch([p])}
 function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
- if(!board)return;board.classList.remove('success','miss','reading','chessSide','gomokuSide','lostRace','readingOpen','passage');
+ if(!board)return;board.stationViewer?.close();board.classList.remove('success','miss','reading','chessSide','gomokuSide','lostRace','readingOpen','passage');
  if(!q){board.innerHTML=`<div class="complete">${icon(canRace(mode)?'check':'trophy')}<h2>${['random','multi'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${p.score} 分</p><small>${canRace(mode)?'等待其他选手 · 按总分结算':'为其他选手加油吧'}</small></div>`;return}
  const shared=mode==='rush'&&q.pic;
  const passage=q.prompt.length>160;
@@ -167,7 +193,7 @@ function populateQuestion(p){
  <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
  ${compound(q)?inputPanel(q,p):`<div class="answers count${q.options.length}">${q.options.map((text,j)=>`<button class="ans" data-do="respond" data-v="${i}:${j}:${serial}" aria-label="${hints[j]} ${esc(text)}" ${ai?'disabled':''}>${q.kind==='整题截图'?'':`<kbd>${hints[j]}</kbd>`}<span>${typeset(text)}</span><i></i></button>`).join('')}</div>`}`;
  if(q.pic&&!shared)showArt(board,deck().images,q.pic);
- if(questions[n+1]?.pic||p.warmJob||p.nextArt)warmProblem(p,n);
+ if(game.state!=='count'&&(questions[n+1]?.pic||p.warmJob||p.nextArt))warmProblem(p,n);
  if(ai){board.querySelector('.status').textContent='星核守卫思考中…';scheduleSoloAI(game,p)}
  if(mode==='chaos'&&typeof syncChaosUI==='function')syncChaosUI(game);
  return board;
@@ -217,7 +243,7 @@ function scheduleSoloAI(g,p){
   act.respond(`${p.i}:${pick}:${stamp}`);
  },delay);
 }
-let resizeID;window.addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{if(usesSeats()){positionParty();if(screen==='party')refreshPartyBar()}if(screen==='arena')(mode==='pairs'?fitPairText:fitText)($$('.board'))},85)});
+let resizeID;window.addEventListener('resize',()=>{clearTimeout(resizeID);resizeID=setTimeout(()=>{if(usesSeats()){positionParty();if(screen==='party')refreshPartyBar()}if(screen==='arena'){if(game?.mode==='flags')voyageFlags.resize(game);else (mode==='pairs'?fitPairText:fitText)($$('.board'))}},85)});
 act.voice=v=>{const p=game?.sides[+v],q=p?.questions[p.log.length];if(!q||game.state!=='play'||(!canAnswer(game,p)&&!(game.mode==='boss'&&game.phase==='think')))return;speakingSide=v;speak(q.prompt)};
 // Score only the new event. Replay the retained history only after an undo.
 function scoreEvent(p,item){
@@ -260,7 +286,7 @@ function scoreView(p,gain=0,ultimate=false,answered=true){
  }
  combo.classList.toggle('ready',ready);
  combo.textContent=(p.chain>1?`${p.chain} 连对 · `:'')+(ready?'再对 1 题放大招':`还差 ${3-charge} 题`);
- if(mode==='randomOne'&&game.goal<3)combo.textContent=`已答对 ${p.hits} 题`;
+ if((mode==='randomOne'||mode==='multi')&&game.goal<3)combo.textContent=`已答对 ${p.hits} 题`;
  if(mode==='pairs')combo.textContent=(p.chain>1?`${p.chain} 连消 · `:'')+(ready?'再消 1 对放大招':`还差 ${3-charge} 对`);
  if(!usesSeats()&&S.rules.stageStyle==='ring')ringStage.syncScore(game,p.i);
  if(gain){if(answered)rally.report(p.i,p.chain,ultimate,ultimate?skillVoiceTitle(heroOf(sideData(p.i),p.i),4):'');const n=number;n.textContent='+'+gain;n.classList.toggle('super',ultimate);flash(n);bump(score,1.4);
@@ -274,6 +300,7 @@ act.respond=v=>{
 };
 function submitChoice(i,j,serial,value){
  const g=game;if(!g||g.state!=='play'||modal.open)return;
+ if(g.voyage)return voyage.submit(g,i,serial,value);
  const p=g.sides[i],n=p.log.length,q=p.questions[n];if(!q||serial!==p.stamp||g.chaos?.openingActive)return;
  g.elapsed=performance.now()-g.start;if(g.elapsed>=g.limit)return closeRound('时间到');
  if(!canAnswer(g,p)||g.mode==='chaos'&&chaosChoiceBlocked(g,p,j))return;
@@ -344,7 +371,7 @@ function undoRoundAnswer(g,p){
  if(g.chaos)restoreChaosChoices(g,p,a.choices);
  updateMission(g);pausePanel();
 }
-function paused(){pauseForPanel(pausePanel)}
+function paused(){if(game?.voyage)return voyage.pause(game);pauseForPanel(pausePanel)}
 function pauseForPanel(openPanel){
  if(!game||game.state!=='play')return;
  const g=game;
@@ -365,8 +392,8 @@ function pausePanel(){
  const common=both?controls('both',g.sides.some(p=>p.log.length),g.phase==='answer'):'';
  const note=g.relay||g.chaos?'可撤回双方最近一次答题。使用技能、抽卡、求助或开宝箱后不能撤回。':g.perfectWin?'先拿满分立即获胜，否则比总分。可撤回，不能跳题。':(g.mode==='grid'||g.mode==='gomoku')?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
  const tip=finish?'旗帜已到终点。可继续撤回，或按空格结算。':note+'按空格继续。';
- const actions=btn('quit','退出')+(finish?'':btn('end','提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
- panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,g.relay||g.chaos?g.roundReview?.side===p.i&&!roundLocked(g,p.i):p.log.length,!finish&&!roundLocked(g,p.i)&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
+ const actions=btn('quit',g.series?'退出整场':'退出')+(finish?'':btn('end',g.series?'结束本批':'提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
+ panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.seat??p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,g.relay||g.chaos?g.roundReview?.side===p.i&&!roundLocked(g,p.i):p.log.length,!finish&&!roundLocked(g,p.i)&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}${g.mode==='multi'?reachControl(g):''}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
 }
 act.pause=paused;
 act.undo=v=>{
@@ -380,6 +407,7 @@ act.skip=v=>{
 };
 act.resume=()=>{
  const g=game;if(!g||g.state!=='paused')return;
+ if(g.voyage)return voyage.resume(g);
  if(g.bomb&&g.phase==='handoff')return bombPick(g);
  const finish=pausedFinish(g);
  if(finish)return finishEarly(finish);
@@ -388,16 +416,20 @@ act.resume=()=>{
  if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);if(!g.bomb&&!g.chaos?.openingActive)play('go');tick();
 };
 function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reason=reason;settle()}
-act.end=()=>confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':canRace(game.mode)?'<p>按当前总分结算，同分并列。全员零分时不排名，不计入总榜。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
-act.quit=()=>confirmBox('退出对战','<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
+act.end=()=>game.series?confirmBox('结束本批','<p>记录本批已得分数。还有其他批次时，下一批会进入选人页。</p>','结束本批',()=>finishEarly(),pausePanel):confirmBox('提前结算',game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':canRace(game.mode)?'<p>按当前总分结算，同分并列。全员零分时不排名，不计入总榜。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
+act.quit=()=>confirmBox(game.series?'退出整个分批赛':'退出对战',game.series?'<p>退出会放弃所有批次成绩。要保留分数，请先结束本批。</p>':'<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
 window.addEventListener('keydown',e=>{
  if(document.getElementById('lockedGate'))return;
  if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(modal.open){if(e.code==='Space'&&game?.state==='paused'&&$('[data-do="resume"]')){e.preventDefault();act.resume()}return}
+ if(screen==='voyage'&&e.code==='Escape'){e.preventDefault();hall();return}
+ if(game?.voyage&&voyage.keyboard(game,e))return;
  if(screen==='cover'&&['Enter','NumpadEnter','Space'].includes(e.code)&&!e.target.closest('button')){e.preventDefault();act.enterGame();return}
- if((screen==='modes'||screen==='dojo')&&e.code==='Escape'){e.preventDefault();cover();return}
+ if(screen==='dojo'&&e.code==='Escape'){e.preventDefault();act.leavePractice();return}
+ if(screen==='modes'&&e.code==='Escape'){e.preventDefault();cover();return}
+ if(e.code==='Escape'&&screen==='party'&&batches.waiting()){e.preventDefault();act.leaveBatches();return}
  if(e.code==='Escape'&&['draw','home','party','result'].includes(screen)){e.preventDefault();if((screen==='home'&&mode==='random')||(screen==='party'&&mode==='randomOne'))act.rollBack();else hall();return}
- if(e.code==='Escape'&&game?.state==='count'){e.preventDefault();home();return}
+ if(e.code==='Escape'&&game?.state==='count'){e.preventDefault();if(game.series)batches.stage(game.series);else home();return}
  if(game?.state==='count'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();act.startNow();return}
  if(game?.state!=='play')return;
  if(e.code==='Space'||e.code==='Escape'){e.preventDefault();paused();return}

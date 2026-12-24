@@ -8,29 +8,67 @@ function base64Bytes(text){
 // Keep large media out of the executable script. Reads are synchronous and
 // local to the document, including a previously exported offline lesson.
 function mediaData(id){
- return document.getElementById('battleMedia').content.getElementById('art-'+id).textContent;
+ const early=document.getElementById('lobbyMedia')?.content.getElementById('art-'+id);
+ return (early||document.getElementById('battleMedia').content.getElementById('art-'+id)).textContent;
 }
 function mediaEntries(ids){
  const entries=Array.isArray(ids)?[]:Object.create(null);
  for(const [key,id] of Object.entries(ids))Object.defineProperty(entries,key,{enumerable:true,get:()=>mediaData(id)});
  return entries;
 }
-const artURLs=new Map();
-function installArtwork(){
+const artURLs=new Map(),artworkBytes=@ARTWORK@;
+function artworkURL(original){
+ try{
+  const bytes=base64Bytes(original.slice(original.indexOf(',')+1));
+  return URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+ }catch{return original}
+}
+// Large data URLs cost the browser another full parse of several megabytes.
+// Use a short-lived URL only when the browser can decode the bytes natively.
+// The original bytes remain embedded, and no URL escapes into saved lessons.
+function setStageImage(image,data){
+ image.decoding='async';
+ const parts=typeof data==='string'&&data.length>524288&&Uint8Array.fromBase64&&/^data:(image\/(?:webp|png));base64,/.exec(data);
+ if(!parts){image.src=data;return}
+ let url;
+ function release(){
+  if(!url)return;
+  image.removeEventListener('load',release);image.removeEventListener('error',release);
+  URL.revokeObjectURL(url);url='';
+ }
+ try{
+  const bytes=Uint8Array.fromBase64(data.slice(parts[0].length));
+  url=URL.createObjectURL(new Blob([bytes],{type:parts[1]}));
+  image.addEventListener('load',release);image.addEventListener('error',release);
+  image.src=url;
+ }catch{release();image.src=data}
+}
+function installArtwork(ids=Object.keys(artworkBytes)){
  // CSS variables inherit into the entire subtree. Keep their live values short.
  // Only CSSOM rules change, so exported lessons rebuild URLs from their own embedded bytes.
- const images=@ARTWORK@,sheet=document.styleSheets[0];
- for(const id of Object.keys(images)){
-  const original=images[id];
-  let url=original;
-  try{
-   const bytes=base64Bytes(original.slice(original.indexOf(',')+1));
-   url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
-  }catch{}
+ // A dedicated sheet keeps idle portrait changes out of the main stylesheet.
+ const sheet=document.getElementById?.('portraitStyles')?.sheet||document.styleSheets[0];
+ for(const id of ids){
+  if(artURLs.has(id))continue;
+  const original=artworkBytes[id];if(!original)continue;
+  const url=artworkURL(original);
   const target=id==='sky'?':root{--sky':'.'+id+'{--pic';
   artURLs.set(id,url);
   sheet.insertRule(target+':url("'+url+'")}',sheet.cssRules.length);
  }
+}
+// Decode unvisited skins in short bursts. A first click on a mode/album
+// installs any outstanding URLs before the new cards can be laid out.
+function finishArtwork(){
+ const ids=Object.keys(artworkBytes).filter(id=>!artURLs.has(id));
+ if(!ids.length)return;
+ const drain=()=>{
+  if(document.hidden)return;
+  installArtwork(ids.splice(0,3));
+  if(ids.length)window.requestIdleCallback(drain,{timeout:350});
+ };
+ if(window.requestIdleCallback)window.requestIdleCallback(drain,{timeout:350});
+ else installArtwork(ids);
 }
 // Share the exact CSS URLs with the image decoder. Keep only the next screen's
 // work queued and let the browser evict decoded pixels under memory pressure.

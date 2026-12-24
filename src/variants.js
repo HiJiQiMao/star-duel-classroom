@@ -1,6 +1,7 @@
 const queuesDone=g=>g.sides.every(p=>p.log.length===p.questions.length);
 const completedLabel=g=>g.mode==='randomOne'?'答题结束':g.mode==='multi'?'全员完成':'双方完成';
 function canAnswer(g,p){
+ if(g.voyage)return voyageRules.accepts(g,p.i);
  if(p.until!==null||g.phase!=='answer')return false;
  if(g.mode==='chaos'&&typeof chaosCanAnswer==='function'&&!chaosCanAnswer(g,p))return false;
  if(g.mode==='rush')return g.rushPending!==p.i;

@@ -1,0 +1,101 @@
+/* Star Atlas. The original 301:506 image stays visible from head to foot. */
+.heroGlyph{display:block;flex:none;width:1.4em;height:1.4em;color:inherit;pointer-events:none}
+#modal.artBook{
+ --bookSize:clamp(13px,min(1.32vw,2.15vh),24px);
+ width:min(95vw,150vh,1540px);max-height:96vh;border-color:#b89e76a6;
+ background:radial-gradient(ellipse at 28% 20%,#23385b,#101c35 63%,#0b152e);border-radius:clamp(12px,1.4vw,24px)
+}
+#modal.artBook .dialogTop{display:flex;justify-content:space-between;gap:.5em;background:var(--starMap),linear-gradient(90deg,#1f3050,#16243f);padding:.6em 1.3em;font-size:var(--bookSize);border-color:#9bb8ea3d}
+#modal.artBook .dialogTop h2{flex:none;font-size:1.2em}
+#modal.artBook .dialogTop>.square{margin:0;font-size:1em}
+#modal.artBook .body{padding:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+.artBook .albumTabs,.atlasPages,.atlasName,.atlasName span,.atlasMate,.atlasAbility,.albumSet{display:flex;align-items:center}
+.albumTabs{gap:.5em}
+.albumTabs button,.atlasPages button{position:relative;font-size:1em;color:#bfceed;font-weight:650;padding:.45em 1em;min-height:2.45em;border-radius:.52em}
+.albumTabs [aria-pressed=true]{background:#0e1932;box-shadow:inset 0 0 0 1px #c6975078;color:#ffe2a5}
+.artBook button:focus-visible{outline:2px solid #ffe7ac;outline-offset:-2px}
+.artBook button:enabled:hover{color:#fff1bc;background-color:#f1dca615}
+.artBook .atlas{
+ display:grid;isolation:isolate;position:relative;overflow:hidden;align-items:center;
+ grid-template-columns:minmax(0,37%) minmax(0,1fr);grid-template-rows:auto auto auto auto;
+ grid-template-areas:'painting identity' 'painting chapter' 'painting slots' 'painting controls';
+ font-size:var(--bookSize);gap:1.1em 2em;padding:1.6em 2em 1.6em 1.65em
+}
+.artBook .atlas:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 18% 30%,var(--aura),transparent 53%);opacity:.17}
+.artBook .fullPrint{grid-area:painting;place-self:center;position:relative;width:min(100%,41vh);max-width:100%;height:auto;aspect-ratio:301/506;margin:0;overflow:hidden;isolation:isolate;background:var(--pic) center/contain no-repeat;border-radius:.75em;box-shadow:0 0 0 1px #ffe9bf80,0 .5em 1em #04091450}
+.artBook .fullPrint:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 72%,#040a21ac)}
+.artBook .artTry{font-size:1em;white-space:nowrap}
+.atlasIdentity{grid-area:identity;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.9em .3em}
+.atlasName{gap:1em}
+.atlasName .heroGlyph{color:var(--light);width:3.5em;height:3.5em;filter:drop-shadow(0 0 .55em var(--aura))}
+.atlasName h3{font:400 3em/1.18 Xing,serif;color:#fff4d7;margin:0;white-space:nowrap}
+.atlasName span{flex-direction:column;align-items:flex-start;gap:.24em;white-space:nowrap}
+.atlasName small{font:600 .81em/1.25 Georgia,serif;letter-spacing:.11em;color:#b8c8e7}
+.atlasName b{font-size:.97em;font-weight:550;color:#eff5ff}
+.atlasAbility{grid-column:2;grid-row:1;gap:.45em;justify-content:flex-end;color:var(--light);font-weight:650}
+.atlasLine{text-wrap:balance;grid-column:1/-1;color:var(--light);font-weight:600;font-size:1.17em;line-height:1.6;letter-spacing:.035em;margin:0 0 0 -.5em}
+.atlasChapter{grid-area:chapter;align-self:start}
+.atlasPages{gap:1.65em;border-bottom:1px solid #a9bee83b}
+.atlasPages button{border-radius:0;padding-inline:0}
+.atlasPages [aria-pressed=true]{color:#ffde99}
+.atlasPages [aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 -1px;height:2px;background:currentColor}
+.atlasPages .atlasMate{margin-left:auto;gap:.5em;font-size:.94em;letter-spacing:.02em;color:#e6edff}
+.atlasMate span{position:relative;width:2.15em;height:2.15em;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px #ffeac277}
+.atlasMate .ico{width:.94em;color:#ffdd9f}
+.atlasChapter p{font-size:1em;margin:.72em 0 0;color:#dce6fc;line-height:1.65;min-height:4.95em;letter-spacing:.018em}
+.atlasChapter strong{display:inline-block;color:#ffdfa7;margin-right:.7em}
+.albumSlots{grid-area:slots;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.61em}
+.albumSlot{display:block;position:relative;overflow:hidden;border-radius:.48em;border:1px solid #95b2dc6e;font-size:1em;padding:0;background:#162745;min-width:0}
+.albumSlot span{display:block;position:relative;width:100%;aspect-ratio:1.34}
+.albumSlot b{position:absolute;inset:auto 0 0;padding:1em .1em .33em;text-align:center;font-size:.9em;letter-spacing:.1em;background:linear-gradient(transparent,#071128e8 61%);text-shadow:0 1px 2px #020715;color:#f0f4ff}
+.albumSlot.selected{border-color:var(--light);box-shadow:0 0 0 1px var(--light),0 0 .85em #dfebff44}
+.albumSlot.selected b{color:var(--light)}
+.albumSet{grid-area:controls;gap:.72em}
+#modal .albumSet .btn{flex:1;min-height:2.7em;font-size:.98em;padding:.56em .35em;white-space:nowrap;border-radius:.47em}
+#modal .albumSet .btn:disabled{opacity:.63}
+@media(max-aspect-ratio:6/5),(max-width:850px){
+ #modal.artBook{--bookSize:clamp(12px,min(1.51vw,2.17vh),21px);width:96vw}
+ .artBook .atlas{gap:.8em 1.2em;padding:1.1em 1.2em;grid-template-columns:minmax(0,36%) minmax(0,1fr)}
+ .atlasName{gap:.64em}.atlasName h3{font-size:2.62em}.atlasName .heroGlyph{width:2.85em;height:2.85em}.atlasPages{gap:1.2em}
+}
+@media(max-height:565px) and (min-aspect-ratio:6/5){
+ #modal.artBook{width:min(96vw,198vh);--bookSize:clamp(11px,2.45vh,13px)}
+ #modal.artBook .dialogTop{padding:.25em 1em}
+ .artBook .atlas{gap:.6em 1.3em;padding:.78em 1.4em;grid-template-columns:minmax(0,30%) minmax(0,1fr)}
+ .artBook .fullPrint{width:min(100%,44vh)}
+ .atlasName h3{font-size:2.2em}.atlasName .heroGlyph{width:2.4em;height:2.4em}
+ .atlasIdentity{gap:.2em}.atlasChapter p{margin:.36em 0 0;line-height:1.4;min-height:2.8em}.atlasPages button{min-height:2.22em;padding-block:.14em}
+ .albumSlot span{aspect-ratio:1.88}.albumSlot b{font-size:.92em;padding:.45em .1em .15em}.albumSlots{gap:.47em}
+}
+@media(max-aspect-ratio:9/10),(max-width:655px) and (min-height:500px){
+ #modal.artBook{--bookSize:clamp(13px,min(3.4vw,1.85vh),21px);max-height:96vh;width:min(95vw,77vh)}
+ #modal.artBook .dialogTop{padding:.5em .68em;gap:.22em}
+ #modal.artBook .dialogTop h2{font-size:1.08em;letter-spacing:0}
+ #modal.artBook .dialogTop .square{width:2.4em;min-height:2.4em}
+ .albumTabs{gap:.1em}.albumTabs button{font-size:.92em;padding:.45em .46em}
+ .artBook .atlas{grid-template-areas:'painting identity' 'chapter chapter' 'slots slots' 'controls controls';grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:.82em 1em;padding:1em}
+ .artBook .fullPrint{width:min(100%,18.5vh)}
+ .artBook .artTry{font-size:.92em;padding:.5em .7em}
+ .artBook .artIncantation{font-size:1.25em}
+ .atlasIdentity{display:flex;flex-direction:column;align-items:flex-start;gap:1em}
+ .atlasName{display:grid;grid-template-columns:auto 1fr;gap:.35em .56em}.atlasName span{grid-column:1/-1;gap:.36em}.atlasName .heroGlyph{width:2.45em;height:2.45em}.atlasName h3{font-size:2.34em}
+ .atlasLine{font-size:1.03em;letter-spacing:0;line-height:1.5}
+ .atlasAbility{font-size:.96em}.atlasPages{gap:1.3em}.atlasPages button{padding-block:.3em}
+ .atlasChapter p{min-height:4.65em;line-height:1.55;margin-top:.46em}
+ .albumSlots{gap:.47em}.albumSlot span{aspect-ratio:1}.albumSlot b{font-size:.89em;padding-bottom:.16em}
+ .albumSet{gap:.38em}#modal .albumSet .btn{font-size:.92em;min-height:3.12em;padding:.5em .19em}
+}
+@media(max-width:385px){
+ #modal.artBook .dialogTop h2 .ico,.albumSet .ico{display:none}
+ #modal.artBook .dialogTop{padding-inline:.48em}.albumTabs button{padding-inline:.33em}
+ .artBook .atlas{padding:.78em;gap:.75em}.atlasPages{gap:.9em}.atlasPages .atlasMate{gap:.34em}.atlasIdentity{gap:.68em}
+}
+
+@media(max-width:610px),(max-aspect-ratio:9/10){
+ .albumSet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.48em}
+ #modal .albumSet .btn{min-height:2.73em}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .albumSet{display:flex;gap:.35em}#modal .albumSet .btn{font-size:1em;padding-inline:.3em}
+ .albumSet .ico{display:none}
+}

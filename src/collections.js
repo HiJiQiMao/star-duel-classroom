@@ -1,5 +1,5 @@
 // A single selection dialog keeps list deletion separate from question-row editing.
-function chooseRemovals(kind,records,onDelete,back){
+function chooseRemovals(kind,records,onDelete,back,undoHint='可在当前窗口撤销本次删除。'){
  const names=kind==='bank'?'题库':kind==='people'?'学生':'班级',unit=kind==='bank'?'份':kind==='people'?'名':'个';
  const selected=new Set();
  const dispose=()=>{delete act.onlyCustom;delete act.confirmItems};
@@ -23,9 +23,12 @@ function chooseRemovals(kind,records,onDelete,back){
    const items=records.filter(r=>selected.has(r.id)),total=items.reduce((n,r)=>n+r.count,0);
    const list=items.slice(0,5).map(r=>'<li>'+esc(r.name)+'</li>').join('');
    const extra=items.length>5?'<p>另有 '+(items.length-5)+' '+unit+'。</p>':'';
-   const summary=kind==='bank'?'共 '+total+' 道题。'+(all.checked?'删除后需要恢复内置或新建题库才能开局。':''):
+   const noBanks=kind==='bank'&&records.every(r=>selected.has(r.id)||r.draft&&!r.hasSaved);
+   const summary=kind==='bank'?'共 '+total+' 道题。'+(noBanks?'删除后没有可直接开局的题库，请先恢复内置、导入或补全题库。':''):
     kind==='people'?'将从「'+esc(items[0].detail)+'」移除所选学生。'+(all.checked?'班级也会被删除。':''):'共 '+total+' 名学生，同时清除相关抽签进度。';
-   confirmBox('确认删除'+(all.checked?'全部 ':' ')+items.length+' '+unit+names+'？','<ul class="deletePreview">'+list+'</ul>'+extra+'<p>'+summary+'</p><p class="note">可在当前窗口撤销本次删除。</p>','确认删除',()=>{dispose();onDelete(selected)},choose,'bad');
+   const drafts=items.filter(r=>r.draft).length;
+   const warning=drafts?'<p>含 '+drafts+' 份草稿。'+(items.some(r=>r.hasSaved)?'所选草稿对应的已保存版本也会一并删除。':'')+'</p>':'';
+   confirmBox('确认删除'+(all.checked?'全部 ':' ')+items.length+' '+unit+names+'？','<ul class="deletePreview">'+list+'</ul>'+extra+'<p>'+summary+'</p>'+warning+'<p class="note">'+esc(undoHint)+'</p>','确认删除',()=>{delete act.yes;dispose();onDelete(selected)},()=>{delete act.yes;choose()},'bad');
   };
   paint();
  }
@@ -38,10 +41,11 @@ function withoutBanks(state,ids){
  const current=available.some(d=>d.id===state.current)?state.current:available[0]?.id||'';
  return {decks,unitChanges,current};
 }
-act.manageBanks=()=>chooseRemovals('bank',decks().map(d=>({
- id:d.id,name:d.name,custom:!baseDeck(d.id),count:d.list.length,
- detail:(baseDeck(d.id)?isBuilt(d)?'内置':'已修改的内置题库':'自建')+' · '+d.list.length+' 题'+(d.id===S.current?' · 使用中':'')
-})),ids=>{
+function bankRemovalRecord(d){
+ return {id:d.id,name:d.name,custom:!baseDeck(d.id),count:d.list.length,
+  detail:(baseDeck(d.id)?isBuilt(d)?'内置':'已修改的内置题库':'自建')+' · '+d.list.length+' 题'+(d.id===S.current?' · 使用中':'')};
+}
+act.manageBanks=()=>chooseRemovals('bank',decks().map(bankRemovalRecord),ids=>{
  undoBank={before:bankFields(S),oldView:{id:viewed.id,search,pageNo,tableScroll,bankScroll}};
  Object.assign(S,withoutBanks(S,ids));
  viewed=deckById(viewed.id)||deck();resetPage();bankScroll=0;

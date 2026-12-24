@@ -120,7 +120,7 @@ function library(){
  <div class="spread pager"><span id="countWords" aria-live="polite"></span><nav aria-label="题目分页">${ib('page','back','上一页','-1','sm subtle')}<span id="pageText"></span>${ib('page','right','下一页','1','sm subtle')}</nav></div>`;
  const blank=`<div class="noDeck">${icon('book')}<h3>还没有题库</h3><p class="note">点击上方「新建 / 导入」添加题目，或恢复内置题库。</p>${btn('restoreBanks','恢复内置题库','primary')}</div>`;
  const imports=`<div class="bankImports">${btn('loadPack',icon('upload')+'导入课件','sm subtle','','title="导入 JSON 或未加锁的 HTML 课件"')+btn('newDeck',icon('plus')+'新建 / 导入','sm')}<input type="file" id="course" hidden accept=".json,.html,.htm"></div>`;
- const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
+ const foot=btn('packDeck',icon('download')+'导出课件','subtle')+(empty?'':btn('deckCSV',icon('sheet')+'导出题目','subtle','','title="带图题库导出为 Excel，超出 16 MB 自动改用 JSON 课件。纯文字导出为 CSV。"'))+'<i class="fill"></i>'+(undoBank?btn('undoBank',icon('restore')+'撤销上次','sm undoBtn'):'')+btn('close','关闭')+(empty?'':btn('useDeck',icon('check')+'使用题库','primary'));
  let scrollControl;
  panel(icon('book')+'题库',shelf+`<section class="bankView">${empty?blank:tools+table}</section>`,foot,{size:'bankDialog',tools:imports,close:leaveLibrary,dispose:()=>scrollControl?.dispose()});
  $('#modal .dialogTop').insertAdjacentHTML('afterend',bankStorageBanner());

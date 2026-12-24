@@ -25,21 +25,33 @@ function introBeat(g,n){
  if(lowFX())return;
  move(digit,[{transform:'scale(1.67)',opacity:.18},{transform:'scale(.92)',opacity:1,offset:.32},{transform:'scale(1.04)',offset:.58},{transform:'scale(1)'}],365);
  move(box.querySelector('.beatWave'),[{transform:'scale(.68)',opacity:1},{transform:'scale(1.36)',opacity:0}],n?610:408);
- if(!n)move(box.querySelector('.launchLine'),[{transform:'scale(1.036)'},{transform:'scale(.99)',offset:.31},{transform:'scale(1)'}],320);
+ if(!n)move(box.querySelector(box.classList.contains('stationLaunch')?'.launchClock':'.launchLine'),[{transform:'scale(1.036)'},{transform:'scale(.99)',offset:.31},{transform:'scale(1)'}],320);
 }
 function openingScene(g){
  const total=g.sides.length;
+ // Use the exact seat numbers and order of the upcoming whiteboard lanes.
+ // The second heat of a fixed party might use 5P through 8P, for example.
+ const standing=total<=4&&(g.mode==='multi'||g.mode==='pairs'&&total>=3);
+ const versus=total===2&&!standing;
  const art=g.sides.map((p,i)=>{
-  const h=heroOf(sideData(i),i),k=spellOf(h);
+  const seat=p.seat??i,h=heroOf(sideData(i),seat),k=spellOf(h);
+  if(standing){
+   const name=matchLabel(i);
+   return `<span class="introFighter c${seat}" data-seat="${seat}" style="--order:${i}">
+    <span class="introPortrait">${portrait(h)}</span><em>${seat+1}P</em>
+    ${h.img?'':chronicle.emblem(h,'stationCrest')}
+    <span class="introStudent${name.length>7?' longName':''}"><small>${esc(h.name)}</small><b>${esc(name)}</b></span>
+   </span>`;
+  }
   const [x,y,span]=h.focus||[50,50,70];
-  if(total===2)return `<div class="arrivalWing player${i}" style="--hue:${k.color};--ink:${k.light};--faceX:${x/100};--faceY:${(y/100)*1012/602};--artSpan:${Math.max(109,Math.min(178,8060/span))}cqw">
+  if(versus)return `<div class="arrivalWing player${i}" style="--hue:${k.color};--ink:${k.light};--faceX:${x/100};--faceY:${(y/100)*1012/602};--artSpan:${Math.max(109,Math.min(178,8060/span))}cqw">
    <div class="wingArt ${h.img?'ownArt':h.id}">${h.img?portrait(h):''}</div>
    <div class="wingCaption"><strong>${esc(matchLabel(i))}</strong><span>${esc(h.name)}　·　${esc(skillTitle(h,4))}</span></div>
   </div>`;
   return `<span class="introFighter" style="--ink:${k.light};--order:${i}"><span class="introPortrait">${portrait(h)}</span><b>${esc(matchLabel(i))}</b></span>`;
  });
- const clock=`<div class="launchClock">${celestialDial()}<span class="beatWave"></span>${total===2?'<i class="versus">VS</i>':''}<b id="count" role="timer">3</b></div>`;
- return `<div class="countdown launch ${total===2?'duoLaunch':'groupLaunch'}" style="--players:${total}"><div class="readyLabel">${activeMode().name}</div><div class="readyHint">${modeHint()}</div><div class="launchLine">${total===2?art[0]+clock+art[1]:clock+`<div class="introSet" style="--cols:${total>6?Math.ceil(total/2):total}">${art.join('')}</div>`}</div>${btn('startNow','跳过倒计时 '+icon('next'),'readyGo')}</div>`;
+ const clock=`<div class="launchClock">${celestialDial()}<span class="beatWave"></span>${versus?'<i class="versus">VS</i>':''}<b id="count" role="timer">3</b></div>`;
+ return `<div class="countdown launch ${versus?'duoLaunch':standing?'groupLaunch stationLaunch':'groupLaunch'}" style="--players:${total}"><div class="readyLabel">${activeMode().name}</div><div class="readyHint">${modeHint()}</div><div class="launchLine">${versus?art[0]+clock+art[1]:clock+`<div class="introSet" style="--cols:${total>6?Math.ceil(total/2):total}">${art.join('')}</div>`}</div>${btn('startNow','跳过倒计时 '+icon('next'),'readyGo')}</div>`;
 }
 function laurel(){
  let leaves='';

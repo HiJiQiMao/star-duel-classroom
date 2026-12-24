@@ -244,3 +244,27 @@ dialog.settingsDialog{width:min(95vw,884px)}
  .bankDialog .questionLinks .btn.square{width:42px;min-height:42px}
  .bankDialog .pager .btn.sm{min-height:38px;min-width:36px}
 }
+/* 教师工作台的班级主操作层级 */
+.classPanel .classPrimaryRow{align-items:stretch;gap:12px;padding:10px 12px;margin-bottom:12px;border:1px solid #5d79a8;border-radius:14px;background:linear-gradient(105deg,#1d3152,#172743 70%,#202e4b)}
+.classPanel .classChoiceBox{display:grid;gap:5px;flex:1;min-width:220px}
+.classPanel .classChoiceBox>small{color:#9fb8dd;font-size:12px;font-weight:700;letter-spacing:.05em}
+.classPanel .classChoiceLine{display:flex;align-items:center;gap:8px;min-width:0}
+.classPanel .classChoiceLine select{flex:1;margin:0;min-width:0;background:#0d1a32;border-color:#6f8fc0}
+.classPanel .classRosterCount{color:#ffe3a5;font-size:13px;font-weight:800;white-space:nowrap}
+.classPanel .classRosterState{padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.classPanel .classRosterState.isGrouped{color:#b9ffea;background:#18504e;border:1px solid #61d7bf66}
+.classPanel .classRosterState.isPlain{color:#c4d1e8;background:#253758;border:1px solid #91a9d344}
+.classPanel .classActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;align-content:center}
+.classPanel .classActions .classGroupEntry{box-shadow:0 0 0 1px #f3c56a55,0 5px 14px #0003}
+@media(max-width:740px){
+ .classPanel .classPrimaryRow{display:grid;gap:9px}
+ .classPanel .classChoiceBox{min-width:0}
+ .classPanel .classActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .classPanel .classActions .classGroupEntry{grid-column:1/-1}
+ .classPanel .classActions .btn{justify-content:center}
+}
+@media(max-width:470px){
+ .classPanel .classChoiceLine{flex-wrap:wrap}
+ .classPanel .classChoiceLine select{flex-basis:100%}
+ .classPanel .classRosterCount{margin-left:2px}
+}

@@ -12,8 +12,8 @@ function teachingList(r){
      options:isSequence(q.kind)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
-  row.count++;
-  if(q.chosen)row.choices.add(q.chosen);
+  row.count+=r.mode==='flags'?q.groupCount-q.groupHits:1;
+  if(r.mode!=='flags'&&q.chosen)row.choices.add(q.chosen);
  }
  return index.lessons=Array.from(groups.values()).sort((a,b)=>b.count-a.count);
 }
@@ -24,7 +24,7 @@ function openLecture(r,back){
  function present(){
   const row=rows[n],wrong=Array.from(row.choices).map(typeset).join('、');
   panel(icon('book')+'错题讲评',`<div class="lessonBoard">
-   <div class="lessonMeta"><span>${esc(row.tag||'课堂复习')}</span>第 ${n+1} / ${rows.length} 题<b>答错或跳过 ${row.count} 次</b></div>
+   <div class="lessonMeta"><span>${esc(row.tag||'课堂复习')}</span>第 ${n+1} / ${rows.length} 题<b>${r.mode==='flags'?'小组答错':'答错或跳过'} ${row.count} 次</b></div>
    <div class="lessonQuestion">${typeset(row.prompt)}${reportArt(row,r)}</div>
    <div class="lessonAnswer">${shown?`<small>正确答案</small><b>${typeset(row.answer)}</b>${row.note?'<p>'+typeset(row.note)+'</p>':''}${wrong?'<p class="lessonErrors">易错回答　'+wrong+'</p>':''}`:btn('reveal',icon('spark')+'揭晓答案','primary')}</div>
   </div>`,btn('saveMistakes',icon('download')+'导出错题','subtle')+'<i class="fill"></i>'+btn('lectureStep','上一题','',-1,n?'':'disabled')+(shown?btn('reveal','隐藏答案'):'')+(n+1<rows.length?btn('lectureStep','下一题','primary',1):btn('close','结束讲评','primary')),{size:'lessonWindow',close:back});
@@ -39,8 +39,7 @@ function openLecture(r,back){
    const wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind)?[]:options;
    return [prompt,answer,wrong[0]||'',wrong[1]||'',wrong[2]||'',note,kind||'',pic||''];
   })];
-  if(typeof exportWorkbook==='function')exportWorkbook('星穹对决-课堂错题',data);
-  else csv('星穹对决-课堂错题',data);
+  return saveQuestionTable('星穹对决-课堂错题',data,r.deckId&&deckById(r.deckId)?.images);
  };
  present();
 }

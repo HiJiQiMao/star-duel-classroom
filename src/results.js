@@ -9,12 +9,16 @@ function competitionClass(g,i){
 function settle(){
  const g=game;if(!g||g.state==='done')return;g.state='done';
  if(g.bomb)g.duration=bombDuration(g);
- const report={deckId:deck().id,id:g.id,mode:g.mode,individual:useIndividuals(g.mode),temporary:!!matchTeams&&(supportsLineup(g.mode)||g.mode==='relay'),highlights:g.highlights,finish:g.finish,first:g.first,objective:objective(g),name:g.name,date:Date.now(),goal:g.goal,reason:g.reason,seconds:g.perfectWin||g.mode==='pairs'||g.mode==='bomb'?Math.round(g.duration/100)/10:Math.round(g.duration/1000),sides:g.sides.map((p,i)=>({name:matchLabel(i),classId:competitionClass(g,i),hero:sideData(i).hero,score:p.score,hits:p.hits,best:p.best,unclaimed:p.unclaimed,log:p.log}))};
+ let report={deckId:deck().id,id:g.id,mode:g.mode,individual:useIndividuals(g.mode),temporary:!!matchTeams&&(supportsLineup(g.mode)||g.mode==='relay'),highlights:g.highlights,finish:g.finish,first:g.first,objective:objective(g),name:g.name,date:Date.now(),goal:g.goal,reason:g.reason,seconds:g.series||g.perfectWin||g.mode==='pairs'||g.mode==='bomb'?Math.round(g.duration/100)/10:Math.round(g.duration/1000),sides:g.sides.map((p,i)=>({name:matchLabel(i),classId:competitionClass(g,i),hero:sideData(i).hero,score:p.score,hits:p.hits,best:p.best,unclaimed:p.unclaimed,log:p.log}))};
  if(canRace(g.mode))report.perfectWin=g.perfectWin;
  if(g.boss?.raid.chapter&&report.objective.stars)raidSave(g.boss.c,g.boss.raid.chapter,report.objective.stars);
+ if(g.series){report=batches.collect(g.series,report);if(!report)return}
  prepareStandings(report);
  if(report.temporary&&hasCompetitionActivity(report))report.tempSeries=tempSeries(matchTeams);
- stopGame();if(distinctPick()||g.mode==='grid'||g.mode==='gomoku')draftFirst=S.nextFirst;S.history.unshift(report);S.history.length=Math.min(S.history.length,30);recordLeaderboard(report);save();showResult(report,g.bomb?.draw);
+ stopGame();if(distinctPick()||g.mode==='grid'||g.mode==='gomoku')draftFirst=S.nextFirst;saveFinishedReport(report,g.bomb?.draw);
+}
+function saveFinishedReport(report,draw){
+ S.history.unshift(report);S.history.length=Math.min(S.history.length,30);recordLeaderboard(report);save();showResult(report,draw);
 }
 function resultPrizes(r,winner=outcome(r)){
  if(!hasCompetitionActivity(r))return '';
@@ -41,4 +45,4 @@ function showResult(r,draw){
   rally.call(sweep?11:12,winner==='all'?'挑战成功':r.mode==='solo'?'胜利':winner?'蓝方获胜':'红方获胜');
  }
 }
-act.again=()=>begin();
+act.again=()=>{if(screen!=='result')return;if(lastReport?.objective?.rotation)return classRotation.again(lastReport);if(lastReport?.objective?.batches)return batches.open(lastReport.objective.limit||4);begin()};

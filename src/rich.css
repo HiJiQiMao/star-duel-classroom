@@ -242,3 +242,7 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .practice .sequenceInput .mixChoice{min-height:2.7em;touch-action:pan-y}
 .practice .sequenceInput .mixBar{position:sticky;bottom:0;background:#111d37;padding-block:6px}
 @media(max-width:720px){.sequenceInput .mixChoice kbd{padding:.12em .22em}.sequenceInput .mixBar .mixKey{font-size:12px}}
+
+.imageRecovery{margin:auto;display:grid;align-content:center;justify-items:center;max-width:36em;min-height:90vh;font-size:clamp(16px,1.6vw,24px);color:white;gap:1em;padding:2em}
+.imageRecovery h2,.imageRecovery p{margin:0;line-height:1.65}
+.imageRecovery>div{display:flex;flex-wrap:wrap;gap:.65em}

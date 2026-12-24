@@ -13,7 +13,7 @@ const duelCast=(()=>{
   }
   a.realRig=null;
   a.handDrawn=id;
-  if(!plate){plate=new Image();plate.decoding='async';plate.src=mediaData('@DUEL@')}
+  if(!plate){plate=new Image();setStageImage(plate,mediaData('@DUEL@'));plate.decode?.().catch(()=>{})}
   if(!plate.complete&&s.wakeMaterial)plate.addEventListener('load',s.wakeMaterial,{once:true});
  }
  function ready(a){

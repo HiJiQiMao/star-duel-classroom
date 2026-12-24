@@ -112,5 +112,10 @@ act.moreHeroes=v=>{picking=+v;heroPicker()};
 act.newHero=()=>$('#heroUpload').click();
 act.takeCustom=id=>{dismiss();choose(picking,id)};
 act.deleteHero=id=>{confirmBox('移除英雄','<p>移除这张自定义图片后，需要重新上传才能使用。</p>','移除',()=>{
- gallery=gallery.filter(h=>h.id!==id);S.teams.forEach((t,i)=>{if(t.hero===id){t.hero=defaults(i).hero;locked[i]=false}});party.forEach((t,i)=>{if(t.hero===id)t.hero=seatDefaults[i]});storeGallery();saveSeats();home();if(!waitingPick(picking))heroPicker(true);
+ gallery=gallery.filter(h=>h.id!==id);S.teams.forEach((t,i)=>{if(t.hero===id){t.hero=defaults(i).hero;locked[i]=false}});party.forEach((t,i)=>{if(t.hero===id)t.hero=seatDefaults[i]});storeGallery();saveSeats();
+ const series=batches.waiting();if(series){
+  series.lineup?.forEach((t,i)=>{if(t.hero===id)t.hero=seatDefaults[i]});
+  for(const i of batches.current(series))redrawSeat(i);
+ }else home();
+ if(!waitingPick(picking))heroPicker(true);
  },()=>heroPicker(true),'bad')};

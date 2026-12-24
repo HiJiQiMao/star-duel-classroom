@@ -93,7 +93,7 @@ act.classroomList=where=>{
  let chosen=(forDraw&&list.find(c=>c.id===S.roll?.classId))||list.find(c=>c.id===S.lastClass)||list[0];
  function dispose(){
   delete act.classRange;
-  for(const k of ['selectOne','chooseSample','resetPick','classUse','classGroups','carryClasses'])delete act[k];
+  for(const k of ['selectOne','chooseSample','resetPick','classUse','classGroups','rotateClass','carryClasses'])delete act[k];
  }
  function cancel(){
   dispose();
@@ -107,10 +107,11 @@ act.classroomList=where=>{
    if(id)chosen=list.find(c=>c.id===id)||chosen;
    show();
   });
+  const seatTools=play.seatTools(show);
   const roster=chosen?`<div class="classPicker"><select aria-label="切换班级" id="classChoice">${play.options()}</select>${groupButton}</div>
-   ${seats?'<div class="spread"><b id="seatTarget"></b>'+btn('chooseSample','随机选人','sm')+btn('resetPick','清空','sm subtle')+'</div>':''}
+   ${seatTools.bar}
    <div id="classStudents" class="classGrid">${chosen.people.map((name,i)=>seats?btn('selectOne',esc(name),'sm',i):'<span>'+esc(name)+'</span>').join('')}</div>
-   <p class="note" id="classHint">${where==='hall'?'「选用本班」切换点名名单。固定队以保存的分组为准。':''}</p>`:
+   <p class="note" id="classHint">${seats?seatTools.hint:where==='hall'?'「选用本班」切换点名名单。固定队以保存的分组为准。':''}</p>`:
    '<div class="classEmpty">'+icon('people')+'<h3>还没有班级</h3><p>在教师工作台的「班级管理」中导入表格或粘贴姓名。</p></div>';
   const range=numberRangeRow(where,show,chosen?'':groupButton);
   panel(icon('people')+(groupButton?'班级管理':'选择班级'),status+(chosen?roster+range:range+roster),btn('close','返回','subtle')+manageLink('people')+

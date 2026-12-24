@@ -65,6 +65,17 @@
 .lbSplitRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
 .lbSelect{background:#161026;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}
 .lbSplitRow+.lbSplitRow{margin-top:10px;padding-top:10px;border-top:1px solid #ffffff18}
+.lbMoveRow small{color:#b8add0;font-size:11px}
+.lbMoveTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.lbMoveTools input[type=search]{flex:1;min-width:150px;background:#120b1f;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:8px 10px;font:inherit}
+.lbMoveTools label{display:flex;align-items:center;gap:6px;color:#c7dbfa;font-size:13px;font-weight:700}
+.lbMoveList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;max-height:min(52vh,520px);overflow:auto;padding:2px}
+.lbMoveStudent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;padding:8px 10px;background:#ffffff08;border:1px solid #ffffff1a;border-radius:8px;cursor:pointer}
+.lbMoveStudent:hover{border-color:#8fb5ff}
+.lbMoveStudent input{accent-color:#8fb5ff;width:16px;height:16px}
+.lbMoveStudent span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3ebff}
+.lbMoveStudent small{color:#b8add0;font-size:11px;white-space:nowrap}
+.lbMoveStudent[hidden]{display:none}
 .lbSplitRow select.lbSelect{width:auto;min-width:105px;max-width:100%;flex:1}
 .lbSplitRow>:first-child{margin-right:8px;color:#c7dbfa;font-weight:700}
 .lbCustom,.lbCountLabel{display:flex;align-items:center;gap:6px}

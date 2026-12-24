@@ -65,9 +65,39 @@ const arcade=(()=>{
   [12,10,11,9,10],[7,2,12,3,11],[1,10,8,5,5],[9,8,10,3,10],[9,0,5,3,5]
  ];
  const idle=[0,0,0,0,1,8,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,8,0,0,1,0,0,0];
+ // Wind-up, transfer, contact and recovery keys for the hand-painted atlases.
+ // Use the actual technique, including the selected trial slot, not attack parity.
+ const actions={
+  jab:[1,2,3,9],sweep:[9,4,12,1],hunt:[9,10,5,8],stomp:[1,10,7,1],
+  ram:[1,2,9,1],anchor:[9,1,3,9],jelly:[1,9,8,5],vortex:[8,5,1,9],
+  boomerang:[9,8,3,5],bind:[8,5,7,1],ward:[1,9,5,9],tree:[1,9,8,9],
+  blade:[9,8,3,1],rain:[1,9,8,5],blink:[9,2,1,9],guard:[1,0,9,0],
+  heat:[1,9,8,9],pulse:[0,9,5,0],snare:[1,9,5,8],volley:[1,2,5,9],
+  rush:[1,2,11,1],slice:[9,2,10,3],seed:[9,1,3,0],drones:[1,10,8,3],
+  web:[8,5,7,1],heal:[9,0,8,5],spears:[9,1,7,5],armor:[8,0,9,1],
+  dart:[9,1,3,5],umbrellas:[1,9,8,5],dome:[9,8,5,9],combo:[1,3,4,9],
+  pounce:[1,10,11,7],drum:[8,4,5,1],wall:[1,8,9,5],parry:[1,9,3,9],
+  clone:[1,2,8,9],bass:[8,1,7,5],slide:[9,2,12,1],equalizer:[1,9,5,8],
+  wave:[9,1,5,9],sail:[1,0,8,3],flock:[1,8,5,0],claw:[1,2,3,1],
+  coil:[8,5,9,0],gate:[1,9,8,5],parasol:[9,10,5,8],gears:[8,3,7,1],
+  freeze:[8,0,3,9],koi:[1,10,8,3],seal:[1,9,5,0],rays:[1,8,3,9],
+  flags:[1,8,10,9],cross:[9,3,12,1],eclipse:[1,9,5,8],lantern:[1,9,3,8],
+  note:[9,1,3,0],tremolo:[1,9,5,3],staff:[1,8,9,0]
+ };
+ const bowActions={arrow:[1,3,3,5],bind:[7,1,3,8],slide:[9,2,3,1],arrows:[9,3,3,9]};
  function frame(a){
   const {d,move:m,p}=a,rest=idle[d.id],q=sequences[d.id];
   if(!m)return rest;
+  const keys=!m.ult&&(d.id===24?bowActions:actions)[m.motion];
+  if(keys){
+   const h=m.impact||.49;
+   if(p<h*.12||p>.93)return rest;
+   if(p<h*.38)return keys[0];
+   if(p<h*.68)return keys[1];
+   if(p<h+(1-h)*.24)return keys[2];
+   if(p<h+(1-h)*.63)return keys[3];
+   return m.protect?rest:9;
+  }
   // Archer: plant the leading foot before the projectile starts. The two
   // existing wrist positions in cel 3 define the nock and the bow grip.
   if(d.id===24){
@@ -103,7 +133,9 @@ const arcade=(()=>{
   const common=[idle[n],q[0],9,heroMotion.strikePose(a),6,7,1,q[4]];
   if(heroMotion.closeRange(a))common.splice(3,0,2);
   const ultimate=n===25?[12,10,11,0]:n===8?[10,8,0,5]:q.slice(1,4);
-  return [...new Set(common.concat(ultimate))];
+  // Prewarm just the opening technique. The other three can share its cells.
+  const first=a.cartoon&&actions[dance.profiles[n]?.[0]];
+  return [...new Set(common.concat(ultimate,first||[]))];
  }
  function anchors(a,id=a.id){
   const f=a.frames[id],row=(a.female?female:male)[id],scale=206/height(a.female,id);

@@ -1,0 +1,201 @@
+/* NOVA 6.0 · 星海共鸣. The hero art is the full-resolution original.
+   Motifs use the current duo's two colours, including saved cover pairs. */
+.cover .skyMap,.cover .dawn{position:absolute;z-index:-1;pointer-events:none;left:50%;translate:-50% -50%}
+.cover .skyMap{top:44%;width:min(62vw,106vh);opacity:.7;transition:opacity .32s;mask-image:radial-gradient(ellipse 46% 64%,#0003 24%,#000 57%,transparent 100%)}
+.cover.gateReady .skyMap{opacity:1}
+.cover .dawn{top:51%;width:69vw;height:69vh;opacity:.8;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 27% 73%,transparent)}
+.cover .dawn:before,.cover .dawn:after{content:'';display:block;position:absolute;left:50%;top:66%;translate:-50% 0;width:134%;height:101%;border-radius:50%}
+.cover .dawn:before{box-shadow:0 -1px 1px #fffac1d4,0 -.23vmin .55vmin #ffdba494,0 -.8vmin 3vmin #ffd89863,0 -3vmin 9vmin #909fff96,inset 0 1vmin 4vmin #5287ed6b;background:linear-gradient(#101940,#07132995 32%,transparent 50%)}
+.cover .dawn:after{top:65.8%;height:6%;background:radial-gradient(ellipse,#fffaea99,transparent 43%);transform:translateY(-48%)}
+.cover .orbital{width:min(40vw,69vh);opacity:.85}
+.cover .orbital>i:nth-child(odd):after{box-shadow:0 0 5px 2px #fff1bb,0 0 22px 5px var(--leftBeam)}
+.cover .orbital>i:nth-child(even):after{box-shadow:0 0 5px 2px #fff1e7,0 0 22px 5px var(--rightBeam)}
+.cover .orbital>i:before{border-width:1px}
+.cover .opening .openerMedal{font-size:calc(5.5 * var(--unit));color:#fff2bd}
+.resonanceSeal{width:2.4em;height:1.26em;overflow:visible}
+.cover .opening .openerMedal i{width:calc(7 * var(--unit))}
+.cover .opening h1{font-size:calc(16.7 * var(--unit));background-image:linear-gradient(174deg,#fff 16%,#fff7df 46%,#ffe39e 64%,#f6bc5b 84%,#fff4bd 100%);filter:drop-shadow(0 .02em 0 #92602f) drop-shadow(0 .05em .095em #06122c)}
+.cover .opening .latin{color:#ffdf9f;letter-spacing:.61em;font-weight:600}
+.cover .opening .coverIntro{margin-top:calc(3.6 * var(--unit));font-size:clamp(13px,2.45 * var(--unit),40px);max-width:80%;position:relative}
+.cover .opening .coverIntro .coverChapter{margin:0 auto;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0;letter-spacing:.22em;color:#fff5cf;font:400 calc(5.7 * var(--unit))/1.25 Xing,serif;text-shadow:0 .06em 0 #513027,0 0 .28em #fbbb736e,0 0 .4em #071032}
+.coverChapter i{display:block;height:1px;width:1.34em;margin-right:.22em;position:relative;background:linear-gradient(90deg,transparent,#ffefa9)}
+.coverChapter i:last-child{transform:rotate(180deg)}
+.coverChapter i:before,.coverChapter i:after{content:'';position:absolute;right:0;top:0;width:.17em;aspect-ratio:1;transform:translate(50%,-50%) rotate(45deg);background:#ffe8a9;box-shadow:0 0 .4em #fff3b963}
+.coverChapter i:after{right:20%;width:.09em}
+.cover .opening .coverIntro p{margin-top:.3em;letter-spacing:.08em;font-size:1em;font-weight:500;color:#e1ecff;text-shadow:0 1px 3px #040916,0 0 .54em #081126}
+.cover .opening .coverLesson{max-width:min(86%,45em);text-wrap:balance}
+.cover .opening .coverLesson p{margin-top:.65em;font-size:.91em;overflow-wrap:anywhere;max-height:3.4em;overflow:auto;pointer-events:auto}
+.cover .enterGame{margin-top:calc(5.15 * var(--unit));width:calc(45 * var(--unit));height:calc(9.1 * var(--unit));filter:drop-shadow(0 3px 0 #774322) drop-shadow(0 0 .55em #fab75461)}
+.cover .enterGame:hover{filter:drop-shadow(0 3px 0 #774322) drop-shadow(0 0 .74em #ffc273b0) brightness(1.07)}
+.cover .enterGame:after{background:linear-gradient(114deg,transparent 42%,#fffa 50%,transparent 58%) 160% 0/270% 100% no-repeat,linear-gradient(177deg,#fffced,#ffecb9 28%,#ffd47a 69%,#e9a342 96%)}
+.cover .coverName{bottom:6.8%;font-size:clamp(18px,3.65 * var(--unit),60px);border:0;padding:0 0 .16em;justify-content:flex-start;gap:.45em;background:transparent;text-align:left}
+.cover .coverName.side1{text-align:right;background:transparent}
+.cover .coverName .heroGlyph{width:1.8em;height:1.8em;color:var(--shine);filter:drop-shadow(0 0 .19em var(--ink)) drop-shadow(0 2px 3px #05071c)}
+.cover .coverName>span{display:grid;align-items:center;justify-items:start;gap:.09em .48em;grid-template-columns:auto 1fr}
+.cover .coverName.side1>span{grid-template-columns:1fr auto;justify-items:end}
+.cover .coverName.side1 b{grid-column:2;grid-row:1}
+.cover .coverName small{font-size:.43em;letter-spacing:.18em;color:var(--shine)}
+.cover .coverName em{font-size:clamp(12px,.5em,24px);grid-column:1/-1;white-space:nowrap;display:block;font-style:normal;letter-spacing:.045em;line-height:1.6;color:#e4ecff;text-shadow:0 1px 3px #050819}
+.cover .coverName .ico{padding:.03em;margin-inline:.21em}
+.cover .coverName.casting em{color:var(--shine)}
+.cover .coverTrim{bottom:5.16vh;opacity:.85}
+@media(min-aspect-ratio:6/5){
+ .cover .coverFade{background:linear-gradient(0deg,#03091b 0%,#070f29c4 13%,transparent 39%,transparent 78%,#02081ed6 100%),radial-gradient(ellipse 36% 49% at 50% 49%,#07102bd4,transparent 98%)}
+ .cover .coverSide{mask-image:linear-gradient(90deg,#000 50%,#000f 62%,#000a 79%,transparent)}
+}
+@media(max-aspect-ratio:6/5){
+ .cover .skyMap{width:86vw}.cover .dawn{width:100vw}.cover .orbital{width:57vw}
+ .cover .coverName{font-size:clamp(17px,3vw,30px);bottom:6%}
+ .cover .opening .coverIntro{font-size:clamp(15px,2.3vw,28px)}
+ .cover .opening .coverIntro .coverChapter{font-size:5.6vw}
+}
+@media(max-aspect-ratio:4/5){
+ .cover .skyMap{width:114vw;top:47%}.cover .orbital{width:74vw;top:47%}.cover .dawn{width:100%;top:58%;height:55vh}
+ .cover .opening{padding-top:17vh}.cover .opening .coverIntro{margin-top:min(3.8vh,7vw);font-size:clamp(13px,3.88vw,24px);max-width:97%}
+ .cover .opening .coverIntro .coverChapter{font-size:min(8.3vw,5.56vh)}
+ .cover .opening .coverIntro p{margin-top:.5em;font-size:.9em;letter-spacing:.05em}
+ .cover .opening .enterGame{margin-top:4.1vh;width:min(61vw,39vh);height:7.4vh;gap:.87em}
+ .cover .opening .coverLinks{margin-top:1.8vh}
+ .cover .coverName{bottom:4.8%;font-size:clamp(19px,4.88vw,38px);gap:.34em}
+ .cover .coverName .heroGlyph{width:1.52em;height:1.52em}
+ .cover .coverName>span,.cover .coverName.side1>span{display:flex;flex-direction:column;align-items:flex-start}
+ .cover .coverName.side1>span{align-items:flex-end}
+ .cover .coverName small{font-size:.45em}.cover .coverName em{display:none}
+ .cover .coverTrim{bottom:3.5%}
+}
+@media(max-width:500px){
+ .cover .topbar{padding-inline:3.2vw}.cover .novaLogo{font-size:clamp(14px,4.32vw,19px);gap:.2em}
+ .cover .novaLogo .crest{width:1.28em}
+ .cover .opening .coverLesson p{max-width:92vw;margin-inline:auto}
+}
+@media(max-width:358px){
+ .cover .topbar{padding-inline:2.4vw}.cover .novaLogo{font-size:13.5px}
+ .cover .opening .coverLinks{gap:.25em}.cover .coverLinks button{padding-inline:.1em}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .cover .opening{padding-top:0}.cover .opening .enterGame{margin-top:3vh;width:max(178px,46vh)}
+ .cover .opening .coverIntro{margin-top:2vh}
+ .cover .coverName{bottom:4.7%;font-size:clamp(15px,4.45vh,22px);gap:.33em}
+ .cover .coverName em,.cover .coverName>.ico{display:none}
+ .cover .coverName .heroGlyph{width:1.38em;height:1.38em}
+ .cover .coverName>span,.cover .coverName.side1>span{display:flex;flex-direction:column;align-items:flex-start}
+ .cover .coverName.side1>span{align-items:flex-end}
+ .cover .coverName small{font-size:.5em}
+ .cover .coverTrim{bottom:3.6%}
+}
+
+@media(max-height:370px) and (max-width:600px) and (orientation:landscape){
+ .cover .opening .coverLinks{font-size:11px;gap:.48em;margin-top:1.2vh}
+ .cover .opening .coverLinks button{min-height:29px;padding:.44em .16em}
+ .cover .opening .coverLinks i{display:none}
+ .cover .coverName{bottom:4%;font-size:14px}.cover .coverName small{display:none}
+}
+
+/* Ten fast paths. At narrow widths the two features become the first row
+   of the same two-column grid. All touch targets stay on the projection. */
+.stage.starHall{--cardGap:clamp(8px,1.85vh,30px);--round:clamp(8px,1.36vmin,18px)}
+.starHall .topbar.hallHeader{height:12.8%;min-height:46px}
+.hall.starHall .portals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,.69fr) repeat(2,minmax(0,1fr));width:min(92.5%,177vh);gap:var(--cardGap) min(1.25vw,2.2vh);margin-top:.15vh}
+.starHall .dock.hallDock{margin-top:2.1vh}
+.starHall .portals .portal{border-radius:var(--round);isolation:isolate}
+.starHall .portals .portal .portalText{padding:0 5.5% min(4.5%,1.6vh);gap:clamp(3px,.52vh,9px);line-height:1.24}
+.starHall .portals .portal .portalText b{font-size:clamp(20px,min(2.81vw,4.73vh),74px);letter-spacing:.025em}
+.starHall .portals .portal .portalText>span{font-size:clamp(11px,min(1.16vw,2.02vh),28px);letter-spacing:0;line-height:1.4}
+.starHall .portals .portal .portalText small{font-size:clamp(11px,min(1.06vw,1.83vh),26px);padding:.26em .58em}
+.starHall .portals .portal .portalArrow{bottom:7.6%;right:4.4%}
+.starHall .portals .portal .scene:after{background:linear-gradient(180deg,#04082022,transparent 30%,#070c2011 38%,#05092197 62%,#040919e6 84%,#050c1bfa),linear-gradient(123deg,#02082590,transparent 48%)}
+.starHall .portals .portal .scene .poster.art.nova00{background-position:60% 12%}
+.starHall .portals .portal .scene .poster.art.nova05{background-position:50% 13%}
+.starHall .portals .portal .scene .poster.art.nova23{background-size:115% auto;background-position:28% 12%}
+.starHall .portals .portal.random .scene .cardBack .art.nova10{background-position:50% 32%}
+.starHall .portals .portal.multi .scene .teamSlice{background-size:cover;background-position:var(--cx) 9%}
+.journeyGate{--edge:#cb9754;--glint:#ffde95;--tone:#422641;--start:#1a1835;position:relative;display:flex;align-items:center;text-align:left;grid-column:span 2;isolation:isolate;overflow:hidden;border:1px solid var(--edge);border-radius:var(--round);background:linear-gradient(110deg,var(--start),var(--tone) 65%,#07152f);box-shadow:0 .4em .9em #00032b57,inset 0 0 1px #fff8;transition:transform .18s,border-color .18s;animation:risePortal .5s cubic-bezier(.19,.84,.24,1) backwards}
+.journeyGate.flagsGate{--edge:#6cb4d2;--glint:#99ecff;--tone:#1a3972;--start:#0e2249}
+.journeyGate:after{content:'';position:absolute;inset:auto auto 0 3.6%;width:14%;height:2px;background:var(--glint);box-shadow:0 0 .7em var(--glint)}
+.journeyGate:where(:hover,:focus-visible){transform:translateY(-.45vh);border-color:#fff1bf;box-shadow:0 .4em 1.2em #00042e73,0 0 0 1px #fff0aa75}
+.journeyGate:active{transform:scale(.99)}
+.journeyScene,.journeyScene i,.journeyScene:after,.journeyScene:before{position:absolute;display:block;inset:0;pointer-events:none}
+.journeyScene{z-index:-1;overflow:hidden}
+.journeyScene:before,.journeyScene:after{content:''}
+.journeyScene:before{background:var(--sky) center 40% /cover;opacity:.44;mask-image:linear-gradient(110deg,transparent,#000 56%)}
+.journeyScene:after{background:linear-gradient(95deg,var(--start) 0%,transparent 58%,transparent 85%,#0a122a63),linear-gradient(0deg,#0b0c26b0,transparent 37%)}
+.journeyScene .twinArt{width:47%;background:var(--pic) 60% 6% / 101% auto no-repeat;mask-image:linear-gradient(90deg,transparent,#000 39%,#000 78%,transparent)}
+.journeyScene .twin0{left:26%;background-position:55% 5%}
+.journeyScene .twin1{left:auto;right:-8%;transform:scaleX(-1);background-position:55% 6%}
+.journeyScene .flagArt{inset:0 -6% 0 auto;width:75%;background:var(--pic) 50% 11% / 100% auto no-repeat;mask-image:linear-gradient(90deg,transparent,#000 43%)}
+.journeyScene .fleetFlag{position:absolute;z-index:1;top:18%;height:95%;width:auto;right:5.3%;filter:drop-shadow(0 2px 3px #02062195);transform:rotate(-5deg);transform-origin:left bottom}
+.journeyScene .journeyArc{inset:auto auto -42% -15%;width:83%;height:159%;border-radius:50%;border:1px solid #ffe1a13d;box-shadow:0 0 0 .25em #ffe4ab0b,0 0 0 1em #fff2c306;transform:rotate(-19deg);mask-image:linear-gradient(90deg,transparent 33%,#000 62%,transparent)}
+.journeyGate .gateLabel{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.42em;white-space:nowrap;margin-left:3.75%;font-size:clamp(12px,min(1.2vw,2vh),30px);text-shadow:0 2px 4px #050829}
+.journeyGate .gateLabel small{display:flex;align-items:center;gap:.46em;font-weight:650;color:var(--glint);font-size:.94em;letter-spacing:.09em}
+.journeyGate .gateLabel small .ico{font-size:1.12em}
+.journeyGate .gateLabel b{font:400 2.72em/1.14 Xing,serif;color:#fff4cf;letter-spacing:.065em}
+.journeyGate .gateLabel>span{font-size:1em;font-weight:500;color:#e3edff;line-height:1.4;letter-spacing:.028em}
+.journeyGate .journeyHint{display:grid;place-items:center;color:var(--glint);position:absolute;right:2.55%;bottom:11%;font-size:clamp(13px,2.2vh,34px);filter:drop-shadow(0 1px 4px #000)}
+@media(max-aspect-ratio:6/5),(max-width:756px){
+ .hall.starHall .portals{width:94%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(5px,1.15vh,15px) 2vw}
+ .starHall .topbar.hallHeader{height:10.8%}
+ .starHall .dock.hallDock{margin-top:1.35vh}
+ .journeyGate{grid-column:span 1}
+ .starHall .portals .portal,.journeyGate{border-radius:var(--round);box-shadow:0 .28em .7em #05082d59}
+ .starHall .portals .portal:before{display:none}
+ .starHall .portals .portal .portalText,.journeyGate .gateLabel{display:flex;position:absolute;inset:0;padding:0 5%;gap:.35em;margin:0;justify-content:center;align-items:flex-start;font-size:clamp(11px,min(1.88vw,1.78vh),23px);white-space:nowrap}
+ .starHall .portals .portal .portalText:after{display:none}
+ .starHall .portals .portal .portalText b,.journeyGate .gateLabel b{margin:0;letter-spacing:.02em;font-size:clamp(19px,min(4.46vw,4.13vh),59px);line-height:1.15}
+ .starHall .portals .portal .portalText small,.journeyGate .gateLabel small{position:static;background:none;border:0;letter-spacing:.02em;padding:0;min-height:0;font-size:.94em;color:var(--shine,var(--glint))}
+ .starHall .portals .portal .portalText>span,.journeyGate .gateLabel>span{font-size:1em;letter-spacing:0}
+ .starHall .portals .portal .scene{inset:0;overflow:hidden;scale:1;opacity:1}
+ .starHall .portals .portal .scene:after,.starHall .journeyScene:after{background:linear-gradient(100deg,#070c27c7 3%,#070c2785 33%,transparent 73%),linear-gradient(0deg,#040924bd,transparent 56%)}
+ .starHall .portals .portal .portalArrow,.journeyGate .journeyHint{display:none}
+ .journeyScene .twin0{left:33%;width:42%;background-size:cover}
+ .journeyScene .twin1{right:-7%;width:49%;background-size:cover}
+ .journeyScene .flagArt{right:-10%;width:77%;background-size:cover}
+ .journeyScene .fleetFlag{height:70%;top:37%;right:-4%}
+}
+@media(max-width:646px) and (orientation:portrait),(max-height:670px) and (max-aspect-ratio:6/5){
+ .starHall .portals .portal .portalText>span,.journeyGate .gateLabel>span{display:none}
+ .starHall .portals .portal .portalText,.journeyGate .gateLabel{justify-content:flex-end;padding-bottom:min(1.4vh,5.2%);gap:.46em}
+ .starHall .portals .portal .portalText small,.journeyGate .gateLabel small{font-size:clamp(10px,min(2.95vw,1.88vh),15px);background:#050e26ac;padding:.25em .45em;border-radius:.36em}
+ .starHall .portals .portal .portalText b,.journeyGate .gateLabel b{font-size:clamp(20px,min(6.3vw,4.3vh),38px);text-shadow:0 1px 3px #020625,0 0 .45em #020828}
+ .starHall .portals .portal .scene:after,.starHall .journeyScene:after{background:linear-gradient(92deg,#070c2747,transparent 82%),linear-gradient(0deg,#040924e6,transparent 82%)}
+ .journeyScene .twinArt{width:75%;background-position:var(--cx) 12%}
+ .journeyScene .twin0{left:-13%}.journeyScene .twin1{right:-16%}
+ .journeyScene .flagArt{width:104%;right:-2%;background-position:50% 10%}
+ .journeyScene .fleetFlag{height:76%;top:28%;right:-3%}
+}
+@media(max-height:539px) and (min-aspect-ratio:6/5){
+ .hall.starHall .portals{width:95%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,.71fr) repeat(2,minmax(0,1fr));gap:clamp(5px,1.9vh,11px) 1.2vw}
+ .starHall .dock.hallDock{margin-top:1.2vh}.starHall .topbar.hallHeader{height:13%;min-height:38px}
+ .journeyGate{grid-column:span 2}
+ .starHall .portals .portal .portalText,.journeyGate .gateLabel{position:absolute;inset:0;margin:0;justify-content:center;font-size:clamp(10px,2.73vh,14px);gap:.35em;padding:0 5%}
+ .starHall .portals .portal .portalText small,.journeyGate .gateLabel small{position:static;font-size:1em;padding:0;letter-spacing:0;min-height:0;background:none;border:0}
+ .starHall .portals .portal .portalText b,.journeyGate .gateLabel b{font-size:clamp(17px,min(3.48vw,6vh),32px);letter-spacing:.01em;line-height:1.1}
+ .starHall .portals .portal .portalText>span,.journeyGate .gateLabel>span,.starHall .portals .portal .portalArrow,.journeyGate .journeyHint{display:none}
+ .starHall .portals .portal .scene:after,.starHall .journeyScene:after{background:linear-gradient(90deg,#040a24bd,transparent 78%),linear-gradient(0deg,#0409248c,transparent 74%)}
+}
+@media(max-width:525px) and (orientation:landscape){
+ .hall.starHall .topbar.hallHeader{grid-template-columns:1fr auto 1fr;min-height:44px;height:13%;padding:3px 2vw;row-gap:0}
+ .hall.starHall .hallHeader .hallCenter{grid-area:auto;gap:.22em}
+ .hall.starHall .hallHeader .hallActions .helpbtn span,.hall.starHall .hallHeader .hallShortcut span{display:none}
+ .hall.starHall .hallHeader .hallActions .helpbtn,.hall.starHall .hallHeader .hallShortcut{width:30px;min-width:30px;padding:0}
+ .hall.starHall .hallHeader .hallCenter .ornament h1{font-size:18px}
+}
+
+@media(max-width:525px) and (orientation:portrait){
+ .hall.starHall .topbar.hallHeader{height:clamp(85px,10.8vh,104px);min-height:85px}
+}
+@media(max-width:525px) and (max-height:680px) and (orientation:portrait){
+ .hall.starHall .topbar.hallHeader{height:75px;min-height:75px;padding:4px 2vw;row-gap:0}
+ .hall.starHall .hallHeader .hallCenter{gap:3vw}
+ .hall.starHall .hallHeader .hallShortcut{min-width:0;padding-inline:.45em}
+}
+@media(max-width:646px) and (orientation:portrait){
+ .hall.starHall .portals .journeyScene .twin0,.hall.starHall .portals .journeyScene .twin1{background-position:var(--cx) 3%}
+ .hall.starHall .portals .journeyGate .gateLabel{gap:.26em}
+ .hall.starHall .portals .journeyGate .gateLabel small{display:flex;font-size:clamp(10px,2.84vw,15px);font-weight:650}
+ .starHall .portals .portal .portalText small{display:flex;align-items:center;gap:.26em;background:#050d24ba;font-size:clamp(10px,2.86vw,15px);border:0}
+ .starHall .portals .portal .portalText small .ico{color:var(--shine)}
+ .starHall .portals .portal .portalText{gap:.26em}
+}
+@media(max-width:370px) and (orientation:portrait){
+ .hall.starHall .portals .portal .portalText small,.hall.starHall .portals .journeyGate .gateLabel small{font-size:10px}
+}

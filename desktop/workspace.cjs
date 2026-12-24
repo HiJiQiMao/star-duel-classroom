@@ -84,6 +84,17 @@ function workspace(base,lock,mainWindow,ipc){
   if(action==='section'&&current==='teacher')return section;
   if(action==='scratch'&&current==='teacher')return stash;
   if(action==='picture'&&current==='game')return cache.get(input)||null;
+  // Only an explicit illustrated export in the authenticated game needs
+  // the local spreadsheet writer. Avoid loading the entire lesson template.
+  if(action==='writer'&&current==='game'){
+   try{
+    const html=fs.readFileSync(path.join(base,pages.teacher),'utf8');
+    const marker='<script id="sheet" type="text/plain">',start=html.indexOf(marker);
+    if(start<0)return null;
+    const end=html.indexOf('</script>',start+marker.length);
+    return end<0?null:html.slice(start+marker.length,end);
+   }catch{return null}
+  }
   if(action==='template'){
    try{return require('node:zlib').gunzipSync(fs.readFileSync(path.join(base,'course.html.gz'))).toString('utf8')}
    catch{return null}

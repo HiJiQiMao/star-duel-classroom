@@ -11,8 +11,9 @@ function courseHTML(json,encoded=document.body.dataset.startup){
  const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
  const body=encoded?'<body data-startup="'+encoded+'">':'<body>';
  return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n',body,'\n',shell,
-  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('battleMedia').outerHTML,'\n',document.getElementById('sheet').outerHTML,
-  '\n',document.getElementById('engine').outerHTML,'\n</body></html>'];
+  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('lobbyMedia').outerHTML,
+  '\n',document.getElementById('engine').outerHTML,'\n',document.getElementById('battleMedia').outerHTML,
+  '\n',document.getElementById('sheet').outerHTML,'\n</body></html>'];
 }
 // Render before registering game shortcuts, loading class data, or starting the mixer.
 async function startWithPassword(startGame){
@@ -204,6 +205,8 @@ async function startWithPassword(startGame){
  window.addEventListener('pageshow',event=>{if(event.persisted&&auth.enabled())location.reload()});
  control.resumed=window.starDuelPages?.arrive()===true;
  if(!enabled||control.resumed){enter();return}
+ // Recovery can export a whole lesson. Wait for its remaining embedded media.
+ if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
  if(store.ping)heartbeat=setInterval(store.ping,30000);
  show(gate(),'unlock');
 }

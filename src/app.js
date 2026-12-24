@@ -22,11 +22,13 @@ const bundle=JSON.parse($('#pack').textContent);
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
 const sourceID=sourceMarker;
 const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?.id||'local');
+let profileAtOpen=null;
 function initData(){
  const full=bundle?.library;
  const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
-  const s=JSON.parse(localStorage.getItem(storeKey));if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
+  profileAtOpen=localStorage.getItem(storeKey);
+  const s=JSON.parse(profileAtOpen);if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
    if(!Array.isArray(s.history))s.history=[];
    if(!Array.isArray(s.classes))s.classes=start.classes;
    if(!s.unitChanges||typeof s.unitChanges!=='object')s.unitChanges=start.unitChanges;
@@ -113,16 +115,25 @@ function save(requireProfile=false){
  const rosterSaved=portableClasses?.write();
  const queued=sourceData?.track();
  const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():browserProfile();
- try{localStorage.setItem(storeKey,classroomJSON(portableClasses?portableClasses.profile(profile):profile));sourceData?.cached(true)}
+ try{
+  const local=portableClasses?portableClasses.profile(profile):profile;
+  if(typeof pictureStore!=='undefined')pictureStore.save(local,requireProfile===true);
+  else localStorage.setItem(storeKey,classroomJSON(local));
+  sourceData?.cached(true);
+ }
  catch{
   sourceData?.cached(false);
   // A successful roster or deck write cannot persist scores or prize settings.
-  if(requireProfile===true)return false;
+  if(requireProfile===true){
+   if(typeof pictureStore!=='undefined'&&pictureStore.blocked)queueMicrotask(()=>say(pictureSaveHint(false),7000));
+   return false;
+  }
   // A linked file is a separate save destination. Keep exactly the snapshot
   // queued for it, including deletes, undo, imports and edits.
   if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function'&&trackHTMLChanges(false))return true;
   queueMicrotask(()=>{
-   if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请立即保存含最新资料的 HTML 文件。',5500);
+   if(typeof pictureStore!=='undefined'&&pictureStore.blocked)return say(pictureSaveHint(false),7000);
+   if(!modal.open||!modal.classList.contains('htmlReminder'))say(portableBanks||queued?'本机设置未保存，请检查可用空间。':'本机存储空间不足，请先导出课件和本场成绩。',5500);
   });
   return !!(rosterSaved||queued);
  }

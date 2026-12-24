@@ -38,10 +38,11 @@ function worksheetRows(api,content,roster=false){
 }
 // The preparation room merges visible worksheets. Keep the media from the
 // parser's existing ZIP pass, without copying large grids into the XML DOM.
-function preparationSheets(api,bytes,withArt){
- const book=api.read(bytes,{type:'array',cellHTML:false,cellFormula:true,sheetStubs:true,sheetRows:5002,bookFiles:withArt});
+function preparationSheets(api,bytes,withArt,firstOnly=false){
+ const book=api.read(bytes,{type:'array',cellHTML:false,cellFormula:true,sheetStubs:true,sheetRows:5002,bookFiles:withArt,...(firstOnly?{sheets:0}:{})});
  const sheets=[];
  for(const [index,label] of book.SheetNames.entries()){
+  if(firstOnly&&index>0)break;
   if(book.Workbook?.Sheets?.[index]?.Hidden)continue;
   const sheet=book.Sheets[label];if(!sheet?.['!ref'])continue;
   const end=api.utils.decode_range(sheet['!fullref']||sheet['!ref']).e;
@@ -49,22 +50,38 @@ function preparationSheets(api,bytes,withArt){
   sheets.push({index,label,rows:sheetValues(api,sheet,{r:end.r,c:Math.min(31,end.c)})});
  }
  const art=new Map(),files=book.files;
- if(files&&Object.keys(files).some(k=>k.startsWith('xl/drawings/'))){
-  const decoder=new TextDecoder();
+ if(files&&Object.keys(files).some(k=>/^xl\/(?:drawings|richData)\//i.test(k))){
+  const decoder=new TextDecoder(),rich=!!files['xl/metadata.xml'];
   for(const [key,file] of Object.entries(files)){
    if(!file?.content)continue;
    if(/^xl\/worksheets\/[^/]+\.xml$/.test(key)){
     const text=decoder.decode(file.content);
+    // Excel represents images placed inside a cell as error cells with a
+    // value metadata index. Keep only their coordinates, not 5000 rows of XML.
+    if(rich&&/\svm\s*=/.test(text)){
+     const cells=[];
+     for(const m of text.matchAll(/<(?:[\w.-]+:)?c\s+[^>]*>/g)){
+      const address=/\sr\s*=\s*["']([HI])(\d+)["']/.exec(m[0]),vm=/\svm\s*=\s*["'](\d+)["']/.exec(m[0]);
+      if(address&&vm)cells.push([Number(address[2])-1,address[1]==='H'?7:8,Number(vm[1])]);
+     }
+     if(cells.length)art.set(key+'#cells',cells);
+    }
     if(/<(?:[\w.-]+:)?drawing\b/.test(text))art.set(key,text.replace(/<(?:[\w.-]+:)?sheetData\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?sheetData\s*>/,''));
-   }else if(/^xl\/(?:workbook\.xml$|_rels\/workbook\.xml\.rels$|worksheets\/_rels\/|drawings\/|media\/)/.test(key))art.set(key,file.content);
+   }else if(/^xl\/(?:workbook\.xml$|_rels\/workbook\.xml\.rels$|worksheets\/_rels\/|drawings\/|metadata\.xml$|richData\/|media\/)/i.test(key))art.set(key,file.content);
   }
  }
  return {sheets,art};
 }
 function workerRead(event){
  const {bytes,roster,preparation,withArt}=event.data;
- try{postMessage({rows:preparation?preparationSheets(XLSX,bytes,withArt):worksheetRows(XLSX,bytes,roster)})}
- catch(e){postMessage({problem:e.message||'无法读取工作表'})}
+ try{
+  const rows=preparation?preparationSheets(XLSX,bytes,withArt,preparation==='first'):worksheetRows(XLSX,bytes,roster);
+  // Transfer media buffers once, even when multiple ZIP views share one.
+  // The short-lived worker no longer needs them after this message.
+  const transfer=new Set();
+  if(rows.art)for(const data of rows.art.values())if(ArrayBuffer.isView(data))transfer.add(data.buffer);
+  postMessage({rows},[...transfer]);
+ }catch(e){postMessage({problem:e.message||'无法读取工作表'})}
 }
 const workbookFile=name=>/\.xlsx?$/i.test(name);
 // One short-lived parser per import. Send bytes as data, never as script source.
@@ -81,7 +98,7 @@ async function importRows(file,signal,roster=false,preparation=false){
    throw Error('无法识别 XLSX 工作簿，请在 Excel 中另存为未加密的 .xlsx 或 CSV 后重试');
  }
  const withArt=preparation&&/\.xlsx$/i.test(file.name);
- const fallback=bytes=>preparation?preparationSheets(sheetAPI(),bytes,withArt):worksheetRows(sheetAPI(),bytes,roster);
+ const fallback=bytes=>preparation?preparationSheets(sheetAPI(),bytes,withArt,preparation==='first'):worksheetRows(sheetAPI(),bytes,roster);
  if(typeof Worker==='undefined')return fallback(content);
  let worker,url;
  try{

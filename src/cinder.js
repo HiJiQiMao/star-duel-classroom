@@ -37,29 +37,32 @@ const drawCinder=(()=>{
   return [x+A*cos(q),y+A*sin(q)];
  }
  return function render(c,img,a,t,lite){
-  const b=parts||(parts=bind(img)),m=a.move,f=a.p||0,u=m?.ult,hit=m?.impact||.49,guard=!m&&a.id===9?1:0;
-  // 0: 普攻·连拳, 1: 突进·焰袭, 2: 上挑·炎升, 3: 横扫·火轮, u: 必杀·焰狐天降
+  const b=parts||(parts=bind(img)),m=a.move,f=a.p||0,u=m?.ult,hit=m?.impact||.49,guard=a.brace??(!m&&a.id===9?1:0);
+  // 0: 烈焰突拳, 1: 狐火回旋, 2: 赤狐追猎, 3: 炎环踏爆, 4: 大招
   const sk=m?(u?4:(m.skill!=null?m.skill:((a.attacks||1)-1)%4)):-1;
   const attack=m?(ease(f,hit-(u?.205:.19),hit-.012)-ease(f,hit+.048,hit+(u?.246:.31))):0;
   const load=m?(ease(f,0,hit-.22)-ease(f,hit-.19,hit-.035)):0;
   const pass=m?(ease(f,.06,.37)-ease(f,.65,.95)):0;
   const hop=m?sin(PI*ease(f,.75,.962)):0,whip=m?sin(PI*ease(f,hit-.19,hit+.06)):0;
   const hurt=a.recoil||0,miss=a.hit?.miss?hurt:0,back=hurt-miss,sway=lite?0:sin(t*3.65+.12),breath=lite?0:sin(t*3.65-1.22);
-  // 3-hit rapid boxing cadence for 普攻·连拳
-  const flurry=sk===0&&m&&f>.14&&f<.78?sin(PI*3*min(1,max(0,(f-.14)/.64))):0;
-  const jabL=sk===0?max(0,flurry):0,jabR=sk===0?max(0,-flurry):0;
+  // Both quick jabs lead into the scored impact. The front wrist is extended
+  // through hit stop, irrespective of the class tempo and trial duration.
+  const jabL=sk===0?sin(PI*ease(f,hit*.11,hit*.52)):0;
+  const jabR=sk===0?sin(PI*ease(f,hit*.38,hit*.79)):0;
+  const knee=sk===3?ease(f,.015,hit*.54)-ease(f,hit*.59,hit):0;
+  const stamp=sk===3?ease(f,hit-.085,hit)-ease(f,hit+.046,Math.min(1,hit+.245)):0;
   const rise=sk===2?sin(PI*ease(f,hit-.16,hit+.22)):0;
-  const spin=sk===3?sin(PI*ease(f,hit-.18,hit+.24)):0;
+  const spin=sk===3?sin(PI*ease(f,hit-.09,Math.min(1,hit+.205))):0;
   const rush=sk===1?attack:0;
   // Hip translation, torso lean and an independently tracking head.
   const dx=5*sway-30*load+(sk===1?86:sk===3?38:52)*attack+24*jabL-23*back;
-  const dy=5*breath+(u?54:sk===2?44:32)*load+(sk===1?22:10)*attack-62*rise+27*miss-11*back;
+  const dy=5*breath+(u?54:sk===2?44:32)*load+(sk===1?22:10)*attack-46*rise-34*knee+47*stamp+27*miss-11*back;
   const lean=.019*sway-.18*load+(sk===1?.29:sk===2?-.16:sk===3?.22:.174)*attack+.09*jabL-.07*jabR-.295*back+.16*miss+.046*guard;
   const tx=(x,y)=>426+dx+(x-426)*cos(lean)-(y-450)*sin(lean),ty=(x,y)=>450+dy+(x-426)*sin(lean)+(y-450)*cos(lean);
   // Grounded lead and trailing shoes, flexing knees and a lifted heel in recovery.
   const rearX=153-29*pass+54*hop-26*rush,rearY=726-33*hop-7*attack-38*rise;
-  const leadX=614+12*pass-64*hop+24*rush,leadY=741-52*hop-18*load-52*rise;
-  const xk=607+.64*dx+16*load-31*hop,yk=577+.44*dy-33*hop-22*rise;
+  const leadX=614+12*pass-64*hop+24*rush-36*knee,leadY=741-52*hop-18*load-39*rise-122*knee;
+  const xk=607+.64*dx+16*load-31*hop+18*knee,yk=577+.44*dy-33*hop-22*rise-86*knee;
   const xr=266+.56*dx+6*dy*.34-8*attack+31*hop,yr=612+.6*dy-20*hop-18*rise;
   link(c,b.leadShin,607,577,614,741,xk,yk,leadX,leadY);
   link(c,b.leadThigh,456,505,607,577,456+dx,505+dy,xk,yk);
@@ -69,9 +72,11 @@ const drawCinder=(()=>{
   move(c,b.rearFoot,153,726,rearX,rearY,-.26*hop+.09*attack-.18*rise);
   move(c,b.belt,426,450,426+dx,450+dy,lean*.4);
   const Sx=tx(517,329),Sy=ty(517,329);
-  const punchExt=sk===0?(attack*.55+jabL*.95):attack;
-  const Px=Sx+69+8*breath-28*load+(sk===1?205:sk===2?95:sk===3?165:178)*punchExt-15*guard-10*back;
-  const Py=Sy-78+7*sway+(sk===2?64:22)*load+(sk===2?-142:sk===3?34:86)*punchExt-24*jabL-17*guard+57*back+21*miss;
+  const punchExt=sk===0?max(attack,jabL*.68):attack;
+  const reach=69+8*breath-28*load+(sk===1?174:sk===2?92:sk===3?73:178)*punchExt-15*guard-10*back;
+  const height=-78+7*sway+(sk===2?64:22)*load+(sk===2?-119:sk===3?152:86)*punchExt-24*jabL-17*guard+57*back+21*miss;
+  const extension=min(1,221.98/max(1,hypot(reach,height)));
+  const Px=Sx+reach*extension,Py=Sy+height*extension;
   const [ex,ey]=hinge(Sx,Sy,Px,Py,105,117,1);
   if(!lite&&(whip>.24||jabL>.35||rise>.3)){
    for(let k=1;k<=2;k++){
@@ -86,14 +91,14 @@ const drawCinder=(()=>{
   move(c,b.face,478,238,tx(478,238),ty(478,238),lean*.42+.022*breath+.091*load-.16*rise-.18*back+.15*miss);
   // Rear shoulder stays attached to the jacket. Alternates punch in 普攻·连拳.
   const Ax=tx(375,285),Ay=ty(375,285),cover=guard||0;
-  const Gx=Ax-39+7*sway+66*load+114*attack+165*jabR+98*cover-32*back;
-  const Gy=Ay+179+7*breath-35*load-74*attack-138*jabR-112*cover-12*back;
+  const Gx=Ax-39+7*sway+66*load+(sk===3?9:114)*attack+136*jabR+98*cover-32*back;
+  const Gy=Ay+179+7*breath-35*load-(sk===3?113:74)*attack-138*jabR-112*cover-12*back;
   const [gx,gy]=hinge(Ax,Ay,Gx,Gy,130,90,1);
   link(c,b.rightArm,375,285,296,388,Ax,Ay,gx,gy);
   link(c,b.rightWrist,296,388,336,464,gx,gy,Gx,Gy);
   if(!lite&&(whip>0||load>.08||u||a.ready||jabL>.2||jabR>.2||rise>.1||spin>.1)){
    c.save();c.globalCompositeOperation='lighter';
-   const fx=jabR>jabL?Gx:Px,fy=jabR>jabL?Gy:Py;
+   const fx=sk===3?leadX:jabR>jabL?Gx:Px,fy=sk===3?leadY+46:jabR>jabL?Gy:Py;
    const power=.42*load+.88*max(whip,jabL,jabR,rise,spin)+(a.ready?.26:0)+.45*attack;
    const r=48+68*power;
    c.globalAlpha=min(.94,power);c.drawImage(b.halo,fx-r,fy-r,2*r,2*r);
@@ -135,7 +140,7 @@ const drawCinder=(()=>{
     }
     c.restore();
    }
-   // ② 突进·焰袭：长条火狐烈焰突进尾迹
+   // ② 狐火回旋 · 横扫尾迹
    if(sk===1&&attack>.06){
     c.save();c.translate(Px,Py);
     for(let n=0;n<9;n++){
@@ -145,7 +150,7 @@ const drawCinder=(()=>{
     }
     c.restore();
    }
-   // ③ 上挑·炎升：巨型竖向月牙上挑火弧
+   // ③ 赤狐追猎 · 手臂带起火弧
    if(sk===2&&rise>.08){
     c.save();c.translate(460+dx,460+dy);c.lineCap='round';
     const rArc=235;
@@ -157,10 +162,10 @@ const drawCinder=(()=>{
     c.beginPath();c.arc(0,0,rArc,-1.18,.8);c.stroke();
     c.restore();
    }
-   // ④ 横扫·火轮：旋身环形燃烧火轮
+   // ④ 炎环踏爆 · 前脚着地后向外扩散
    if(sk===3&&spin>.08){
-    c.save();c.translate(450+dx,435+dy);c.scale(1,.36);c.rotate(t*12);c.lineCap='round';
-    const rW=265*spin;
+    c.save();c.translate(leadX,leadY+67);c.scale(1,.198);c.rotate(t*12);c.lineCap='round';
+    const rW=86+300*ease(f,hit-.064,Math.min(1,hit+.211));
     c.globalAlpha=spin*.58;c.strokeStyle='#ff4800';c.lineWidth=52*spin;
     c.beginPath();c.arc(0,0,rW,-.4,PI*1.55);c.stroke();
     c.globalAlpha=spin*.92;c.strokeStyle='#ffcc55';c.lineWidth=22*spin;
@@ -180,6 +185,6 @@ const drawCinder=(()=>{
    }
    c.restore();
   }
-  return [Px,Py];
+  return sk===3?[leadX,leadY+67]:[Px,Py];
  };
 })();

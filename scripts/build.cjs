@@ -11,7 +11,7 @@ function portraitStyle({id,focus:[x,y,w]}){
  // Locate each face in a common square mask regardless of the composition of the original art.
  const zoom=10000/w, horiz=Math.max(0,Math.min(100,(x-w/2)*100/(100-w)));
  const vert=Math.max(0,Math.min(100,(y-w*301/1012)*100/(100-w*301/506)));
- return `.${id}{--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%}`;
+ return `.${id}{--zoom:${pc(zoom)};--fx:${pc(horiz)};--fy:${pc(vert)};--cx:${x}%;--cy:${y}%;--eye:${Number((y*506/301).toFixed(3))}cqw}`;
 }
 // Chromium 108 (Windows 7) needs prefixed masks and gradient text. Keep each
 // fallback in its own rule so later overrides, including mask:none, still win.
@@ -37,7 +37,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
 const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
@@ -51,10 +51,12 @@ const realSheetKeys=['idle','twin','iron','roots','pulse','jade','harbor','aurea
 const realSheets=Object.fromEntries(realSheetKeys.map((k,i)=>[i<2?k:String(i-2),uri('image/webp',fs.readFileSync(path.join(root,'src/rigs-real/sheets',k+'.webp')))]));
 // Keep the original bytes offline without making V8 compile artwork as code.
 // The inert template is also copied into saved lessons by courseHTML().
-const battleMedia=[];
+// Make the real cover usable before the parser reaches the large battle atlases.
+const lobbyMedia=[],battleMedia=[];
 function mediaRef(id,data){
  if(!/^[a-z0-9-]+$/i.test(id)||!/^(?:data:image\/(?:png|webp);base64,)?[A-Za-z0-9+/]+=*$/.test(data))throw Error('Invalid media '+id);
- battleMedia.push('<i id="art-'+id+'">'+data+'</i>');
+ const bank=/^(portrait-|music-|calls-|mandarin-)/.test(id)?lobbyMedia:battleMedia;
+ bank.push('<i id="art-'+id+'">'+data+'</i>');
  return id;
 }
 function mediaSet(prefix,items){
@@ -67,6 +69,7 @@ const resources={
  REALSHEETS:mediaSet('real',realSheets),
  VERSION:version,
  ARTWORK:mediaSet('portrait',artwork),
+ WORLDS:mediaSet('world',[0,1,2].map(i=>asset('world'+i+'.webp','image/webp'))),
  MOMENTUM:mediaRef('momentum',ringImage('momentum.png')),
  CRIMSON:mediaRef('crimson',ringImage('crimson.png')),DUEL:mediaRef('duel',ringImage('duel.png')),
  AZURE:mediaRef('azure',ringImage('azure.png')),
@@ -79,9 +82,9 @@ const resources={
  SKYWARD:mediaRef('music-skyward',fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64'))
 };
 const modules=[
- 'resources','visuals','app','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
- 'download','workbook','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
- 'report','history','leaderboard','reward','relay','fun','results','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','boot'
+ 'resources','visuals','app','picture-store','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
+ 'download','illustrated-workbook','workbook','workbook-art','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
+ 'report','history','leaderboard','reward','relay','fun','results','whiteboard','batches','rotation','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','chronicle','voyage-rules','voyage-art','voyage-setup','voyage-duo','voyage-flags','voyage-results','voyage','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','storm-worker','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','rigs-real/techniques','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','boot'
 ];
 const used=new Set();
 // The launcher uses a loopback service. Normal HTML previews stay self-contained.
@@ -104,11 +107,12 @@ const head=`<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a39">
-<meta name="description" content="星穹对决 NOVA 群星演武，面向课堂的离线答题对战游戏，支持 30 位英雄、8 种玩法、1 至 12 人同屏。">
+<meta name="description" content="星穹对决 NOVA 星海共鸣，面向课堂的离线答题对战游戏，30 位英雄，自由对战、双人同行或分组夺旗。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src ${connectPolicy}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星穹对决 NOVA ${version} · 群星演武 · 全英雄版</title>
+<title>星穹对决 NOVA ${version} · 星海共鸣 · 全英雄版</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
 <style>${css}</style>
+<style id="portraitStyles"></style>
 <!-- Word pronunciations synthesized offline with Kokoro 82M, af_heart. Arcade announcer: original Kokoro 82M am_fenrir utterances and effects. NOVA illustrations supplied with the project. Classroom effects for Star Duel.
 SheetJS Community Edition 0.20.3, (C) SheetJS. Nonprinting characters escaped for embedding.
 ${license('SheetJS')}
@@ -127,9 +131,11 @@ function pageHTML(pageHead,tag,source,teacher=false,includeSheet=true){
  const guard=teacher?"if(!window.starDuelPages){document.getElementById('app').textContent='请双击「启动星穹对决」，再点「教师工作台」。';return;}\n":'';
  const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+guard+r('startup-lock.js')+'\n'+r('startup-screen.js')+
   '\nstartWithPassword(function runGame(startupGate){\n'+source+'\n});\n})();';
+ const early=teacher?'':'<template id="lobbyMedia">'+lobbyMedia.join('')+'</template>\n';
  const media=teacher?'':'<template id="battleMedia">'+battleMedia.join('')+'</template>\n';
- const html=pageHead+'\n'+tag+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n'+media+
-  (includeSheet?'<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n':'')+'<script id="engine">\n'+program+'\n</script>\n</body>\n</html>';
+ const html=pageHead+'\n'+tag+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n'+early+
+  '<script id="engine">\n'+program+'\n</script>\n'+media+
+  (includeSheet?'<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n':'')+'</body>\n</html>';
  new Function(program);
  if((html.match(/<\/script/ig)||[]).length!==(includeSheet?3:2))throw Error('Unexpected script tag');
  return html;
@@ -145,10 +151,10 @@ if(process.argv.includes('--split')){
  if(!preview||sourceEdition)throw Error('Use --preview --split for the two-page desktop trial');
  const out=path.join(root,'dist','desktop');
  fs.mkdirSync(out,{recursive:true});
- const management=new Set(['workbook','rich-editor','library','banks','collections','pack','websave','history','roster','prep']);
+ const management=new Set(['workbook','workbook-art','rich-editor','library','banks','collections','pack','websave','history','roster','prep']);
  const game=modules.filter(id=>!management.has(id)&&id!=='boot').concat('desktop-switch','desktop-game','boot');
- const teacher=['visuals','app','portable','mode-info','draw','decks','heroes','lesson-setup','download',
-  'workbook','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','class-play','roster',
+ const teacher=['visuals','app','picture-store','portable','mode-info','draw','decks','heroes','lesson-setup','download','illustrated-workbook',
+  'workbook','workbook-art','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','class-play','roster',
   'report','lecture','history','leaderboard','prep','desktop-switch','workbench'];
  resources.TEACHERART=JSON.stringify(artwork.nova05);
  // Review cards, practice buttons and classroom grids share the game's

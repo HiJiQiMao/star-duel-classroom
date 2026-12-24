@@ -8,12 +8,20 @@ function typeName(raw,fail){
 const imageName=s=>s.length<=120&&!/[\\/:*?"<>|]/.test(s)&&/\.(?:png|webp|jpe?g)$/i.test(s);
 // Keep a bounded cache of verified, immutable data strings. A changed image with
 // the same filename always goes through validation, including imported lessons.
+// FileReader converts a 16 MiB file to up to 22,369,624 base64 characters.
+// The browser, source launcher and desktop shell agree on the same ceiling.
+const pictureByteLimit=16*1024*1024,pictureDataLimit=4*Math.ceil(pictureByteLimit/3)+23;
+const picturedName=(data,prefix='题图-')=>prefix+uid()+(data.startsWith('data:image/png;')?'.png':data.startsWith('data:image/jpeg;')?'.jpg':'.webp');
 const verifiedArt=new Set();let verifiedBytes=0;
 function validPicture(data){
- if(typeof data!=='string'||data.length>4194304)return false;
+ if(typeof data!=='string'||data.length>pictureDataLimit)return false;
  if(verifiedArt.has(data))return true;
  if(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))return false;
- while(verifiedArt.size>=128||verifiedBytes+data.length>16*1024*1024){
+ return rememberPicture(data);
+}
+function rememberPicture(data){
+ if(verifiedArt.has(data))return true;
+ while(verifiedArt.size>=256||verifiedBytes+data.length>48*1024*1024){
   const first=verifiedArt.values().next().value;verifiedBytes-=first.length;verifiedArt.delete(first);
  }
  verifiedArt.add(data);verifiedBytes+=data.length;return true;
@@ -32,30 +40,34 @@ function attachImages(d,source){
 }
 // Some drag sources omit the MIME type. The browser still decodes the actual bytes.
 const pictureFile=f=>!!f&&(/^image\//i.test(f.type)||!f.type&&/\.(?:png|webp|jpe?g)$/i.test(f.name));
-// Decode and resize off the UI thread. Only one idle worker can be cached.
-// Concurrent calls never share a message handler or a pending conversion.
-async function convertPicture(event){
- let bitmap;
+// Keep the original file. Verify the actual format before decoding, even for
+// extension-only drops. This is also used by the Excel drawing importer.
+async function originalPicture(file){
+ if(!file||!file.size||file.size>pictureByteLimit||!(file.type?/^image\/(png|webp|jpe?g)$/i.test(file.type):pictureFile(file)))
+  throw Error('请用不超过 16 MB 的 PNG、JPG 或 WebP 图片');
+ const head=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const magic=(offset,...bytes)=>bytes.every((v,i)=>head[offset+i]===v);
+ const type=magic(0,137,80,78,71,13,10,26,10)?'image/png':magic(0,255,216,255)?'image/jpeg':
+  magic(0,82,73,70,70)&&magic(8,87,69,66,80)?'image/webp':'';
+ if(!type)throw Error('无法解码图片，请检查文件内容或另存为 PNG 后重试');
+ return file.type===type?file:file.slice(0,file.size,type);
+}
+// Decode on the worker to reject damaged images. Do not rasterize, resize or
+// re-encode the original bytes. One cached worker is reserved per active job.
+async function readPicture(event){
  try{
-  bitmap=await createImageBitmap(event.data);
-  const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
-  const canvas=new OffscreenCanvas(Math.max(1,Math.round(bitmap.width*scale)),Math.max(1,Math.round(bitmap.height*scale)));
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-  bitmap.close();bitmap=null;
-  const blob=await canvas.convertToBlob({type:'image/webp',quality:.93});
-  if(blob.size>3100000){postMessage({large:true});return}
-  postMessage({data:new FileReaderSync().readAsDataURL(blob)});
- }catch{postMessage(null)}finally{bitmap?.close()}
+  const bitmap=await createImageBitmap(event.data);bitmap.close();
+  postMessage({data:new FileReaderSync().readAsDataURL(event.data)});
+ }catch{postMessage(null)}
 }
 let idlePictureWorker,pictureExpiry;
 async function pictureInBackground(file){
- if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined')return;
+ if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined')return;
  let worker=idlePictureWorker,url,timer;
  idlePictureWorker=null;clearTimeout(pictureExpiry);
  try{
   if(!worker){
-   url=URL.createObjectURL(new Blob(['onmessage=',convertPicture.toString()],{type:'text/javascript'}));
+   url=URL.createObjectURL(new Blob(['onmessage=',readPicture.toString()],{type:'text/javascript'}));
    worker=new Worker(url);
   }
   const result=await new Promise(resolve=>{
@@ -73,26 +85,18 @@ async function pictureInBackground(file){
  }catch{return null}finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url)}
 }
 async function importPicture(file){
- if(!(file.type?/^image\/(png|webp|jpeg)$/i.test(file.type):pictureFile(file))||file.size>16*1024*1024)throw Error('请用不超过 16 MB 的 PNG、JPG 或 WebP 图片');
- const result=await pictureInBackground(file);
- if(result?.large)throw Error('图片过大，请先裁去空白');
- if(result?.data)return result.data;
- const url=URL.createObjectURL(file),img=new Image();
+ const original=await originalPicture(file);
+ const result=await pictureInBackground(original);
+ if(result?.data){rememberPicture(result.data);return result.data}
+ const url=URL.createObjectURL(original),img=new Image();
  try{
-  img.src=url;await img.decode();
-  const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight));
-  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.93));
-  canvas.width=canvas.height=1;
-  if(!blob||blob.size>3100000)throw Error('图片过大，请先裁去空白');
+  img.decoding='async';img.src=url;await img.decode();
   return await new Promise((resolve,reject)=>{
-   const reader=new FileReader();reader.onload=()=>resolve(reader.result);
-   reader.onerror=()=>reject(Error('图片读取失败'));reader.readAsDataURL(blob);
+   const reader=new FileReader();reader.onload=()=>{rememberPicture(reader.result);resolve(reader.result)};
+   reader.onerror=()=>reject(Error('图片读取失败'));reader.readAsDataURL(original);
   });
  }catch(e){throw Error(/[\u4e00-\u9fff]/.test(e.message)?e.message:'无法解码图片，请另存为 PNG 后重试')}
- finally{URL.revokeObjectURL(url)}
+ finally{img.removeAttribute('src');URL.revokeObjectURL(url)}
 }
 const pictureAccept='image/jpeg,image/png,image/webp';
 const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。'];
@@ -130,7 +134,7 @@ function wireRich(fields,images,initial,saveButton){
   try{
    const data=await importPicture(file);if(!picker.isConnected)return;
    const filename=clean(file.name);
-   pic=imageName(filename)&&!images[filename]?filename:'题图-'+uid()+'.webp';
+   pic=imageName(filename)&&!images[filename]?filename:picturedName(data);
    images[pic]=data;refresh();
   }catch(e){if(picker.isConnected)say(e.message)}
   finally{working=false;saveButton.disabled=false;if(picker.isConnected)$('#kindHelp').textContent=typeHelp[kind.selectedIndex]+'　可粘贴截图'}

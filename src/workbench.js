@@ -31,9 +31,12 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled||modal.open&&!modal.contains(button))return;
  act[button.dataset.do]?.(button.dataset.v,button,e);
 });
-restorePreparation();
-screen=document.body.dataset.view='prep';
-refreshSetup();
-const section=window.starDuelPages.section();
-if(section==='people')act.classroomList('prep');
-if(section==='banks')act.library();
+function enterWorkbench(){
+ restorePreparation();
+ screen=document.body.dataset.view='prep';
+ refreshSetup();
+ const section=window.starDuelPages.section();
+ if(section==='people')act.classroomList('prep');
+ if(section==='banks')act.library();
+}
+if(S.pictureRevision)restorePictureStore(enterWorkbench);else enterWorkbench();

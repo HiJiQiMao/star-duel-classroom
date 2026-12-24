@@ -19,6 +19,18 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   }
   return actions;
  }
+ // Both desktop pages and the standalone file must present the same seats.
+ // A change of class or attendance removes stale rotation actions immediately.
+ function seatTools(back){
+  delete act.rotateClass;
+  const c=current();
+  if(!seats||!c)return {bar:'',hint:''};
+  const rotate=where==='seats'&&mode==='multi'&&presentNames(c).length>=5;
+  if(rotate)act.rotateClass=()=>classRotation.offer(c,back,dispose);
+  const rotation=rotate?btn('rotateClass',icon('swap')+'全班轮换','sm rotateEntry','','aria-haspopup="dialog"'):'';
+  const bar=`<div class="spread seatTargetRow"><b id="seatTarget"></b>${rotation}${btn('chooseSample','随机选人','sm')}${btn('resetPick','清空','sm subtle')}</div>`;
+  return {bar,hint:rotate?'选本局选手请点姓名。整班参加可直接点「全班轮换」。':'点姓名决定入座顺序。'};
+ }
  function seatInfo(){
   const chosen=current(),present=new Set(presentNames(chosen));
   $('#seatTarget').textContent=`按入座顺序点选 · ${picked.length} / ${take} 人`;
@@ -95,5 +107,5 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
    return `<option value="${i}" ${c===selected?'selected':''}>${esc(c.label)} · ${c.people.length} 人${count?' · 已分 '+count+' 组':''}</option>`;
   }).join('');
  }
- return {buttons,seatInfo,groupButton,options};
+ return {buttons,seatTools,seatInfo,groupButton,options};
 }

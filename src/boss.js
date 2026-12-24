@@ -99,7 +99,7 @@ function bossArena(g){
  <div class="quizArea"><section class="board c0" id="board0" aria-label="全班答题区"></section></div>
  ${openingScene({...g,sides:[{i:0},{i:1}]})}</div>`);
  document.body.classList.add('riverActive');
- theatre.mount([b.hero,dragon],false,b);bossHud(g);
+ theatre.planIntro([b.hero,dragon],b);bossHud(g);
 }
 function bossHud(g){
  const b=g.boss,p=g.sides[0],chain=p.chain,ready=b.left>0&&b.left<=b.max*.1;

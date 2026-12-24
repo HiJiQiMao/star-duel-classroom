@@ -22,7 +22,7 @@ function planFor(s){
  const subject=s.id==='bomb'?'全班':s.id==='randomOne'||s.id==='rush'?'共':matching||s.id==='multi'||s.id==='random'||s.line?'每人':s.id==='solo'?'双方各':'每队';
  const count=subject+' '+actual+' '+unit;
  const condition=matching?s.size===1?'清空通关':'先消完获胜':canRace(s.id)?scoreHint(perfectWinEnabled(s.id)):({bomb:'答对传花，答错继续答',rush:'同题抢答',relay:'分组接力车轮战',solo:'挑战星核守卫',randomOne:'可随机抽取或指定一人',tug:'答对拉动旗帜',grid:'答对落子，三格连线',gomoku:'答对落子，五子连珠',chaos:'可选开局抽卡和定时补给'}[s.id]);
- const reason=!bank?'请先选择题库':!n?'请输入 '+goalMinimum(s.id)+' 至 '+maxGoal+' 的整数':!actual?matching?pairWarning:'题目不够，请切换题库或减少人数':actual<n?'题库不足，已调整为'+count:count;
+ const reason=!bank?'请先选择题库':!n?'请输入 '+goalMinimum(s.id)+' 至 '+maxGoal+' 的整数':!actual?matching?pairIssue(bank):'题目不够，请切换题库或减少人数':actual<n?'题库不足，已调整为'+count:count;
  return {bank,n,rules,random,actual,reason,condition,unit};
 }
 function launchButton(){return '<button class="quickEntry" data-do="launch">'+icon('bolt')+'<span>教师快开</span></button>'}
@@ -64,11 +64,15 @@ function renderLaunch(){
  </div>
  <div class="fastReadout" aria-live="polite"></div>
  <div class="fastTip">${tip}</div>`,
- btn('close','取消','subtle')+lineup+'<i class="fill"></i>'+configure+btn('useLaunch',icon('play')+start,'primary','start'),{size:'fastWindow'});
+ btn('close','取消','subtle')+lineup+'<i class="fill"></i>'+configure+(multi?btn('useLaunch','分批上场','launchBatches','batches'):'')+btn('useLaunch',icon('play')+start,'primary','start'),{size:'fastWindow'});
  function refresh(){
   const next=planFor(s),el=$('.fastReadout');
   el.classList.toggle('warn',next.actual!==next.n||!next.actual);
   el.innerHTML=icon('book')+'<b>'+next.reason+'</b><span>'+next.condition+'</span>';
+  if(multi){
+   const batch=$('.launchBatches');batch.hidden=s.size<5;
+   if(!batch.hidden)el.querySelector('span').textContent='同屏可直接开局 · 分批每场最多 4 人，统一比总分';
+  }
   $$('[data-do=useLaunch]').forEach(b=>b.disabled=!next.actual);
  }
  function resetCard(){
@@ -102,6 +106,7 @@ act.useLaunch=how=>{
  if(random)rollData().single=mode==='randomOne';
  save();setup=null;dismiss();
  if(random)return drawRoom();
+ if(how==='batches'&&s.id==='multi'&&s.size>=5)return batches.open();
  if(how==='pick'||(distinctPick()&&S.teams[0].hero===S.teams[1].hero))return home();
  begin();
 };

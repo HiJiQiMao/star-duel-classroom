@@ -27,7 +27,7 @@ function classroomFormat(){
    const name=row[7];if(!name||images[name])continue;
    const url=d.images?.[name];
    if(name.length>120||/[\\/:*?"<>|]/.test(name)||!/\.(png|webp|jpe?g)$/i.test(name)
-      ||!text(url,4*1024*1024)||!/^data:image\/(?:jpeg|webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(url))throw Error('image');
+      ||!text(url,4*Math.ceil(16*1024*1024/3)+23)||!/^data:image\/(?:jpeg|webp|png);base64,[a-zA-Z0-9+/]+=*$/.test(url))throw Error('image');
    images[name]=url;
   }
   return {...(Object.keys(images).length?{images}:{}),id:d.id,name:d.name,tag:d.tag??'自选',list:d.list,...(d.subjects?{subjects:d.subjects}:{})};

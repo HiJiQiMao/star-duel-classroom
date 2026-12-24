@@ -26,3 +26,31 @@ test('Excel imports still accept XLSX and legacy XLS through the main-thread fal
   assert.equal(await read(file,{aborted:true}),undefined);
  }
 });
+
+test('The editor reads only the first sheet while preparation still merges visible worksheets',async()=>{
+ const book=XLSX.utils.book_new();
+ for(const title of ['第一章','隐藏的答案','第二章']){
+  XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['题目','正确答案'],['题目内容',title]]),title);
+ }
+ XLSX.utils.book_set_sheet_visibility(book,1,1);
+ const file=input(XLSX.write(book,{type:'buffer',bookType:'xlsx'}));
+ const labels=v=>Array.from(v.sheets,s=>s.label);
+ assert.deepEqual(labels(await read(file,{},false,'first')),['第一章']);
+ assert.deepEqual(labels(await read(file,{},false,true)),['第一章','第二章']);
+});
+
+test('Preparation keeps local image positions and drawing relationships without copying the whole grid',()=>{
+ const sheet=vm.runInNewContext(code+'\npreparationSheets',{TextDecoder});
+ const xml='<worksheet><sheetData><row r="2"><c vm="4" r="H2" t="e"><v>#VALUE!</v></c>'+
+  '<c r="A2" vm="8"/><c r="I24" t="e" vm="12"/><c r="G9" vm="5"/></row></sheetData>'+
+  '<drawing r:id="rId2"/></worksheet>';
+ const zip={
+  'xl/metadata.xml':'<metadata/>','xl/worksheets/sheet1.xml':xml,'xl/drawings/drawing1.xml':'<drawing/>',
+  'xl/richData/richValueRel.xml':'<richValueRels/>','xl/media/photo.jpeg':'original','xl/styles.xml':'ignore'
+ };
+ const book={SheetNames:[],files:Object.fromEntries(Object.entries(zip).map(([k,v])=>[k,{content:Buffer.from(v)}]))};
+ const {art}=sheet({read:()=>book},[],true);
+ assert.deepEqual(JSON.parse(JSON.stringify(art.get('xl/worksheets/sheet1.xml#cells'))),[[1,7,4],[23,8,12]]);
+ assert(!art.get('xl/worksheets/sheet1.xml').includes('sheetData'));assert.match(art.get('xl/worksheets/sheet1.xml'),/drawing/);
+ assert.equal(art.get('xl/media/photo.jpeg').toString(),'original');assert(!art.has('xl/styles.xml'));
+});

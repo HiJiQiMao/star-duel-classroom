@@ -5,10 +5,12 @@ const modes=[
  {id:'random',name:'随机 PK',tag:'1–2 人',icon:'people',short:'按姓名或学号随机抽人',rule:'单人随机只抽一人，自己答题，战报可再抽一人。双人 PK 抽两人，独立答题比总分。两种抽法共用本轮上场进度。'},
  {id:'rush',name:'闪电抢答',tag:'双人抢答',icon:'bolt',short:'同一道题，先答对得分',rule:'两边同时看到同一道题，每方只有一次机会。先答对就拿下本题，答错只能等对方作答。'},
  {id:'tug',name:'团队争霸',tag:'团队 · 全班',icon:'flag',short:'车轮战、能量拔河或全班远征',rule:'进入后可自由切换「团队车轮战」「能量拔河」与「全班远征」。能量拔河为各答各的题，普通技能拉一格，大招拉两格，拉到己方终点即胜。'},
- {id:'multi',name:'多人 PK',tag:'3–12 人',icon:'people',short:'3 至 12 人同屏独立竞赛',rule:'同屏竞赛支持 3 至 12 人，每人独立答题，按总分排名，可开启「满分即胜」。'},
+ {id:'multi',name:'多人 PK',tag:'3–12 人',icon:'people',short:'3–4 人并排站，独立答题',rule:'同屏支持 3 至 12 人。3、4 位同学从左到右各用一列。白板较高时，点对局设置或暂停，选择「低位」。5 人起可分批上场，每批最多 3 或 4 人，统一比总分，同分并列。整班参加时，点「名单选人 → 全班轮换」，按名单或随机排批，最多 200 人。同屏可开启「满分即胜」。'},
  {id:'grid',name:'娱乐模式',tag:'益智 · 棋盘',icon:'gem',short:'棋类、消消乐与击鼓传花',rule:'进入后可自由切换「三子连线」「五子棋」「知识消消乐」与「击鼓传花」。三子连线与五子棋轮流答题落子，知识消消乐题目配答案先消完获胜。'},
- {id:'pairs',name:'知识消消乐',tag:'1–4 人',icon:'gem',short:'题目配答案，先消完获胜',rule:'先选人数和英雄。每人一块独立牌面，左边是题目，右边是打乱的答案。两边各点一张，顺序不限。点同一张取消，点同侧另一张改选。配对正确就消除，每消除三对放一次大招，配错可以重试。清空一屏自动发下一组，最先消完全部目标的选手立即获胜。时间到或老师提前结算时，先比消除数，再比谁配错得少，仍相同则并列。多人局无人消除时不排名。单人以清空全部为目标。'}
+ {id:'pairs',name:'知识消消乐',tag:'1–4 人',icon:'gem',short:'题目配答案，先消完获胜',rule:'先选人数和英雄。三、四人并排站，白板较高可切到「低位」。长题点「展开阅读」可在自己这列切换题目和答案。每人一块独立牌面，左边是题目，右边是打乱的答案。两边各点一张，顺序不限。点同一张取消，点同侧另一张改选。配对正确就消除，每消除三对放一次大招，配错可以重试。清空一屏自动发下一组，最先消完全部目标的选手立即获胜。时间到或老师提前结算时，先比消除数，再比谁配错得少，仍相同则并列。多人局无人消除时不排名。单人以清空全部为目标。'}
 ];
+const duoMode={id:'duo',name:'双星同行',tag:'双人合作',icon:'spark',short:'两人各答一题，合击点亮星图',rule:'两位同学并肩闯关，各用一侧独立答题。两人都提交后一起揭晓，同一轮都答对就能合击。团队共享进度，不分输赢。'};
+const flagsMode={id:'flags',name:'星海夺旗',tag:'全班分组',icon:'flag',short:'各组同时作答，亮出答案夺旗',rule:'全班共用一道题。各组先讨论并写下答案，再同时举牌。老师揭晓后点选答对的小组，确认本轮结果。支持九组及以上。'};
 const singleDraw={id:'randomOne',name:'单人随机',icon:'people',rule:'按姓名或学号随机抽一人，也可点「指定一人」选择同学。可直接答题或先选英雄。每次默认 1 题，点「对局设置」可以修改。独立作答，只记录个人成绩。开答才算上场，本轮随机抽取不重复。'};
 const raidChapters=[
  {hero:'nova17',title:'水巷龙灵',rule:'连对 3 题放大招，5 题合击。'},
@@ -23,7 +25,7 @@ const relayMode={id:'relay',name:'团队车轮战',tag:'分班 · 分组',icon:'
 const gomokuMode={id:'gomoku',name:'五子棋',tag:'9×9 棋盘',icon:'gem',short:'答对落子，五子连珠获胜',rule:'双方轮流答题，答对在 9×9 棋盘落 1 子，每答对 3 题放大招可连落 2 子。横、竖或斜向连成五子立即获胜，时间到比棋子数。'};
 const chaosMode={id:'chaos',name:'觉醒乱斗',tag:'自选异能 · 可配置',icon:'bolt',short:'自由选技能，定时补给',rule:'双方独立选取技能，能干扰对手、保护自己或加分。老师可设置技能池、开局选卡与补给间隔。至少有一方答对过题，才按含技能加成的总分判胜。'};
 const bombMode={id:'bomb',name:'击鼓传花',icon:'drum',rule:'可按姓名、学号或小组传花。拿到花的人答题，答对就把花传给下一位，答错继续答，错题排到最后。鼓停前全班答对指定题数就过关。反馈和选人时停表，最后 10 秒鼓点加快。鼓停时老师可揭晓趣味惩罚或跳过。本局不计入总榜。'};
-const modeInfo=id=>id==='bomb'?bombMode:id==='randomOne'?singleDraw:id==='boss'?expeditionMode:id==='relay'?relayMode:id==='gomoku'?gomokuMode:id==='chaos'?chaosMode:id==='raid'?{name:'合力挑战（旧版）'}:modes.find(m=>m.id===id)||modes[0];
+const modeInfo=id=>id==='duo'?duoMode:id==='flags'?flagsMode:id==='bomb'?bombMode:id==='randomOne'?singleDraw:id==='boss'?expeditionMode:id==='relay'?relayMode:id==='gomoku'?gomokuMode:id==='chaos'?chaosMode:id==='raid'?{name:'合力挑战（旧版）'}:modes.find(m=>m.id===id)||modes[0];
 let mode='classic',draftFirst=0;
 const activeMode=()=>modeInfo(mode);
 const usesSeats=(id=mode)=>id==='multi'||id==='pairs'||id==='randomOne';
@@ -84,10 +86,12 @@ function rankings(r){
  });
  return rows;
 }
-function smallRanking(r){return `<div class="shortRanks">${rankings(r).map(t=>`<span class="c${t.i}"><strong>${t.rank??'–'}</strong> ${esc(r.sides[t.i].name)} · ${r.sides[t.i].inactive?'未作答':t.done+(r.mode==='pairs'?' 对':' 题')+' · '+t.score+' 分'}</span>`).join('')}</div>`}
+function smallRanking(r){return `<div class="shortRanks">${rankings(r).map(t=>`<span class="c${t.i%12}"><strong>${t.rank??'–'}</strong> ${esc(r.sides[t.i].name)} · ${r.sides[t.i].inactive?'未作答':t.done+(r.mode==='pairs'?' 对':' 题')+' · '+t.score+' 分'}</span>`).join('')}</div>`}
 function outcome(r){
  if(noScore(r))return -1;
  const o=r.objective||{};
+ if(r.mode==='duo')return o.won?'all':'none';
+ if(r.mode==='flags')return -1; // The class is one reporting side. Team places belong to objective.order.
  if(r.mode==='bomb')return o.defused?'all':'none';
  if(r.mode==='randomOne')return r.sides[0].hits===r.goal?'all':'none';
  if(r.mode==='pairs'&&r.sides.length===1)return r.first===0?'all':'none';

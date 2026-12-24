@@ -5,7 +5,7 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const version=require('../package.json').version;
-const dest=path.join(root,'release',`星穹对决-群星演武-V${version}-源码版`);
+const dest=path.join(root,'release',`星穹对决-星海共鸣-V${version}-源码版`);
 const launcherName='启动星穹对决.exe';
 
 function compileLauncher(project,stage){
@@ -38,7 +38,7 @@ function distribute(){
  try{
   for(const file of files){
    // Build the page from the exported sources, never copy a local course or a stale page.
-   if(file==='index.html'||/(^|\/)(课堂数据\/|随身(?:题库|班级)\.json|启动密码\.json)/.test(file))continue;
+   if(file==='index.html'||file.startsWith('成品/')||/(^|\/)(课堂数据\/|随身(?:题库|班级)\.json|启动密码\.json)/.test(file))continue;
    const from=path.join(root,file),to=path.join(project,file);
    if(!fs.lstatSync(from).isFile())throw Error(`请检查源码文件 ${file}`);
    fs.mkdirSync(path.dirname(to),{recursive:true});

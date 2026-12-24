@@ -108,7 +108,10 @@ function preview(i){
 act.trySkill=v=>preview(+v);
 act.help=explain;
 let options;
-act.rules=()=>{options={...S.rules,motion:S.motion,announcer:rally.lang()};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
+act.rules=()=>{options={...S.rules,motion:S.motion,announcer:rally.lang(),lowReach:S.lowReach===true};goalTouched=false;goalDraft=String(requestedGoal(options,mode));rulesForm()};
+function whiteboardRow(row){
+ return row('lowReach','白板操作高度','多人 PK 和消消乐并排站立时可调低按钮，方便小朋友够到。小窗口自动适配。',[[false,'标准'],[true,'低位']]);
+}
 function motionRow(row){
  const hint=options.motion==='lite'?'减少人物动作和特效，适合运行较慢的电脑。':'播放完整的人物动作和技能特效。';
  return row('heroStyle','人物画风','记住本机选择，所有对局共用。',HERO_STYLES)+
@@ -126,6 +129,7 @@ function rulesForm(){
   goalControl(goalTitle),
   row('timer','整场时间',screen==='modes'||canRace(mode)?'全员答完或时间到时结算，同分并列。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   screen==='modes'||canRace(mode)?row('finish','满分即胜','首位全对者立即获胜。无人全对时比总分。',[['score','关闭'],['first','开启']]):'',
+  screen==='modes'||mode==='multi'?whiteboardRow(row):'',
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode||mode==='relay'?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),
   row('announcer','语音播报','战斗播报需要同时开启劲爆模式和音效。招式名始终显示中文。',[['zh','中文'],['en','英文'],['off','关闭']]),
@@ -143,7 +147,8 @@ act.saveRules=where=>{
  const value=parseGoal($('#customGoal').value,mode);if(value===null)return;
  // Opening matching with a one-question quiz should not silently change the quiz.
  if(mode!=='pairs'||value!==2||options.goal!==1||goalTouched)options[goalKey(mode)]=value;
- const {motion,announcer,...rules}=options;
+ const {motion,announcer,lowReach,...rules}=options;
+ S.lowReach=lowReach;
  S.announcer=announcer;rally.stop();
  S.rules=rules;syncMotion(motion);save();
  if(where==='dojo')return act.dojo(screen);

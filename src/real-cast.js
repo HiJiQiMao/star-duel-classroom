@@ -32,8 +32,7 @@ const realCast = (() => {
     const src = sheets[key];
     if (!src) return Promise.reject(new Error('Missing real sheet: ' + key));
     const im = new Image();
-    im.decoding = 'async';
-    im.src = src;
+    setStageImage(im, src);
     const p = (im.decode ? im.decode().then(() => im) : new Promise((res, rej) => {
       if (im.complete && im.naturalWidth) res(im);
       else { im.onload = () => res(im); im.onerror = rej; }
@@ -82,7 +81,8 @@ const realCast = (() => {
         if (rigCache.size <= limit) break;
       }
     }
-    const mesh = limit === 12 ? workshopRig.prepareMesh(model) : null;
+    // Build the exact same weighted mesh off the UI thread in duels and drafts too.
+    const mesh = workshopRig.prepareMesh(model);
     entry.pending = Promise.all([loadSheet(String(model.sheet)), mesh]).then(([im, buffers]) => {
       if (rigCache.get(h) !== entry) return;
       entry.fig = workshopRig.equipSkin(model, im, buffers);
@@ -153,6 +153,8 @@ const realCast = (() => {
       const wind = m ? workshopRig.bell(p, 0, impact * 0.45, impact * 0.48, impact * 0.84) : 0;
       const drive = m ? workshopRig.bell(p, impact * 0.46, impact * 0.96, impact + 0.04, 0.98) : 0;
       const reach = m ? Math.sin(Math.PI * workshopRig.ease(p, impact * 0.42, impact + 0.14)) : 0;
+      // Palm, sweeping arc, retreating step, lifted hand; 2 is the full dash.
+      const j = a.brace ? 1 : m?.ult ? 2 : m?.skill === 1 ? 1 : m?.skill === 2 ? 3 : m?.skill === 3 ? 4 : 0;
       const proxy = {
         id: 0,
         x: a.x,
@@ -162,7 +164,7 @@ const realCast = (() => {
         recoil,
         flourish: lite ? 0 : workshopRig.bell((t + side * 1.4) % 5.6, 1.2, 1.9, 2.3, 3.2),
         move: m,
-        pose: { wind, drive, reach, power: drive, j: m?.ult ? 2 : 0 }
+        pose: { wind, drive: drive + (a.brace || 0)*.47, reach, power: drive, j }
       };
       const hand = workshopRig.drawStance(proxy, lite ? 0 : t);
       if (hand) {
@@ -180,9 +182,8 @@ const realCast = (() => {
       ? (p < impact ? p * hit / impact : hit + (p - impact) * (1 - hit) / (1 - impact))
       : p;
     const proxy = { hero: r.h, side, dir: a.dir, move: m, p: phase, recoil };
-    const z = workshopRig.solo(proxy);
-    // Keep non-ultimate attacks crisp and snappy while ultimates run full choreography
-    if (m && !m.ult) z.weight = 0.72;
+    const z = techniques.basic(r.h, m, p, recoil) || workshopRig.solo(proxy);
+    if (!m && a.brace) techniques.brace(r.h, z, a.brace);
 
     // 2) nova06 (赤翎) & nova07 (芽点): 2-bone IK twin-contrast rigs
     if (r.kind === 'twin') {

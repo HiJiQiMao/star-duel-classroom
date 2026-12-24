@@ -1,0 +1,102 @@
+/* Shared journey report, with a postcard for the duo and a score table for groups. */
+.stage.vResult{--type:clamp(14px,min(1.34vw,2.23vh),34px);--pad:min(4.2vw,8.6vh);font-size:var(--type);min-height:0;background:radial-gradient(ellipse at 35% 30%,#275a8d73,transparent 63%),linear-gradient(#07163477,#030c21ea);overflow:auto}
+.vResult .topbar{height:11.6vh;min-height:3.6em}
+.vResult .ornament h1{font-size:clamp(25px,5.22vh,82px);white-space:nowrap}
+.vReportCaption,.vReportFoot,.vReportFoot>div,.vMilestones,.vCollected,.vMate small,.vFinalStory h3,.vChampion,.vGroupNote{display:flex;align-items:center}
+.vReportCaption{justify-content:center;gap:1.2em;flex:none;color:#c5daf7;padding-bottom:1.1em;line-height:1.4}
+.vReportCaption b{max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.vReportCaption>span{border-left:1px solid #c5d9ff61;padding-left:1.2em;color:#d2e2ff}
+.vArrival,.vRegatta{width:min(100%,185vh);margin-inline:auto;min-height:0;flex:1;display:grid;gap:1.36em;grid-template-columns:minmax(0,1fr) minmax(0,1.23fr);grid-template-rows:minmax(0,1fr);padding-inline:var(--pad)}
+.vRegatta{grid-template-columns:minmax(0,.78fr) minmax(0,1.8fr)}
+.vPostcard,.vChampion,.vStandings,.vCrewSummary{scrollbar-width:thin;scrollbar-color:#7998ca #111d37;min-width:0;min-height:0;overflow:auto;border:1px solid #a0b9e586;border-radius:1.15em;background:linear-gradient(153deg,#233b62ed,#101e39ef 77%);box-shadow:inset 0 1px #d0e0ff19,0 .65em 1.4em #050c2363}
+.vPostcard{position:relative;isolation:isolate;background:radial-gradient(ellipse at 46% 40%,var(--mist),transparent 64%),linear-gradient(136deg,#22375855,#0d1a32c9 82%);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;overflow:hidden;padding-block:1.1em}
+.vPostcard .vOrbit{position:absolute;top:4%;left:5%;width:90%;height:77%;z-index:-1;color:var(--world);opacity:.63}
+.vPostcard .vPlanet{width:min(24vh,16.6vw);flex:none}
+.vDestination{text-align:center;text-shadow:0 2px 6px #02102d;order:-1;z-index:1}
+.vDestination small{color:var(--world);font-weight:700;letter-spacing:.09em;line-height:1.7;font-size:1em}
+.vDestination h2{font-size:1.62em;color:#fff1d6;line-height:1.4;text-wrap:balance}
+.vCollected{gap:.66em;color:#ffdf91;line-height:1.2}.vCollected .ico{font-size:2em}.vCollected strong{font:bold 3em Georgia,serif}.vCollected b{font-size:1.38em}
+.vPostcard .vFlight{width:68%;margin-block:.68em 1.05em}
+.vMilestones{justify-content:center;gap:2.1em;font-size:1.07em;color:#e0e9ff;flex:none}.vMilestones b{font-size:1.2em;color:#ffdd8b}
+.vCrewSummary{display:flex;flex-direction:column;gap:1.32em;padding:1.5em}
+.vCrewRows{display:flex;flex-direction:column;flex:1;gap:1em}
+.vMate{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.46em 1.14em;align-items:center;align-content:center;flex:1;background:linear-gradient(140deg,#172744cc,#111d38cc);border:1px solid #b1d1fb4d;border-radius:.8em;padding:.83em 1.05em}
+.vMate:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 5% 90%,var(--tint),transparent 74%);opacity:.25}
+.vMateFace{position:relative;width:min(12.8vh,7.5vw);aspect-ratio:1;overflow:hidden;border:2px solid var(--light);border-radius:50%;grid-row:span 2;box-shadow:0 0 .9em #0005}
+.vMateFace :is(img,.art){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vMate div:nth-child(2) b{font-size:1.32em;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.vMate small{gap:.52em;color:var(--light);font-size:1em;font-weight:650;margin-top:.4em}
+.vMate span{font-size:.94em;color:#c4ddff;white-space:nowrap}.vMate strong{font-size:1.37em;margin-left:.33em;color:#fff}
+.vMate p{grid-column:2/-1;overflow-wrap:anywhere;line-height:1.46;color:var(--light);font-size:.92em}
+.vFinalStory{flex:none;border-left:.14em solid var(--world);padding:.1em 1em}
+.vFinalStory h3{gap:.54em;color:#ffdf9f;font-size:1.04em}.vFinalStory p{margin-top:.55em;color:#dceaff;font-size:1.03em;line-height:1.7;text-wrap:pretty}
+.vTeamNote{font-size:.89em;text-align:center;color:#b0c7e7;line-height:1.44}
+.vChampion{position:relative;isolation:isolate;flex-direction:column;justify-content:space-evenly;gap:1em;background:radial-gradient(ellipse at 46% 24%,#91664766,transparent 58%),linear-gradient(135deg,#703c405c,#18214175 62%,#23283fb0);padding:1em 1.4em;text-align:center;overflow-wrap:anywhere}
+.vFlagAward{position:relative;flex:none;width:min(15vw,22vh);aspect-ratio:1;display:grid;place-items:center;color:#ffdc8f;border:1px solid #ffdd957d;border-radius:50%;box-shadow:inset 0 0 2em #ffbb653d,0 0 2em #ffe19336;background:radial-gradient(circle at 40% 44%,#fba85c61,#56273988)}
+.vFlagAward i,.vFlagAward:before{position:absolute;inset:-8%;border-radius:50%;border:1px dashed #ffda8f83;pointer-events:none}
+.vFlagAward:before{content:'';inset:7%;border-style:solid;border-color:#ffcf8178}
+.vFlagAward .vPennant{height:68%;width:68%;transform:translateX(-1%) rotate(5deg);filter:drop-shadow(0 .21em .46em #68281f99)}
+.vChampion small{font-weight:600;font-size:1.02em;color:#ffd893;letter-spacing:.09em}
+.vChampion h2{font-size:1.83em;color:#fff9de;margin:.36em auto;line-height:1.33}
+.vChampion p{color:#ffdd90;font-weight:650}.vChampion p b{font:bold 2.42em Georgia,serif}
+.vGroupNote{gap:.43em;flex-direction:column;font-size:.95em;color:#d0e2fc;line-height:1.38}
+.vStanding{display:grid;grid-template-columns:13% minmax(0,1fr) 23% 15% 13%;align-items:center;justify-items:center;min-height:3.02em;line-height:1.28;padding:.4em 1em;gap:0;border-bottom:1px solid #95bafa32;font-size:1.02em}
+.vStanding b,.vScoreHead>span:nth-child(2){justify-self:start;overflow-wrap:anywhere}
+.vStanding em,.vStanding strong{font:italic 800 1.33em Arial;color:#dfebff}
+.vStanding span{color:#c5d9f1}
+.topShip{background:linear-gradient(107deg,#7b432cbc,#6d3d3f78 68%,#8c5c366c);border-left:3px solid #ffcd76}
+.topShip em,.topShip b,.topShip strong{color:#ffdf92}
+.vScoreHead{position:sticky;top:0;background:#223758;font-weight:600;font-size:.94em;z-index:1}
+.vReportFoot{justify-content:space-between;width:min(100%,185vh);padding:1.42em var(--pad) 1.6em;margin-inline:auto;gap:1.2em;flex:none}
+.vReportFoot>div{flex-wrap:wrap;gap:.66em}.vReportFoot>div:last-child{flex:none}
+.vReportFoot .btn{font-size:.98em;min-height:2.87em;padding:.62em 1.13em;white-space:nowrap}
+.vReportFoot .btn.primary{min-width:8.7em;font-size:1.07em}
+@media(max-width:1080px),(max-height:620px){
+ .stage.vResult{--type:clamp(12px,min(1.55vw,2.46vh),15px);--pad:2.3vw}
+ .vResult .topbar{height:9vh}.vResult .ornament h1{font-size:clamp(22px,4.6vh,42px)}
+ .vReportFoot{padding-block:.94em}.vReportFoot>div{gap:.43em}.vReportFoot .btn{padding-inline:.78em}
+ .vReportCaption{padding-bottom:.72em}.vArrival,.vRegatta{gap:.88em}.vCrewSummary{padding:1em;gap:.95em}.vMate{padding:.76em .83em;gap:.32em .8em}
+ .vPostcard{padding:.75em}.vMateFace{width:min(11.9vh,7.3vw)}.vCrewRows{gap:.75em}
+}
+@media(max-width:810px){
+ .vReportFoot .btn .ico{display:none}.vReportFoot .btn.primary{min-width:0}.vReportFoot{gap:.67em}.vResult .ornament h1{font-size:clamp(22px,3.7vw,28px)}
+ .vResult .backBtn>span{display:none}.vResult .topbar .btn{min-width:2.6em}
+}
+@media(max-width:790px) and (orientation:portrait){
+ .stage.vResult{--type:clamp(12px,min(3.64vw,1.84vh),20px);--pad:3vw}
+ .vResult .topbar{height:8.36vh;min-height:3.4em}.vResult .ornament h1{font-size:clamp(17px,4.85vw,31px)}
+ .vResult .ornament:before,.vResult .ornament:after,.vResult .ornament>i{display:none}
+ .vReportCaption{gap:.62em;font-size:.94em}.vReportCaption>span{padding-left:.62em;white-space:nowrap}.vReportCaption b{max-width:39vw}
+ .vArrival,.vRegatta{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.63fr) minmax(0,1.12fr);width:100%}
+ .vRegatta{grid-template-rows:minmax(0,.42fr) minmax(0,1fr)}
+ .vPostcard,.vChampion{padding:.85em .95em;display:grid;grid-template-columns:26% minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;justify-items:center;gap:.38em .8em}
+ .vPostcard .vPlanet,.vFlagAward{grid-column:1;grid-row:1/5;width:min(20.5vw,14vh)}.vPostcard .vOrbit{left:-17%;height:90%;width:63%}
+ .vDestination h2{font-size:1.17em}.vDestination small{font-size:.9em}
+ .vCollected strong{font-size:2em}.vCollected .ico{font-size:1.48em}.vCollected b{font-size:1em}
+ .vPostcard .vFlight{margin-block:.48em;width:79%}.vMilestones{font-size:.9em;gap:1.25em}
+ .vMateFace{width:min(12.2vw,7.6vh)}.vCrewSummary{padding:.83em;gap:.81em}.vMate div:nth-child(2) b{font-size:1.17em}.vMate span{font-size:.87em}.vCrewRows{gap:.61em}
+ .vFinalStory{padding-inline:.7em}.vFinalStory h3{font-size:.99em}.vFinalStory p{font-size:.96em;line-height:1.59;margin-top:.34em}
+ .vTeamNote{font-size:.84em}.vChampion h2{font-size:1.32em;margin:.18em 0}.vChampion p b{font-size:1.58em}
+ .vChampion>div:nth-child(2){margin:auto 0 0}.vGroupNote{font-size:.9em;gap:.12em}.vStanding{padding:.43em .26em;min-height:2.94em}
+ .vReportFoot{flex-direction:column;gap:.6em;padding-block:.8em}.vReportFoot>div{width:100%;justify-content:center;gap:.5em}
+ .vReportFoot .btn{padding:.5em .56em;min-height:2.68em;font-size:.94em}.vReportFoot>div:last-child .btn{flex:1;font-size:1.04em}
+ .vReportFoot>div:first-child .btn{flex:1}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .stage.vResult{--type:clamp(11px,2.88vh,14px);--pad:1.7vw}.vResult .topbar{min-height:34px;height:10vh}
+ .vResult .ornament h1{font-size:clamp(17px,5.56vh,26px)}.vReportCaption{padding-bottom:.55em}.vDestination h2{font-size:1.29em}
+ .vCrewSummary{padding:.68em}.vMate{padding:.55em;gap:.32em .66em}.vMate div:nth-child(2) b{font-size:1.12em}
+ .vMate small{margin-top:.18em}.vMate strong{font-size:1.12em}.vFinalStory p{font-size:1em;line-height:1.48;margin-top:.32em}
+ .vReportFoot{padding-block:.65em;gap:.54em}.vReportFoot .btn{padding:.46em .69em;min-height:2.68em}.vReportFoot .btn.primary{min-width:0}
+ .vFlagAward{width:19vh}.vChampion{gap:.3em;padding:.62em}.vChampion h2{font-size:1.48em;margin:.16em auto}.vGroupNote{gap:.18em}.vChampion p b{font-size:1.79em}
+ .vPostcard .vPlanet{width:21vh}.vCollected strong{font-size:2em}.vPostcard .vFlight{margin-block:.35em .66em}.vMilestones{font-size:.94em}.vDestination small{font-size:.94em}
+}
+@media(max-width:365px){.vResult .topbar{padding-inline:1.5vw}.vReportFoot .btn{padding-inline:.37em}.vReportFoot>div{gap:.3em}.vResult .ornament h1{font-size:16px}.vResult .topbar .tools{gap:2px}}
+
+@media(max-width:380px) and (max-height:670px){
+ .vChampion{padding:.38em .58em;gap:.1em .45em;font-size:.94em}
+ .vChampion h2{margin:0}.vChampion p b{font-size:1.29em}.vChampion .vGroupNote{gap:0}
+ .vResult .topbar .btn{min-width:26px}.vResult .topbar .ornament h1{font-size:15px}
+ .vResult .topbar{display:flex;justify-content:space-between;gap:4px}.vResult .topbar .ornament{position:static;transform:none;translate:none}
+ .vRegatta{grid-template-rows:minmax(0,.49fr) minmax(0,1fr)}
+}

@@ -90,7 +90,7 @@ act.classroomList=where=>{
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
   session=null;delete act.managePeople;delete act.classRange;
-  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','classDeletes','classGroups','undoClasses','carryClasses','packClasses'])delete act[key];
+  for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','classDeletes','classGroups','rotateClass','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  const play=bindClassPlay(where,classes,()=>chosen,picked,cancel,dispose);
  function show(){
@@ -105,9 +105,11 @@ act.classroomList=where=>{
    if(id)chosen=classes().find(c=>c.id===id)||chosen;
    show();
   });
-  const roster=ready?`<div class="classPicker"><select id="classChoice" aria-label="切换班级">${play.options()}</select>
-   ${groupButton+btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('classDeletes',icon('trash')+'删除选项','sm subtle dangerLink','','aria-haspopup="dialog"')}</div>
-   ${seats?`<div class="spread"><b id="seatTarget"></b>${btn('chooseSample','随机选人','sm')}${btn('resetPick','清空','sm subtle')}</div>`:''}
+  const seatTools=play.seatTools(show);
+  const grouped=ready&&((S.groups?.[0]?.classId===chosen.id)||(S.groupSets||[]).some(set=>set?.[0]?.classId===chosen.id));
+  const roster=ready?`<div class="classPicker classPrimaryRow"><div class="classChoiceBox"><small>当前班级</small><div class="classChoiceLine"><select id="classChoice" aria-label="切换班级">${play.options()}</select><span class="classRosterCount">${list.length} 人</span><span class="classRosterState ${grouped?'isGrouped':'isPlain'}">${grouped?'已分组':'未分组'}</span></div></div>
+   <div class="classActions" aria-label="班级操作">${groupButton+btn('editClass',icon('edit')+'编辑名单','sm subtle')+btn('classDeletes',icon('trash')+'删除选项','sm subtle dangerLink','','aria-haspopup="dialog"')}</div></div>
+   ${seatTools.bar}
    <div class="classGrid" id="classStudents">${list.map((person,i)=>seats?btn('selectOne',esc(person),'sm',i):`<span>${esc(person)}</span>`).join('')}</div>`:
    `<div class="classEmpty"><h3>添加第一个班级</h3><p>先预览名单，确认无误后再保存。</p>${drop}
    <div class="center">${paste+template}</div>
@@ -119,7 +121,7 @@ act.classroomList=where=>{
   const status=!store?htmlStorageBanner(true,where):store.warning?
    `<div class="classStorage warning" role="status"><span>${esc(store.warning)}</span>${store.ready?btn('carryClasses','重试保存','sm'):''}</div>`:'';
   const tools=(ready?btn('packClasses',icon('download')+'导出课件','sm subtle'):'')+(undoClasses?btn('undoClasses','撤销删除','sm'):'');
-  panel(icon('people')+(groupButton?'班级管理':'班级名单'),filePicker+status+contents+`<p class="note" id="classHint">${seats?'点姓名决定入座顺序。':teams?'随机分队最多 120 人，保存阵容后生效。':ready&&!groupButton?'战报记录实际参赛人。':''}</p>`,
+  panel(icon('people')+(groupButton?'班级管理':'班级名单'),filePicker+status+contents+`<p class="note" id="classHint">${seats?seatTools.hint:teams?'随机分队最多 120 人，保存阵容后生效。':ready&&!groupButton?'战报记录实际参赛人。':''}</p>`,
    btn('close','返回','subtle')+tools+'<i class="fill"></i>'+actions,{close:cancel,size:ready?'wide classPanel':'classPanel',tools:imports});
   const file=$('#classFile');
   file.onchange=()=>{if(file.files.length)read(file.files);file.value=''};

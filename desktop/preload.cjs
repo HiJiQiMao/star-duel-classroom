@@ -6,7 +6,7 @@ if(process.isMainFrame){
   contextBridge.exposeInMainWorld('starDuelPages',{
    arrive:()=>request('arrive'),entered:()=>request('entered'),
    section:()=>request('section'),scratch:()=>request('scratch'),picture:key=>request('picture',key),
-   template:()=>request('template'),switchPage:stash=>ipcRenderer.invoke('pages:switch',stash)
+   template:()=>request('template'),writer:()=>request('writer'),switchPage:stash=>ipcRenderer.invoke('pages:switch',stash)
   });
  }
  contextBridge.exposeInMainWorld('starDuelLock',{

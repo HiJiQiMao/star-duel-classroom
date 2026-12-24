@@ -17,7 +17,7 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -166,14 +166,14 @@ test('Full release version is consistent across game, launchers and included gui
  const version=require('../package.json').version;
  assert.match(version,/^\d+\.\d+\.\d+$/);
  assert.equal(require('../desktop/package.json').version,version);
- assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>星穹对决 NOVA '+version+' · 群星演武'));
+ assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>星穹对决 NOVA '+version+' · 星海共鸣'));
  assert.ok(source.includes('<strong>NOVA '+version+'</strong>'));
  for(const file of ['desktop/Launcher.cs','scripts/source-launcher.cs']){
   const code=fs.readFileSync(path.join(root,file),'utf8');
   for(const field of ['AssemblyVersion','AssemblyFileVersion'])assert.ok(code.includes(field+'("'+version+'.0")'),file+' '+field);
  }
  for(const file of ['README.md','使用说明.txt','desktop/workbench-guide.txt']){
-  assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes('NOVA '+version+' · 群星演武'),file);
+  assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes('NOVA '+version+' · 星海共鸣'),file);
  }
 });
 test('The versioned teacher guide offers the same templates and examples as the game',()=>{
@@ -198,6 +198,29 @@ test('The versioned teacher guide offers the same templates and examples as the 
  assert.ok(start>=0&&end>start);
  const checker=vm.runInNewContext(guide.slice(start,end)+'\n({parseText,prepareRows})');
  assert.deepEqual(json(checker.prepareRows(checker.parseText(sample)).list),expected);
+ for(const parser of [api,checker]){
+  const photoRow=['','B','','','','','整题截图','周长.png'];
+  assert.equal(parser.prepareRows([photoRow],false,true).list[0][0],'看图作答');
+  assert.throws(()=>parser.prepareRows([[...photoRow.slice(0,7),'']],false,true));
+ }
+ const pictureExample=guide.match(/download="整题截图配图示例.xlsx"\s+href="data:[^"]*?;base64,([^"]+)"/);
+ assert.ok(pictureExample);
+ const pictureBytes=Buffer.from(pictureExample[1],'base64');
+ const lesson=XLSX.read(pictureBytes,{type:'buffer',bookFiles:true});
+ const rowsWithArt=XLSX.utils.sheet_to_json(lesson.Sheets[lesson.SheetNames[0]],{header:1,defval:''});
+ assert.deepEqual(rowsWithArt.map(r=>[r[0],r[1],r[6]]),[['题目','正确答案','题型'],['看图求面积','C','整题截图'],['','B','整题截图']]);
+ const pictures=Object.keys(lesson.files).filter(f=>/^xl\/media\/[^/]+\.png$/i.test(f));
+ assert.equal(pictures.length,2);
+ for(const name of ['长方形.png','周长.png']){
+  const inline=guide.split('download="'+name+'"')[1].match(/^\s+href="data:image\/png;base64,([^"]+)"/);
+  assert.ok(pictures.some(k=>Buffer.from(lesson.files[k].content).equals(Buffer.from(inline[1],'base64'))),name);
+ }
+ const pages=[...guide.matchAll(/<section(?: hidden)? id="([a-zA-Z0-9-]+)"/g)].map(m=>m[1]);
+ const nav=guide.match(/<nav aria-label="教程目录">([\s\S]*?)<\/nav>/)[1];
+ assert.deepEqual([...nav.matchAll(/href="#([a-zA-Z0-9-]+)"/g)].map(m=>m[1]),pages);
+ for(const id of ['standing','low','rotation','lookup','duo','flags','atlas','excelArt','saveArt'])assert.ok(guide.includes('id="'+id+'"'),id);
+ const screens=JSON.parse(guide.match(/<script id="screens" type="application\/json">([^<]+)<\/script>/)[1]);
+ for(const m of guide.matchAll(/data-shot="([a-zA-Z0-9-]+)"/g))assert.ok(screens[m[1]]?.startsWith('data:image/'),m[1]);
  for(const length of [2,6,16,17]){
   for(const kind of ['单词拼写','排序题']){
    const value=kind==='单词拼写'?'a'.repeat(length):Array(length).fill('5').join('、');
@@ -1368,7 +1391,26 @@ test('Mixed banks round trip all question kinds, shuffle fairly and grade withou
  assert.ok(api.isRight(n,'4.50'));assert.ok(!api.isRight(n,'4.51'));assert.ok(!api.isRight({...n,answer:'0'},''));
  assert.deepEqual(json(find('整题截图').options),['A','B','C','D']);
  assert.deepEqual(json(find('判断题').options),['对','错']);
- assert.equal(api.pairPool({list}).length,2);
+ const simple=list.filter(r=>r[6]!=='单词拼写');
+ assert.equal(api.pairPool({list:simple}).length,2);
+ const pairs=api.pairPool({list});assert.equal(pairs.length,4);
+ assert.deepEqual(json(pairs.flat().map(q=>q.answer)),['7','错','doctor','banana']);
+});
+test('Matching supports whole spelling words, identifies exclusions and keeps the original letter exercise intact',()=>{
+ const {list}=prepareRows([api.mixedColumns,...api.mixedExamples.slice(5)]),d={list};
+ const before=JSON.stringify(d);assert.equal(api.pairIssue(d),'');
+ for(const hand of api.drawPairs(d,2,4)){
+  assert.deepEqual(json(hand.map(q=>[q.prompt,q.answer]).sort()),[['医生','doctor'],['香蕉','banana']]);
+ }
+ assert.equal(JSON.stringify(d),before);
+ const word=drawQuestions(d,list.length,'randomOne')[0].find(q=>q.answer==='doctor');
+ assert.equal(word.kind,'单词拼写');assert.equal(word.options.filter(c=>c==='o').length,2);
+ const issue=rows=>api.pairIssue({list:rows});
+ assert.match(issue([['图','A','','','','','','图.jpg']]),/配图/);
+ assert.match(issue([['一','12','','','','','数字填空']]),/无图/);
+ assert.match(issue([['一','甲']]),/1 道/);
+ assert.match(issue([['一','甲'],['一','乙']]),/题目内容重复/);
+ assert.match(issue([['一','abc'],['二','ABC']]),/答案只有 1 种/);
 });
 test('Multi-select grades whole options and preserves a compound distractor in reports and mistake decks',()=>{
  const submit=(q,picks)=>api.pickInput(q,{picks},'ok');
@@ -1519,4 +1561,14 @@ test('Formula markup escapes input, supports nested roots and fractions, and fai
  assert.ok(!api.typeset('\\frac{<script>}{2}').includes('<script>'));
  assert.equal(api.typeset('\\sqrt{abc'),'\\sqrt{abc');
  assert.equal(api.prepareDigits()([[[10,10],[10,92]]]),'1');
+});
+
+test('A screenshot can carry the whole question. Other question kinds and blank answers still require text',()=>{
+ const first=['','A','','','','','整题截图','第一页.png'];
+ const next=['','b','','','','','截图题','第二页.png'];
+ const {list}=prepareRows([first,next]);
+ assert.deepEqual(json(list.map(r=>[r[0],r[1],r[7]])),[['看图作答','A','第一页.png'],['看图作答','B','第二页.png']]);
+ assert.throws(()=>prepareRows([['','C','','','','','单选题','第三页.png'],first]),/缺少/);
+ assert.throws(()=>prepareRows([['','','','','','','整题截图','第三页.png'],first]),/缺少/);
+ assert.throws(()=>prepareRows([['','C','','','','','整题截图','第一页.png'],first]),/同名题答案不同/);
 });

@@ -56,7 +56,12 @@ function fitText(boards){
  // must not trigger another layout for each of the remaining players.
  for(const lane of lanes){
   const tiles=lane.tiles;
-  lane.read=tiles&&(tiles.querySelectorAll('.mixChoice').length>8||tiles.querySelector('.mixKeys').clientHeight<82);
+  if(!tiles)continue;
+  const grid=tiles.querySelector('.mixKeys'),count=grid.children.length;
+  // A tall whiteboard column can fit many more letter keys than a short duel panel.
+  // A long passage still gets its own scrollable view and jump links.
+  const tall=tiles.classList.contains('shortTiles')&&tiles.closest('.stationGrid')&&!lane.root.classList.contains('passage')&&grid.clientHeight>=Math.ceil(count/3)*40;
+  lane.read=(count>8&&!tall)||grid.clientHeight<82;
  }
  for(const {root,read} of lanes){
   if(read){root.classList.add('reading');continue}
@@ -73,10 +78,24 @@ function fitText(boards){
  }
 }
 function fitPairText(boards){
- const tiles=boards.flatMap(root=>Array.from(root.querySelectorAll('.pairTile')));
+ const normal=boards.filter(root=>!root.classList.contains('pairReading'));
+ for(const board of normal)board.classList.remove('pairHasText');
+ const tiles=normal.flatMap(root=>Array.from(root.querySelectorAll('.pairTile')));
  for(const tile of tiles){
   if(tile.style.fontSize)tile.style.fontSize='';
-  tile.classList.remove('scrollText');
+  tile.classList.remove('scrollText','wrapWord');
  }
- for(const tile of fitLabels(tiles,14,1))tile.classList.add('scrollText');
+ // Prefer one complete English word. Only break it if it cannot fit at 14px.
+ const retry=[];
+ for(const tile of fitLabels(tiles,14,1)){
+  if(tile.classList.contains('pairWord')){tile.classList.add('wrapWord');retry.push(tile)}
+  else tile.classList.add('scrollText');
+ }
+ for(const tile of fitLabels(retry,14,1))tile.classList.add('scrollText');
+ // In a compact lane the expand button can take a few pixels from the
+ // other cards. Recheck just those boards after their headers settle.
+ const changed=normal.filter(board=>board.querySelector('.pairTile.scrollText'));
+ for(const board of changed)board.classList.add('pairHasText');
+ const neighbours=changed.flatMap(root=>Array.from(root.querySelectorAll('.pairTile:not(.scrollText)')));
+ for(const tile of fitLabels(neighbours,14,1))tile.classList.add('scrollText');
 }

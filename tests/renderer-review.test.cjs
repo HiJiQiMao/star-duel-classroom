@@ -25,10 +25,10 @@ function renderer(){
  }
  const sheets=Object.fromEntries(['idle','twin',...Array.from({length:12},(_,i)=>i)].map(key=>[key,'sheet'+key]));
  const S={rules:{heroStyle:'real'}};
- const source=[read('choreography.js').replace('@SKILLS@',JSON.stringify(skills)),
-  read('rigs-real/workshop-rig.js'),read('real-cast.js').replace('@REALSHEETS@',JSON.stringify(sheets)),
+ const source=[read('resources.js').replace('@ARTWORK@','{}'),read('choreography.js').replace('@SKILLS@',JSON.stringify(skills)),
+  read('rigs-real/workshop-rig.js'),read('rigs-real/techniques.js'),read('real-cast.js').replace('@REALSHEETS@',JSON.stringify(sheets)),
   read('duelist.js'),read('ring.js'),'({workshopRig,duelCast,ringStage})'].join('\n');
- const modules=vm.runInNewContext(source,{S,window:{},document,Image,Path2D:class{},act:{},artURLs:new Map(),
+ const modules=vm.runInNewContext(source,{S,window:{},document,Image,Path2D:class{},act:{},
   lowFX:()=>false,createUltimateMoves:()=>({start:nothing}),arcade:{build:h=>actor(roster.indexOf(h))},
   ensemble:{load(s,a){state.fallbacks++;a.costume=new Image()}}});
  return {...modules,state,S,ctx};

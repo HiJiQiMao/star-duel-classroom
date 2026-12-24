@@ -53,8 +53,15 @@ module.exports = async function check(win,split=false) {
     document.querySelectorAll('.coverHero').forEach((b,i)=>b.preview?.());
     if (document.querySelectorAll('.coverHero.casting').length!==2 || document.querySelectorAll('.coverSide.previewing').length!==2 || document.querySelector('.spellPreview'))
       throw Error('cover skill preview');
-    pick('album');pick('close');pick('enterGame');pick('cover');pick('enterGame');
-    if (document.querySelectorAll('.portal').length !== 8) throw Error('mode lobby');
+    pick('album');
+    if(document.querySelectorAll('.albumSlot').length!==10 || !document.querySelector('[data-do="albumDojo"]'))throw Error('hero stories');
+    pick('close');pick('enterGame');pick('cover');pick('enterGame');
+    if(document.querySelectorAll('.portal').length!==8||document.querySelectorAll('.journeyGate').length!==2)throw Error('mode lobby');
+    pick('mode','duo');
+    if(document.querySelectorAll('.vHeroSelect').length!==2||document.querySelectorAll('.vRoutes button').length!==3)throw Error('duo setup');
+    pick('hall');pick('mode','flags');pick('vCount','9');
+    if(document.querySelectorAll('.vTeam[aria-pressed="true"]').length!==9)throw Error('nine groups');
+    pick('hall');
     const library=document.querySelector('.hallDock [data-do=library]');
     if(library?.textContent.trim()!=='题库'||!library.title.includes('当前题库'))throw Error('library label');
     pick('mode','grid');pick('switchFunMode','pairs');pick('pairSize','1');pick('partyStart');pick('startNow');
@@ -91,7 +98,18 @@ module.exports = async function check(win,split=false) {
     if (document.querySelectorAll('.board .correct').length !== 2) throw Error('parallel answers');
     pick('pause');pick('undo',0);pick('resume');pick('pause');pick('end');pick('yes');
     if (document.querySelectorAll('.results .cardStats').length !== 2) throw Error('report');
-    pick('hall');pick('mode','multi');pick('partySize','6');
+    pick('hall');pick('mode','multi');pick('partySize','4');
+    const rowOf=(selector,n)=>{
+      const row=[...document.querySelectorAll(selector)];
+      if(row.length!==n||row.some((el,i)=>!el.offsetWidth||el.offsetTop!==row[0].offsetTop||
+         i&&el.offsetLeft<row[i-1].offsetLeft+row[i-1].offsetWidth-1))throw Error('standing row '+selector);
+    };
+    rowOf('.stationGrid .partySlot',4);
+    pick('partyStart');pick('startNow');rowOf('.stationGrid .partyLane',4);
+    pick('pause');pick('setReach','low');
+    if(!document.querySelector('.stationGrid.lowReach'))throw Error('low controls');
+    pick('setReach','normal');pick('quit');pick('yes');pick('partySize','6');
+    pick('partyBatches');rowOf('.batchLobby .partySlot',3);pick('leaveBatches');
     pick('rules');
     const finish=()=>[...document.querySelectorAll('[data-do="setRule"][data-v^="finish:"]')];
     const finishButton=value=>finish().find(b=>b.dataset.v==='finish:'+JSON.stringify(value));
@@ -111,7 +129,7 @@ module.exports = async function check(win,split=false) {
     pick('setRule','timer:0');pick('saveRules');
     if (!document.querySelector('.dock').textContent.includes('16 题')) throw Error('custom question count');
     pick('rules');pick('setRule','goal:8');pick('saveRules');
-    return {actors:30,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
+    return {actors:30,standing:4,batches:true,cooperation:true,flagGroups:9,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
   `);
   if(split){
     await run(`
@@ -148,7 +166,7 @@ module.exports = async function check(win,split=false) {
       if(count()!==2)throw Error('delete was not saved');
       prep('undo');if(count()!==3)throw Error('undo was not saved');
       prep('people');pick('newClass');
-      document.querySelector('#pasteClass').value=['示例甲','示例乙','示例丙'].join(String.fromCharCode(10));
+      document.querySelector('#pasteClass').value=['示例甲','示例乙','示例丙','示例丁','示例戊','示例己','示例庚'].join(String.fromCharCode(10));
       pick('pasteClass');pick('saveClass');pick('close');
     `);
     await navigate("document.querySelector('#prepHost').shadowRoot.querySelector('[data-a=game]').click()");
@@ -161,9 +179,11 @@ module.exports = async function check(win,split=false) {
       pick('mode','random');
       if(!label||document.querySelector('.rollSetup b')?.textContent!==label)throw Error('wrong draw class');
       pick('hall');
-      pick('mode','multi');
+      pick('mode','multi');pick('classroomList','seats');pick('rotateClass');pick('rotateOption','3');
+      if(document.querySelectorAll('.rotateSet').length!==3||!document.querySelector('#rotationCount').textContent.includes('7 人 · 3 批'))throw Error('desktop rotation');
+      pick('close');pick('close');
     `);
-    state.workbench=true;
+    state.workbench=true;state.classRotation=true;
   }
   await run(`
     pick('rules');

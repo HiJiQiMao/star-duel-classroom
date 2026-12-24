@@ -1,16 +1,18 @@
 .DS_Store
-Thumbs.db
 node_modules/
-*.log
-*.app/
-*.zip
 dist/
 release/
-__pycache__/
-
-# Local-only credentials and teaching exports
+*.log
 .env
 .env.*
+__pycache__/
+*.pyc
+.venv/
+
+# Local classroom data and exports
+Thumbs.db
+*.app/
+*.zip
 *.pem
 *.key
 对战成绩-*.csv

@@ -179,6 +179,55 @@ test('Bulk removal preserves unselected custom and built-in banks, supports a co
  assert.equal(prior.decks.length,2);assert.deepEqual(prior.unitChanges,{});
 });
 
+function prepRemoval(){
+ const src=name=>fs.readFileSync(path.join(__dirname,'../src',name+'.js'),'utf8');
+ const prep=src('prep'),app=src('app'),logic=src('collections');
+ const units=[deck('mix'),deck('math')],S=state(),original=S.decks[0];
+ const draft={id:'new',name:'草稿',rows:[]};
+ const banks=[draft,{id:original.id,original,rows:original.list},{id:'mix',original:units[0],rows:units[0].list}];
+ const ctx={S,units,banks,active:banks[1],bankUndo:null,undo:null,act:{},prepSession:{drafts:new Map([[draft.id,draft]])},
+  portableBanks:null,sourceData:null,pictureStore:{},save:()=>true,libraryNotice:()=>'',say(){},status(){},dismiss(){},closeGamePanel(){},
+  openBank:b=>{ctx.active=b},bank:()=>({rows:[]}),isBuilt:d=>units.includes(d),
+  chooseRemovals(kind,records,remove){assert.equal(kind,'bank');ctx.records=records;ctx.remove=(...ids)=>remove(new Set(ids))}};
+ vm.runInNewContext([
+  script.slice(0,script.indexOf('function openPortableBanks')),
+  app.slice(app.indexOf('const baseDeck='),app.indexOf('let catalogue;')),
+  logic.slice(logic.indexOf('function withoutBanks'),logic.indexOf('act.manageBanks=')),
+  prep.slice(prep.indexOf('const currentBank='),prep.indexOf('let active=currentBank()')),
+  prep.slice(prep.indexOf('function removeBanks()'),prep.indexOf('function exportPrep()')),
+  'removeBanks()'
+ ].join('\n'),ctx);
+ return ctx;
+}
+test('Preparation removes saved banks and drafts together and restores the same active bank, pictures and draft on undo',()=>{
+ const c=prepRemoval(),{banks,active,S}=c;
+ active.original.images={'图.png':'data:image/png;base64,AA=='};
+ assert.deepEqual(Array.from(c.records,r=>[r.custom,!!r.draft]),[[true,true],[true,false],[false,false]]);
+ c.remove('new','abc','mix');
+ assert.equal(c.banks.length,0);assert.equal(c.active.rows.length,0);assert.equal(c.prepSession.drafts.size,0);
+ assert.equal(S.current,'');assert.equal(S.unitChanges.mix,null);assert.equal(S.decks.length,0);
+ assert.deepEqual(S.classes,['仅本机']);assert.deepEqual(S.history,['仅本机']);
+ c.undoBanks();
+ assert.equal(c.banks,banks);assert.equal(c.active,active);assert.equal(c.prepSession.drafts.get('new'),banks[0]);
+ assert.equal(S.current,'abc');assert.equal(S.decks[0].images['图.png'],'data:image/png;base64,AA==');
+ assert.deepEqual(S.unitChanges,{math:null});assert.equal(c.bankUndo,null);
+});
+test('Preparation leaves banks intact on save failure and allows retrying undo',()=>{
+ const c=prepRemoval(),{banks,active,S}=c,previous=S.decks;
+ c.save=()=>false;c.remove('new','abc');
+ assert.equal(c.banks,banks);assert.equal(c.active,active);assert.equal(c.prepSession.drafts.size,1);
+ assert.equal(S.decks,previous);assert.equal(S.current,'abc');assert.equal(c.bankUndo,null);
+ c.save=()=>true;c.remove('new','abc');assert.equal(c.active.id,'mix');
+ c.save=()=>false;c.undoBanks();assert.equal(c.active.id,'mix');assert.equal(S.current,'mix');assert.ok(c.bankUndo);
+ c.save=()=>true;c.undoBanks();assert.equal(c.active,active);assert.equal(S.decks,previous);
+});
+test('Removing an unsaved draft in preparation leaves the active library alone without writing it',()=>{
+ const c=prepRemoval(),{active,S}=c,previous=S.decks;
+ c.save=()=>assert.fail('draft-only removal must not save');
+ c.remove('new');assert.equal(c.active,active);assert.equal(c.prepSession.drafts.size,0);
+ c.undoBanks();assert.equal(S.decks,previous);assert.equal(c.prepSession.drafts.size,1);
+});
+
 function browserSave(S,createWritable){
  const web=fs.readFileSync(path.join(__dirname,'../src/websave.js'),'utf8');
  const window={addEventListener(type,fn){this[type]=fn},async showSaveFilePicker(){return {name:'课堂.html',createWritable}}};

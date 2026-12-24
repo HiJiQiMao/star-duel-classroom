@@ -30,7 +30,7 @@ function requestedGoal(r,id){
 }
 function capacity(d,r,id){
  if(id==='pairs')return pairPool(d).length;
- const seats=id==='rush'||id==='randomOne'||id==='boss'||id==='bomb'?1:id==='multi'?partyCount(r):2;
+ const seats=id==='rush'||id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?partyCount(r):2;
  return Math.floor(d.list.length/seats);
 }
 function questionCount(d=deck(),r=S.rules,id=mode){
@@ -81,7 +81,7 @@ function otherAnswers(rows,answer){
  return out;
 }
 function drawQuestions(d,goal,id='classic',size=partyCount()){
- const count=id==='randomOne'||id==='boss'||id==='bomb'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
+ const count=id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
  const packs=groupRows(d).map(({tag,list})=>({tag,list,used:0}));
  function make(row,tag,list){
   const [prompt,answer,b,c,e,note]=row;

@@ -1,0 +1,394 @@
+/* One full-height column per student, including the roster and the final standings. */
+.partyLobby .partyGrid.stationGrid,.arena-multi .partyGrid.stationGrid,.stationResults{margin-inline:1.25vw;padding:3px;box-sizing:border-box}
+.partyLobby .partyGrid.stationGrid,.arena-multi .partyGrid.stationGrid{--tile-min:0px}
+ .stationTabs{display:flex;align-items:center;align-self:center;gap:7px;padding:2px 0 5px;flex:none}
+.stationTabs .btn{font:italic 800 14px Arial;line-height:1;color:var(--team);background:var(--soft);border:1px solid var(--trim);border-radius:30px;padding:6px 17px;min-height:31px}
+.stationTabs .btn[aria-pressed=true]{background:var(--team);color:#09172e}
+.partyGrid.stationPages,.stationResults.stationPages{grid-template-columns:repeat(var(--cols),100%);grid-template-rows:minmax(0,1fr);scroll-snap-type:x mandatory;scroll-padding-inline:3px;scrollbar-width:none;overflow-x:auto;overflow-y:hidden}
+.stationPages>*{scroll-snap-align:start}
+.stationPages::-webkit-scrollbar{display:none}
+.stationGrid .seatActions{height:clamp(46px,12.5cqh,100px);padding-block:clamp(4px,1.45cqh,14px)}
+.stationGrid .seatName{font-size:clamp(14px,5.1cqmin,37px);min-height:2.3em}
+.stationGrid .seatArrows button{width:clamp(38px,13cqmin,76px)}
+.stationGrid .catalogNav{height:clamp(36px,10.5cqh,70px)}
+.stationGrid .seatLegend small{display:none}
+.stationGrid .seatLegend{font-size:clamp(12px,4cqmin,30px)}
+.stationGrid .seatLegend button:first-child{overflow:hidden;min-width:0}
+.stationGrid .seatLegend strong{font-size:clamp(23px,10cqmin,76px)}
+.stationGrid .seatLegend strong.uploaded{font-size:1.25em}
+.stationGrid .partyTry{flex:none}
+.stationGrid .seatLock{touch-action:manipulation}
+.stationGrid .laneTop{height:clamp(50px,min(14cqh,27cqw),160px);padding:clamp(4px,1.1cqh,12px) 3cqw;gap:2.7cqw}
+.stationGrid .laneInfo{font-size:clamp(14px,5.55cqw,42px)}
+.stationGrid .laneInfo small{font-size:max(11px,.72em)}
+.stationGrid .laneScore{font-size:clamp(12px,4.35cqw,32px)}
+.stationGrid .laneScore .gems i{height:clamp(5px,1.2cqh,12px)}
+.stationGrid .partyLane .board{padding:2.6cqmin 3.8cqmin 4cqmin}
+.stationGrid .partyLane .qTop{font-size:clamp(12px,4.5cqmin,32px);flex:none}
+.stationGrid .qTop .status{white-space:normal;text-align:right;line-height:1.2}
+.stationGrid .partyLane .questionText{font-size:clamp(19px,min(8.6cqmin,6cqh),66px);min-width:0}
+.stationGrid .partyLane .board.hasArt:not(.reading) .question{flex-direction:column-reverse;position:relative}
+.stationGrid .partyLane .board.hasArt .questionText{max-width:100%;font-size:clamp(15px,5.5cqmin,36px)}
+.stationGrid .partyLane .board.hasArt:not(.reading) .questionText{max-height:36%}
+.stationGrid .partyLane .board.hasArt:not(.reading) .problemArt{min-height:0}
+.stationGrid .partyLane .board.hasArt:not(.reading) .problemArt small{font-size:clamp(11px,3.8cqmin,20px)}
+/* Keep the tap area below the question. The horizontal space is for the text of ONE choice. */
+.stationGrid .partyLane .board:not(.reading) .answers{height:53%;padding:0;gap:clamp(4px,1.18cqh,15px);grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}
+.stationGrid .partyLane .board:not(.reading) .count3{height:48%}
+.stationGrid .partyLane .board:not(.reading) .count2{height:38%}
+.stationGrid .partyLane .ans{font-size:clamp(14px,min(5.45cqmin,3.1cqh),40px);padding:.24em .8em .24em .45em;border-radius:clamp(9px,3.4cqmin,22px);gap:.5em}
+.stationGrid .partyLane .ans kbd{width:1.83em;font-size:.92em}
+.stationGrid .partyLane .ans span{font-size:1.27em;line-height:1.24}
+.stationGrid .partyLane .ans i{font-size:.8em}
+.stationGrid .partyLane .board.reading .answers{margin-top:auto}
+.stationGrid .partyLane .board.reading:not(.readingOpen) .questionText{font-size:clamp(15px,5.4cqmin,35px)}
+.stationGrid .partyLane .board.reading:not(.readingOpen) .ans span{font-size:clamp(14px,5.1cqmin,32px)}
+.stationGrid .partyLane .board.reading .mixInput{margin-top:auto}
+.stationGrid .partyLane .board:not(.reading) .mixInput:not(.digits):not(.sequenceInput) .mixKeys{grid-template-columns:minmax(0,1fr)}
+.stationGrid .partyLane .mixKey{min-width:0}
+.stationGrid .partyLane .mixChoice span{min-width:0}
+.stationGrid .partyLane .mixBar .mixKey{min-height:clamp(34px,6.8cqh,75px);padding:.25em .5em}
+.stationGrid .partyLane .mixBar output{font-size:clamp(13px,4.5cqmin,28px)}
+.stationGrid .partyLane .board:not(.reading) .sequenceInput .mixKey,.stationGrid .partyLane .digits .mixKey:not(.mixBar *){font-size:clamp(16px,6.6cqmin,40px)}
+.stationGrid .partyLane .sequenceInput.shortTiles .mixChoice{min-height:clamp(32px,6.5cqh,80px)}
+.stationGrid .partyLane .sequenceInput .mixBar .mixKey{font-size:clamp(12px,4.7cqmin,24px)}
+.stationGrid .partyLane .board.reading .mixChoice{touch-action:pan-y}
+.stationGrid .complete{text-align:center}
+/* Width and position match the answer lanes. Textual rank is independent of DOM order. */
+.stationResults{flex:1;align-self:stretch;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));overflow:auto;margin-block:1.5vh;scrollbar-width:thin}
+.stage.partyResults{min-height:0}
+.stationResults .rankRow{container-type:size;position:relative;overflow:hidden;min-height:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:radial-gradient(ellipse at 50% 0%,var(--low),transparent 65%),linear-gradient(#111e42,#0b1533);border:2px solid var(--trim);border-radius:clamp(12px,1.24vw,26px);text-shadow:0 1px 4px #07102e}
+.partyResults .stationResults .rankRow.champ{background:radial-gradient(ellipse at 50% 0%,#9e5632,transparent 65%),linear-gradient(#472e49,#1a1b3a);border:2px solid #ffd884;box-shadow:inset 0 0 25px #ffad5333}
+.stationResults .seatTag,.stationMedal,.stationStats,.stationMedal>span:last-child{display:flex;align-items:center;justify-content:center}
+.stationResults .seatTag{max-width:92%;gap:.6em;font-size:clamp(14px,6.2cqmin,45px)}
+.stationResults .seatTag em{border-radius:2em;background:var(--team);padding:.21em .58em;font:bold italic .8em Arial;color:#141935}
+.stationResults .seatTag b{color:#fff}
+.stationMedal{position:relative;width:100%;height:42%;padding-bottom:3.5cqh}
+.stationMedal .rankFace{height:min(100%,60cqw);border-width:clamp(2px,.8cqmin,7px)}
+.stationMedal>span:last-child{position:absolute;bottom:0;border-radius:2em;background:linear-gradient(var(--soft),#101c37);border:1px solid var(--team);padding:.26em .88em;font-size:clamp(13px,5.8cqmin,41px);gap:.4em}
+.champ .stationMedal>span:last-child{background:linear-gradient(#fff0b3,#ffc45a);border-color:#ffedbc;text-shadow:none;color:#642f19}
+.stationPoints{font-size:clamp(13px,5cqmin,30px)}
+.stationPoints strong{font-size:clamp(22px,13cqmin,91px);line-height:1}
+.stationStats{color:#d5e4ff;font-size:clamp(11px,4.5cqmin,30px);width:100%;justify-content:space-evenly;line-height:1.4}
+.stationStats span{display:grid;text-align:center}
+.stationStats span b{text-align:center;color:var(--team)}
+@container (max-width:250px){
+ .stationGrid .seatActions button{font-size:12px}
+ .stationGrid .seatActions .ico,.stationGrid .partyTry .i-play{display:none}
+ .stationGrid .seatLegend strong{font-size:clamp(18px,10.5cqw,25px)}
+ .stationGrid .partyTry{padding:.34em .48em;font-size:11px}
+ .stationGrid .seatName{font-size:13px}
+ .stationGrid .laneTop{padding-inline:2.5cqw;gap:2cqw}
+ .stationGrid .laneScore{font-size:11px}
+ .stationGrid .laneScore strong{font-size:1.55em}
+ .stationGrid .laneInfo small{font-size:10px}
+ .stationGrid .partyLane .qTop{font-size:12px}
+ .stationGrid .partyLane .mixBar .mixKey{padding-inline:.24em}
+ .stationGrid .partyLane .board.readingOpen .qTop .status{display:none}
+}
+@container (max-height:440px){
+ .stationGrid .partyLane .board{padding:4px 2.7cqmin 8px}
+ .stationGrid .partyLane .board:not(.reading) .answers{height:57%}
+ .stationGrid .partyLane .board:not(.reading) .count2{height:40%}
+ .stationGrid .partyLane .ans{padding-block:1px}
+ .stationGrid .laneTop{height:clamp(35px,14cqh,54px)}
+ .stationGrid .partyLane .sequenceInput.shortTiles .mixChoice{min-height:22px}
+ .stationGrid .partyLane .mixBar .mixKey{min-height:26px}
+ .stationGrid .seatActions{height:38px;padding-block:3px}
+}
+@container (max-height:260px){
+ .stationMedal{flex-direction:row;gap:3cqw;padding:0;height:33%}
+ .stationMedal>span:last-child{position:static}
+ .stationGrid .seatArrows{top:45%}
+ .stationGrid .seatName{top:4px;min-height:1.7em}
+}
+/* Three real controls share the row. An absolute close icon used to cover Next. */
+.stationGrid .catalogNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:1.5cqw;text-align:center;font-size:clamp(13px,5.3cqmin,34px)}
+.stationGrid .catalogNav button{width:min(15.5cqw,10.5cqh);min-width:30px;max-width:70px;aspect-ratio:1;height:auto}
+.stationGrid .catalogNav button:last-child{position:static}
+.stationGrid .catalogNav b{line-height:1.16;text-wrap:balance}
+
+.stationGrid .partyLane .board.reading .sequenceInput.shortTiles .mixChoice{min-height:clamp(38px,8.1cqh,80px);font-size:clamp(14px,5.6cqmin,29px);padding:.32em .12em}
+.stationGrid .partyLane .board.readingOpen .sequenceInput.shortTiles .mixChoice{font-size:clamp(15px,6.3cqmin,34px)}
+.stationGrid .partyLane .board .sequenceInput.shortTiles:not(.spellTiles) .mixKeys{grid-template-columns:repeat(min(3,var(--tile-cols)),minmax(0,1fr))}
+@container (max-width:215px){.stationGrid .partyLane .board .sequenceInput.shortTiles:not(.spellTiles) .mixKeys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stationGrid .partyLane .board .shortTiles .mixChoice.marked kbd{font-size:clamp(9px,3.8cqmin,15px);top:2px;left:2px;padding:.12em .25em}
+.stationGrid .partyLane .board .shortTiles .mixChoice.marked{padding-top:.7em}
+.stationGrid .partyLane .board .shortTiles:not(.spellTiles) .mixChoice.marked{padding-top:1em}
+.stationGrid .partyLane .board.readingOpen .orderCount{font-size:clamp(12px,4.2cqw,20px)}
+.stationGrid .partyLane .board.readingOpen .mixBar output{font-size:clamp(15px,5cqw,28px)}
+@media(max-height:430px){
+ .partyLobby .partyBar{margin-bottom:2px}
+ .partyLobby .stationTabs,.partyResults .stationTabs{padding:0 0 2px}
+ .stationTabs .btn{min-height:26px;padding-block:4px}
+ .partyResults .winnerLine{margin-block:1px}
+ .partyResults .stationResults{margin-block:3px}
+ .partyResults .mainActions{margin-block:3px 4px}
+ .partyResults .recap{gap:4px}
+ .partyResults .recap .btn{min-height:28px;padding-block:5px}
+ .partyLobby .partyGrid.stationPages .seatArt{background-position:var(--cx) var(--cy)}
+}
+@media(max-height:355px){
+ .partyLobby .partyBar .partyNotes:not(:has(.alert)){display:none}
+ .partyLobby .stationPages .seatArrows button{width:30px}
+ .partyLobby .stationPages .partyTry{min-height:24px;padding-block:2px}
+ .partyLobby .stationPages .seatLegend strong{font-size:19px}
+ .partyLobby .stationPages .seatName{font-size:11px}
+ .partyLobby .stationPages .catalogNav{height:28px}
+ .partyResults .topbar{min-height:30px;height:30px}
+ .partyResults .winnerLine h1{font-size:18px}
+ .partyResults .winnerLine svg{height:22px}
+ .partyResults .recap .btn{font-size:11px}
+}
+@container (max-height:320px){
+ .stationGrid .laneInfo{font-size:clamp(13px,5.6cqh,16px);gap:0}
+ .stationGrid .laneInfo small{font-size:10px;line-height:1.1}
+ .stationGrid .laneScore{font-size:11px}
+ .stationGrid .laneScore strong{font-size:1.4em}
+ .stationGrid .laneScore .gems{margin-top:2px}
+ .stationGrid .partyLane .board:not(.reading) .mixBar .mixKey{font-size:12px}
+}
+/* Additional controls appear only after a teacher has chosen 5 or more players. */
+.partyControls .together,.batchFooter .btn{font-weight:700;font-size:.94em;padding:.48em .95em;min-height:2.5em}
+.batchTitle{color:#ffe5ae;font-size:1.18em}
+.batchFooter,.batchPast,.batchSet>div,.batchSet span{display:flex;align-items:center;gap:1em}
+.batchFooter{flex:none;justify-content:center;min-height:52px;margin:1.1vh 2vw 1.3vh;color:#dae8ff;font-size:clamp(14px,2.1vmin,30px)}
+.batchPast{max-width:70vw;min-width:0;padding:.56em 1em;border:1px solid #8da2ca4d;border-radius:12px;background:#0c1537d6;gap:.85em;white-space:nowrap}
+.batchPast span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.batchPast b,.batchPast strong,.batchSet strong{color:#ffdf8c}
+.batchSets{display:grid;gap:10px}
+.batchSet{display:grid;gap:10px;border:1px solid #92b1eb4f;padding:.82em;border-radius:12px;background:#0b1739}
+.batchSet.active{border-color:#ffdb86;color:#ffdc8c}
+.batchSet>div{flex-wrap:wrap;gap:8px}
+.batchSet span{gap:.5em;overflow-wrap:anywhere;color:#f2f6ff;background:var(--soft);padding:.42em .72em;border-radius:9px}
+.batchSet em{font-family:Arial;color:var(--team)}
+.fastWindow .btn.launchBatches[hidden]{display:none}
+@media(max-width:980px){
+ .batchFooter{gap:8px;min-height:40px}
+ .batchPast{font-size:.9em;gap:.7em;padding:.5em .65em}
+ .batchPast b{display:none}
+ .seriesArena .partyTop>b span{font-size:12px}
+ .fastWindow .dialogFoot{flex-wrap:wrap}
+}
+@media(max-width:740px){
+ .batchFooter{font-size:12px;flex-wrap:wrap;gap:5px 9px}
+ .batchNext{display:none}
+ .batchPast{max-width:95vw;flex-basis:100%;justify-content:center}
+ .batchPast span{max-width:22%}
+ .batchFooter .btn{min-height:30px}
+ .partyControls .together{padding-inline:.6em}
+}
+@media(max-height:460px){
+ .batchFooter{font-size:12px;margin-block:3px;min-height:30px;flex-wrap:nowrap}
+ .batchFooter .btn{min-height:28px;padding:4px 9px;flex:none}
+ .batchPast{max-width:60vw;flex:0 1 auto}
+}
+.laneTop .stationCrest{position:absolute;pointer-events:none;top:-12%;left:60%;height:128%;width:auto;color:var(--team);opacity:.11;transform:rotate(-17deg)}
+.stationGrid .laneInfo,.stationGrid .laneScore{position:relative}
+.stationGrid .laneTop.chargedHero .stationCrest{opacity:.25}
+.batchOf{color:#d3dffb;margin-left:.68em;font-size:.66em;font-weight:500}
+.batchRanking .rankRow{min-height:clamp(28px,calc(47vh / var(--size)),68px);font-size:clamp(14px,min(2.6vmin,calc(23vh / var(--size))),33px)}
+.batchRanking .rankRow .rankFace{height:clamp(24px,calc(42vh / var(--size)),84px)}
+@media(max-width:720px){.batchOf{display:none}.batchRanking .rankRow{font-size:12px}}
+
+/* A picture belongs to its student's lane. Keep the teacher toolbar usable. */
+.stationViewer{position:absolute;inset:0;z-index:12;background:linear-gradient(145deg,var(--deep,#17284a),#091634);color:#f3f8ff;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:clamp(4px,1.8cqmin,16px);padding:clamp(5px,2.65cqmin,25px);font-size:clamp(14px,5.3cqmin,36px)}
+.stationViewer header,.stationZoom{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+.stationViewer header{padding:.1em .22em;font-size:.9em;color:#d4e5ff;letter-spacing:.02em}
+.stationViewer header b,.stationViewer output{font:bold 1.08em Arial;color:var(--team)}
+.stationGlass{position:relative;border-radius:.6em;overflow:hidden;touch-action:none;user-select:none;cursor:grab;background:#040b22;box-shadow:inset 0 0 0 1px #ffffff25;isolation:isolate}
+.stationGlass:active{cursor:grabbing}
+.stationGlass img{position:absolute;top:0;left:0;background:white;max-width:none;max-height:none;pointer-events:none;user-select:none}
+.stationViewer .btn{flex:1;border-radius:.68em;border:1px solid var(--trim);padding:.25em .1em;min-height:clamp(36px,min(15cqw,9cqh),90px);font-size:1em;line-height:1;touch-action:manipulation;white-space:nowrap}
+.stationViewer .stationZoom .btn{font-weight:700;background:var(--soft);color:#eff7ff}
+.stationViewer .stationZoom .btn:not(:nth-child(2)){font-size:1.24em}
+.stationViewer .stationReturn{color:#0c1630;background:var(--team);font-weight:850}
+@container (max-height:295px){.stationViewer{font-size:12px;padding:4px;gap:3px}.stationViewer .btn{min-height:28px}.stationViewer header{padding:0}}
+
+/* Matching uses two card stacks inside each standing student's column. */
+.arena-pairs .stationGrid .partyLane .board{padding:1.6cqmin 2.8cqmin 3cqmin;gap:1.5cqmin}
+.stationGrid .pairReadout{font-size:clamp(11px,4.25cqmin,29px);gap:1.1cqw;line-height:1.25}
+.stationGrid .pairReadout strong{font-size:1em}
+.stationGrid .pairReadout em{line-height:1.23}
+.stationGrid .pairSocket{min-width:0}
+@container (max-width:230px){.stationGrid .laneInfo .defaultSeat{display:none}}
+.stationGrid .pairStack{min-width:0;grid-template-columns:minmax(0,1fr);gap:clamp(4px,1.75cqmin,14px)}
+.stationGrid .stackTitle{font-size:clamp(12px,4.32cqmin,32px)}
+.stationGrid .pairArea{gap:2.4cqw}
+.stationGrid .pairTile{font-size:clamp(16px,6.5cqmin,48px);padding:.12em .24em;line-height:1.22}
+.stationGrid .answerStack .pairTile{font-size:clamp(16px,6.7cqmin,51px)}
+.stationGrid .pairTile.scrollText span{text-wrap:wrap;line-height:1.5;text-align:left}
+@container (max-width:284px){
+ .stationGrid .pairReadout{display:grid;grid-template-columns:1fr auto;row-gap:4px;font-size:clamp(11px,5.6cqmin,14px)}
+ .stationGrid .pairHint{grid-row:2;grid-column:1/-1;text-align:center}
+ .stationGrid .stackTitle .ico{display:none}
+}
+@container (max-height:350px){
+ .stationGrid .pairReadout{display:flex;font-size:11px;gap:4px}
+ .stationGrid .pairReadout>span{display:none}
+ .stationGrid .pairTile{font-size:clamp(14px,6.2cqmin,21px)}
+ .stationGrid .pairTile.scrollText span{line-height:1.25}
+ .stationGrid .pairTrack{height:2px}
+ .stationGrid .stackTitle{font-size:11px}
+}
+
+.stationResults .stationPoints{line-height:1.3;padding-block:.13em}
+.pairTile.pairWord{letter-spacing:0;padding-inline:.14em}
+.pairTile.pairWord:not(.wrapWord) span{white-space:nowrap}
+.pairTile.pairWord.wrapWord span{word-break:break-all;text-wrap:balance}
+.pairReadTabs,.pairReadout .btn.pairExpand,.pairHasText .pairReadout>span{display:none}
+.pairHasText .pairReadout .pairExpand,.pairReadTabs .btn{display:inline-flex;border-radius:9px;line-height:1.12;min-height:clamp(29px,6.1cqh,58px);font-weight:750;font-size:1em;padding:.24em .45em;color:#b4fff0;background:#153e53;border:1px solid #79d2ce}
+.pairHasText .pairReadout{flex:none}
+.pairReading .pairReadTabs{display:flex;gap:.5em;font-size:clamp(14px,5cqmin,28px)}
+.pairReading .pairReadTabs .btn{flex:1;opacity:.75;color:#d8efff;border-color:#467da7;background:#0d2846}
+.pairReading .pairReadTabs .btn[aria-pressed=true]{opacity:1;background:#a3e6ff;color:#122947}
+.pairReading .pairReadTabs .btn:last-child[aria-pressed=true]{background:#ffda97;color:#462d1c}
+.pairReading .pairArea{display:flex;min-width:0;overflow:hidden}
+.pairReading .pairStack{display:flex;flex-direction:column;flex:1;width:100%;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px 5px 12px;scrollbar-color:var(--edge) transparent}
+.pairReading .pairSocket{flex:none}
+.pairReading .stackTitle,.pairReading.pairReadAnswers .promptStack,.pairReading:not(.pairReadAnswers) .answerStack{display:none}
+.arena-pairs .partyLane .pairReading .pairTile{font-size:clamp(17px,6.2cqmin,39px);height:auto;min-height:3.2em;padding:.52em .62em;line-height:1.55;text-align:left;touch-action:pan-y;overflow:visible;animation:none}
+.arena-pairs .partyLane .pairReading .pairTile span{white-space:normal;text-wrap:wrap;overflow-wrap:anywhere;line-height:inherit}
+.arena-pairs .partyLane .pairReading .pairSocket.cleared{display:none}
+@container (max-width:284px){.stationGrid .pairHasText .pairReadout{display:grid;grid-template-columns:1fr auto}.stationGrid .pairReadout .pairExpand{justify-self:start}}
+@container (max-height:315px){.stationGrid .pairHasText .pairReadout{display:flex}.stationGrid .pairHasText .pairHint{flex:1}.stationGrid .pairHasText .pairReadout>b{display:none}.pairHasText .pairReadout .pairExpand,.pairReading .pairReadTabs .btn{min-height:24px;font-size:12px}}
+
+/* A separate local height adjustment for high-mounted touch panels. Keep the
+   questions, scores and the existing portrait on screen while moving targets down. */
+.reachControl{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.55em;margin-top:1em}
+.reachControl span{margin-right:.45em;font-weight:700}
+.reachControl .btn{min-width:5.5em}
+.reachControl .btn[aria-pressed=true]{background:#ffe09b;border-color:#ffdc85;color:#321d0e}
+@container (min-height:365px){
+ .stationGrid.lowReach .seatArrows{top:67%}
+ .stationGrid.lowReach .catalogNav{order:1}
+}
+@container (min-height:485px){
+ .stationGrid.lowReach .laneTop{height:min(33cqh,calc(100cqh - 352px));min-height:122px;align-items:flex-end;isolation:isolate;padding:1.55cqh 4cqw;background:var(--low)}
+ .arena-pairs .stationGrid.lowReach .laneTop{height:min(38cqh,calc(100cqh - 335px))}
+ .stationGrid.lowReach .laneTop .rig{container:portrait / size;position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;z-index:-3}
+ .stationGrid.lowReach .laneTop:before{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(180deg,transparent 26%,#050e241a 41%,#050d23f2 100%)}
+ .stationGrid.lowReach .stationCrest{top:5%;left:3.3%;height:min(27%,15cqw);opacity:.98;color:var(--team);transform:none;filter:drop-shadow(0 1px 2px #040b25);border:1px solid var(--trim);border-radius:50%;background:#08122dbc;padding:1.25cqw}
+ .stationGrid.lowReach .laneInfo,.stationGrid.lowReach .laneScore{text-shadow:0 2px 4px #02091c,0 0 3px #02091c}
+ .stationGrid.lowReach .laneInfo small{color:#e8efff}
+ .stationGrid.lowReach .partyLane .board:not(.reading) .answers{height:max(47%,198px)}
+ .stationGrid.lowReach .partyLane .board:not(.reading) .count3{height:max(41%,149px)}
+ .stationGrid.lowReach .partyLane .board:not(.reading) .count2{height:max(33%,100px)}
+ .stationGrid.lowReach .partyLane .board:not(.reading) .mixInput{height:max(54%,206px)}
+ .stationGrid.lowReach .partyLane .board:not(.reading) .digits{height:max(55%,221px)}
+}
+@container portrait (min-height:1px){
+ /* Keep the face at 39% of the header, allowing the top of the illustration
+    to touch the top edge. The source portraits are all 602 by 1012. */
+ .stationGrid.lowReach .laneTop .rig .novaFace{background:var(--pic) var(--cx) min(0px,calc(39cqh - var(--eye)))/cover no-repeat}
+ .stationGrid.lowReach .laneTop .rig img{object-fit:contain}
+ .stationGrid.lowReach .laneTop .rig img.photo{object-fit:cover;object-position:50% 30%}
+}
+
+/* Leave enough room for a signed decimal and all twelve keys at once. */
+.stationGrid .partyLane .digits .mixBar output{font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.stationGrid .partyLane .digits .mixBar .mixKey{min-width:2.6em}
+@container (min-height:440px){
+ .stationGrid .partyLane .digits .mixBar .mixKey{min-height:max(40px,6.8cqh)}
+}
+@container (max-width:385px) and (min-height:321px){
+ .stationGrid .partyLane .digits .mixBar{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .stationGrid .partyLane .digits .mixBar output{grid-column:1/-1;min-height:2.1em}
+ .stationGrid .partyLane .digits .mixBar .mixKey{min-width:0}
+}
+@container (max-height:320px){
+ .stationGrid .partyLane .board:not(.reading) .mixInput.digits{height:max(67%,123px);gap:3px}
+ .stationGrid .partyLane .digits .mixKeys,.stationGrid .partyLane .digits .mixBar{gap:3px}
+ .stationGrid .partyLane .digits .mixBar{grid-template-columns:minmax(0,1fr) repeat(3,auto)}
+ .stationGrid .partyLane .digits .mixBar output{grid-column:1;padding:0 2px;min-height:24px;font-size:13px}
+ .stationGrid .partyLane .digits .mixKey{padding:0 2px;line-height:1.1}
+}
+@container (max-height:320px) and (min-width:300px){
+ .stationGrid .partyLane .digits .mixKeys{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+.stationGrid .inkRow button{min-height:clamp(32px,7.5cqh,74px);min-width:2.6em}
+
+/* Whole-class rotation is a roster operation. Keep the teacher's preview and
+   one-off rests separate from regular attendance and the selected PK size. */
+.classPanel .seatTargetRow{flex-wrap:wrap;gap:.55em}
+.classPanel .seatTargetRow #seatTarget{margin-right:auto}
+.classPanel .seatTargetRow .rotateEntry{color:#fff2c4;background:#503922;border-color:#ffcf7e}
+.rotationPlan{display:grid;gap:.76em;font-size:clamp(14px,2vmin,23px);min-width:0}
+.rotationPlan>header,.rotatePreview,.rotateSet,.rotateSet>div,.rotateOptions>div,.rotateOptions label,.rotateOptions>div>div{display:flex;align-items:center;gap:.5em}
+.rotationPlan>header,.rotatePreview,.rotateSet>div{flex-wrap:wrap}
+.rotationPlan>header{padding:.76em 1em;background:linear-gradient(110deg,#224578,#142952);border-radius:.68em;gap:.9em}
+.rotationPlan>header b{color:#ffdf99;font-size:1.15em;overflow-wrap:anywhere}
+.rotationPlan>header span:last-child{margin-left:auto}
+.rotateOptions{display:flex;align-items:center;justify-content:space-between;gap:.5em;flex-wrap:wrap}
+.rotateOptions label{font-weight:700}
+.rotateOptions input{height:2.55em;font-size:1em;text-align:center;width:5.1em;max-width:40vw;padding:0 .35em}
+.rotateOptions .btn{font-size:.94em;padding:.45em .8em}
+.rotateOptions .btn[aria-pressed=true]{color:#142340;background:#ffe2a4;border-color:#ffdc82}
+.rotateStatus{display:flex;flex-direction:column;gap:.24em;color:#8debd6;border-left:3px solid #62d7da;padding:.45em .95em;background:#0e253e;border-radius:0 .65em .65em 0;line-height:1.32}
+.rotateStatus strong{font-size:1.13em}.rotateStatus span{font-size:.91em}.rotateStatus .caution{color:#ffdc97}
+.rotatePreview span,.rotateSet>b{font-size:.94em;color:#c8d9f7}
+.rotatePreview .btn{margin-left:auto}
+.rotationGrid{overflow-y:auto;overscroll-behavior:contain;max-height:clamp(9.5em,32vh,28em);scrollbar-width:thin;border:1px solid #688aba66;border-radius:.76em;background:#0b1834}
+.rotateSet{gap:.35em;padding:.42em .78em}
+.rotateSet+.rotateSet{border-top:1px solid #85a1d236}
+.rotateSet>b{min-width:4.65em;flex:none}
+.rotateSet>div{flex:1;min-width:0;gap:.38em}
+.rotateSet .btn{font-weight:600;color:#e7f4ff;border:1px solid #6999c588;border-radius:.55em;background:#182f50;min-width:3.85em;max-width:100%;font-size:.95em;overflow-wrap:anywhere;white-space:normal;min-height:2.36em}
+.rotateBench{background:#291b30;position:sticky;bottom:0;max-height:6.9em;overflow:auto}
+.rotateBench .btn{color:#ffcebc;background:#4c3038;border-color:#ca8b72}
+.rotationPlan .note{margin:0;line-height:1.5}
+.classNext{max-width:min(33vw,38em);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.batchFooter:has(.classNext) .batchPast{max-width:40vw}
+.batchRanking .rankHead{flex:none;position:sticky;top:0;z-index:2;background:#102441}
+@media(max-width:760px){
+ .rotateOptions{justify-content:flex-start;gap:.62em 1.4em}
+ .rotateSet{padding:.42em .5em}.rotateSet .btn{padding:.35em .5em}
+ .rotationPlan>header{gap:.48em .72em}.rotateOptions .btn{padding:.45em .8em}
+}
+@media(max-width:530px){
+ .classPanel .seatTargetRow #seatTarget{flex-basis:100%}
+ .classPanel .seatTargetRow .btn{padding:.44em .6em}
+ .rotateSet>b{min-width:4em}.rotateSet .btn{min-width:3.25em}
+ .rotationPlan>header span:last-child{margin-left:0}
+ .rotatePreview span{font-size:.85em}
+}
+
+.rotationLookup{display:flex;align-items:center;justify-content:center;gap:.6em;flex-wrap:wrap;font-size:clamp(14px,1.95vmin,25px);margin-top:.5em}
+.rotationLookup input,.rotationLookup select{color:#fff;background:#121f41;border:1px solid #6983ba;border-radius:.7em;font:inherit;min-height:2.36em;padding:0 .7em}
+.rotationLookup input{width:min(35vw,13em)}.rotationLookup select{width:min(34vw,9em)}
+.rotationLookup input::placeholder{color:#ccd7ef}
+.rotationLookup small{font-size:.94em;color:#d6e6ff}
+.rotationResults .batchRanking{margin-block:1.2vh}
+.rotationResults .batchRanking .rankRow{flex:none;min-height:clamp(39px,5.7vmin,76px);font-size:clamp(14px,2.1vmin,30px)}
+.rotationResults .rankRow b{display:flex;align-items:center;min-width:0}
+.rotationResults .rankRow .batchOf{white-space:nowrap}
+.rankRow .btn.rotationName{color:inherit;font-size:1em;line-height:1.22;font-weight:750;border:0;border-radius:.45em;min-height:2em;background:none;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:.35em .15em;gap:.13em;text-align:left;box-shadow:none}
+.rankRow .btn.rotationName .ico{font-size:.82em;opacity:.72;flex:none}
+.rankRow .btn.rotationName:hover,.rankRow .btn.rotationName:focus-visible{background:#93dcff24}
+@media(max-width:620px){.rotationLookup{font-size:13px;gap:4px}.rotationLookup small{max-width:27vw;font-size:11px}.rotationResults .batchRanking .rankRow{font-size:12px}.rankRow .btn.rotationName .ico{display:none}}
+@media(max-height:470px){.rotationLookup{margin-top:0;font-size:12px}.rotationResults .batchRanking .rankRow{min-height:32px;font-size:12px}.rotationResults .topbar{min-height:32px;height:32px}.rotationResults .winnerLine{margin-block:2px}.rotationResults .recap{gap:4px}.rotationResults .recap .btn{font-size:12px;padding-block:.38em}}
+
+/* The student and the answer column keep the same centre from the first beat. */
+.launch.stationLaunch{gap:1.3vh}
+.stationLaunch .readyLabel{font-size:clamp(23px,5.9vh,108px);color:#ffe5a8}
+.stationLaunch .readyHint{font-size:clamp(13px,min(2.7vh,3.4vw),47px)}
+.stationLaunch .launchLine{width:100%;gap:1.6vh}
+.stationLaunch .launchClock{width:min(32vw,23vh)}
+.stationLaunch #count{font-size:min(13vw,11vh)}
+.stationLaunch[data-beat="0"] #count{font-size:min(14vw,9.6vh)}
+.stationLaunch .introSet{box-sizing:border-box;width:97.5vw;padding-inline:3px;gap:var(--lane-gap,8px);height:min(41vh,calc(145vw / var(--cols)));grid-template-rows:minmax(0,1fr)}
+.stationLaunch .introFighter{height:100%;border:2px solid var(--trim);border-radius:clamp(10px,2.2vh,40px);background:var(--soft);isolation:isolate;overflow:hidden;container:arrival / size;box-shadow:0 1.5vh 3vh #04071b63,inset 0 0 0 1px #ffffff47}
+.stationLaunch .introPortrait,.stationLaunch .introFighter:before{position:absolute;inset:0;width:100%;height:100%;border-radius:0;border:0;outline:none;box-shadow:none;z-index:-2;background:radial-gradient(ellipse at 50% 28%,var(--main),var(--soft))}
+.stationLaunch .introPortrait .novaFace{background:var(--pic) var(--cx) min(0px,calc(38cqh - var(--eye)))/cover no-repeat}
+.stationLaunch .introFighter:before{content:"";z-index:-1;background:linear-gradient(to bottom,#080d2521,transparent 27% 42%,#060c24d9 81%,#060d21 100%),linear-gradient(120deg,var(--soft),transparent 24% 78%,var(--soft))}
+.stationLaunch .introFighter:after{content:"";position:absolute;bottom:0;left:30%;width:40%;height:3px;background:var(--team);box-shadow:0 0 14px var(--trim);border-radius:3px}
+.stationLaunch .introFighter>em{position:absolute;left:0;top:0;padding:.31em .8em .35em .5em;background:var(--team);color:#071631;font:italic 900 clamp(15px,min(11cqw,11cqh),76px)/1 Arial;clip-path:polygon(0 0,100% 0,78% 100%,0 100%)}
+.stationLaunch .stationCrest{position:absolute;top:4%;right:4%;width:clamp(22px,15cqmin,92px);height:auto;padding:1.3cqmin;color:var(--team);background:#071531c9;border:1px solid var(--trim);border-radius:50%}
+.stationLaunch .introStudent{position:absolute;bottom:6%;inset-inline:3%;display:grid;grid-template-columns:minmax(0,1fr);gap:1.7cqh;justify-items:center;color:#fffbeb;text-shadow:0 2px 7px #000}
+.stationLaunch .introStudent b{font-size:clamp(14px,min(10.6cqw,12.2cqh),76px);font-weight:900;line-height:1.22}
+.stationLaunch .introStudent.longName b{font-size:clamp(12px,min(7.3cqw,10.7cqh),65px);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stationLaunch .introStudent small{max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--team);font-size:clamp(12px,min(6cqw,7.2cqh),44px);font-weight:800;letter-spacing:.1em;line-height:1.21}
+.stationLaunch .readyGo{margin-top:1.1vh}
+@media(max-width:540px){.stationLaunch .stationCrest{display:none}.stationLaunch .introStudent small{font-size:11px}.stationLaunch .introStudent b{font-size:clamp(11px,3.3vw,16px)}.stationLaunch .introFighter>em{font-size:13px}.stationLaunch .introSet{height:min(41vh,calc(160vw / var(--cols)))}}
+@media(max-height:480px){.launch.stationLaunch{gap:.85vh}.stationLaunch .readyLabel{font-size:clamp(18px,6.6vh,30px)}.stationLaunch .readyHint{font-size:12px}.stationLaunch .launchClock{width:20vh}.stationLaunch .readyGo{margin-top:1vh;padding:.2em .9em;min-height:30px}}

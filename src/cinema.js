@@ -4,42 +4,70 @@ const cinema=(()=>{
  const pi=Math.PI,tau=pi*2,cl=x=>Math.max(0,Math.min(1,x));
  const norm=(p,a,b)=>cl((p-a)/(b-a)),smooth=(p,a,b)=>{const t=norm(p,a,b);return t*t*(3-2*t)};
  const mix=(a,b,v)=>a+(b-a)*v;
- let hardware=null,noGPU=false,cooldown=0,warmTimer=0,create;
+ let hardware=null,noGPU=false,cooldown=0,warmTimer=0,create,threadBlocked=false;
+ const options={alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true};
+ const offThread=()=>!threadBlocked&&typeof canThreadStorm==='function'&&canThreadStorm();
+ function release(old){
+  try{old.api?.dispose()}catch{}
+  try{old.gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+ }
  function detach(){
   if(!hardware)return;
-  hardware.el.remove();hardware.el.hidden=true;
+  hardware.el.remove();hardware.el.hidden=true;hardware.api?.sleep?.();
   clearTimeout(cooldown);
   cooldown=setTimeout(()=>{if(!hardware)return;
-   const old=hardware;hardware=null;
-   try{old.api.dispose();old.gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
+   const old=hardware;hardware=null;release(old);
   },20000);
+ }
+ function surface(){
+  const el=document.createElement('canvas');el.className='storm';el.hidden=true;return el;
+ }
+ function lost(view){
+  if(hardware!==view)return;
+  hardware=null;noGPU=true;clearTimeout(cooldown);
+  if(view.el.parentElement)view.el.parentElement.dataset.engine='canvas';
+  view.el.remove();release(view);
+ }
+ function local(view){
+  const el=view.el,gl=view.gl=el.getContext('webgl2',options);
+  if(!gl)return lost(view);
+  if(create==null)create=loadStorm();
+  view.api=create(el,gl);
+  el.addEventListener('webglcontextlost',()=>lost(view),{once:true});
+  view.api.prepare();
+  if(el.dataset)el.dataset.renderer='main';
  }
  function prepareHardware(){
   if(noGPU||lowFX()||!window.WebGL2RenderingContext)return;
   clearTimeout(cooldown);
-  try{
-   if(!hardware){
-    const el=document.createElement('canvas');el.className='storm';el.hidden=true;
-    const gl=el.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
-    if(!gl){noGPU=true;return}
-    if(create==null)create=loadStorm();
-    const api=create(el,gl);
-    hardware={el,gl,api};
-    el.addEventListener('webglcontextlost',()=>{
-     if(hardware?.el!==el)return;
-     noGPU=true;el.remove();hardware=null;
-    });
-    api.prepare();
-   }
-   return hardware;
-  }catch{noGPU=true;detach()}
+  if(hardware)return hardware;
+  const view=hardware={el:surface(),api:null,gl:null};
+  function retry(size,frame){
+   if(hardware!==view)return;
+   threadBlocked=true;
+   // Once transferred, a canvas cannot take a main-thread context. Replace
+   // only that transparent layer and keep the current match, clock and rig.
+   const old=view.el,el=surface();el.hidden=old.hidden;
+   if(old.parentElement)old.replaceWith(el);
+   view.el=el;view.api=null;
+   try{
+    local(view);
+    if(size&&view.api)view.api.resize(...size);
+    if(frame&&view.api&&!el.hidden)view.api.draw(...frame);
+   }catch{lost(view)}
+  }
+  if(offThread()){
+   try{view.api=threadStorm(view.el,options,retry)}catch{retry()}
+  }else try{local(view)}catch{lost(view)}
+  return hardware||undefined;
  }
  function warm(){
   if(hardware||noGPU||lowFX()||!window.WebGL2RenderingContext||!window.requestIdleCallback||S.rules.stageStyle==='legacy')return;
-  clearTimeout(warmTimer);
+  if(warmTimer)return;
   function step(){
+   warmTimer=0;
    if(hardware||noGPU||document.hidden||lowFX()||!['modes','home'].includes(screen)||S.rules.stageStyle==='legacy')return;
-   if(!create){
+   if(!create&&!offThread()){
     try{create=loadStorm()}catch{noGPU=true;return}
     requestIdleCallback(step);return;
    }
@@ -48,10 +76,10 @@ const cinema=(()=>{
   }
   // A JS idle slot can still coincide with the GPU rasterizing the new view.
   // Let the entrance animation finish before asking for a WebGL context.
-  warmTimer=setTimeout(()=>requestIdleCallback(step),1050);
+  warmTimer=setTimeout(()=>requestIdleCallback(step),screen==='home'?380:780);
  }
  function hardwareFor(s){
-  clearTimeout(warmTimer);
+  clearTimeout(warmTimer);warmTimer=0;
   const ready=prepareHardware();
   if(!ready)return;
   try{s.root.insertBefore(ready.el,s.canvas);return ready}

@@ -33,7 +33,7 @@ function goalMessage(value,limit){
   return `题库共 ${total} 题 · 双人各 ${actual} 题 · 抢答共 ${Math.min(total,value)} 题 · ${n} 人 PK ${each?'各 '+each+' 题':'题量不足'}`;
  }
  if(mode==='pairs'){
-  if(limit<2)return pairWarning;
+  if(limit<2)return pairIssue(deck());
   return `有 ${limit} 个不同答案，${actual<value?'实际':''}每人消除 ${actual} 对。${actual*seatCount(options)>limit?'不同选手可能遇到相同的题。':''}`;
  }
  if(!limit)return `${partyCount(options)} 人至少需要 ${partyCount(options)} 道题，请换题库或减少人数。`;

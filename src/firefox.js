@@ -29,7 +29,10 @@ const drawFireFox=(()=>{
   const time=lite?0:t,beat=sin(2.47*time),charge=ult?power:power*.5;
   // The neck rotates first. Keep a shared pivot all the way to the tail.
   const dx=sin(time*1.98)*11-charge*52-kick*33,dy=beat*13-charge*31+kick*28;
-  let noseX=253+dx+376*leap,noseY=329+dy+36*leap-42*sin(pi*leap);
+  // Only the hunt and the ultimate send the fox past the fighter. A boxing
+  // wind-up leaves the face clear; during the stomp the fox sinks with him.
+  const hunt=m?.skill===2,follow=ult?376:hunt?481:m?.skill===1?98:44;
+  let noseX=253+dx+follow*leap,noseY=329+dy+(hunt?109:m?.skill===3?93:36)*leap-(hunt?135:42)*sin(pi*leap);
   const rootX=253+dx*.6-36*leap,rootY=329+dy*.7-20*leap;
   const flight=m?.foxX!=null?s(.14,hit-.07)-s(hit+.086,.964):0;
   const energy=1+.09*leap+(ult?.1*power+flight*(m.linked?.82:1.34):0);
@@ -56,7 +59,7 @@ const drawFireFox=(()=>{
   c.restore();
   c.save();c.globalCompositeOperation='lighter';
   if(!lite||leap>.001){
-   const lift=96*leap;
+   const reach=leap*Math.min(1,follow/330),lift=96*reach;
    if(flight>0){
     const endX=noseX+54*energy,endY=noseY-135*energy;
     for(let j=-3;j<=3;j++){
@@ -73,12 +76,12 @@ const drawFireFox=(()=>{
     const q=j/6,wave=(8+25*leap)*sin(time*9+j*3);
     c.globalAlpha=alpha*(j===0?.22:.75);c.lineCap='round';c.lineWidth=j===0?30:1.4+j*.86;
     c.strokeStyle=j===0?'#ff4b04':j%2?'#ff8a23':'#ffdf84';c.beginPath();
-    c.moveTo(rootX-27,rootY+23);c.bezierCurveTo(rootX+54,rootY-12-88*leap+wave-lift*q,noseX-21-121*leap,noseY-70-lift+wave-110*flight,noseX+32,noseY-55-11*q-141*flight);c.stroke();
+    c.moveTo(rootX-27,rootY+23);c.bezierCurveTo(rootX+54,rootY-12-88*reach+wave-lift*q,noseX-21-121*reach,noseY-70-lift+wave-110*flight,noseX+32,noseY-55-11*q-141*flight);c.stroke();
    }
   }
   c.globalAlpha=alpha*.42;c.drawImage(halo,noseX-89,noseY-176-142*flight,225,216);c.drawImage(halo,rootX-98,rootY-78,157,161);
   c.globalAlpha=alpha*(.26+.28*charge);c.drawImage(halo,noseX-148,noseY-245,342,332);c.restore();
-  if(!lite&&!ult&&leap>.16){
+  if(!lite&&hunt&&leap>.16){
    for(let k=1;k<=2;k++){
     c.save();c.globalAlpha=alpha*(.32/k)*leap;
     c.translate(noseX-k*46,noseY+k*8);c.rotate(.24*leap);c.scale(energy,energy);

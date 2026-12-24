@@ -94,3 +94,12 @@
  body:not(.lite) .teamSlice span{transition:scale .36s ease}
  body:not(.lite) .multi:hover .teamSlice span{scale:1.06}
 }
+
+.reviewFleet{margin-block:.6em;line-height:1.6;overflow-wrap:anywhere}
+.reviewFleet summary{color:#bedbff;cursor:pointer;font-weight:650}
+.reviewFleet[open] summary{color:#ffdf95}
+.reviewFleet .shortRanks{max-height:32vh;overflow:auto;scrollbar-width:thin}
+
+.rotationReview{display:flex;align-items:center;gap:.7em;flex-wrap:wrap;margin-top:.75em}
+.rotationReview span{color:#f1d69c;font-size:.9em}
+.rotationReview select{width:auto;max-width:min(60vw,27em);padding:.48em .6em;margin-left:.35em}

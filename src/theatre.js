@@ -7,7 +7,25 @@ const theatre=(()=>{
  const lerp=(a,b,v)=>a+(b-a)*v,beat=(t,start,span)=>cap((t-start)/span);
  const smooth=(t,start,span)=>ease(beat(t,start,span));
  const mask='rgba(13,15,40,0)';
- let stage=null;
+ let stage=null,introJob=null;
+ // The full-screen countdown is opaque. Paint it first and prepare the real
+ // arena underneath it. A teacher may skip it before the first frame.
+ function planIntro(heroes,boss=null){
+  clear();
+  const job=introJob={heroes,boss,frame:0};
+  job.frame=requestAnimationFrame(()=>{
+   if(job!==introJob)return;
+   job.frame=requestAnimationFrame(()=>{if(job===introJob)prepareIntro()});
+  });
+ }
+ function prepareIntro(){
+  const job=introJob;
+  if(job){
+   cancelAnimationFrame(job.frame);introJob=null;
+   mount(job.heroes,false,job.boss);
+  }
+  if(stage&&!stage.demo)wake(stage);
+ }
  function resetFocus(s){
   if(!s.focusUntil)return;
   s.focusUntil=0;
@@ -251,6 +269,7 @@ const theatre=(()=>{
   }
  }
  function clear(){
+  if(introJob){cancelAnimationFrame(introJob.frame);introJob=null}
   ringStage.cancelDraft();
   const s=stage;if(!s)return;
   stage=null;cancelAnimationFrame(s.frame);clearTimeout(s.sleep);resetFocus(s);
@@ -577,7 +596,9 @@ const theatre=(()=>{
    if(!s.ring)ctx.clearRect(0,0,s.w,s.h);
    if(s.ring)ringStage.paint(s,s.pausedAt||t,lite);else if(s.film)cinema.paint(s,s.pausedAt||t,lite);else paint(s,s.pausedAt||t,lite);
   }finally{ctx.restore();ctx=prev}
-  if(lite||s.pausedAt)return;
+  // An idle pose completely hidden by the launch screen needs no animation
+  // loop. A material load still paints one ready frame. stepIn wakes it again.
+  if(lite||s.pausedAt||(!s.demo&&game?.state==='count'))return;
   if(s.units.some(a=>a.move||a.hit))wake(s);
   else s.sleep=setTimeout(()=>wake(s),s.film?58:s.ring&&s.units.some(a=>a.handDrawn)?(s.demo?24:32):s.ring&&s.wasIdle?54:42);
  }
@@ -595,7 +616,7 @@ const theatre=(()=>{
   wake(stage);
  }
  const currentMove=i=>stage?.units[i]?.move?.style;
- return {mount,replace,prepareAssist,clear,markup,ready,resumeDemo:()=>{if(stage?.demo)wake(stage)},freeze,strikeAt,flinch,rewind,restoreAttacks,currentMove};
+ return {mount,planIntro,prepareIntro,replace,prepareAssist,clear,markup,ready,resumeDemo:()=>{if(stage?.demo)wake(stage)},freeze,strikeAt,flinch,rewind,restoreAttacks,currentMove};
 })();
 
 // Practice has its own roster. Switching characters here leaves classroom teams alone.
@@ -612,12 +633,17 @@ function demoConsole(i){
   <div class="demoMoves">${moves}</div>
  </div>`;
 }
-let dojoFrom='';
-act.leavePractice=()=>dojoFrom==='cover'?cover():dojoFrom==='modes'?hall():dojoFrom==='draw'?drawRoom():home();
-act.dojo=from=>{
- dojoFrom=from;
+let dojoFrom='',dojoAlbum=null;
+act.leavePractice=()=>{
+ const entry=dojoAlbum;dojoAlbum=null;
+ if(entry){cover();album(entry.id,entry.story);return}
+ dojoFrom==='cover'?cover():dojoFrom==='modes'?hall():dojoFrom==='draw'?drawRoom():home();
+};
+act.dojo=from=>openDojo(from);
+function openDojo(from,entry=null){
+ dojoFrom=from;dojoAlbum=entry;
  stopRolling();
- dojoPair.splice(0,2,...coverPair().map(h=>starters.indexOf(h)));
+ dojoPair.splice(0,2,...(entry?.pair||coverPair().map(h=>starters.indexOf(h))));
  setView('dojo',`<main class="stage dojo">
   <header class="topbar"><div class="dojoRoute">${btn('leavePractice',icon('back')+'<span>返回</span>','toolbar-btn helpbtn','','aria-label="返回原页面"')}<button class="duelPlay" data-do="duelClass">${icon('bolt')}答题对战</button></div>${ornament('英雄演武场')}<div class="dojoCommands">${rally.button()}${toolsBar(false)}</div></header>
   <div class="dojoStage">${theatre.markup()}</div>
@@ -631,8 +657,7 @@ act.dojo=from=>{
    if(x<.46||x>.54)act.trial(x<.5?'0':'1');
   });
  }
-
-};
+}
 act.duelClass=()=>{
  if(screen!=='dojo')return;
  if(!deck().id)return act.library();

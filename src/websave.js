@@ -17,6 +17,7 @@ function chooseHTMLFile(){
  return window.showSaveFilePicker({suggestedName:'星穹对决-随身课堂.html',types:[{description:'离线课堂网页',accept:{'text/html':['.html']}}]});
 }
 // Called only after committing an import, never from save() or a file preview.
+function writingOriginals(){return typeof pictureStore!=='undefined'&&pictureStore.pending}
 function offerHTMLSave(summary,back,localOK){
  if(!standaloneHTML()||webSave.handle||webSave.writing)return false;
  const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
@@ -29,7 +30,7 @@ function offerHTMLSave(summary,back,localOK){
  const linkHint='要更新原文件，请在下一步选中它并确认覆盖。<br>换电脑时，复制<strong>保存后的文件</strong>，双击打开即可使用。';
  const buttonLabel=linked=>icon('download')+(linked?'选择文件并保存':'下载新 HTML');
  const body='<div class="saveSummary">'+icon('check')+'<b>'+esc(summary)+'</b></div>'+
-  '<p>'+(localOK?'这次导入的资料只保存在本机浏览器里，原 HTML 文件还没更新。':'浏览器空间不足，资料仅在当前页面。请在关闭前保存到 HTML 文件。')+'</p>'+
+  '<p data-image-write>'+(typeof pictureSaveHint==='function'?pictureSaveHint(localOK):localOK?'这次导入的资料只保存在本机浏览器里，原 HTML 文件还没更新。':'浏览器空间不足，资料仅在当前页面。请在关闭前保存到 HTML 文件。')+'</p>'+
   '<p class="saveHint" aria-live="polite">'+copyHint+'</p>'+
   '<div class="saveScope">'+icon('book')+'<span>保存内容</span><strong>'+scope+'</strong></div>'+
   (includeNames?'<p class="savePrivacy">文件含有学生姓名，请勿公开分享。</p>':'')+auto+
@@ -41,7 +42,10 @@ function offerHTMLSave(summary,back,localOK){
  }
  function skip(){
   if(saving)return;
-  finish();say(localOK?'已留在本机，稍后可从「导出课件」保存':'资料仅在当前页面，请在关闭前导出课件',4200);
+  finish();
+  if(writingOriginals())return say(pictureSaveHint(false),3900);
+  const ok=localOK&&!(typeof pictureStore!=='undefined'&&pictureStore.failed);
+  say(ok?'已留在本机，稍后可从「导出课件」保存':'资料仅在当前页面，请在关闭前导出课件',4200);
  }
  panel(icon('download')+'要把资料存进 HTML 吗？',body,
   btn('close','暂不保存','subtle')+btn('saveImportHTML',buttonLabel(false),'primary'),
@@ -84,21 +88,23 @@ function offerHTMLSave(summary,back,localOK){
 }
 function htmlStatus(){
  if(sourceData)return sourceData.status();
+ if(writingOriginals()&&!webSave.handle)return pictureSaveHint(false);
  if(webSave.failed)return '写入失败。请检查存储空间并重新导出，原网页未更新。';
  if(webSave.writing)return '正在保存题库和班级名单，请等到保存完成再关窗口。';
  if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。'+(webSave.localFull?'浏览器空间不足，下次请打开这份文件。':'换电脑时请复制这份文件。')+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
+ if(webSave.localFull)return typeof pictureSaveHint==='function'?pictureSaveHint(false):'浏览器空间不足，请导出课件。';
  return '修改已保存在本机';
 }
 function htmlStorageBanner(inClass=false,where='library'){
  if(sourceData)return '<div data-source-slot="'+esc(where)+'" data-class-list="'+(inClass?'yes':'no')+'" style="display:contents">'+sourceData.banner(inClass,where)+'</div>';
- if(!webSave.handle&&!webSave.failed)return '';
+ if(!webSave.handle&&!webSave.failed&&!writingOriginals()&&!webSave.localFull)return '';
  const inner='<span data-web-status role="status">'+esc(htmlStatus())+'</span>'+
   (webSave.handle?btn('unlinkHTML','停止自动保存','sm','','data-stop-web'):'');
  return '<div class="'+(inClass?'classStorage':'bankStorage')+(webSave.failed?' warning':'')+'">'+inner+'</div>';
 }
 function showWebStatus(){
  for(const el of $$('[data-web-status]')){
-  if(!webSave.handle&&!webSave.failed){el.parentElement.remove();continue}
+  if(!webSave.handle&&!webSave.failed&&!writingOriginals()&&!webSave.localFull){el.parentElement.remove();continue}
   el.textContent=htmlStatus();el.parentElement.classList.toggle('warning',webSave.failed);
  }
  for(const el of $$('[data-stop-web]')){el.hidden=!webSave.handle;el.disabled=webSave.writing}
@@ -144,5 +150,5 @@ async function linkHTML(back){
  }catch(err){if(err.name!=='AbortError')say('无法选择写入位置，请取消自动保存并直接导出 HTML。',4800)}
 }
 window.addEventListener('beforeunload',event=>{
- if(webSave.writing||sourceData?.busy()){event.preventDefault();event.returnValue=''}
+ if(webSave.writing||sourceData?.busy()||writingOriginals()||typeof batches!=='undefined'&&batches.unfinished()){event.preventDefault();event.returnValue=''}
 });

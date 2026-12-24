@@ -116,9 +116,9 @@ function drawStance(a,t){
  let hand,aux;
  const R=a.recoil,{wind:w,drive:f,reach:q,power,j}=m,A=a.flourish,B=sin(2.58*t+a.side*.68),S=sin(t*1.87-a.side),V=sin(t*2.17-1.36+a.side),g=sin(t*3.02+.43),attack=!!a.move;
  if(lunar){
-  const sweep=j===1,dash=j===2,thrust=j===0;
-  const step=thrust?f:dash?f*.92:0,waist=5*B-w*22+f*(dash?53:sweep?11:36)-R*17+q*8;
-  const low=4*S+20*w+step*36+10*R+q*11,lean=.021*S-.074*w+f*(sweep?.019:dash?.205:.148)-.124*R+.069*q+.045*A;
+  const sweep=j===1,dash=j===2,thrust=j===0,slip=j===3,raise=j===4;
+  const step=thrust?f:dash?f*.92:slip?-.63*f:0,waist=5*B-w*22+f*(dash?53:sweep?11:slip?-31:raise?6:36)-R*17+q*8;
+  const low=4*S+20*w+step*36+10*R+q*11,lean=.021*S-.074*w+f*(sweep?.019:dash?.205:slip?-.17:raise?-.097:.148)-.124*R+.069*q+.045*A;
   piece('moonStride',444,500,-.185*step+.012*S,waist*.55,-4*step);
   piece('moonFoot',338,721,.133*step+.01*w,waist*.11,-1.5*step);
   piece('moonTrain',386,433,.055*V+.114*step-.033*R+.023*A,waist*.74,low*.58);
@@ -126,9 +126,9 @@ function drawStance(a,t){
   piece('moonFront',388,422,.019*g+.09*step+.03*w,waist*.83,low*.55);
   c.save();c.translate(waist,low);pivot(415,390,lean);
   piece('moonHair',375,144,.079*V+.033*S+.158*step-.053*w+.06*A-.112*R);
-  piece('moonBack',324,253,.025*g+.077*f-.077*w-.052*R);
-  const up=.028*B-.075*A+.196*w-(sweep?.923:dash?.68:.47)*f+.348*q+.116*R;
-  const elbow=.04*S+.111*A-.16*w+(sweep?1.09:dash?1.946:1.74)*f+.81*q-.051*R;
+  piece('moonBack',324,253,.025*g+(sweep?.284:slip?-.148:.077)*f-.077*w-.052*R);
+  const up=.028*B-.075*A+.196*w-(sweep?.923:dash?.68:slip?-.12:raise?1.08:.47)*f+(raise?-.07:.348)*q+.116*R;
+  const elbow=.04*S+.111*A-.16*w+(sweep?1.09:dash?1.946:slip?.19:raise?1.27:1.74)*f+(raise?-.11:.81)*q-.051*R;
   bone(465,260,up,()=>{
    piece('moonUpper');
    bone(521,318,elbow,()=>{
@@ -139,7 +139,7 @@ function drawStance(a,t){
    })
   });
   piece('moonTunic');piece('moonBelt',416,389,-lean*.36,0,-.19*low);
-  bone(393,178,.023*B-.40*lean+.069*A+.034*w-.04*R,()=>{
+  bone(393,178,.023*B-.40*lean+.069*A+.034*w-.04*R-(raise?.145*f:0),()=>{
    piece('moonHead');const lid=blink(t,a,Math.max(0,A*1.55-.57));
    if(lid>0){eye(434,130.2,7.7,4.6,.12,lid,false);eye(453,133,2.5,2.8,-.09,lid,false)}
   });
@@ -728,7 +728,13 @@ function animateRig(g,t,side,z){
  const dr=z[kind];
  if(dr){d[0]+=dr[0]*k*amp;d[1]+=dr[1]*amp;rot+=dr[2]*rad*k*amp}
  if(!kind)rot+=rad*z.wind*amp*(i%2?.71:1)*k;
- rigid('extra'+i,pin,d,rot)
+ // Follow the *solved* grip, including reach limits and the 2D pose weight.
+ // A second pivot up the pole carries the fabric's independent flutter.
+ if(bone==='fixed'&&g.fixed&&z.grip!=null){
+  const wrist=g[g.fixed][2],tip=chains[g.fixed][2],angle=z.grip*rad*k*amp;
+  const pivot=turn(pin,wrist,tip,angle);
+  rigid('extra'+i,pin,pivot,rot+angle);
+ }else rigid('extra'+i,pin,d,rot)
  }
  return {bonesMap,chains,targets,hips,chest,head,neck,alt,travel,gesture,wave,lag,air}
 }
@@ -870,6 +876,9 @@ function prepareMesh(model){
 function createGpu(){
  if(typeof document==="undefined"||typeof document.createElement!=="function")return null;const layer=bitmap(8,8);let gl=layer.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
  if(!gl)return null;
+ // A swinging rigid accessory can cross an empty part of the deforming mesh.
+ // Transparent texels there must not erase the chain, blade or pendant below.
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
  const vs=shader(gl.VERTEX_SHADER,`#version 300 es
  precision highp float;
@@ -1088,7 +1097,8 @@ function solo(a){
   const hop=up(.145,.53),point=pulse(.295,.474,.624,.88);
   pose([-8,11,5,-5,24,5,4,-8],[8,-5,-4,12,-19,18,27,4,8],[8,7,8,5,7,16,26,-2],[-3,6,-4]);
   z.R=[-18*hop,-42*hop];z.alt=.139*hop+.043*up(.53,.732);z.drift=.078*point;
-  z.sendDrone=.81*point;z.B[0]+=40*point;z.B[1]+=31*point;break}
+  // The rear glove rests on her goggles. Keep the wrist outside the torso.
+  z.sendDrone=.81*point;z.B[0]=6*point-8*hitBeat;z.B[1]=9*point-9*hitBeat;break}
  case 8:
   pose([-4,6,-6,-21,-22,-9,-13,-7,12],[6,8,3,-8,-11,20,5,2,-14],[6,12,5,17,27,1,26,1],[0,6,-2]);z.ice=[-6*pre,-9*pre,-6*pre+4*hitBeat];z.alt=.05*up(.32,.57);break;
  case 9:

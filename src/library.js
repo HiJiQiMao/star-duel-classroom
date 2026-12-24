@@ -111,6 +111,9 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');
    a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6];
   }
+  // A full screenshot may already contain all the wording. Keep a unique
+  // picture in the duplicate key, and still require its actual answer.
+  if(!q&&pic&&(kind==='整题截图'||kind==='截图题'))q='看图作答';
   if(!q||!a)fail('缺少题目或正确答案');
   if(row.slice(oldKeys?7:8).some(Boolean))fail('的列数过多，请按模板填写，含逗号的内容建议从表格粘贴');
   check(q,questionLimits.prompt,'A','题目');
@@ -182,7 +185,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
  return {list,skipped};
 }
 function asText(rows){return rows.map(r=>r.map(v=>/^["]|[\n\t"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join('\t')).join('\n')}
-act.deckCSV=()=>csv(viewed.name,[mixedColumns,...viewed.list.map(r=>idxList(8).map(j=>r[j]||''))]);
+act.deckCSV=()=>saveQuestionTable(viewed.name,[mixedColumns,...viewed.list.map(r=>idxList(8).map(j=>r[j]||''))],viewed.images,true);
 act.template=()=>{
  const pairs=mode==='pairs',name='星穹对决-'+(pairs?'消消乐':'通用')+'题库模板';
  exportWorkbook(name,[columns,...examples].map(row=>row.slice(0,pairs?2:6)));
@@ -207,9 +210,9 @@ function exportWorkbook(name,rows,tab='题库',issues=null){
   if(mixed){
    const help=XLSX.utils.aoa_to_sheet([['题型','填写方法'],...questionKinds.map((x,i)=>[x,typeHelp[i]]),
     ['长度','题目最多 2000 个字符，每个选项最多 500 个，解析最多 3000 个。多选和排序按单个选项计算。'],
-    ['配图','在 H 列写文件名，例如 地图.png。导入表格后点「批量配图」，选择对应图片。'],
+    ['配图','在 XLSX 的 H 列插入一张本地图片。也可填文件名（如 地图.png），导入后点「批量配图」。'],
     ['数学','以文本输入 \\frac{1}{2}、\\sqrt{9}、x^2 或 H_2O，复杂公式可截图。'],
-    ['整题截图','如题图已有 A 到 D 选项，G 列选整题截图，H 列填图片文件名。']]);
+    ['整题截图','题图自带 A 到 D 选项时，可留空题目。G 列选整题截图，H 列插入图片或填文件名。']]);
    help['!cols']=[{wch:18},{wch:98}];XLSX.utils.book_append_sheet(wb,help,'填写说明');
   }
   let file=XLSX.write(wb,{bookType:'xlsx',type:'array'});
@@ -237,7 +240,7 @@ function editor(){
  panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}">
  ${mode==='pairs'?'':rowCreator()}
  <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
- <p class="note">${mode==='pairs'?'每行一对，左列题目，右列正确答案。至少需要两个不同答案，也可使用其他模式的题库。':'先导入表格，再批量选择图片。第 G 列留空为单选题，第 H 列填文件名（如 地图.png），多题可共用一张图。'}</p>
+ <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断和单词拼写题，至少需要两种不同的正确答案。':'G 列留空为单选题。XLSX 可直接把图片插入 H 列，或填文件名后点「批量配图」。这里读取第一张表，合并多张表请用备课室。'}</p>
  ${mode==='pairs'?'':`<div class="sequenceSample">${btn('sequenceSample','填入拼写和排序示例','sm subtle')}<span>${sequenceTip}</span></div>`}
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
@@ -254,7 +257,7 @@ function editor(){
   $('#getIssues').onclick=()=>downloadIssues(review);
   reviewBox.scrollIntoView({block:'nearest'});
  }
- function importTable(rows,current,fileName=''){
+ function importTable(rows,current,fileName='',pictures){
   if(prepImportKind(rows)==='c')throw Error('这是学生名单，请从「班级管理」导入。');
   const review={issues:[],existing:current};
   const incoming=prepareRows(rows,true,true,review);
@@ -263,6 +266,9 @@ function editor(){
   if(count){
    const all=current.concat(incoming.list);
    if(all.length>5000)throw Error('合并后超过 5000 道题，请分批导入其他题库');
+   if(pictures)for(const r of incoming.list)if(r[7]&&pictures.has(r[7])){
+    images[r[7]]=pictures.get(r[7]);changedArt=true;
+   }
    raw.value=asText(all);imported=true;cachedText=null;
    if(fileName&&!name.value.trim())name.value=fileName.replace(/\.[^.]+$/,'').slice(0,30);
    // Both sets are already validated. Only the size and auto-generated
@@ -296,8 +302,10 @@ function editor(){
   cachedText=text;cachedList=list;
   const unit=mode==='pairs'?'对':'题';
   const prefix=mode==='rush'?'共':['multi','random','randomOne','solo','pairs'].includes(mode)?'每人':'每队';
-  status.className='note good';
-  status.textContent=`${list.length} 道有效题 · ${prefix} ${questionCount({list})} ${unit}${skipped?' · 已合并 '+skipped+' 道重复题':''}`;
+  const preview={list},count=questionCount(preview);
+  const issue=mode==='pairs'&&!count?pairIssue(preview):'';
+  status.className=issue?'note problem':'note good';
+  status.textContent=`${list.length} 道有效题 · ${issue||prefix+' '+count+' '+unit}${skipped?' · 已合并 '+skipped+' 道重复题':''}`;
   const missing=new Set(list.map(r=>r[7]).filter(key=>key&&!images[key]));
   if(missing.size){status.className='note problem';status.textContent+=' · 缺 '+missing.size+' 张配图，请选择「批量配图」匹配 '+[...missing].slice(0,2).join('、')}
   return list;
@@ -320,7 +328,7 @@ function editor(){
   clearTimeout(timer);cachedText=null;
   if(!raw.value.trim()){
    status.className='note';
-   status.textContent='每库 2 至 5000 题。题目、单个选项、解析分别最多 2000、500、3000 个字符。支持 XLSX、XLS、CSV、TSV、TXT，文件不超过 8 MB。';
+   status.textContent='每库 2 至 5000 题。题目、单个选项、解析分别最多 2000、500、3000 个字符。XLSX 最多 16 MB，XLS、CSV、TSV、TXT 最多 8 MB。';
    cachedText=cachedList=null;
   }else if(event&&(event.isComposing||raw.value.length>4096)){
    status.className='note';status.textContent='正在核对题目…';
@@ -357,19 +365,39 @@ function editor(){
   fileInput.value='';
   if(loading||!file)return;
   if(!/\.(xlsx?|csv|tsv|txt)$/i.test(file.name))return say('请选择 Excel、CSV、TXT 或 TSV 题库文件');
-  if(file.size>8*1024*1024)return say('文件超过 8 MB，请仅保留题目后重试');
+  const workbook=/\.xlsx$/i.test(file.name),limit=workbook?16:8;
+  if(file.size>limit*1024*1024)return say(`文件超过 ${limit} MB，请分批导入`);
   let current=[];
   try{if(raw.value.trim())current=prepareRows(parseText(raw.value),true,true).list}
   catch{return say('请先修正或清空输入区，再追加新题')}
   clearTimeout(timer);
+  const before=status.textContent;
   setLoading(true);
   try{
-   const rows=await importRows(file,controller.signal);
-   if(!fileInput.isConnected||!rows)return;
-   importTable(rows,current,file.name);
+   const result=await importRows(file,controller.signal,false,workbook?'first':false);
+   if(!fileInput.isConnected||!result)return;
+   if(!workbook)return importTable(result,current,file.name);
+   const sheet=result.sheets[0];if(!sheet)throw Error('第一张工作表为空或已隐藏，请将题库放到第一张表');
+   if(prepImportKind(sheet.rows)==='c')throw Error('这是学生名单，请从「班级管理」导入。');
+   // Stage all embedded images before publishing any of the imported rows.
+   // Make a fresh name if two workbooks both refer to image1.png.
+   const pictures=new Map();let bytes=0;
+   if(result.art.size){
+    const add=(key,src)=>{
+     if((bytes+=src.length)>48*1024*1024)throw Error('题图过多，请分成多个题库');
+     const known=images[key]||pictures.get(key);
+     if(known&&known!==src)key=picturedName(src);
+     pictures.set(key,src);return key;
+    };
+    await workbookPictures(result.art,status,controller.signal,add)(sheet.index,sheet.rows);
+    if(controller.signal.aborted||!fileInput.isConnected)return;
+   }
+   status.textContent=before;
+   importTable(sheet.rows,current,file.name,pictures);
   }catch(err){
    if(!fileInput.isConnected)return;
-   say(/[\u4e00-\u9fff]/.test(err.message)?err.message:'无法读取文件，请检查工作表或使用模板',4000);
+   status.textContent=before;
+   say(/[\u4e00-\u9fff]/.test(err.message)?err.message:'无法读取文件，请检查工作表或使用模板',5000);
 
   }finally{if(fileInput.isConnected)setLoading(false)}
  };

@@ -42,6 +42,7 @@ test('Only a trusted same-window transition resumes once and changing the lock c
  const folder=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'nova-pages-'));
  t.after(()=>{for(const name of ['index.html','workbench.html'])fs.unlinkSync(path.join(folder,name));fs.rmdirSync(folder)});
  for(const name of ['index.html','workbench.html'])fs.writeFileSync(path.join(folder,name),'');
+ fs.writeFileSync(path.join(folder,'workbench.html'),'<script id="sheet" type="text/plain">writer-only</script><p>not exported</p>');
  const url=file=>pathToFileURL(file).href;
  const frame={url:url(path.join(folder,'index.html'))},page={mainFrame:frame};
  const event={senderFrame:frame,sender:page};
@@ -53,15 +54,34 @@ test('Only a trusted same-window transition resumes once and changing the lock c
  const request=name=>{const e={...event};listeners['pages:request'](e,name);return e.returnValue};
  const read=()=>pages.dispatch(event,'startupLock','read',lock);
  assert.equal(await listeners['pages:switch'](event),false);
- assert.equal(request('entered'),null);
- read();assert.ok(!request('arrive'));assert.ok(request('entered'));
+ assert.equal(request('entered'),null);assert.equal(request('writer'),null);
+ read();assert.ok(!request('arrive'));assert.ok(request('entered'));assert.equal(request('writer'),'writer-only');
  assert.equal(await listeners['pages:switch']({...event,senderFrame:{...frame}}),false);
  assert.equal(await listeners['pages:switch'](event),true);
  read();assert.equal(request('arrive'),true);assert.ok(!request('arrive'));
- request('entered');raw='changed';
+ request('entered');assert.equal(request('writer'),null);raw='changed';
  await listeners['pages:switch'](event,{drafts:[]});
  read();assert.ok(!request('arrive'));
  assert.equal(request('scratch'),null);
  frame.url='https://example.invalid/';
  assert.equal(read().status,'unavailable');
+});
+
+test('Rotation is a shared classroom action, limited to live multi seats with at least five present',()=>{
+ const room={id:'1',people:['甲','乙','丙','丁','戊','己']};
+ let selected=room,offered;
+ const env={act:{},clean:v=>v.trim(),norm:v=>v.trim(),seatCount:()=>4,icon:()=>'',btn:(a,text)=>text,
+  S:{roll:{classId:'1',absent:'己'}},mode:'multi',setup:{id:'multi',size:4},classRotation:{offer:(...a)=>offered=a}};
+ const src=name=>fs.readFileSync(path.join(root,'src',name+'.js'),'utf8');
+ vm.runInNewContext(src('draw')+'\n'+src('class-play'),env);
+ const back=()=>{},dispose=()=>{};
+ const make=where=>env.bindClassPlay(where,()=>[room],()=>selected,[],()=>{},dispose);
+ const roster=make('seats');
+ assert.match(roster.seatTools(back).bar,/全班轮换/);env.act.rotateClass();assert.deepEqual(offered,[room,back,dispose]);
+ env.S.roll.absent='戊，己';assert.doesNotMatch(roster.seatTools(back).bar,/全班轮换/);assert.equal(env.act.rotateClass,undefined);
+ selected={id:'2',people:room.people};assert.match(roster.seatTools(back).hint,/全班轮换/);env.act.rotateClass();assert.equal(offered[0],selected);
+ assert.doesNotMatch(make('quick').seatTools(back).bar,/全班轮换/);
+ env.mode='pairs';assert.doesNotMatch(make('seats').seatTools(back).bar,/全班轮换/);
+ delete env.mode;assert.equal(make('prep').seatTools(back).bar,'');
+ for(const file of ['desktop-game','roster'])assert.match(src(file),/play\.seatTools\(show\)/);
 });

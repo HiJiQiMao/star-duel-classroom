@@ -3,9 +3,10 @@
 *.woff2 binary
 *.png binary
 *.icns binary
-*.csv text eol=crlf
+00-*-NOVA-*.html -diff linguist-generated=true
+src/ring/voices/mandarin.json -diff linguist-generated=true
 index.html -diff linguist-generated=true
+src/rigs/*.webp binary
 src/*.min.js -diff linguist-vendored=true
 src/clips.json -diff linguist-generated=true
-src/ring/voices/mandarin.json -diff linguist-generated=true
-00-*-NOVA-*.html -diff linguist-generated=true
+*.csv -text whitespace=cr-at-eol
