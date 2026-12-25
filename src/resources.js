@@ -17,10 +17,32 @@ function mediaEntries(ids){
  return entries;
 }
 const artURLs=new Map(),artworkBytes=@ARTWORK@;
+let preferDataURL=typeof location==='object'&&location?.protocol==='file:',blobProbeDone=false;
+function fallbackArtworkToData(){
+ preferDataURL=true;
+ const sheet=document.getElementById?.('portraitStyles')?.sheet||document.styleSheets[0];
+ if(!sheet)return;
+ for(const [id,url] of artURLs.entries()){
+  const original=artworkBytes[id];
+  if(!original||url===original)continue;
+  try{URL.revokeObjectURL?.(url)}catch{}
+  artURLs.set(id,original);
+  const target=id==='sky'?':root{--sky':'.'+id+'{--pic';
+  sheet.insertRule(target+':url("'+original+'")}',sheet.cssRules.length);
+ }
+}
 function artworkURL(original){
+ if(preferDataURL)return original;
  try{
   const bytes=base64Bytes(original.slice(original.indexOf(',')+1));
-  return URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  if(!blobProbeDone&&typeof Image==='function'&&typeof location==='object'&&location?.protocol){
+   blobProbeDone=true;
+   const probe=new Image();
+   probe.onerror=fallbackArtworkToData;
+   probe.src=url;
+  }
+  return url;
  }catch{return original}
 }
 // Large data URLs cost the browser another full parse of several megabytes.
@@ -28,18 +50,23 @@ function artworkURL(original){
 // The original bytes remain embedded, and no URL escapes into saved lessons.
 function setStageImage(image,data){
  image.decoding='async';
- const parts=typeof data==='string'&&data.length>524288&&Uint8Array.fromBase64&&/^data:(image\/(?:webp|png));base64,/.exec(data);
+ const parts=!preferDataURL&&typeof data==='string'&&data.length>524288&&Uint8Array.fromBase64&&/^data:(image\/(?:webp|png));base64,/.exec(data);
  if(!parts){image.src=data;return}
  let url;
  function release(){
   if(!url)return;
-  image.removeEventListener('load',release);image.removeEventListener('error',release);
+  image.removeEventListener('load',release);image.removeEventListener('error',onFail);
   URL.revokeObjectURL(url);url='';
+ }
+ function onFail(){
+  release();
+  preferDataURL=true;
+  image.src=data;
  }
  try{
   const bytes=Uint8Array.fromBase64(data.slice(parts[0].length));
   url=URL.createObjectURL(new Blob([bytes],{type:parts[1]}));
-  image.addEventListener('load',release);image.addEventListener('error',release);
+  image.addEventListener('load',release);image.addEventListener('error',onFail);
   image.src=url;
  }catch{release();image.src=data}
 }
