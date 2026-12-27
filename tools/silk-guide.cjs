@@ -64,7 +64,7 @@ async function run(){
    if(id==='silk'){assert.ok(n>=26);await screenshot('teacher')}
   }
   console.log('OK',pages.length,'chapters,',photos,'pictures, internal links, offline navigation');
-  for(const [word,id] of [['抖音号','author'],['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
+  for(const [word,id] of [['抖音号','author'],['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['HTML 查看器','mobilePlay'],['备用方案','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
    ['没有名单','silkStart'],['缺席设置','silkStart'],['学号建班','silkStart'],['个人答题','silkSoloPlay'],['再抽一人','silkSoloPlay'],['换装觉醒','silkAwake'],['合影','silkTrial'],
    ['上拉展开','silkPlay'],['移花接木','skill'],['字母下标','mathNotation'],['云隼机翼','silkTrial'],
    ['巡航小鲸','silkTrial'],['血条','lifeBattle'],['扣血','lifeBattle'],['连对伤害','lifeBattle']]){
@@ -75,6 +75,14 @@ async function run(){
    await p.waitForFunction(id=>location.hash==='#'+id&&document.getElementById('find').hidden&&!document.getElementById('q').value,id);
    await p.locator('#'+id+':visible').waitFor();
   }
+  await go('devices');await p.locator('.deviceLine a[href="#mobilePlay"]').tap();
+  await p.waitForFunction(()=>location.hash==='#mobilePlay');
+  const mobile=p.locator('#mobilePlay');
+  assert.equal(await mobile.locator('.appleLocal .btn').getAttribute('href'),await p.locator('.deviceLine a[href$="/StarDuel-Offline.html"]').getAttribute('href'));
+  assert.equal(await mobile.locator('.appleOnline .btn').getAttribute('href'),'https://hijiqimao.github.io/star-duel-classroom/');
+  assert.match(await mobile.innerText(),/不会自动同步/);
+  for(const id of ['aiGetText','aiMobileText'])assert.match(await p.locator('#'+id).textContent(),/StarDuel-Offline\.html[\s\S]*查看器[\s\S]*备用方案[\s\S]*Safari/);
+  console.log('OK local HTML, Safari fallback and both teacher prompts');
   await go('versions');await p.locator('.aiDesk .aiDoor').tap();await p.waitForSelector('#commands:visible');
   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.guideCopy=t}}}));
   const copy=async id=>{
