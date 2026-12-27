@@ -28,6 +28,33 @@ async function run(){
   assert.ok(pages.includes('silk')&&pages.includes('author')&&pages.includes('commands'));
   const missing=await p.locator('a[href^="#"]').evaluateAll(all=>all.map(a=>a.hash.slice(1)).filter(id=>id&&!document.getElementById(id)));
   assert.deepEqual(missing,[]);
+  // The cover and the copy-only chapter must work before the full gallery is parsed.
+  assert.equal(await p.locator('#screens').count(),1);
+  const ids=await p.locator('[id]').evaluateAll(nodes=>nodes.map(n=>n.id));
+  assert.equal(new Set(ids).size,ids.length,'Duplicate anchors break search and direct links');
+  assert.equal(await p.locator('.aiShort a').count(),6);
+  await p.locator('.aiDesk .aiDoor').tap();await p.locator('#commands:visible').waitFor();
+  assert.equal(await p.locator('#screens').count(),1);
+  for(const [kind,n] of [['device',3],['class',7],['repair',2],['all',12],['class',7]]){
+   await p.locator(`#cmdTabs [data-group="${kind}"]`).tap();
+   assert.equal(await p.locator('#commands article:visible').count(),n);
+  }
+  // A deep link into a different category must reveal the requested command.
+  await p.locator('#q').fill('快速迁移');await p.locator('#q').press('Enter');
+  await p.locator('#aiMove:visible').waitFor();
+  await go('start');assert.equal(await p.locator('#start .photo i').count(),9);
+  assert.equal(await p.locator('#screens').count(),0);
+  const columns=()=>p.locator('#start article').evaluateAll(nodes=>new Set(nodes.slice(0,2).map(n=>n.offsetLeft)).size);
+  assert.equal(await columns(),2);await p.locator('#layout').tap();assert.equal(await columns(),1);
+  await p.locator('#layout').tap();assert.equal(await columns(),2);
+  await go('help');const faq=p.locator('#help tbody tr:visible'),count=await faq.count();
+  await p.fill('#faqSearch','白板');assert.ok(await faq.count()>0&&await faq.count()<count);
+  await p.fill('#faqSearch','');assert.equal(await faq.count(),count);
+  await go('versions');await p.keyboard.press('/');await p.locator('#find a').first().waitFor();
+  await p.keyboard.press('Escape');assert.ok(await p.locator('#find').isHidden());
+  await p.locator('#menu').tap();await p.locator('.rail a[href="#start"]').tap();
+  await p.locator('#start:visible').waitFor();assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'false');
+  console.log('OK illustrated cover, deferred gallery, AI filters, reading layout, FAQ, search and drawer');
   let photos=0;
   for(const id of pages){
    await go(id);await checkWidth(id);
@@ -85,6 +112,12 @@ async function run(){
   for(const width of [1280,768,390,320]){
    await p.setViewportSize({width,height:width>1000?720:800});
    for(const id of ['versions','devices','commands','author','modes','bank','settings','silk']){await go(id);await checkWidth(id)}
+   if(width<800){
+    await p.locator('#menu').tap();await p.locator('.rail a[href="#author"]').tap();
+    await p.locator('#author:visible').waitFor();assert.equal(await p.evaluate(()=>scrollY),0);
+    await p.locator('#q').tap();await p.locator('#q').fill('换装');await p.locator('#find a').first().tap();
+    await p.locator('#silk:visible').waitFor();
+   }
    const first=p.locator('#silk .photo').first();await first.tap();await p.locator('dialog[open] #view img').waitFor();
    const caption=await p.locator('#cap').textContent();await p.locator('#next').tap();assert.notEqual(await p.locator('#cap').textContent(),caption);
    await p.locator('#expand').tap();await p.locator('#view .big').waitFor();await p.locator('#exit').tap();await p.locator('dialog[open]').waitFor({state:'hidden'});

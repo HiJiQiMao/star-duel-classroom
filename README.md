@@ -82,7 +82,7 @@
 
 ## 给老师的下载说明
 
-常规交付共五个文件，包含 Windows x64、Win7 兼容包、安卓 APK、离线 HTML 和[使用手册](使用手册.html)。四个游戏版本按设备选一个。手册内置题库与名单模板、课堂图解和手机、iPad 操作步骤。首页「豆包 / 其他 AI 快捷指令」提供 12 个独立子项，含[下载游戏](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiGet)、[快速迁移](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiMove)、[导入题库](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiImport)、整理试卷和修复题库。迁移指令默认自动查找，也可以填写路径。手册只复制文字。真实学生资料和私人备份留在本机。
+常规交付共五个文件，包含 Windows x64、Win7 兼容包、安卓 APK、离线 HTML 和[使用手册](使用手册.html)。四个游戏版本按设备选一个。手册内置题库与名单模板、课堂图解和手机、iPad 操作步骤。第一次打开可以跟着[开课图解](https://hijiqimao.github.io/star-duel-classroom/guide.html#start)里的黄框试一局。大屏可切换「大图阅读」，手机点右上角目录，电脑按 `/` 搜索。首页「豆包 / 其他 AI 快捷指令」提供 12 个独立子项，含[下载游戏](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiGet)、[快速迁移](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiMove)、[导入题库](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiImport)、整理试卷和修复题库。迁移指令默认自动查找，也可以填写路径。手册只复制文字。真实学生资料和私人备份留在本机。
 
 | 设备和场景 | 选文件名带有以下字样的版本 | 怎么开 |
 | --- | --- | --- |
