@@ -25,7 +25,7 @@ async function run(){
   await p.goto(pathToFileURL(path.resolve(input)).href);
   const pages=await p.locator('main>section').evaluateAll(all=>all.map(el=>el.id));
   assert.deepEqual(await p.locator('.rail nav a').evaluateAll(all=>all.map(el=>el.hash.slice(1))),pages);
-  assert.ok(pages.includes('silk'));
+  assert.ok(pages.includes('silk')&&pages.includes('author')&&pages.includes('commands'));
   const missing=await p.locator('a[href^="#"]').evaluateAll(all=>all.map(a=>a.hash.slice(1)).filter(id=>id&&!document.getElementById(id)));
   assert.deepEqual(missing,[]);
   let photos=0;
@@ -37,7 +37,7 @@ async function run(){
    if(id==='silk'){assert.ok(n>=26);await screenshot('teacher')}
   }
   console.log('OK',pages.length,'chapters,',photos,'pictures, internal links, offline navigation');
-  for(const [word,id] of [['iPad','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
+  for(const [word,id] of [['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
    ['没有名单','silkStart'],['缺席设置','silkStart'],['学号建班','silkStart'],['个人答题','silkSoloPlay'],['再抽一人','silkSoloPlay'],['换装觉醒','silkAwake'],['合影','silkTrial'],
    ['上拉展开','silkPlay'],['移花接木','skill'],['字母下标','mathNotation'],['云隼机翼','silkTrial'],
    ['巡航小鲸','silkTrial'],['血条','lifeBattle'],['扣血','lifeBattle'],['连对伤害','lifeBattle']]){
@@ -48,9 +48,42 @@ async function run(){
    await p.waitForFunction(id=>location.hash==='#'+id&&document.getElementById('find').hidden&&!document.getElementById('q').value,id);
    await p.locator('#'+id+':visible').waitFor();
   }
+  await go('versions');await p.locator('.aiDesk .aiDoor').tap();await p.waitForSelector('#commands:visible');
+  await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.guideCopy=t}}}));
+  const copy=async id=>{
+   await p.locator(`[data-copy="${id}"]`).tap();
+   const [text,actual]=await p.evaluate(id=>[document.getElementById(id).textContent,window.guideCopy],id);
+   assert.ok(text.length>5&&actual===text,id);return actual;
+  };
+  const prompts=await p.locator('#commands [data-copy]').evaluateAll(nodes=>nodes.map(n=>n.dataset.copy));
+  assert.equal(prompts.length,12);
+  const copies=new Set();for(const id of prompts)copies.add(await copy(id));assert.equal(copies.size,prompts.length);
+  const initial=await copy('aiMoveText');await p.locator('#movePaths summary').tap();
+  const source=String.raw`D:\旧版 $& <示例>`,target=String.raw`E:\课堂\新游戏.zip`;
+  await p.fill('#sourcePath',source);await p.fill('#targetPath',target);
+  const changed=await copy('aiMoveText');assert.ok(changed.includes('旧版位置 = '+source+'\n新版来源 = '+target));
+  assert.equal(await p.locator('#aiMoveText *').count(),0);assert.ok(!changed.includes('旧版位置 = 自动查找'));
+  await go('carry');
+  for(const way of ['folder','course','keep']){
+   await p.locator(`#moveTabs [data-way="${way}"]`).tap();assert.equal(await copy('movePrompt'),changed);
+  }
+  await go('commands');await p.locator('#autoPaths').tap();assert.equal(await copy('aiMoveText'),initial);
+  await p.locator('#movePaths summary').tap();await go('author');assert.equal(await copy('wechatId'),'Object_Yun');
+  assert.ok((await copy('creditLine')).includes('https://hijiqimao.github.io/'));
+  for(const qr of ['homeQR','contactQR','wechatPayQR','alipayQR']){
+   const img=p.locator('#author #'+qr);await img.tap();await p.locator('dialog[open] img').waitFor();
+   assert.ok((await p.locator('#cap').textContent()).includes(await img.getAttribute('alt')));
+   assert.equal(await p.locator('dialog[open] img').getAttribute('alt'),await img.getAttribute('alt'));
+   await p.locator('#exit').tap();
+  }
+  await go('commands');await p.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error('disabled')};document.execCommand=()=>false});
+  await p.locator('[data-copy="aiMoveText"]').tap();
+  assert.equal(await p.evaluate(()=>getSelection().toString()),initial);
+  await p.locator('#aiMove details').first().locator('summary').tap();
+  console.log('OK 12 distinct commands, local path edits/reset, migration from three tabs, manual copy, author QR gallery and attribution');
   for(const width of [1280,768,390,320]){
    await p.setViewportSize({width,height:width>1000?720:800});
-   for(const id of ['versions','devices','commands','modes','bank','settings','silk']){await go(id);await checkWidth(id)}
+   for(const id of ['versions','devices','commands','author','modes','bank','settings','silk']){await go(id);await checkWidth(id)}
    const first=p.locator('#silk .photo').first();await first.tap();await p.locator('dialog[open] #view img').waitFor();
    const caption=await p.locator('#cap').textContent();await p.locator('#next').tap();assert.notEqual(await p.locator('#cap').textContent(),caption);
    await p.locator('#expand').tap();await p.locator('#view .big').waitFor();await p.locator('#exit').tap();await p.locator('dialog[open]').waitFor({state:'hidden'});

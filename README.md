@@ -2,7 +2,7 @@
 
 答题有力量，换装有星光。
 
-[打开在线游戏](https://hijiqimao.github.io/star-duel-classroom/)　·　[下载 7.0](https://github.com/HiJiQiMao/star-duel-classroom/releases/tag/v7.0.0)　·　[使用手册](https://hijiqimao.github.io/star-duel-classroom/guide.html)　·　[复制 AI 指令](https://hijiqimao.github.io/star-duel-classroom/guide.html#commands)
+[打开在线游戏](https://hijiqimao.github.io/star-duel-classroom/)　·　[下载 7.0](https://github.com/HiJiQiMao/star-duel-classroom/releases/tag/v7.0.0)　·　[使用手册](https://hijiqimao.github.io/star-duel-classroom/guide.html)　·　[豆包 / 其他 AI 快捷指令](https://hijiqimao.github.io/star-duel-classroom/guide.html#commands)　·　[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)
 
 答题换装请点「进入游戏 → 星穹衣橱 → 开始答题」。自由尝试请点封面「体验馆」，选择「试衣间」或「演武场」。英雄对战和衣橱共用本机的班级、题库和备课室。
 
@@ -82,7 +82,7 @@
 
 ## 给老师的下载说明
 
-常规交付共五个文件，包含 Windows x64、Win7 兼容包、安卓 APK、离线 HTML 和[使用手册](使用手册.html)。四个游戏版本按设备选一个。手册内置题库与名单模板、课堂图解、手机和 iPad 操作步骤，以及可复制给豆包或其他 AI 的迁移、出题与排错指令。
+常规交付共五个文件，包含 Windows x64、Win7 兼容包、安卓 APK、离线 HTML 和[使用手册](使用手册.html)。四个游戏版本按设备选一个。手册内置题库与名单模板、课堂图解和手机、iPad 操作步骤。首页「豆包 / 其他 AI 快捷指令」提供 12 个独立子项，含[下载游戏](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiGet)、[快速迁移](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiMove)、[导入题库](https://hijiqimao.github.io/star-duel-classroom/guide.html#aiImport)、整理试卷和修复题库。迁移指令默认自动查找，也可以填写路径。手册只复制文字。真实学生资料和私人备份留在本机。
 
 | 设备和场景 | 选文件名带有以下字样的版本 | 怎么开 |
 | --- | --- | --- |
@@ -201,4 +201,4 @@ Windows 标准版已内置备课室。工作台版在同一窗口切换两个页
 
 衣橱的 60 位角色、服饰和 9 个场景来自配套的 `star-silk` 工程。六对翅膀、三只小鲸和三架战机使用[透明 WebP 素材](src/silk/art)。正常构建直接使用仓库内的图片，无需另外下载衣橱工程。
 
-游戏和教程免费分享。复用、分发角色、音频和美术素材时，请确认相应授权。第三方组件的许可保留在 `licenses/` 和 HTML 内。
+《星穹对决》是[机器猫（HiJiQiMao）](https://hijiqimao.github.io/)的原创课堂游戏，源码公开，欢迎免费教学使用和非商业二次创作。发布作品请保留署名、@机器猫（HiJiQiMao）并附个人主页。未经授权禁止商业使用。定制、商务合作和自愿赞赏请见[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)。复用、分发角色、音频和美术素材时，请确认相应授权。第三方组件的许可保留在 `licenses/` 和 HTML 内。

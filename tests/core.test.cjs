@@ -180,7 +180,16 @@ test('Full release version is consistent across game, launchers and included gui
 test('The versioned teacher guide offers the same templates and examples as the game',()=>{
  const version=require('../package.json').version;
  const guide=fs.readFileSync(path.join(root,'使用手册.html'),'utf8');
- assert.equal((guide.match(/data-copy="ai\w+Text"/g)||[]).length,8);
+ const tasks=['aiGet','aiMove','aiImport','aiBank','aiExam','aiLesson','aiImages','aiClass','aiFix','aiTrouble','aiReview','aiMobile'];
+ assert.deepEqual([...guide.matchAll(/data-copy="(ai\w+)Text"/g)].map(m=>m[1]),tasks);
+ for(const id of tasks){
+  const card=guide.split(`<article id="${id}">`)[1]?.split('</article>')[0];
+  assert.ok(card?.includes(`data-copy="${id}Text"`)&&card.includes(`id="${id}Text"`),id);
+ }
+ const move=guide.split('id="aiMoveText">')[1].split('</pre>')[0];
+ for(const phrase of ['你是本机文件迁移助手','旧版位置 = 自动查找','新版来源 = 自动查找本机已下载的 '+version,'随身题库.json.bak','随身班级.json','SHA-256','私人备份','关闭后再打开','0xc000007b'])assert.ok(move.includes(phrase),phrase);
+ assert.ok(guide.includes('href="https://hijiqimao.github.io/"'));
+ for(const qr of ['homeQR','contactQR','wechatPayQR','alipayQR'])assert.ok(guide.includes(`id="${qr}" src="data:image/`),qr);
  for(const asset of ['Windows-x64.zip','Win7.zip','Android.apk','Offline.html'])assert.ok(guide.includes('/releases/download/v'+version+'/StarDuel-'+asset),asset);
  for(const text of ['NOVA '+version,'击鼓传花','远征地图 2.0','单词拼写','分组管理'])assert.ok(guide.includes(text),text);
  for(const name of ['混合题库模板.xlsx','通用题库模板.xlsx','学生名单模板.xlsx']){
