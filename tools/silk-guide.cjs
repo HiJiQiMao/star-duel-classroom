@@ -37,7 +37,7 @@ async function run(){
    if(id==='silk'){assert.ok(n>=26);await screenshot('teacher')}
   }
   console.log('OK',pages.length,'chapters,',photos,'pictures, internal links, offline navigation');
-  for(const [word,id] of [['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
+  for(const [word,id] of [['抖音号','author'],['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
    ['没有名单','silkStart'],['缺席设置','silkStart'],['学号建班','silkStart'],['个人答题','silkSoloPlay'],['再抽一人','silkSoloPlay'],['换装觉醒','silkAwake'],['合影','silkTrial'],
    ['上拉展开','silkPlay'],['移花接木','skill'],['字母下标','mathNotation'],['云隼机翼','silkTrial'],
    ['巡航小鲸','silkTrial'],['血条','lifeBattle'],['扣血','lifeBattle'],['连对伤害','lifeBattle']]){
@@ -69,7 +69,8 @@ async function run(){
   }
   await go('commands');await p.locator('#autoPaths').tap();assert.equal(await copy('aiMoveText'),initial);
   await p.locator('#movePaths summary').tap();await go('author');assert.equal(await copy('wechatId'),'Object_Yun');
-  assert.ok((await copy('creditLine')).includes('https://hijiqimao.github.io/'));
+  assert.equal(await copy('douyinId'),'24919747645');
+  assert.equal(await copy('creditLine'),'《星穹对决》原作者 @Iced（抖音号 24919747645）\n个人主页 https://hijiqimao.github.io/');
   for(const qr of ['homeQR','contactQR','wechatPayQR','alipayQR']){
    const img=p.locator('#author #'+qr);await img.tap();await p.locator('dialog[open] img').waitFor();
    assert.ok((await p.locator('#cap').textContent()).includes(await img.getAttribute('alt')));

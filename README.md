@@ -201,4 +201,4 @@ Windows 标准版已内置备课室。工作台版在同一窗口切换两个页
 
 衣橱的 60 位角色、服饰和 9 个场景来自配套的 `star-silk` 工程。六对翅膀、三只小鲸和三架战机使用[透明 WebP 素材](src/silk/art)。正常构建直接使用仓库内的图片，无需另外下载衣橱工程。
 
-《星穹对决》是[机器猫（HiJiQiMao）](https://hijiqimao.github.io/)的原创课堂游戏，源码公开，欢迎免费教学使用和非商业二次创作。发布作品请保留署名、@机器猫（HiJiQiMao）并附个人主页。未经授权禁止商业使用。定制、商务合作和自愿赞赏请见[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)。复用、分发角色、音频和美术素材时，请确认相应授权。第三方组件的许可保留在 `licenses/` 和 HTML 内。
+《星穹对决》是 Iced 的原创课堂游戏，源码公开，欢迎免费教学使用和非商业二次创作。发布作品请保留署名并附[个人主页](https://hijiqimao.github.io/)。抖音发布请在「@」中搜索抖音号 `24919747645`，选中 `@Iced`。未经授权禁止商业使用。定制、商务合作和自愿赞赏请见[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)。复用、分发角色、音频和美术素材时，请确认相应授权。第三方组件的许可保留在 `licenses/` 和 HTML 内。
