@@ -16,8 +16,14 @@ module.exports = async function check(win,split=false) {
     await ready;
   };
   const state=await run(`
-    if (document.querySelector('.dojoStage') || !document.querySelector('.cover [data-do="dojo"]')) throw Error('practice entry');
-    pick('dojo','cover');pick('leavePractice');
+    if (document.querySelector('.dojoStage,.silkModel') || !document.querySelector('.cover [data-do="experience"]')) throw Error('practice entry');
+    pick('experience');pick('dojo','experience');pick('leavePractice');
+    pick('silkTrial');
+    if(document.querySelectorAll('[data-do="silkRole"]').length!==60||document.querySelector('[data-do="silkWish"]'))throw Error('fitting room collection');
+    pick('silkRole',30);
+    for(let i=0;i<50&&!document.querySelector('#silk-mirror[data-person="30"]');i++)await new Promise(resolve=>setTimeout(resolve,50));
+    if(!document.querySelector('#silk-mirror[data-ready][data-person="30"]'))throw Error('fitting room portrait');
+    pick('silkCloseMirror');pick('close');
     if (!document.querySelector('.cover') || document.querySelector('.portal')) throw Error('cover');
     if (document.querySelector('.pageLock,.pinScreen')) throw Error('password should default to off');
     if (typeof rally!=='undefined' && rally.lang()!=='en') throw Error('English should be default');
@@ -56,7 +62,12 @@ module.exports = async function check(win,split=false) {
     pick('album');
     if(document.querySelectorAll('.albumSlot').length!==10 || !document.querySelector('[data-do="albumDojo"]'))throw Error('hero stories');
     pick('close');pick('enterGame');pick('cover');pick('enterGame');
-    if(document.querySelectorAll('.portal').length!==8||document.querySelectorAll('.journeyGate').length!==2)throw Error('mode lobby');
+    if(document.querySelectorAll('.portal').length!==8||document.querySelectorAll('.journeyGate').length!==3)throw Error('mode lobby');
+    pick('silkSetup');
+    if(document.querySelectorAll('.silkSeat').length!==2||document.querySelectorAll('.silkKinds button').length!==4)throw Error('wardrobe setup');
+    pick('silkStart');
+    if(document.querySelectorAll('.silkLane[data-phase="answer"]').length!==2)throw Error('wardrobe independent seats');
+    pick('silkPause');pick('silkQuit');pick('yes');pick('silkHall');
     pick('mode','duo');
     if(document.querySelectorAll('.vHeroSelect').length!==2||document.querySelectorAll('.vRoutes button').length!==3)throw Error('duo setup');
     pick('hall');pick('mode','flags');pick('vCount','9');
@@ -129,7 +140,7 @@ module.exports = async function check(win,split=false) {
     pick('setRule','timer:0');pick('saveRules');
     if (!document.querySelector('.dock').textContent.includes('16 题')) throw Error('custom question count');
     pick('rules');pick('setRule','goal:8');pick('saveRules');
-    return {actors:30,standing:4,batches:true,cooperation:true,flagGroups:9,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
+    return {actors:30,wardrobe:60,silkModes:4,standing:4,batches:true,cooperation:true,flagGroups:9,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
   `);
   if(split){
     await run(`
@@ -174,7 +185,45 @@ module.exports = async function check(win,split=false) {
       if(!document.querySelector('.hall [data-do=library]')?.title.includes('竞速自检'))throw Error('workbench sync');
       pick('library');
       if(!document.querySelector('.pickBankRow[aria-pressed=true]')?.textContent.includes('3 题'))throw Error('undo after switch');
-      pick('close');pick('classroomList','hall');pick('classUse','select');
+      pick('close');pick('silkSetup');pick('silkChoose');pick('silkPickName',1);pick('silkPickName',4);pick('silkConfirm');
+      if(!document.querySelector('.silkStage')?.innerText.includes('示例乙'))throw Error('shared wardrobe class');
+      pick('silkMirror',0);pick('silkWish','flight');pick('silkSaveLook');
+      if(document.querySelector('.silkSeat')?.dataset.wish!=='flight')throw Error('wardrobe preference not saved');
+    `);
+    const returnToGame="document.querySelector('#prepHost').shadowRoot.querySelector('[data-a=game]').click()";
+    await navigate("pick('silkBank');pick('teacherSection','banks')");
+    await run(`
+      if(!document.querySelector('#vList')?.textContent.includes('甲'))throw Error('wrong wardrobe deck');
+      pick('close');
+    `);
+    await navigate(returnToGame);
+    await run(`
+      const names=[...document.querySelectorAll('.silkPlaque b')].map(n=>n.textContent);
+      if(names.join(',')!=='1P示例乙,2P示例戊')throw Error('lost seats after bank manager '+names);
+      if(document.querySelector('.silkSeat')?.dataset.wish!=='flight')throw Error('lost preference after bank manager');
+    `);
+    await navigate("pick('silkClasses');pick('teacherSection','people')");
+    await run(`
+      pick('editClass');
+      document.querySelector('#pasteClass').value=['示例甲','替补乙','示例丙','示例丁','示例戊','示例己','示例庚'].join(String.fromCharCode(10));
+      pick('pasteClass');
+      if(!document.querySelector('#rosterOutfitInfo p')?.textContent.includes('1 位同学'))throw Error('desk did not see previous wardrobe');
+      pick('saveClass');pick('editClass');
+      const input=document.querySelector('#pasteClass');input.value=input.value.replace('替补乙','示例乙');pick('pasteClass');
+      const link=document.querySelector('#linkPrevious'),save=document.querySelector('[data-do=saveClass]');
+      if(!link?.getClientRects().length||!save?.disabled||link.checked)throw Error('returning name auto-linked');
+      link.click();if(save.disabled)throw Error('confirmed returning name blocked');
+      pick('reviseNames');pick('close');pick('close');
+    `);
+    await navigate(returnToGame);
+    await run(`
+      const names=[...document.querySelectorAll('.silkPlaque b')].map(n=>n.textContent);
+      if(names.join(',')!=='1P,2P')throw Error('removed student inherited a seat '+names);
+      pick('silkChoose');
+      if(!document.querySelector('.silkPeople')?.textContent.includes('替补乙'))throw Error('roster not refreshed');
+      pick('silkPickName',1);pick('silkPickName',4);pick('silkConfirm');
+      if(document.querySelector('.silkSeat')?.dataset.wish!=='auto')throw Error('replacement inherited an outfit');
+      pick('silkHall');pick('classroomList','hall');pick('classUse','select');
       const label=document.querySelector('.rosterEntry b')?.textContent;
       pick('mode','random');
       if(!label||document.querySelector('.rollSetup b')?.textContent!==label)throw Error('wrong draw class');
@@ -183,7 +232,7 @@ module.exports = async function check(win,split=false) {
       if(document.querySelectorAll('.rotateSet').length!==3||!document.querySelector('#rotationCount').textContent.includes('7 人 · 3 批'))throw Error('desktop rotation');
       pick('close');pick('close');
     `);
-    state.workbench=true;state.classRotation=true;
+    state.workbench=true;state.classRotation=true;state.wardrobeReturn=true;
   }
   await run(`
     pick('rules');

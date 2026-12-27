@@ -1,7 +1,7 @@
 // Two original scores. The first visit to each stage decodes its soundtrack once.
 const musicTracks=['@SKYWARD@','@IGNITE@'].map(id=>({id,buf:null,position:0,pending:false,error:false}));
 const viewCombat=view=>view==='arena'||view==='dojo';
-let ac,effectBus,voiceBus,musicBus,track,source,channel;
+let ac,effectBus,voiceBus,musicBus,track,source,channel,mediaTrack;
 let startTime=0,readingAloud=false,heardGesture=false;
 function audioButtons(){
  const note=`<svg class="ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M8 17V6l12-3v11M8 9l12-3"/><g fill="currentColor"><ellipse cx="5.4" cy="17.8" rx="2.7" ry="2.15"/><ellipse cx="17.4" cy="14.7" rx="2.7" ry="2.15"/></g><path class="crossNote" d="M3 3l18 18" stroke-linecap="round"/></svg>`;
@@ -40,53 +40,83 @@ function createMixer(){
 function unlock(){
  if(!S.sound&&!S.music)return;
  try{
+  if(!ac&&!window.AudioContext&&!window.webkitAudioContext)return;
   createMixer();
   if(mixerPrimed||ac.state!=='running'){mixerPrimed=false;ac.resume().catch(()=>{})}
  }catch{return}
 }
 function musicLevel(view,reading){
- return reading?.055:view==='arena'?.226:view==='result'?.29:.455;
+ return reading?.055:view==='silkPlay'?.14:view==='arena'?.226:view==='result'?.29:.455;
+}
+function nativeMusic(next,active,level){
+ // Pause the existing player when teaching or switching tabs. Keep at most
+ // one track, releasing its URL on a stage change or a hard playback error.
+ if(mediaTrack&&mediaTrack!==next){
+  mediaTrack.position=mediaTrack.player.position;mediaTrack.player.stop();
+  mediaTrack.player=null;mediaTrack=null;
+ }
+ if(next&&active&&!next.error&&!next.player){
+  next.native=true;mediaTrack=next;
+  const player=nativeSound(mediaData(next.id),{loop:true,offset:next.position,level,
+   start:()=>{if(next.player===player)document.body.classList.add('hasMusic')},
+   fail:error=>{
+    if(next.player!==player)return;
+    next.player=null;mediaTrack=null;document.body.classList.remove('hasMusic');
+    if(error?.name==='NotAllowedError'){heardGesture=false;return}
+    next.error=true;
+    if(next===musicTracks[0]&&S.music&&(!viewCombat(screen)||musicTracks[1].error)){
+     S.music=false;paintAudioButtons();say('这台设备无法播放配乐，游戏可以继续');
+    }
+    syncMix();
+   }});
+  next.player=player;
+ }
+ next?.player?.mix(active,level);
 }
 function syncMix(){
- if(!ac||!musicBus)return;
- const now=ac.currentTime,hidden=document.hidden||!!document.getElementById('lockedGate');
+ if(!ac&&!heardGesture)return;
+ const hidden=document.hidden||!!document.getElementById('lockedGate');
  const rallySpeaking=!readingAloud&&rally.speaking();
  if(game?.bomb&&(!S.sound||hidden||readingAloud||game.state==='paused'))flowerAudio.stop();
- const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused';
- effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.22:rallySpeaking?.54:.82):0,now,.012);
- voiceBus.gain.setTargetAtTime(S.sound&&!hidden&&rallySpeaking?1:0,now,.006);
+ const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused'&&!(screen==='silkPlay'&&silkHub.paused());
  const requested=musicTracks[viewCombat(screen)?1:0];
  const next=requested.error?musicTracks[0]:requested;
- if(active&&!next.buf&&!next.pending&&!next.error){
+ const backing=game?.bomb&&S.sound?.38:1;
+ const level=musicLevel(screen,readingAloud||rallySpeaking)*backing;
+ const native=!ac||next.native;
+ if(native||mediaTrack)nativeMusic(native?next:null,active,level*(next===musicTracks[1]?.78:1));
+ if(!ac||!musicBus){
+  document.body.classList.toggle('hasMusic',!!mediaTrack&&active);return;
+ }
+ const now=ac.currentTime;
+ effectBus.gain.setTargetAtTime(S.sound&&!hidden?(readingAloud?.22:rallySpeaking?.54:.82):0,now,.012);
+ voiceBus.gain.setTargetAtTime(S.sound&&!hidden&&rallySpeaking?1:0,now,.006);
+ if(active&&!native&&!next.buf&&!next.pending&&!next.error){
   next.pending=true;
-  ac.decodeAudioData(base64Bytes(mediaData(next.id)).buffer).then(buffer=>{
+  decodeSound(ac,mediaData(next.id)).then(buffer=>{
    next.buf=buffer;
   }).catch(()=>{
-   next.error=true;
-   if(next===musicTracks[0]&&S.music&&(!viewCombat(screen)||musicTracks[1].error)){
-    S.music=false;paintAudioButtons();say('这台设备无法播放配乐，游戏可以继续');
-   }
+   next.native=true;
   }).finally(()=>{next.pending=false;syncMix()});
  }
- if(source&&(!active||(next.buf&&track!==next))){
+ if(source&&(!active||native||(next.buf&&track!==next))){
   track.position=(track.position+Math.max(0,now-startTime))%track.buf.duration;
   const ending=source,tail=channel,fade=active?.19:.042;source=null;
   tail.gain.cancelScheduledValues(now);tail.gain.setTargetAtTime(0,now,fade*.23);
   ending.onended=()=>{ending.disconnect();tail.disconnect()};
   ending.stop(now+fade);
  }
- if(active&&next.buf&&!source){
+ if(active&&!native&&next.buf&&!source){
   track=next;source=ac.createBufferSource();source.buffer=track.buf;source.loop=true;
   channel=ac.createGain();channel.gain.value=0;
   channel.gain.setTargetAtTime(track===musicTracks[1]?.78:1,now,.058);
   source.connect(channel);channel.connect(musicBus);source.start(now,track.position);startTime=now;
  }
- const backing=game?.bomb&&S.sound ? .38 : 1;
- musicBus.gain.setTargetAtTime(active?musicLevel(screen,readingAloud||rallySpeaking)*backing:0,now,!active?.009:(readingAloud||rallySpeaking)?.026:.15);
- document.body.classList.toggle('hasMusic',!!source&&ac.state==='running');
+ musicBus.gain.setTargetAtTime(active?level:0,now,!active?.009:(readingAloud||rallySpeaking)?.026:.15);
+ document.body.classList.toggle('hasMusic',!!source&&ac.state==='running'||!!mediaTrack&&active);
 }
 function beginAudio(){
- if(heardGesture&&ac?.state==='running')return;
+ if(heardGesture&&(ac?.state==='running'||!ac&&mediaTrack))return;
  heardGesture=true;unlock();syncMix();
 }
 // Mobile browsers require a gesture. Start with the user's first tap or key, never on page load.

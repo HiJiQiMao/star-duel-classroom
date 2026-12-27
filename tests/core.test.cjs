@@ -1350,6 +1350,11 @@ test('Student columns can follow title rows, unrelated columns and leading zero 
  assert.equal(cols.name,7);assert.equal(cols.num,6);assert.equal(cols.head,2);
  assert.deepEqual(json(group.people),['清风·005','清风·001','嘉禾']);assert.equal(group.duplicates,1);
  assert.equal(group.issues.length,0);assert.equal(group.empty,1);
+ const numbered=api.rosterPreview(data,{...cols,showNumbers:true});
+ assert.deepEqual(json(numbered.people),['清风·005','清风·001','嘉禾·3']);assert.equal(numbered.duplicates,1);
+ const extra=[['姓名','学号'],['小明',''],['小乔','001'],['小林','123456789010']];
+ const custom=api.rosterPreview(extra,{...api.detectRoster(extra),showNumbers:true});
+ assert.deepEqual(json(custom.people),['小明','小乔·001']);assert.equal(custom.issues.length,1);
 });
 test('Names without headers, duplicate warnings and one-person or full classes',()=>{
  const scan=rows=>api.rosterPreview(rows,api.detectRoster(rows));

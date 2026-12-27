@@ -1,0 +1,786 @@
+{
+  "people": [
+    {
+      "name": "星澜",
+      "role": "玫瑰公主",
+      "signature_outfit": "玫瑰公主礼服",
+      "accent": "#e996bc"
+    },
+    {
+      "name": "月芽",
+      "role": "月光法师",
+      "signature_outfit": "银月法师装",
+      "accent": "#8199dc"
+    },
+    {
+      "name": "宁露",
+      "role": "花园乐手",
+      "signature_outfit": "花园乐手装",
+      "accent": "#8ab77b"
+    },
+    {
+      "name": "绯叶",
+      "role": "绯红舞者",
+      "signature_outfit": "绯红节庆舞装",
+      "accent": "#d36b78"
+    },
+    {
+      "name": "晨曦",
+      "role": "太阳骑士",
+      "signature_outfit": "太阳骑士礼装",
+      "accent": "#e1ad58"
+    },
+    {
+      "name": "璃羽",
+      "role": "天空精灵",
+      "signature_outfit": "云羽精灵装",
+      "accent": "#75c7b5"
+    },
+    {
+      "name": "雪音",
+      "role": "冬日歌姬",
+      "signature_outfit": "雪晶歌姬装",
+      "accent": "#a9d8ef"
+    },
+    {
+      "name": "沧汐",
+      "role": "海洋神谕者",
+      "signature_outfit": "潮汐神谕装",
+      "accent": "#4eb8b4"
+    },
+    {
+      "name": "玄霜",
+      "role": "冰之学者",
+      "signature_outfit": "霜晶学者装",
+      "accent": "#7897c9"
+    },
+    {
+      "name": "桃枝",
+      "role": "茶艺师",
+      "signature_outfit": "玫瑰茶会装",
+      "accent": "#c9959b"
+    },
+    {
+      "name": "霜铃",
+      "role": "机械炼金师",
+      "signature_outfit": "铜齿轮炼金装",
+      "accent": "#c18c6c"
+    },
+    {
+      "name": "烟罗",
+      "role": "沙漠舞者",
+      "signature_outfit": "沙海舞者装",
+      "accent": "#c88062"
+    },
+    {
+      "name": "青岚",
+      "role": "森林游侠",
+      "signature_outfit": "森叶游侠装",
+      "accent": "#7da878"
+    },
+    {
+      "name": "云织",
+      "role": "云朵裁缝",
+      "signature_outfit": "云纱裁缝装",
+      "accent": "#b5a3d4"
+    },
+    {
+      "name": "宵月",
+      "role": "梦境图书管理员",
+      "signature_outfit": "午夜书页装",
+      "accent": "#6d6594"
+    },
+    {
+      "name": "金芙",
+      "role": "星光偶像",
+      "signature_outfit": "星光偶像装",
+      "accent": "#d4a456"
+    },
+    {
+      "name": "绵糖",
+      "role": "糖果甜点师",
+      "signature_outfit": "糖果厨房装",
+      "accent": "#f2a9b8"
+    },
+    {
+      "name": "竹影",
+      "role": "竹林剑舞者",
+      "signature_outfit": "青竹剑舞装",
+      "accent": "#6da58b"
+    },
+    {
+      "name": "星河",
+      "role": "星象学家",
+      "signature_outfit": "星图观测装",
+      "accent": "#6b74b5"
+    },
+    {
+      "name": "海棠",
+      "role": "花卉医师",
+      "signature_outfit": "海棠医师装",
+      "accent": "#d57d79"
+    },
+    {
+      "name": "织火",
+      "role": "火焰工匠",
+      "signature_outfit": "熔火工坊装",
+      "accent": "#d47a4c"
+    },
+    {
+      "name": "雾岚",
+      "role": "暗影侦探",
+      "signature_outfit": "紫雾侦探装",
+      "accent": "#75638f"
+    },
+    {
+      "name": "琉璃",
+      "role": "水晶商人",
+      "signature_outfit": "水晶商会装",
+      "accent": "#72c6d0"
+    },
+    {
+      "name": "枫庭",
+      "role": "秋日贵族",
+      "signature_outfit": "枫庭贵族装",
+      "accent": "#b87459"
+    },
+    {
+      "name": "墨雪",
+      "role": "水墨画师",
+      "signature_outfit": "墨色画师装",
+      "accent": "#657d88"
+    },
+    {
+      "name": "霁光",
+      "role": "极光舞者",
+      "signature_outfit": "极光舞裙",
+      "accent": "#83b9d9"
+    },
+    {
+      "name": "纱月",
+      "role": "月兔饲养员",
+      "signature_outfit": "月兔守护装",
+      "accent": "#c6b3e3"
+    },
+    {
+      "name": "露汀",
+      "role": "雨之精灵",
+      "signature_outfit": "雨幕精灵装",
+      "accent": "#8eb9cf"
+    },
+    {
+      "name": "夜蔷",
+      "role": "夜蔷贵族",
+      "signature_outfit": "夜蔷礼服",
+      "accent": "#9a526f"
+    },
+    {
+      "name": "萌芽",
+      "role": "植物学家",
+      "signature_outfit": "萌芽园艺装",
+      "accent": "#8ebb74"
+    },
+    {
+      "name": "叙言",
+      "role": "玫瑰信使",
+      "signature_outfit": "蔷薇封缄",
+      "accent": "#A23F60",
+      "outfits": [
+        "蔷薇封缄",
+        "冬日便邮"
+      ]
+    },
+    {
+      "name": "望舒",
+      "role": "月相术师",
+      "signature_outfit": "月蚀之环",
+      "accent": "#6057A2",
+      "outfits": [
+        "月蚀之环",
+        "日冕之时"
+      ]
+    },
+    {
+      "name": "闻弦",
+      "role": "庭园琴师",
+      "signature_outfit": "铃兰前奏",
+      "accent": "#82854A",
+      "outfits": [
+        "铃兰前奏",
+        "晴日野餐"
+      ]
+    },
+    {
+      "name": "赤骁",
+      "role": "灯市鼓师",
+      "signature_outfit": "万灯起鼓",
+      "accent": "#B13D31",
+      "outfits": [
+        "万灯起鼓",
+        "蓝夜飞凰"
+      ]
+    },
+    {
+      "name": "景曜",
+      "role": "日轮骑士",
+      "signature_outfit": "破晓仪仗",
+      "accent": "#C38B35",
+      "outfits": [
+        "破晓仪仗",
+        "晨星授勋"
+      ]
+    },
+    {
+      "name": "风序",
+      "role": "云邮使",
+      "signature_outfit": "寄往云端",
+      "accent": "#40988F",
+      "outfits": [
+        "寄往云端",
+        "夜航灯语"
+      ]
+    },
+    {
+      "name": "月白",
+      "role": "初雪歌者",
+      "signature_outfit": "雪幕返场",
+      "accent": "#7B9DC4",
+      "outfits": [
+        "雪幕返场",
+        "炉边小调"
+      ]
+    },
+    {
+      "name": "澜川",
+      "role": "远洋领航员",
+      "signature_outfit": "千帆归港",
+      "accent": "#157D83",
+      "outfits": [
+        "千帆归港",
+        "珊瑚王庭"
+      ]
+    },
+    {
+      "name": "砚衡",
+      "role": "霜档馆长",
+      "signature_outfit": "藏冬手记",
+      "accent": "#516B95",
+      "outfits": [
+        "藏冬手记",
+        "晚钟研讨会"
+      ]
+    },
+    {
+      "name": "春和",
+      "role": "桃溪茶师",
+      "signature_outfit": "桃烟入盏",
+      "accent": "#C98473",
+      "outfits": [
+        "桃烟入盏",
+        "松雪煮茶"
+      ]
+    },
+    {
+      "name": "时修",
+      "role": "钟表匠",
+      "signature_outfit": "黄铜慢拍",
+      "accent": "#9C6338",
+      "outfits": [
+        "黄铜慢拍",
+        "午夜整点"
+      ]
+    },
+    {
+      "name": "朔野",
+      "role": "沙海向导",
+      "signature_outfit": "赤沙星标",
+      "accent": "#B87242",
+      "outfits": [
+        "赤沙星标",
+        "月沙之宴"
+      ]
+    },
+    {
+      "name": "松野",
+      "role": "护林员",
+      "signature_outfit": "栎叶巡径",
+      "accent": "#5E7749",
+      "outfits": [
+        "栎叶巡径",
+        "栎林冬巡"
+      ]
+    },
+    {
+      "name": "云锦",
+      "role": "云纹裁缝",
+      "signature_outfit": "浮云量尺",
+      "accent": "#9779B3",
+      "outfits": [
+        "浮云量尺",
+        "裁缝的谢幕"
+      ]
+    },
+    {
+      "name": "墨契",
+      "role": "装帧师",
+      "signature_outfit": "梦书锁钥",
+      "accent": "#73476F",
+      "outfits": [
+        "梦书锁钥",
+        "梦境晨读"
+      ]
+    },
+    {
+      "name": "佑辰",
+      "role": "星光主唱",
+      "signature_outfit": "星轨主场",
+      "accent": "#C08665",
+      "outfits": [
+        "星轨主场",
+        "排练室午后"
+      ]
+    },
+    {
+      "name": "唐栗",
+      "role": "西点师",
+      "signature_outfit": "莓果午后",
+      "accent": "#CF7586",
+      "outfits": [
+        "莓果午后",
+        "可可之约"
+      ]
+    },
+    {
+      "name": "青越",
+      "role": "竹影剑客",
+      "signature_outfit": "竹间听锋",
+      "accent": "#308671",
+      "outfits": [
+        "竹间听锋",
+        "踏雪寻梅"
+      ]
+    },
+    {
+      "name": "怀宇",
+      "role": "观星官",
+      "signature_outfit": "行星夜航",
+      "accent": "#445FA6",
+      "outfits": [
+        "行星夜航",
+        "晨光远测"
+      ]
+    },
+    {
+      "name": "景芳",
+      "role": "山茶药师",
+      "signature_outfit": "山茶小笺",
+      "accent": "#B95F52",
+      "outfits": [
+        "山茶小笺",
+        "药圃采风"
+      ]
+    },
+    {
+      "name": "铸炎",
+      "role": "炉火锻师",
+      "signature_outfit": "熔金工坊",
+      "accent": "#C26039",
+      "outfits": [
+        "熔金工坊",
+        "烈日战铠"
+      ]
+    },
+    {
+      "name": "闻述",
+      "role": "雾巷侦探",
+      "signature_outfit": "紫雾来客",
+      "accent": "#695979",
+      "outfits": [
+        "紫雾来客",
+        "终场证人"
+      ]
+    },
+    {
+      "name": "临澈",
+      "role": "晶饰设计师",
+      "signature_outfit": "折光棱镜",
+      "accent": "#388E9E",
+      "outfits": [
+        "折光棱镜",
+        "琥珀光谱"
+      ]
+    },
+    {
+      "name": "枫砚",
+      "role": "驯鹰公爵",
+      "signature_outfit": "秋猎回廊",
+      "accent": "#995231",
+      "outfits": [
+        "秋猎回廊",
+        "林中茶会"
+      ]
+    },
+    {
+      "name": "怀墨",
+      "role": "烟岚画师",
+      "signature_outfit": "烟山留白",
+      "accent": "#526C71",
+      "outfits": [
+        "烟山留白",
+        "丹青长卷"
+      ]
+    },
+    {
+      "name": "霁羽",
+      "role": "极光冰舞者",
+      "signature_outfit": "极夜回旋",
+      "accent": "#6C72BC",
+      "outfits": [
+        "极夜回旋",
+        "飞羽谢礼"
+      ]
+    },
+    {
+      "name": "月安",
+      "role": "月兔看护人",
+      "signature_outfit": "月铃晚安",
+      "accent": "#9884B8",
+      "outfits": [
+        "月铃晚安",
+        "月宫夜巡"
+      ]
+    },
+    {
+      "name": "听雨",
+      "role": "雨幕精灵",
+      "signature_outfit": "流雨之森",
+      "accent": "#567FA7",
+      "outfits": [
+        "流雨之森",
+        "雨后虹桥"
+      ]
+    },
+    {
+      "name": "夜殷",
+      "role": "假面舞会主人",
+      "signature_outfit": "黑棘晚宴",
+      "accent": "#853450",
+      "outfits": [
+        "黑棘晚宴",
+        "白蔷薇誓约"
+      ]
+    },
+    {
+      "name": "青禾",
+      "role": "温室园丁",
+      "signature_outfit": "新芽日记",
+      "accent": "#779445",
+      "outfits": [
+        "新芽日记",
+        "向日葵晴昼"
+      ]
+    }
+  ],
+  "fit": [
+    [
+      39,
+      65,
+      125,
+      36,
+      75,
+      205,
+      33,
+      0
+    ],
+    [
+      40,
+      68,
+      144,
+      42,
+      65,
+      197,
+      34,
+      0
+    ],
+    [
+      39,
+      69,
+      142,
+      45,
+      67,
+      203,
+      35,
+      1
+    ],
+    [
+      50,
+      80,
+      145,
+      50,
+      57,
+      197,
+      39,
+      11
+    ],
+    [
+      47,
+      76,
+      151,
+      49,
+      73,
+      205,
+      37,
+      7
+    ],
+    [
+      44,
+      74,
+      134,
+      42,
+      65,
+      195,
+      34,
+      3
+    ],
+    [
+      38,
+      66,
+      140,
+      41,
+      63,
+      197,
+      35,
+      0
+    ],
+    [
+      39,
+      70,
+      137,
+      43,
+      68,
+      200,
+      34,
+      1
+    ],
+    [
+      39,
+      70,
+      138,
+      42,
+      70,
+      212,
+      34,
+      0
+    ],
+    [
+      44,
+      74,
+      145,
+      44,
+      61,
+      213,
+      35,
+      6
+    ],
+    [
+      42,
+      69,
+      137,
+      45,
+      59,
+      210,
+      35,
+      4
+    ],
+    [
+      41,
+      68,
+      154,
+      51,
+      66,
+      214,
+      35,
+      3
+    ],
+    [
+      39,
+      69,
+      141,
+      49,
+      72,
+      209,
+      35,
+      2
+    ],
+    [
+      40,
+      70,
+      137,
+      43,
+      62,
+      201,
+      34,
+      2
+    ],
+    [
+      40,
+      70,
+      135,
+      43,
+      69,
+      210,
+      34,
+      1
+    ],
+    [
+      40,
+      69,
+      138,
+      45,
+      56,
+      198,
+      35,
+      2
+    ],
+    [
+      59,
+      88,
+      161,
+      37,
+      60,
+      209,
+      34,
+      20
+    ],
+    [
+      48,
+      80,
+      137,
+      40,
+      69,
+      204,
+      35,
+      9
+    ],
+    [
+      46,
+      77,
+      137,
+      43,
+      65,
+      208,
+      35,
+      7
+    ],
+    [
+      41,
+      72,
+      144,
+      44,
+      67,
+      206,
+      35,
+      3
+    ],
+    [
+      44,
+      74,
+      144,
+      50,
+      62,
+      207,
+      35,
+      6
+    ],
+    [
+      41,
+      68,
+      137,
+      48,
+      65,
+      208,
+      34,
+      3
+    ],
+    [
+      42,
+      70,
+      142,
+      44,
+      65,
+      201,
+      34,
+      3
+    ],
+    [
+      41,
+      71,
+      144,
+      47,
+      66,
+      200,
+      34,
+      3
+    ],
+    [
+      47,
+      77,
+      135,
+      47,
+      66,
+      210,
+      35,
+      8
+    ],
+    [
+      38,
+      68,
+      155,
+      47,
+      58,
+      193,
+      34,
+      0
+    ],
+    [
+      47,
+      77,
+      134,
+      43,
+      65,
+      200,
+      35,
+      9
+    ],
+    [
+      40,
+      67,
+      133,
+      43,
+      65,
+      200,
+      34,
+      2
+    ],
+    [
+      41,
+      70,
+      147,
+      43,
+      67,
+      210,
+      34,
+      3
+    ],
+    [
+      53,
+      82,
+      152,
+      43,
+      57,
+      208,
+      35,
+      14
+    ]
+  ]
+}

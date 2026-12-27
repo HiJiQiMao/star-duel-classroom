@@ -1,5 +1,5 @@
 // Rebuild from the clean shell. Never serialize the live dialog, PIN or recovery code.
-function courseHTML(json,encoded=document.body.dataset.startup){
+function courseHTML(json,encoded=document.body.dataset.startup,media){
  const end='</scr'+'ipt>';
  if(window.starDuelPages){
   const html=window.starDuelPages.template();
@@ -8,11 +8,12 @@ function courseHTML(json,encoded=document.body.dataset.startup){
   if(pos<0)throw Error('课件模板缺失，请重新完整解压。');
   return [html.slice(0,pos),'<script id="pack" type="application/json">',json,end,html.slice(pos+marker.length)];
  }
- const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'");
+ if(!media&&typeof silkMediaNode==='function'&&silkMediaNode()?.dataset.files)throw Error('请等衣橱素材加载完毕再导出。');
+ const head=document.head.outerHTML.replace("connect-src 'self'","connect-src 'none'").replace("img-src 'self' data:",'img-src data:');
  const body=encoded?'<body data-startup="'+encoded+'">':'<body>';
  return ['<!doctype html>\n<html lang="zh-CN">\n',head,'\n',body,'\n',shell,
-  '\n<script id="pack" type="application/json">',json,end,'\n',document.getElementById('lobbyMedia').outerHTML,
-  '\n',document.getElementById('engine').outerHTML,'\n',document.getElementById('battleMedia').outerHTML,
+  '\n<script id="pack" type="application/json">',json,end,'\n',media?.lobby||document.getElementById('lobbyMedia').outerHTML,
+  '\n',document.getElementById('engine').outerHTML,'\n',media?.battle||document.getElementById('battleMedia').outerHTML,
   '\n',document.getElementById('sheet').outerHTML,'\n</body></html>'];
 }
 // Render before registering game shortcuts, loading class data, or starting the mixer.
@@ -35,7 +36,8 @@ async function startWithPassword(startGame){
  function recoveredLesson(){
   return JSON.parse(document.getElementById('pack').textContent);
  }
- function saveHTML(text,withNames,withTeams,withHeroes){
+ async function saveHTML(text,withNames,withTeams,withHeroes){
+  const media=await prepareCourseMedia();
   const encoded=text?btoa(text):'';
   let lesson;
   if(control.lesson)lesson=control.lesson(withNames,withTeams,withHeroes);
@@ -49,7 +51,7 @@ async function startWithPassword(startGame){
    }
    lesson=JSON.stringify(data).replace(/</g,'\\u003c');
   }
-  const file=new Blob(courseHTML(lesson,encoded),{type:'text/html;charset=utf-8'});
+  const file=new Blob(courseHTML(lesson,encoded,media),{type:'text/html;charset=utf-8'});
   const link=document.createElement('a');
   link.download='星穹对决-'+(text?'已设密码':'已关闭密码')+(withNames||withTeams?'-含名单':'')+(withHeroes?'-含自定义图':'')+'.html';
   link.href=URL.createObjectURL(file);

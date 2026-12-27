@@ -56,6 +56,31 @@ test('Party preparation uses byte-identical mesh buffers and safely falls back i
  assert.equal(await waiting,null);assert.equal(closed,1);
  delete env.Worker;assert.equal(r.prepareMesh(models[1]),null);
 });
+test('A slow mesh worker keeps its script until a response, shutdown or timeout and ignores old messages',async()=>{
+ const source=read('rigs-real/workshop-rig.js'),workers=[],live=new Set(),timers=new Set(),released=[];
+ let serial=0,blocked=false;
+ const env={Blob,URL:{
+  createObjectURL(){const url='blob:mesh'+(++serial);live.add(url);return url},
+  revokeObjectURL(url){released.push(url);assert.ok(live.delete(url))}
+ },setTimeout:cb=>{timers.add(cb);return cb},clearTimeout:cb=>timers.delete(cb),Worker:class{
+  constructor(url){if(blocked)throw Error('blocked');this.url=url;this.ids=[];workers.push(this)}
+  postMessage({id}){this.ids.push(id)}
+  terminate(){this.stopped=true}
+  finish(){this.onmessage({data:{id:this.ids.shift(),mesh:'ok'}})}
+ }};
+ const r=vm.runInNewContext(source+'\nworkshopRig',env),model=r.specs.get(1);
+ const first=r.prepareMesh(model),again=r.prepareMesh(model),a=workers[0];
+ assert.deepEqual([...live],[a.url]);assert.equal(workers.length,1);
+ a.finish();assert.equal(await first,'ok');assert.equal(live.size,0);
+ a.finish();assert.equal(await again,'ok');assert.deepEqual(released,[a.url]);
+ assert.equal(timers.size,1);[...timers][0]();assert.ok(a.stopped);
+ const late=r.prepareMesh(model),b=workers[1];
+ assert.ok(live.has(b.url));[...timers][0]();assert.equal(await late,null);assert.ok(b.stopped);assert.equal(live.size,0);
+ const restart=r.prepareMesh(model),c=workers[2];b.finish();assert.ok(live.has(c.url));
+ c.onmessageerror();assert.equal(await restart,null);assert.ok(c.stopped);assert.equal(live.size,0);
+ blocked=true;assert.equal(r.prepareMesh(model),null);assert.equal(live.size,0);assert.equal(timers.size,0);
+ assert.deepEqual(released,['blob:mesh1','blob:mesh2','blob:mesh3','blob:mesh4']);
+});
 test('All mesh actors have finite transforms and props use skill weight independently of idle sway',()=>{
  const {workshopRig:r}=renderer();
  assert.equal(r.specs.size,25);

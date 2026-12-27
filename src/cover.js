@@ -29,10 +29,11 @@ function resonanceSeal(){
 }
 function cover(){
  stopGame();stopRolling();mode='classic';pair=null;duelPlayers=null;matchTeams=null;locked=[false,false];
- const faces=coverPair(),direct=usesSeats(bundle?.startMode||'classic'),matching=bundle?.startMode==='pairs';
+ const silk=bundle?.startMode==='silk'?silkPreferences(S.silkRules):null;
+ const faces=coverPair(),direct=!!silk||usesSeats(bundle?.startMode||'classic'),matching=bundle?.startMode==='pairs';
  const race=perfectWinEnabled('multi'),n=questionCount(deck(),S.rules,'multi');
  const drawing=bundle?.startMode==='randomOne';
- const lesson=drawing?`<b>单人随机<span>·</span>每人 ${questionCount(deck(),S.rules,'randomOne')} 题</b><p>${esc(deck().name)} · 按姓名或学号抽一人独立答题</p>`:matching?`<b>知识消消乐<span>·</span>${seatCount(S.rules,'pairs')} 人<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${esc(deck().name)} · 点题目配答案，消除三对放大招！</p>`:`<b>${partyCount()} 人${race?'竞速':'同屏'}<span>·</span>${n?'每人 '+n+' 题':'需补充题目'}<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${scoreHint(race)+'。累计答对 3 题释放大招！'}</p>`;
+ const lesson=silk?`<b>星穹衣橱<span>·</span>${silkKinds[silk.kind].title}<span>·</span>${silk.timer?silk.timer+' 秒':'不限时'}</b><p>${esc(deck().name)} · ${silk.kind==='rush'?'共':'每人'} ${Math.min(deck().list.length,silk.goal)} 题</p>`:drawing?`<b>单人随机<span>·</span>每人 ${questionCount(deck(),S.rules,'randomOne')} 题</b><p>${esc(deck().name)} · 按姓名或学号抽一人独立答题</p>`:matching?`<b>知识消消乐<span>·</span>${seatCount(S.rules,'pairs')} 人<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${esc(deck().name)} · 点题目配答案，消除三对放大招！</p>`:`<b>${partyCount()} 人${race?'竞速':'同屏'}<span>·</span>${n?'每人 '+n+' 题':'需补充题目'}<span>·</span>${S.rules.timer?S.rules.timer+' 秒':'不限时'}</b><p>${scoreHint(race)+'。累计答对 3 题释放大招！'}</p>`;
  const tint=h=>`--ink:${h.color};--shine:${h.light}`;
  const side=(h,i)=>`<div aria-hidden="true" class="coverSide side${i} ${h.id} ${h.group===2?'distant':''}" style="${tint(h)}"><i></i><span class="heroRim"></span>${atmosphere(h,12)}</div>`;
  const preview=(h,i)=>`<button type="button" class="coverHero side${i}" data-do="coverCast" data-v="${i}" style="${tint(h)}" aria-label="${skillTitle(h,4)} · ${h.name} · 点击试招">
@@ -45,12 +46,12 @@ function cover(){
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${resonanceSeal()}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
  <div class="coverIntro ${direct?'coverLesson':''}">${direct?lesson:'<b class="coverChapter"><i></i>星海共鸣<i></i></b><p>双人并肩闯关　·　全班分组夺旗</p>'}</div>
- <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
- <div class="coverLinks">${launchButton()}<i></i><button data-do="dojo" data-v="cover" class="dojoGate">${icon('flame')}演武场</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
+ <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${silk?'进入衣橱':drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
+ <div class="coverLinks">${launchButton()}<i></i><button data-do="experience" class="dojoGate" title="演武场与试衣间">${icon('spark')}体验馆</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);
  const root=$('.cover');bindCover(root);
  // Give the visible portraits priority before decoding the next screen.
- if(window.requestIdleCallback){
+ if(window.requestIdleCallback&&!hostedScenes){
   if(!direct&&!drawing){
    const preloadHall=()=>requestIdleCallback(()=>{
     if(!root.isConnected||modal.open||document.hidden)return;
@@ -67,7 +68,8 @@ function cover(){
 act.cover=cover;
 act.enterGame=()=>{
  if(screen!=='cover')return;
- if(bundle?.startMode==='randomOne')openSingleDraw();else if(bundle&&usesSeats(bundle.startMode||'classic')){mode=bundle.startMode;home()}else hall();
+ if(bundle?.startMode==='silk')act.silkSetup();
+ else if(bundle?.startMode==='randomOne')openSingleDraw();else if(bundle&&usesSeats(bundle.startMode||'classic')){mode=bundle.startMode;home()}else hall();
  play('enter');
 };
 // Only the two explicit cover controls ever write a preference. A visit to

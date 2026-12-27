@@ -36,6 +36,7 @@ function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=''}
 function leaveLibrary(){
  stopVoice();undoBank=null;
  if(screen==='prep')return refreshSetup();
+ if(screen==='silkSetup')return silkHub.refresh();
  if(!deck().id)return hall();
  if(openedDeck!==deck())refreshSetup();else dismiss();
 }
@@ -170,7 +171,7 @@ function displayRows(top=0){
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
  const scroll=$('.tableScroll');scroll.scrollTop=top;tableScroll=scroll.scrollTop;scroll.onscroll=()=>{tableScroll=scroll.scrollTop};
- $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
+ $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(screen==='silkSetup'?silkHub.quantity(viewed):mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
  $('#pageText').innerHTML=pageLinks(pageNo,total);
  $$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
 }

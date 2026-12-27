@@ -1,0 +1,100 @@
+/* The studio has a different palette, room and controls. Keep it scoped so
+   an old lesson or the next hero battle never inherits fitting-room styles. */
+body[data-view^=silk] #landscape,body[data-view^=silk] #stars{display:none}
+.silkPage{--plum:#542942;--rose:#a52d5a;--cream:#fffaf1;--cocoa:#754953;--foil:#b98550;--goldLine:1px solid #cba27a;--rim:clamp(12px,1.6vw,30px);--panel:#fffaf4f5;--text:clamp(15px,min(1.32vw,2.25vh),28px);--lift:0 9px 25px #48243920,0 1px 3px #994d4a19;--head:clamp(56px,8.7vh,110px);color-scheme:light;color:var(--plum);font-size:var(--text);font-weight:600;isolation:isolate;position:relative;display:grid;grid-template-rows:var(--head) minmax(0,1fr);height:100vh;height:100dvh;min-height:365px;overflow:hidden;background:linear-gradient(135deg,#ede9df,#ecd8d9 55%,#c7e1e7);letter-spacing:.01em}
+.silkBackdrop,.silkWash{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.silkWash{z-index:-1;background:linear-gradient(180deg,#fff4df36 0%,#fff3ee05 45%,#e8aaa512 84%,#fff0db50 100%)}
+.silkPage *{box-sizing:border-box}
+.silkPage button{transition:background-color .14s,border-color .14s,box-shadow .14s;line-height:1.28}
+.silkPage button:focus-visible,.silkPage select:focus-visible{outline:3px solid #4d38b6;outline-offset:2px}
+.silkPage button:disabled{opacity:.55}
+.silkPage button:active:not(:disabled){filter:brightness(.93)}
+.silkPage button .ico{width:1.22em;height:1.22em;flex-shrink:0}
+.silkTop{position:relative;display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;padding:0 var(--rim);gap:1vw;background:linear-gradient(#fffef9f7,#fff9eeee);border-bottom:1px solid #c49468;box-shadow:0 2px 0 #fffa,0 5px 18px #58322821;color:var(--plum);z-index:2}
+.silkTop>div{display:flex;align-items:center;gap:clamp(5px,.7vw,15px);min-width:0}
+.silkTop>div:last-child{justify-content:flex-end}
+.silkTop h1,.silkHeading{display:flex;justify-content:center;align-items:center;gap:.36em;font-family:'STKaiti','KaiTi',serif;font-size:clamp(25px,min(3.1vw,5.1vh),64px);line-height:1.12;font-weight:800;letter-spacing:.08em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.silkTop h1 .ico{color:var(--rose);width:1.05em;height:1.05em}
+.silkTop .tools{display:flex;gap:.35em;background:transparent;border:0;box-shadow:none;padding:0}
+.silkTop .tools .btn,.silkBack,.silkTool{display:inline-flex;justify-content:center;align-items:center;gap:.45em;color:#663746;background:#fffaf5c4;text-shadow:none;border:1px solid #dfc2ad;border-radius:999px;box-shadow:0 1px 0 #cba08555;min-width:44px;min-height:clamp(42px,5.6vh,64px);height:auto;padding:.42em .84em;font-size:1em;font-weight:700;white-space:nowrap}
+.silkTop .tools .btn{width:clamp(42px,5.6vh,64px);min-width:0;padding:.4em;color:var(--plum)}
+.silkTop .tools .btn span,.silkTop .tools .levels{display:none}
+.silkTop .tools .btn[aria-pressed=false]{color:#896772;opacity:.8}
+.silkSoft,.silkPrimary,.silkLink{display:inline-flex;align-items:center;justify-content:center;gap:.43em;min-height:clamp(44px,6.45vh,78px);padding:.48em 1em;font-weight:750;line-height:1.25;border-radius:.85em}
+.silkSoft{background:linear-gradient(#fffefa,#fff0dd);color:#733448;border:1px solid #d5aa82;box-shadow:0 2px 0 #b4805a4a}
+.silkPrimary{background:linear-gradient(165deg,#c9456d,#a72552 56%,#8d1d49);color:#fff;border:1px solid #861d43;box-shadow:inset 0 1px 0 #fff6,0 3px 0 #741c3c,0 6px 14px #a22d5833;text-shadow:0 1px 2px #820b38}
+.silkLink{color:#773d51}
+.silkStudio,.silkLounge{display:grid;grid-template-columns:1.07fr 1fr;min-height:0;gap:var(--rim);padding:clamp(11px,2.6vh,34px) var(--rim) clamp(14px,2.65vh,38px);width:min(100%,217vh);margin:0 auto}
+.silkMirror,.silkStage{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;isolation:isolate}
+.silkNameTag{display:flex;align-items:center;justify-content:center;gap:.65em;position:relative;justify-self:center;max-width:95%;border:var(--goldLine);border-radius:100px;box-shadow:inset 0 0 0 3px #fff9ef, var(--lift);background:linear-gradient(#fffdf9f7,#fff0dff5);padding:.4em 1.35em}
+.silkNameTag strong{font-size:1.28em;letter-spacing:.08em}
+.silkNameTag span{border-left:1px solid #ccab83;padding-left:.75em;color:#845544}
+.silkStand{position:relative;isolation:isolate;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;padding-bottom:1.2vh}
+.silkStand:before,.silkStand:after{content:'';position:absolute;pointer-events:none;bottom:1%;width:min(82%,48vh);height:10%;border-radius:50%;z-index:-1;background:linear-gradient(170deg,#fffdfa95,#fff4eacc 65%,#ffe9c5ef);box-shadow:0 4px 0 1px #e5c188,0 6px 0 2px #fff1d0dd,0 10px 0 2px #ba8967,0 12px 19px #7c49504d,0 0 23px #fff9df;border:1px solid #fffaf5}
+.silkStand:after{bottom:2%;width:min(73%,43vh);height:8%;background:radial-gradient(ellipse at center,#7c485631,transparent 62%);border:1px solid #c79056;box-shadow:inset 0 0 0 2px #fff8}
+.silkModel{display:block;position:relative;object-fit:contain;max-width:100%;width:auto;height:100%;min-width:0;min-height:0;pointer-events:none;filter:drop-shadow(0 4px 5px #4a263740)}
+.silkPage [data-wish=flight]{--runway:#58def5;--glint:#73ebff96;--floor:#d5faff}
+.silkPage [data-wish=garden]{--runway:#fc92af;--glint:#ffb6c6b3;--floor:#ffe2ed}
+.silkPage :is([data-wish=flight],[data-wish=garden]) .silkStand:after{background:radial-gradient(ellipse,#70425324,transparent 45%,var(--floor) 72%,#fff 84%);box-shadow:0 0 15px var(--glint),inset 0 0 0 2px #fff9,inset 0 0 12px var(--glint);border-color:var(--runway)}
+.silkStand .silkModel{object-position:center bottom;transform-origin:50% 90%}
+.silkLookBar{justify-self:center;display:flex;gap:.65em;justify-content:center;padding-top:clamp(12px,2vh,28px)}
+.silkCase,.silkPlan{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:auto auto 1fr auto;gap:clamp(7px,1.45vh,22px);background:var(--panel);border:1px solid #ce9d73;border-radius:clamp(17px,2vw,37px);padding:clamp(13px,1.6vw,34px);box-shadow:0 0 0 3px #fff7ecaf,inset 0 0 0 5px #fffaf4,inset 0 0 0 6px #e5c0a165,0 10px 28px #56354233;overflow:hidden}
+.silkCaseHead,.silkCaseFoot{display:flex;gap:.72em;align-items:center;justify-content:space-between}
+.silkCaseHead b{font-size:1.35em;letter-spacing:.08em;white-space:nowrap}
+.silkCaseHead small,.silkHint{font-size:.88em;color:#815961;line-height:1.55}
+.silkHint{margin:.15em 0 .65em}
+.silkWishes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em;margin:.12em 0 1em;font-size:.96em}
+.silkWishes>span{grid-column:1/-1;font-size:.96em}
+.silkWishes button{--ink:#754378;--tint:#f6e4ff;position:relative;display:grid;justify-items:center;align-items:center;gap:.35em;min-height:44px;padding:.5em .16em;background:radial-gradient(ellipse at 50% 54%,var(--tint),#fffdf7);border:1px solid #cdab91;color:var(--ink);border-radius:.88em;white-space:nowrap}
+.silkWishes [data-v=flight]{--ink:#155580;--tint:#d7f4ff}
+.silkWishes [data-v=garden]{--ink:#9c3154;--tint:#ffdfdc}
+.silkWishes button[aria-pressed=true]{background:linear-gradient(#fffdfb,var(--tint));box-shadow:inset 0 0 0 2px currentColor;border-color:currentColor}
+.silkWishes button[aria-pressed=true]:after{content:'✓';color:white;background:var(--ink);border-radius:0 .75em 0 .75em;position:absolute;top:-1px;right:-1px;width:1.5em;line-height:1.5}
+.silkWishes button>span:last-child{display:flex;align-items:center;gap:.35em}
+.silkWishes [data-v=flight] .ico{transform:rotate(24deg)}
+.silkWishArt{display:grid;place-content:stretch;place-items:center;width:100%;height:clamp(46px,min(10.4vh,6.9vw),130px);pointer-events:none}
+.silkWishArt img{grid-area:1/1;object-fit:contain;min-height:0;min-width:0;height:100%;width:90%;filter:drop-shadow(0 2px 2px #55354948)}
+.silkWishArt img+img{height:77%;transform:translateY(12%);filter:drop-shadow(0 1px 1px #fff) drop-shadow(0 2px 3px #55354969)}
+@media(max-height:580px), (max-width:650px) and (max-height:795px){.silkWishArt{display:none}.silkWishes button[aria-pressed=true]:after{display:none}}
+@media(max-width:415px){.silkWishes{font-size:13px;gap:.32em}.silkWishes button{gap:.22em}}
+.silkTabs{display:flex;flex-wrap:wrap;gap:.4em;padding:2px;overflow:auto;max-height:21vh;scrollbar-width:thin}
+.silkTabs button,.silkSceneList button{font-size:.94em;flex:none;min-width:3.75em;min-height:clamp(40px,5.25vh,65px);padding:.4em .78em;background:#f9ecdf;border:1px solid #ddbfab;border-radius:999px;color:#663845}
+.silkTabs button[aria-pressed=true],.silkSceneList button[aria-pressed=true]{background:#9d2d52;color:white;border-color:#872045}
+.silkSceneList{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.silkSceneList button{min-height:54px}
+.silkShelf{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#d29d95 #eedfdb;padding:4px;scrollbar-width:thin;align-content:start}
+.silkRoles,.silkItems{display:grid;gap:clamp(8px,.7vw,17px);grid-template-columns:repeat(6,minmax(0,1fr));align-content:start}
+.silkItems{grid-template-columns:repeat(4,minmax(0,1fr))}
+.silkRoles button,.silkItems button{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.28em;padding:.25em .2em .42em;border:1px solid #d7b79b;border-radius:14px;background:linear-gradient(135deg,#fffaf1,#fae4d3);box-shadow:0 2px 4px #a6795014;min-width:0;font-size:.88em;font-weight:650}
+.silkRoles button:nth-child(even){background:linear-gradient(135deg,#f3f8ff,#d5e9ee)}
+.silkRoles button[aria-pressed=true],.silkItems button[aria-pressed=true]{border-color:#b53563;box-shadow:inset 0 0 0 2px #b53563;background:#ffe4e6}
+.silkRoles button[aria-pressed=true]:after,.silkItems button[aria-pressed=true]:after{content:'✓';display:grid;place-items:center;color:#fff;position:absolute;top:0;right:0;border-radius:0 0 0 .75em;background:#a62553;width:1.55em;height:1.55em}
+.silkFace{display:block;width:100%;aspect-ratio:1;background-size:1000% 600%;background-repeat:no-repeat;border-radius:.62em}
+.silkItems button{padding:.5em;background:linear-gradient(145deg,#fff,#ffedde)}
+.silkIcon,.silkDye,.silkRemove{height:clamp(54px,min(13vh,8.1vw),160px);width:100%;object-fit:contain;display:block;pointer-events:none}
+.silkDye,.silkRemove{margin:.15em 0;aspect-ratio:1;width:auto;max-width:90%;border-radius:50%;box-shadow:inset 0 0 0 3px #fff6,0 2px 5px #5b334421}
+.silkRemove{display:grid;place-items:center;font-size:2.15em;color:#a12d56;background:#fff9ee}
+.silkCaseFoot{padding-top:.62em;border-top:1px solid #e6c9ae}
+.silkCaseFoot .silkPrimary{flex:1;font-size:1.1em}
+.silkPin{margin-bottom:.55em}
+/* A first lesson has exactly two starters. Spend the space on the choices
+   a student can actually make, with a full-width action at the bottom. */
+.silkStarter .silkMirror{padding-bottom:2.5vh}
+.silkStarter .silkCase{grid-template-rows:auto minmax(0,1fr) auto}
+.silkStarter .silkTabs,.silkStarter .silkHint{display:none}
+.silkStarter .silkShelf{display:flex;flex-direction:column;gap:clamp(10px,2vh,26px)}
+.silkStarter .silkRoles{order:-1;grid-template-columns:1fr 1fr;gap:.85em}
+.silkStarter .silkRoles button{padding:0;display:grid;grid-template-columns:auto 1fr;font-size:1.18em;gap:.15em;justify-items:center}
+.silkStarter .silkFace{width:min(10.6vw,19vh);max-width:100%}
+.silkStarter .silkWishes{margin:auto 0;gap:.82em .55em}
+.silkStarter .silkWishArt{height:clamp(54px,min(13.2vh,7.5vw),155px)}
+.silkStarter .silkPin{order:1;align-self:center;margin:0}
+@media(max-aspect-ratio:1/1){.silkStarter .silkFace{width:min(18vw,12vh)}.silkStarter .silkShelf{gap:.6em}.silkStarter .silkWishArt{height:min(13vw,10.3vh)}}
+@media(max-width:530px),(max-height:560px){.silkStarter .silkRoles button{font-size:1em}.silkStarter .silkRoles{gap:.5em}.silkStarter .silkWishes{gap:.52em .3em}.silkStarter .silkPin{min-height:36px;font-size:14px}.silkStarter .silkWishArt{height:48px}}
+@media(hover:hover){.silkPage button:hover:not(:disabled){border-color:#b73961;box-shadow:0 2px 0 #ae795c55,0 3px 14px #90385e30}.silkPage button.silkPrimary:hover:not(:disabled){box-shadow:inset 0 1px 0 #fff6,0 3px 0 #741c3c,0 7px 19px #9d21565e}}
+@media(max-width:1040px){.silkRoles{grid-template-columns:repeat(5,minmax(0,1fr))}.silkItems{grid-template-columns:repeat(3,minmax(0,1fr))}.silkStudio{grid-template-columns:.9fr 1fr}.silkCaseHead{flex-wrap:wrap;gap:3px}}
+@media(max-aspect-ratio:1/1){.silkStudio,.silkLounge{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px}.silkStudio{grid-template-rows:45fr 55fr}.silkStand:before{width:45%;height:8%}.silkStand:after{width:40%;height:6%}.silkNameTag{font-size:14px}.silkTop .tools .btn.musicSwitch{display:none}.silkLookBar{gap:.5em;padding-top:9px}.silkLookBar .silkSoft{min-height:38px}.silkTabs{flex-wrap:nowrap}.silkCaseHead b{font-size:1.15em}.silkCaseHead small{font-size:.8em}.silkRoles{grid-template-columns:repeat(6,minmax(0,1fr))}.silkItems{grid-template-columns:repeat(4,minmax(0,1fr))}.silkCaseFoot{padding:0;border:0}}
+@media(max-width:620px){.silkPage{--head:54px;--rim:10px}.silkBack span,.silkTop h1>.ico,.silkTop .tools .btn.square{display:none}.silkTop h1{font-size:21px;max-width:52vw}.silkTop .tools .btn.soundSwitch{display:inline-flex}.silkTop>div{gap:4px}.silkTop .tools .btn,.silkBack,.silkTool{min-height:39px;min-width:39px;width:39px;padding:.3em}.silkRoles{grid-template-columns:repeat(4,minmax(0,1fr))}.silkLookBar .silkSoft{font-size:14px;padding:.42em .8em}.silkTabs button{min-height:38px}.silkCaseFoot button{min-height:41px;font-size:15px}.silkCase{gap:6px}.silkSceneList{grid-template-columns:1fr 1fr}.silkStudio{padding:7px 10px 11px;gap:9px}.silkCaseHead small{font-size:12px}.silkCaseHead b{display:none}.silkCaseHead{justify-content:center}}
+@media(max-height:560px) and (orientation:landscape){.silkPage{--head:44px;--text:14px}.silkStudio{padding:8px;gap:8px}.silkNameTag{font-size:13px}.silkCase{padding:10px;gap:5px}.silkTabs{flex-wrap:nowrap}.silkTabs button,.silkCaseFoot button,.silkLookBar button{min-height:36px}.silkLookBar button{padding:.4em .65em}.silkCaseHead{display:none}.silkCase{grid-template-rows:auto minmax(0,1fr) auto}.silkTop .tools .btn,.silkBack,.silkTool{height:36px;min-height:36px}.silkCaseFoot{padding-top:4px}}
+@media(prefers-reduced-motion:reduce){.silkPage *,.silkPage *:before,.silkPage *:after,.experienceDoors *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+body.lite .silkPage *,body.lite .silkPage *:before,body.lite .silkPage *:after{animation:none!important;transition:none!important}

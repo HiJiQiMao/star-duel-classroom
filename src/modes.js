@@ -3,7 +3,7 @@ const distinctPick=()=>!usesSeats()&&mode!=='boss'&&mode!=='bomb'&&mode!=='solo'
 const perfectWinEnabled=(id=mode)=>canRace(id)&&S.rules.finish==='first';
 const SOLO_BOSS='nova23';
 const sideData=i=>mode==='bomb'?{name:matchLabel(i),hero:'nova04',classId:game?.bomb?.classId}:mode==='boss'?bossSide(i):usesSeats()?playingSeat(game?.sides?.[i]?.seat??i):mode==='solo'?(i===1?{...S.teams[1],name:'星核守卫',hero:SOLO_BOSS}:S.teams[0]):S.teams[i];
-function refreshSetup(){if(screen==='voyage')voyage.refresh();else if(screen==='modes')hall();else if(screen==='draw')drawRoom();else home()}
+function refreshSetup(){if(screen==='silkSetup')silkHub.refresh();else if(screen==='voyage')voyage.refresh();else if(screen==='modes')hall();else if(screen==='draw')drawRoom();else home()}
 let soloName='',soloClass=null;
 function matchLabel(i){if(game?.voyage)return game.voyage.names[i]||'全班';if(mode==='bomb')return game?.bomb?.label||'全班';if(mode==='boss')return bossSide(i).name;if(mode==='relay')return relayTeamName(i);if(mode==='solo')return i?'星核守卫':soloName||'1 号选手';if(supportsLineup(mode))return contestLabel(mode,i);if(mode==='randomOne')return pair?.[0]||'答题同学';const seat=game?.sides?.[i]?.seat??i;return usesSeats()?(playingSeat(seat)?.name||`${seat+1} 号选手`):mode==='solo'&&i===1?'星核守卫':mode==='random'&&pair?pair[i]:S.teams[i].name}
 function dock(inHall=false,inSeats=false){
@@ -64,16 +64,42 @@ function newJourneys(){
  <span class="gateLabel"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span>
  <span class="journeyHint">${icon('right')}</span></button>`).join('');
 }
+// In a double-clicked HTML file the portrait variables can each contain a
+// megabyte of text. Re-substituting them whenever the hall is mounted was
+// stalling an entire frame. Resolve each shared poster once in the temporary
+// CSSOM sheet. Never serialize these rules or rely on blob: in file viewers.
+let hallPostersReady=false;
+function reuseHallPosters(){
+ if(hallPostersReady||hostedScenes||!preferDataURL)return;
+ const sheet=document.getElementById('portraitStyles')?.sheet;
+ if(!sheet)return;
+ const large='@media(min-width:760px) and (min-height:540px) and (min-aspect-ratio:6/5)';
+ for(const id of new Set(['sky',...Object.values(hallArt).flat()])){
+  if(id===hallArt.pairs)continue;
+  const url=artURLs.get(id);if(!url?.startsWith('data:image/webp;base64,'))continue;
+  const sky=id==='sky';
+  const selector=sky?'.starHall .scene .scenery,.starHall .journeyScene:before':'.starHall .portals .'+id;
+  let rule=`${selector}{--${sky?'sky':'pic'}:none;background-image:url("${url}")!important}`;
+  // Below the projector breakpoint the three portraits live on nested
+  // spans with different crops. Leave their original inherited data intact.
+  if(hallArt.multi.includes(id))rule=`${large}{${rule}}`;
+  try{sheet.insertRule(rule,sheet.cssRules.length)}catch{/* Original variable still works. */}
+ }
+ hallPostersReady=true;
+}
 function hall(){
  stopGame();stopRolling();soloName='';soloClass=null;duelPlayers=null;matchTeams=null;mode='classic';pair=null;locked=[false,false];
  installArtwork(Object.values(hallArt).flat());
- warmArtwork(S.teams.flatMap((t,i)=>realmHeroes[heroOf(t,i).group??0].map(h=>h.id)));
- cinema.warm();
+ reuseHallPosters();
+ if(!hostedScenes){
+  warmArtwork(S.teams.flatMap((t,i)=>realmHeroes[heroOf(t,i).group??0].map(h=>h.id)));
+  cinema.warm();
+ }
  const hallModes=['solo','classic','random','rush','tug','multi','grid','chaos'].map(modeInfo);
- if(window.requestIdleCallback)setTimeout(()=>{
+ if(!hostedScenes&&window.requestIdleCallback)setTimeout(()=>{
   if(screen==='modes'||screen==='home')requestIdleCallback(ringStage.warm);
  },620);
- setView('modes',`<div class="stage hall starHall">${hallHeader()}<div class="portals">${newJourneys()}${hallModes.map((m,i)=>`<button class="portal ${m.id}" style="--n:${i}" data-do="mode" data-v="${m.id}" aria-label="${m.name}，${m.short}">${scene(m.id)}<span class="portalText"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span><span class="portalArrow">${icon('right')}</span></button>`).join('')}</div>${dock(true)}</div>`);
+ setView('modes',`<div class="stage hall starHall">${hallHeader()}<div class="portals">${newJourneys()}${silkGate()}${hallModes.map((m,i)=>`<button class="portal ${m.id}" style="--n:${i}" data-do="mode" data-v="${m.id}" aria-label="${m.name}，${m.short}">${scene(m.id)}<span class="portalText"><small>${icon(m.icon)}${m.tag}</small><b>${m.name}</b><span>${m.short}</span></span><span class="portalArrow">${icon('right')}</span></button>`).join('')}</div>${dock(true)}</div>`);
 }
 act.hall=hall;
 act.mode=id=>{
@@ -123,6 +149,6 @@ function modeHint(){
  return '左右独立答题 · 答对三题放大招，分高者胜';
 }
 function explain(){
- const list=['cover','modes'].includes(screen)?[duoMode,flagsMode,...modes,relayMode,expeditionMode,gomokuMode,chaosMode,bombMode]:[activeMode()];
+ const list=['cover','modes'].includes(screen)?[silkMode,duoMode,flagsMode,...modes,relayMode,expeditionMode,gomokuMode,chaosMode,bombMode]:[activeMode()];
  panel(icon('help')+'课堂玩法',`<div class="prose guide"><h3>选好玩法，选择英雄</h3><p>双人对战时，左右两边各有三组英雄。点组名两边的箭头换组，点头像选人。点大图或技能名试放大招，也可以随机选人或上传图片。自由选将可选同一英雄。轮流选将由先手锁定后，另一方挑选不同的英雄。双方锁定后倒计时。多人 PK 中的同屏竞赛和知识消消乐可以改人数和姓名，点各自的立绘换英雄。全员锁定或老师点「开始对战」即可开局。</p>${list.map(m=>`<h3>${m.name}</h3><p>${m.rule}</p>`).join('')}<h3>比总分与满分即胜</h3><p>经典对决、随机双人 PK 和多人 PK 每题只答一次，答错不得分。全员答完、时间到或老师提前结算时按总分排名，同分并列。全员零分时只留战报，不排名、不计入总榜。独立答题和多人消消乐中，未作答的选手不排名、不算输赢、不参加本局奖惩抽取。</p><p>在「对局设置」开启「满分即胜」后，第一位全部答对的选手立即获胜。先交卷有错题，其他人继续答。想让每位同学都做完，关闭此项并选「不限时」。</p><h3>技能与能量</h3><p>全班远征按连对次数出招，答错会断连。其他答题对战每答对一题加 10 分，每累计答对三题自动放大招，该题共 20 分。答错不扣分，保留能量。三子连线每次答对落一子，五子棋大招可连落两子。劲爆模式增加连击特效和战斗播报。关闭音效可保留画面特效，背景音乐独立控制。在「对局设置」可切换播报语言或只关播报。</p><h3>老师操作</h3><p>${desktopArena?'在大厅点「题库」或「班级」切换。导入、编辑、历史战报与导出课件请到「教师工作台」。':'点「题库」选学科、导入或编辑题目。每题都能单独修改或删除，批量删除时可以跨页勾选。'}选英雄时，点「个人对战」指定同学或随机抽人，成绩计入个人榜。点「团队对战」选两组，成绩计入团队榜。固定队与车轮战共用「管理分组」，普通团队赛只计团队榜，车轮战另给上场学生计个人分。「临时组队」可点名或随机平分，默认独立计入团队榜，取消勾选可只留战报。回大厅解散。「对局设置」可换人物画风或进入演武场。随机 PK 可指定两人，也可按轮次抽人。多人 PK 可直接触屏或用鼠标点选。双人模式红方按 A S D F，蓝方按 J K L 分号键，棋盘按数字 1–9 落子。空格暂停。知识消消乐和击鼓传花可以提前结算，其他模式还支持撤回或跳题。战报可重练错题和导出成绩。</p></div>`,btn('close','明白了','primary'));
 }

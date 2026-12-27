@@ -31,7 +31,8 @@ function checkPictureNames(files,images){
  }
 }
 act.prepare=()=>{
- if(screen!=='modes')return;
+ if(!['modes','silkSetup'].includes(screen))return;
+ prepSession.fromSilk=screen==='silkSetup';
  stopGame();stopVoice();stopRolling();mode='classic';
  setView('prep','<div id="prepHost"></div>');
  openPreparation();
@@ -218,7 +219,8 @@ function returnGame(){
   // Leave the current reader and image list live until the page actually changes.
   if(window.starDuelPages)return hall();
   delete prepSession.refreshReview;clearTimeout(timer);stopThumbnails($('#tiles'));stopThumbnails($('#pickGrid'));
-  hall();if(libraryNotice())window.setTimeout(()=>gameNotice(libraryNotice()),150);
+  if(prepSession.fromSilk){prepSession.fromSilk=false;silkHub.refresh()}else hall();
+  if(libraryNotice())window.setTimeout(()=>gameNotice(libraryNotice()),150);
  };
  if(banks.length&&(active.problem||!active.original))return ask('返回游戏？','未完成的题目将留在本次备课草稿中，游戏仍使用原有题库。关闭前请回来补全。',exit,'返回游戏');
  exit()

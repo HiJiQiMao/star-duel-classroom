@@ -838,16 +838,21 @@ function buildMesh(g){
 }
 // A single short-lived worker serves simultaneous players. Only the vertex
 // and index buffers cross threads. Texture upload stays with the WebGL context.
-let meshWorker,meshTimer,meshId=0;
+let meshWorker,meshTimer,meshSourceURL,meshId=0;
 const meshJobs=new Map();
+// WebKit can fetch a local worker script after its constructor returns.
+// The first completed mesh confirms that the script has been read.
+function releaseMeshSource(){
+ if(meshSourceURL){URL.revokeObjectURL(meshSourceURL);meshSourceURL=null}
+}
 function stopMeshWorker(){
  clearTimeout(meshTimer);meshWorker?.terminate();meshWorker=null;
+ releaseMeshSource();
  for(const resolve of meshJobs.values())resolve(null);
  meshJobs.clear();
 }
 function prepareMesh(model){
  if(typeof Worker==='undefined')return null;
- let url;
  try{
   if(!meshWorker){
    const source=[`const keys=${JSON.stringify(keys)},clamp=${clamp},smooth=${smooth},ease=${ease};`,
@@ -856,12 +861,13 @@ function prepareMesh(model){
      const mesh=buildMesh(model);
      postMessage({id,mesh},[mesh.pts.buffer,mesh.tris.buffer]);
     }`].join('\n');
-   url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-   const w=meshWorker=new Worker(url);
+   meshSourceURL=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+   const w=meshWorker=new Worker(meshSourceURL);
    w.onerror=e=>{e.preventDefault();if(meshWorker===w)stopMeshWorker()};
    w.onmessageerror=()=>{if(meshWorker===w)stopMeshWorker()};
    w.onmessage=({data:{id,mesh}})=>{
     if(meshWorker!==w)return;
+    releaseMeshSource();
     meshJobs.get(id)?.(mesh);meshJobs.delete(id);
     if(!meshJobs.size){clearTimeout(meshTimer);meshTimer=setTimeout(stopMeshWorker,1000)}
    };
@@ -871,7 +877,6 @@ function prepareMesh(model){
   meshWorker.postMessage({id,model});
   return new Promise(resolve=>meshJobs.set(id,resolve));
  }catch{stopMeshWorker();return null}
- finally{if(url)URL.revokeObjectURL(url)}
 }
 function createGpu(){
  if(typeof document==="undefined"||typeof document.createElement!=="function")return null;const layer=bitmap(8,8);let gl=layer.getContext('webgl2',{antialias:false,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true});

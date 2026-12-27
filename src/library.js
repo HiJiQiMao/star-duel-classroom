@@ -543,7 +543,12 @@ async function loadCourse(e,drop){
   const incoming=courseBanks(data),roster=data.roster?.classes?.length===0?null:courseRoster(data.roster);
   const message=data.library?'将用课件中的 '+availableDecks(incoming).length+' 份题库替换当前全部题库。请先导出需要保留的内容。':
    '加入「'+esc(incoming.decks[0].name)+'」共 '+incoming.decks[0].list.length+' 道题，原题库保留。';
-  const names=roster?'将用课件中的 '+roster.classes.length+' 个班级替换现有班级名单及对应抽签进度。':'班级名单保留。';
+  // A shared lesson never contains a student's wardrobe. Existing IDs must
+  // remain usable when a teacher imports someone else's lesson for its bank.
+  const optional=roster&&S.classes.length>0;
+  const names=optional?`<label class="saveFollow"><input id="courseReplaceClasses" type="checkbox">用课件的 ${roster.classes.length} 个班替换本机 ${S.classes.length} 个班</label>
+   <p class="note">默认保留本机名单。替换会重置抽签进度，新班级不会继承原有衣橱，请先做好私人备份。</p>`:
+   roster?`将导入课件中的 ${roster.classes.length} 个班级。`:'班级名单保留。';
   const rules=courseRules(r);
   const custom=(materialsOnly?[]:data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=materialsOnly?null:data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
@@ -554,20 +559,29 @@ async function loadCourse(e,drop){
   const portable=portableClasses?.status()||sourceData?.connected();
   const carry=roster&&portable?'<p class="note">导入后，学生姓名会随整个游戏文件夹一起复制。请勿公开分享。</p>':'';
   const scope=materialsOnly?'保留本机队伍、英雄、对局设置和战报。':'使用课件的队伍、英雄和对局设置，战报保留。';
-  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">'+scope+'</p>',data.library||roster?'确认替换并导入':'确认导入',()=>{
+  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">'+scope+'</p>',data.library?'确认替换并导入':'确认导入',()=>{
+   const takeClasses=roster&&(!optional||$('#courseReplaceClasses').checked);
    if(!materialsOnly){
     for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
     storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);
     S.teams=teams;S.useGroups=false;
     if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
     S.rules=rules;
+    if(data.silkRules)S.silkRules=silkPreferences(data.silkRules);
    }
    Object.assign(S,incoming);
-   if(roster){Object.assign(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
+   if(takeClasses){Object.assign(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
    if(screen!=='prep')syncMotion();const saved=save();
-   if(screen==='prep')refreshSetup();else if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
-   if(!offerHTMLSave(roster?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
-  },library,data.library||roster?'bad':'primary');
+   if(screen==='prep'||screen==='silkSetup')refreshSetup();
+   else if(data.startMode==='silk'&&deck().id)act.silkSetup();
+   else if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
+   if(!offerHTMLSave(takeClasses?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
+  },library,data.library?'bad':'primary');
+  if(optional&&!data.library)$('#courseReplaceClasses').onchange=e=>{
+   const target=$('#modal [data-do=yes]'),replace=e.target.checked;
+   target.textContent=replace?'确认替换并导入':'确认导入';
+   target.classList.toggle('bad',replace);target.classList.toggle('primary',!replace);
+  };
  }catch(err){
   if(input.isConnected)say(err.lesson?err.message:'无法识别课件，请选择游戏导出的 JSON 或未加锁的 HTML。',4600);
  }finally{input.disabled=false}

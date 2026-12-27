@@ -228,13 +228,28 @@ test('Removing an unsaved draft in preparation leaves the active library alone w
  c.undoBanks();assert.equal(S.decks,previous);assert.equal(c.prepSession.drafts.size,1);
 });
 
-function browserSave(S,createWritable){
- const web=fs.readFileSync(path.join(__dirname,'../src/websave.js'),'utf8');
+function browserSave(S,createWritable,screen='hall',bundle=null){
+ const web=['mode-info.js','websave.js'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8')).join('\n');
  const window={addEventListener(type,fn){this[type]=fn},async showSaveFilePicker(){return {name:'课堂.html',createWritable}}};
- return vm.runInNewContext(script+'\n'+web+'\n({linkHTML,trackHTMLChanges,htmlStatus,htmlStorageBanner,bankStorageBanner,act,window})',{
-  window,S,act:{},bundle:null,Blob,esc:String,uid:()=> 'example',coverPair:()=>[],courseText:JSON.stringify,courseHTML:text=>[text],$$:()=>[],say(){}
+ return vm.runInNewContext(script+'\n'+web+'\n({linkHTML,trackHTMLChanges,htmlStatus,htmlStorageBanner,bankStorageBanner,act,window,go:v=>screen=v})',{
+  window,S,act:{},bundle,screen,Blob,esc:String,uid:()=> 'example',coverPair:()=>[],courseText:JSON.stringify,courseHTML:text=>[text],$$:()=>[],say(){}
  });
 }
+test('Linked HTML keeps the chosen entry and tracks only public wardrobe rule changes',async()=>{
+ for(const [start,bundle,expected] of [['silkSetup',null,'silk'],['hall',{startMode:'silk'},'silk'],['hall',null,undefined]]){
+  const S={...state(),classes:[],silkRules:{kind:'rush',goal:4,students:['个人记录']}},saved=[];
+  const browser=browserSave(S,async()=>({async write(b){saved.push(JSON.parse(await b.text()))},async close(){}}),start,bundle);
+  await browser.linkHTML(()=>{});
+  browser.go(start==='hall'?'silkSetup':'hall');
+  S.silkRules={...S.silkRules,students:['其他记录']};S.history=[{name:'个人记录'}];
+  assert.equal(browser.trackHTMLChanges(),false);
+  S.silkRules.diy=45;assert.equal(browser.trackHTMLChanges(),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(saved.length,2);assert.equal(saved[1].silkRules.diy,45);
+  for(const file of saved){assert.equal(file.startMode,expected);assert.equal(file.silkRules.kind,'rush');assert.equal(file.silkRules.students,undefined);assert.equal(file.history,undefined)}
+  browser.act.unlinkHTML();S.silkRules.goal=11;assert.equal(browser.trackHTMLChanges(),false);
+ }
+});
 test('HTML saves the latest banks and names even if an edit arrives during the first write',async()=>{
  const S={...state(),classes:[]},saved=[];
  let release;

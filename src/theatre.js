@@ -637,6 +637,7 @@ let dojoFrom='',dojoAlbum=null;
 act.leavePractice=()=>{
  const entry=dojoAlbum;dojoAlbum=null;
  if(entry){cover();album(entry.id,entry.story);return}
+ if(dojoFrom==='experience'){cover();act.experience();return}
  dojoFrom==='cover'?cover():dojoFrom==='modes'?hall():dojoFrom==='draw'?drawRoom():home();
 };
 act.dojo=from=>openDojo(from);

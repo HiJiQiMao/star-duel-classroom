@@ -25,7 +25,7 @@ const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?
 let profileAtOpen=null;
 function initData(){
  const full=bundle?.library;
- const start={unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   profileAtOpen=localStorage.getItem(storeKey);
   const s=JSON.parse(profileAtOpen);if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
@@ -147,6 +147,7 @@ function say(text,ms=2600){
  msgTimer=setTimeout(()=>toast.classList.remove('show'),ms);
 }
 function setView(view,html){
+ if(screen.startsWith('silk')&&!view.startsWith('silk'))silkHub.leave(view);
  const scrolled=window.scrollX||window.scrollY;
  if(view!=='modes')warmArtwork([]);
  if(view!=='arena')document.body.classList.remove('riverActive');
@@ -177,8 +178,9 @@ function panel(title,body,foot='',opts={}){
  if(oldTop)modal.querySelector('.body').scrollTop=oldTop;
 }
 function confirmBox(title,content,yes,onYes,onNo,kind='primary',no='取消'){
+ panel(esc(title),content,btn('close',no)+btn('yes',yes,kind),{size:'small',close:onNo||dismiss,block:true,
+  dispose:()=>{if(act.yes===onYes)delete act.yes}});
  act.yes=onYes;
- panel(esc(title),content,btn('close',no)+btn('yes',yes,kind),{size:'small',close:onNo||dismiss,block:true});
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();exitModal()});
 let outside=false;

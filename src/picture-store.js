@@ -250,7 +250,13 @@ function createPictureStore({open,storage,key,uid,encode,changed,snapshot=null,s
  function externalChange(text){
   if(text!==snapshot)conflict=true;
  }
- return {restore,temporary,save,externalChange,settled:()=>activeWrite,get conflict(){return conflict},get pending(){return pending},get failed(){return failed},get blocked(){return blocked||conflict}};
+ // The wardrobe is stored separately. Reject an obsolete roster before
+ // writing that second key, even if the storage event is still queued.
+ function isCurrent(){
+  if(blocked||conflict||restoring)return false;
+  try{externalChange(storage.getItem(key));return !conflict}catch{return false}
+ }
+ return {restore,temporary,save,externalChange,isCurrent,settled:()=>activeWrite,get conflict(){return conflict},get pending(){return pending},get failed(){return failed},get blocked(){return blocked||conflict}};
 }
 const pictureStore=createPictureStore({
  open:(...args)=>window.indexedDB.open(...args),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},

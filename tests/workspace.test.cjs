@@ -57,6 +57,12 @@ test('Only a trusted same-window transition resumes once and changing the lock c
  assert.equal(request('entered'),null);assert.equal(request('writer'),null);
  read();assert.ok(!request('arrive'));assert.ok(request('entered'));assert.equal(request('writer'),'writer-only');
  assert.equal(await listeners['pages:switch']({...event,senderFrame:{...frame}}),false);
+ const route={from:'silk',section:'banks',id:'teaching',names:['甲','乙']};
+ assert.equal(await listeners['pages:switch'](event,route),true);
+ read();assert.equal(request('arrive'),true);assert.ok(request('entered'));assert.equal(request('section'),'banks');
+ assert.equal(await listeners['pages:switch'](event,{drafts:[]}),true);
+ read();assert.equal(request('arrive'),true);assert.equal(request('section'),null);assert.ok(request('entered'));
+ assert.deepEqual(request('section'),{from:'silk',id:'teaching',names:['甲','乙']});assert.equal(request('section'),null);
  assert.equal(await listeners['pages:switch'](event),true);
  read();assert.equal(request('arrive'),true);assert.ok(!request('arrive'));
  request('entered');assert.equal(request('writer'),null);raw='changed';

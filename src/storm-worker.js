@@ -30,7 +30,7 @@ function threadStorm(el,options,fallback){
  }
  function dispose(){
   if(closed)return;
-  closed=true;clearTimeout(timer);latest=null;worker?.terminate();
+  closed=true;clearTimeout(timer);latest=null;worker?.terminate();releaseSource();
  }
  function fail(){
   if(closed)return;
@@ -49,12 +49,15 @@ function threadStorm(el,options,fallback){
   },
   sleep(){latest=null},dispose
  };
- const url=URL.createObjectURL(new Blob([loadStorm.toString(),'\n(',stormThread.toString(),')();'],{type:'text/javascript'}));
+ // Some browsers read the Blob asynchronously. Retain it through startup,
+ // then release on the ready message or on any early shutdown.
+ let url=URL.createObjectURL(new Blob([loadStorm.toString(),'\n(',stormThread.toString(),')();'],{type:'text/javascript'}));
+ function releaseSource(){if(url){URL.revokeObjectURL(url);url=null}}
  try{
   worker=new Worker(url);
   worker.onmessage=({data})=>{
    if(closed)return;
-   if(data==='ready'){ready=true;clearTimeout(timer);el.dataset.renderer='worker'}
+   if(data==='ready'){releaseSource();ready=true;clearTimeout(timer);el.dataset.renderer='worker'}
    else if(data==='shown')inFlight=false;
    else return fail();
    try{flush()}catch{fail()}
@@ -66,5 +69,4 @@ function threadStorm(el,options,fallback){
   timer=setTimeout(fail,8000);
   return api;
  }catch(e){dispose();throw e}
- finally{URL.revokeObjectURL(url)}
 }

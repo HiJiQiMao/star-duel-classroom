@@ -15,12 +15,13 @@ function selectedHeroes(assigned){
 // Never merge in the original lesson. Deleted students, photos and older decks must stay out.
 function protectedLesson(withNames,withTeams=false,withHeroes=false){
  const assigned=party.map(p=>p.hero);
- return courseText({id:uid(),startMode:bundle?.startMode,rewardPublic:S.rewardPublic!==false,rules:S.rules,coverArt:coverPair().map(h=>h.id),
+ return courseText({id:uid(),startMode:bundle?.startMode,rewardPublic:S.rewardPublic!==false,rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),
   ...lessonCast(assigned,withTeams,withHeroes?selectedHeroes(assigned):[]),
   library:bankFields(S),roster:withNames?rosterFields(S):undefined});
 }
 function packDialog(back){
  stopVoice();
+ const fromSilk=screen==='silkSetup';
  const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
  const custom=selectedHeroes(assigned);
  const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
@@ -34,7 +35,8 @@ function packDialog(back){
   (groups.length?include('withClasses','包含班级名单（'+groups.length+' 个班，'+count+' 人）'):'<p class="note">尚未保存班级名单。</p>')+
   include('withRoster','包含两队队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
   '</div><p class="note" id="shareNote" role="status"></p></div>';
- panel(icon('download')+'导出课件',body,btn('close','取消')+btn('exportGame',icon('download')+'导出课件','primary'),{close:back,size:'exportDialog'});
+ let preparing=null;
+ panel(icon('download')+'导出课件',body,btn('close','取消')+btn('exportGame',icon('download')+'导出课件','primary'),{close:back,size:'exportDialog',dispose:()=>{preparing?.abort();delete act.exportGame}});
  const checked=id=>!!$('#'+id)?.checked;
  function summary(){
   const auto=$('#linkHTML');
@@ -48,21 +50,22 @@ function packDialog(back){
    }
    if(auto.checked){
     $('#shareNote').classList.add('sensitive');
-    $('#shareNote').textContent='选择可写位置，之后的题库和名单修改会更新这个 HTML 文件。重新打开后需再次授权。含学生姓名，请勿公开分享。';
+    $('#shareNote').textContent='题库、名单和衣橱玩法设置会自动更新。重新打开后需再次授权。含学生姓名，请勿公开分享。个人衣橱和战报只留本机。';
     return;
    }
   }
   const personal=['withClasses','withRoster','withHeroes'].some(checked);
   const el=$('#shareNote');el.classList.toggle('sensitive',personal);
   el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
-   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含战报和抽签进度。';
+   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+(fromSilk?' 不含个人衣橱、战报和抽签进度。':' 不含战报和抽签进度。');
  }
  $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
- act.exportGame=()=>{
+ act.exportGame=async(_,button)=>{
+  if(preparing)return;
   if(checked('linkHTML'))return linkHTML(back);
   const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
   const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
-  const data={id:uid(),...(selected.id&&usesSeats()?{startMode:mode}:{}),rewardPublic:S.rewardPublic!==false,rules:S.rules,coverArt:coverPair().map(h=>h.id),...cast};
+  const data={id:uid(),...(selected.id&&(fromSilk||usesSeats())?{startMode:fromSilk?'silk':mode}:{}),rewardPublic:S.rewardPublic!==false,rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),...cast};
   if(checked('withClasses'))data.roster=rosterFields(S);
   if(!asJSON)data.scope=full?'all':'one';
   if(full)data.library={...bankFields(S),current:selected.id||S.current};
@@ -72,13 +75,26 @@ function packDialog(back){
    else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
   }
   const json=courseText(data);
-  const title='星穹对决-'+(full?'全部题库':selected.name)+(data.roster||checked('withRoster')?'-含名单':'')+(cast.heroes.length?'-含自定义图':'');
+  const title=(fromSilk?'星穹对决-星穹衣橱-':'星穹对决-')+(full?'全部题库':selected.name)+(data.roster||checked('withRoster')?'-含名单':'')+(cast.heroes.length?'-含自定义图':'');
   if(asJSON){
    if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
    download(title+'.json',json,'application/json');
   }else{
-   try{download(title+'.html',courseHTML(json),'text/html;charset=utf-8')}
-   catch(error){return say(error.message||'课件保存失败，请重试。',5500)}
+   const controller=preparing=new AbortController(),label=button.innerHTML;
+   const fields=$$('.exportForm input:enabled,.exportForm select:enabled');
+   for(const field of fields)field.disabled=true;
+   button.disabled=true;button.textContent='正在准备离线课件…';
+   try{
+    const media=await prepareCourseMedia(controller.signal,n=>{button.textContent='准备课件 '+n+'%'});
+    if(controller.signal.aborted||!button.isConnected)return;
+    download(title+'.html',courseHTML(json,undefined,media),'text/html;charset=utf-8');
+   }catch(error){
+    if(!controller.signal.aborted&&button.isConnected)say(error.message||'课件保存失败，请重试。',5500);
+    return;
+   }finally{
+    preparing=null;button.disabled=false;button.innerHTML=label;
+    for(const field of fields)field.disabled=false;
+   }
   }
   back();say('请保存刚导出的课件文件');
  };

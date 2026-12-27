@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -62,6 +63,28 @@ def material_files(workbench=False):
     if missing:
         raise SystemExit('缺少打包材料或文件为空：' + '、'.join(missing))
     return files
+
+
+def wardrobe_files(page):
+    """Package exactly the images referenced by the split game's manifest."""
+    manifest = re.search(rb'<template id="silkMedia" data-files="([^"]+)" data-count="(\d+)">',
+                         page.read_bytes()) if page.is_file() else None
+    if not manifest:
+        raise ValueError('Rebuild the desktop preview with its fitting-room manifest.')
+    names = manifest[1].split()
+    if not names or str(len(names)).encode() != manifest[2]:
+        raise ValueError('Incomplete fitting-room manifest. Rebuild the desktop preview.')
+    images, seen = [], set()
+    for name in names:
+        match = re.fullmatch(rb'silk-([a-zA-Z0-9]+)-([a-f0-9]{16})\.webp', name)
+        if not match or match[1] in seen:
+            raise ValueError('Invalid or duplicate fitting-room image in the desktop manifest.')
+        seen.add(match[1])
+        image = page.parent / name.decode('ascii')
+        if not image.is_file() or hashlib.sha256(image.read_bytes()).hexdigest()[:16] != match[2].decode('ascii'):
+            raise ValueError('Missing or damaged fitting-room image: ' + image.name)
+        images.append(image)
+    return images
 
 
 def native_launcher_sources(tmp):
@@ -314,6 +337,10 @@ def main():
             parser.error('The preview already exists. Choose another --out path.')
         files = [*(ROOT / 'dist' / 'desktop' / f for f in ('index.html', 'workbench.html', 'course.html.gz')),
                  ROOT / 'desktop' / 'workspace.cjs', *FILES[1:]]
+        try:
+            files.extend(wardrobe_files(files[0]))
+        except ValueError as error:
+            parser.error(str(error))
         if not all(f.is_file() for f in files):
             parser.error('Build the preview first with node scripts/build.cjs --preview --split.')
     if win7:

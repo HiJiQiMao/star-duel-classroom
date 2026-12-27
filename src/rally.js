@@ -20,14 +20,15 @@ const rally=(()=>{
  }
  try{window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{localVoice={zh:undefined,en:undefined}})}catch{}
  const hasLine=key=>Object.prototype.hasOwnProperty.call(zh,key);
+ const line=key=>typeof key==='number'?clips[key]:hasLine(key)?zh[key]:null;
  function decode(key){
   if(decoded.has(key)){
    const old=decoded.get(key);decoded.delete(key);decoded.set(key,old);return old;
   }
-  const data=typeof key==='number'?clips[key]:hasLine(key)?zh[key]:null;
+  const data=line(key);
   if(!data||!ac)return Promise.resolve(null);
   try{
-   const job=ac.decodeAudioData(base64Bytes(data).buffer).catch(()=>{if(decoded.get(key)===job)decoded.delete(key);return null});
+   const job=decodeSound(ac,data).catch(()=>{if(decoded.get(key)===job)decoded.delete(key);return null});
    decoded.set(key,job);
    if(decoded.size>24)decoded.delete(decoded.keys().next().value);
    return job;
@@ -43,7 +44,8 @@ const rally=(()=>{
   if(old.tts){
    old.tts.onend=old.tts.onerror=null;
    try{window.speechSynthesis.cancel()}catch{}
-  }else if(old.node){
+  }else if(old.media)old.media.stop();
+  else if(old.node){
    try{
     const t=ac.currentTime;
     old.gain.gain.setTargetAtTime(0,t,.004);
@@ -81,7 +83,12 @@ const rally=(()=>{
     watch=setTimeout(()=>speechFailed(entry),1500);
     syncMix();window.speechSynthesis.speak(u);
    }else{
-    if(!buf)return finish(entry);
+    if(!buf){
+     const data=line(entry.key);if(!data)return finish(entry);
+     entry.media=nativeSound(data,{end:()=>finish(entry),fail:()=>finish(entry)});
+     watch=setTimeout(()=>{if(entry===current)silence()},4200);
+     syncMix();return;
+    }
     const s=entry.node=ac.createBufferSource(),g=entry.gain=ac.createGain();
     s.buffer=buf;g.gain.value=typeof entry.key==='number'?.95:1.04;
     s.connect(g);g.connect(voiceBus);
@@ -96,7 +103,7 @@ const rally=(()=>{
   if(pending&&priority<pending.priority)return;
   if(current&&priority<6&&priority<=current.priority&&now-current.started<Math.min(1200,priority>=4?560:850))return;
   if(current?.key===key&&now-current.started<620&&priority<6)return;
-  if(!local){unlock();if(!ac||!voiceBus)return}
+  if(!local)unlock();
   const entry={id:++epoch,at:now,key,priority,voice:local,text:key,ttl,fallback};
   pending=entry;clearTimeout(timer);
   // Coalesce simultaneous inputs before allocating a decoder.
@@ -138,6 +145,11 @@ const rally=(()=>{
   unlock();
   if(ac)for(const id of [13,14,15,0])decode(lang()==='en'?id:phrases[id]);
  }
+ function warmCheers(){
+  if(!S.hype||!active())return;
+  unlock();
+  if(ac)for(const id of [10,12])decode(lang()==='en'?id:phrases[id]);
+ }
  function streak(n){return n<1?0:n<=5?n:6+(n-6)%5}
  function report(i,n,cast=false,skill=''){
   if(!S.hype||!n)return;
@@ -176,5 +188,5 @@ const rally=(()=>{
   }else say('劲爆模式已关',900);
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {call,report,stop,apply,button,streak,cue,countdown,lang,cast:()=>call(16),speaking:()=>!!current};
+ return {call,report,stop,apply,button,streak,cue,countdown,warmCheers,lang,cast:()=>call(16),speaking:()=>!!current};
 })();

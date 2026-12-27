@@ -1,0 +1,92 @@
+/* Left stage and right lesson controls stay on one screen at projector sizes. */
+.silkLounge{grid-template-columns:minmax(0,1.37fr) minmax(425px,1fr);align-items:stretch;gap:clamp(14px,2.1vw,42px);padding:clamp(16px,4.2vh,62px) clamp(18px,3.3vw,75px) clamp(17px,3.8vh,60px)}
+.silkStage{grid-template-rows:minmax(0,1fr) auto;gap:clamp(12px,2.8vh,30px)}
+.silkCast{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));min-height:0;gap:.35em}
+.tone0{--side:#aa3154;--pale:#ffedf0;--edge:#de8396}
+.tone1{--side:#235987;--pale:#e8f6ff;--edge:#7eb1dd}
+.tone2{--side:#1e725b;--pale:#e4fcf2;--edge:#64b498}
+.tone3{--side:#74449d;--pale:#f7eeff;--edge:#af85d1}
+.silkSeat{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;justify-items:stretch;min-height:0;position:relative;width:100%;gap:1.6vh;align-self:stretch;border-radius:25px}
+.silkSeat .silkStand{padding:0 0 2.8vh}
+.silkVacant .silkStand>.ico{align-self:center;width:72%;height:auto;padding:17%;color:var(--side);border-radius:50%;border:2px dashed var(--edge);background:#fffaf2ca}
+.silkSeat .silkModel{max-width:var(--portrait);width:var(--portrait);flex:none;filter:drop-shadow(0 4px 4px #45283850);transform-origin:bottom center;transition:transform .24s}
+.silkSeat .silkStand:before{background:linear-gradient(150deg,#fffefb,var(--pale));height:8%}
+.silkSeat .silkStand:after{border-color:var(--edge);height:6%}
+.silkSeat:hover .silkModel{transform:scale(1.035)}
+.silkPage .silkSeat:hover:not(:disabled){box-shadow:none}
+.silkPlaque{justify-self:center;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:min(76%,9em);max-width:95%;padding:.3em .9em .37em;background:linear-gradient(145deg,#fffdf9,var(--pale));color:var(--side);border:1px solid var(--edge);box-shadow:0 0 0 3px #fffc,0 4px 10px #4f314735;border-radius:12px;overflow:hidden}
+.silkPlaque b,.silkPlaque small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.27em}
+.silkPlaque em,.silkOrder em{font-size:.75em;border-radius:.42em;color:white;font-style:normal;background:var(--side);padding:.1em .28em;margin-right:.36em}
+.silkPlaque small{display:flex;align-items:center;gap:.35em;font-size:.9em;font-weight:650}
+.silkStudent{display:flex;align-items:center;min-width:0}
+.silkStudent>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.silkStudent .silkID{flex-shrink:0;max-width:100%;font-variant-numeric:tabular-nums;direction:rtl;unicode-bidi:isolate}
+.silkPlaque .silkStudent{justify-content:center}
+.silkCast:is([data-count='3'],[data-count='4']) .silkWideName{font-size:1.06em}
+@media(max-width:500px),(max-height:560px){
+ .silkCast:is([data-count='3'],[data-count='4']) .silkWideName em,.silkCast:is([data-count='3'],[data-count='4']) .silkWideName+small{display:none}
+ .silkCast:is([data-count='3'],[data-count='4']) .silkPlaque .silkWideName{font-size:13px}
+}
+.silkCast[data-count='4'] .silkPlaque{font-size:.91em;padding-inline:.4em}
+.silkRosterBar{align-self:center;justify-self:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.45em 1.2em;padding:.47em 1.05em;border-radius:1.24em;background:#fffaf1ed;box-shadow:var(--lift);border:1px solid #fff8ee;max-width:100%}
+.silkRosterBar>div{display:flex;align-items:center;justify-content:center;gap:.52em;min-width:0}
+.silkRosterBar>div:first-child{font-size:.93em;overflow-wrap:anywhere}
+.silkRosterBar button{min-height:clamp(42px,6vh,70px);padding:.43em .8em;font-size:.97em;white-space:nowrap}
+.silkPlan{display:flex;align-self:center;flex-direction:column;justify-content:space-between;height:min(100%,57vw,865px);gap:clamp(14px,2.7vh,46px);padding:clamp(16px,min(2.1vw,3.5vh),50px);overflow-y:auto;scrollbar-width:thin}
+.silkKinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1vw,22px);flex:1.25 0 auto;max-height:43%;min-height:9.4em}
+.silkKinds button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:.66em;border-radius:.86em;border:1px solid #dcbba0;background:linear-gradient(130deg,#fff,#fff3e2);font-size:1em;color:#603447;text-align:left;padding:.6em .67em;box-shadow:0 2px 0 #c67c5622}
+.silkKinds button>.ico{width:2.07em;height:2.07em;color:#a44160}
+.silkKinds button b{display:block;font-size:1.33em;line-height:1.25;letter-spacing:.015em}
+.silkKinds button small{display:block;font-size:.82em;line-height:1.35;margin-top:.32em;font-weight:550;color:#7e5360}
+.silkKinds button[aria-pressed=true]{color:#fff9ef;background:linear-gradient(136deg,#ca516e,#ac3158 68%,#98264e);border-color:#a3214d;box-shadow:inset 0 0 0 2px #ffb09455,0 4px 14px #b444562b}
+.silkKinds button[aria-pressed=true]>*{color:white}
+.silkKinds button[aria-pressed=true] small{color:#ffefec}
+.silkKinds button[aria-pressed=true]:after{content:'✓';font-size:.86em;position:absolute;top:.25em;right:.4em;line-height:1;color:#fff3d2}
+.silkMaterials{display:grid;flex:1 0 auto;grid-template-rows:repeat(3,minmax(3.1em,1fr));background:#fffdf7bf;border:1px solid #ead2be;border-radius:1em;color:#573647;min-width:0}
+.silkLine{display:flex;align-items:center;text-align:left;gap:.62em;padding:.45em .85em;font-size:1em;min-width:0}
+.silkLine:first-child{border-radius:1em 1em 0 0}
+.silkLine:last-child{border-radius:0 0 1em 1em}
+.silkLine+.silkLine{border-top:1px solid #eed9c8}
+.silkLine>span{flex:none;letter-spacing:.02em}
+.silkLine>b{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#864b51;font-size:.96em;font-weight:650}
+.silkLine>.ico:first-child{color:#a0375a}
+.silkLine>.ico:last-child{font-size:.84em;color:#966f61}
+.silkStartArea{text-align:center}
+.silkStartArea p{margin:0 0 .8em;color:#794654;font-size:.97em;font-weight:600}
+.silkStartArea>div{display:flex;align-items:stretch;gap:.75em}
+.silkStartArea .silkSoft{font-size:1.05em}
+.silkStartArea .silkPrimary{font-size:1.36em;flex:1;min-height:clamp(52px,8.4vh,95px);letter-spacing:.1em;border-radius:.7em;white-space:nowrap}
+#modal.silkSettingsDialog{width:min(94vw,750px)}
+.silkSettingsBody{display:grid;gap:clamp(12px,2.15vh,23px);font-size:clamp(15px,1.3vw,19px)}
+.silkSettingsBody p{font-size:.9em;color:#cad9f2;line-height:1.5}
+.silkSetting{display:flex;align-items:center;gap:.65em}
+.silkSetting>label,.silkSetting>b{width:5.1em;font-weight:700;flex:none}
+.silkSetting>div,.silkNumber,.silkExtras{display:flex;align-items:center;gap:.45em;flex-wrap:wrap;flex:1}
+.silkSetting button,.silkPeople button,.silkOrder button{border-radius:10px;min-height:46px;padding:.43em .64em;border:1px solid #8597c5;background:#263a68;color:white;font-size:.98em;font-weight:650;flex:1}
+.silkSetting button[aria-pressed=true],.silkPeople button[aria-pressed=true]{color:#40264a;background:#ffdc83;border-color:#ffecab}
+.silkPeople button[disabled]{opacity:.5}
+.silkNumber{flex:0 1 auto}
+.silkSettingsBody .silkNumber input{width:5.4em;min-width:0;padding:.4em .5em}
+.silkExtras{justify-content:space-between;padding-top:.85em;border-top:1px solid #ffffff36}
+.silkExtras label{display:flex;align-items:center;gap:.48em;min-height:44px;padding-inline:.25em;cursor:pointer}
+.silkExtras input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;cursor:pointer;accent-color:#a52d5a}
+.silkPeopleTools,.silkOrder{display:flex;align-items:center;gap:.65em;flex-wrap:wrap;margin-bottom:1em}
+.silkPeopleTools select,.silkPeopleTools input{flex:1;min-width:130px;max-width:100%}
+.silkOrder button{color:var(--side);background:var(--pale);border:1px solid var(--edge)}
+.silkPeople{max-height:44vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.55em;margin:0 0 1em;overscroll-behavior:contain}
+.silkPeople button,.silkOrder button{overflow-wrap:anywhere}
+@media(max-width:1130px){.silkLounge{padding-inline:1.7vw;gap:1.5vw;grid-template-columns:1.17fr minmax(410px,1fr)}.silkPlan{font-size:15px;height:min(100%,66vw)}.silkRosterBar{column-gap:.58em}.silkRosterBar button{padding-inline:.65em}}
+@media(max-width:980px) and (orientation:landscape){.silkLounge{padding:14px;gap:14px;grid-template-columns:1fr 1fr}.silkPlan{font-size:14px;padding:14px;gap:10px;height:100%}.silkKinds button>.ico{width:1.7em;height:1.7em}.silkKinds button{gap:.47em}.silkCast[data-count='4'] .silkPlaque em{display:none}.silkSeat .silkModel{width:112%;max-width:112%}.silkRosterBar{font-size:14px}.silkRosterBar button{padding-inline:.45em}}
+@media(min-width:861px) and (max-aspect-ratio:6/5){.silkLounge{padding-left:13px;padding-right:13px;gap:12px}.silkPlan{height:min(100%,68vw)}}
+@media(max-aspect-ratio:1/1){
+ .silkLounge{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1.07fr);padding:12px 15px 15px;gap:12px;width:100%;max-width:840px}
+ .silkPlan{height:100%;gap:1vh;font-size:clamp(14px,1.9vw,21px);padding:1.7vh}
+ .silkStage{gap:10px}.silkSeat{gap:8px}.silkSeat .silkStand{padding-bottom:1.1vh}.silkSeat .silkModel{max-width:100%;width:auto}
+ .silkPlaque{flex-direction:row;gap:.42em;min-width:0;padding:.25em .65em}.silkPlaque b{font-size:1em}.silkPlaque small{font-size:.9em}
+ .silkRosterBar{font-size:.96em;padding:.25em .5em;gap:.38em .75em}.silkRosterBar button{min-height:39px}
+ .silkKinds{min-height:7.8em;gap:.45em}.silkKinds button{font-size:1em;padding:.42em .7em;justify-content:center}.silkKinds button b{font-size:1.1em}.silkKinds button small{margin-top:.15em}
+ .silkMaterials{grid-template-rows:repeat(3,minmax(38px,1fr))}.silkStartArea .silkPrimary{min-height:46px}.silkStartArea p{margin-bottom:.56em;font-size:.93em}
+}
+@media(max-width:650px){.silkStage,.silkSeat{gap:7px}.silkRosterBar>div:first-child{display:none}.silkOpenTrial span{display:none}.silkLounge{padding:6px 10px 11px;gap:9px}.silkPlan{padding:11px;gap:7px}.silkKinds button{gap:.33em;justify-content:flex-start;padding:.32em .48em}.silkKinds button>.ico{width:1.6em;height:1.6em}.silkKinds button small{font-size:11px}.silkKinds button b{font-size:16px}.silkLine{padding:.36em .5em;gap:.38em}.silkLine>b{font-size:13px}.silkStartArea button{padding:.32em .6em}.silkStartArea .silkPrimary{font-size:17px}.silkCast[data-count='4'] .silkPlaque small,.silkCast[data-count='3'] .silkPlaque small{display:none}.silkSetting{display:grid;gap:.36em}.silkSetting>div{gap:.34em}.silkSetting button{padding:.3em}.silkSettingsBody .silkNumber input{width:4.7em}.silkOrder{display:grid;grid-template-columns:1fr 1fr}.silkOrder button{font-size:14px}.silkSceneList button{padding:.3em}}
+@media(max-height:760px) and (orientation:portrait){.silkLounge{grid-template-rows:minmax(0,1fr) auto}.silkKinds{min-height:84px}.silkKinds button small,.silkStartArea p{display:none}.silkStartArea .silkPrimary{min-height:43px}.silkMaterials{grid-template-rows:repeat(3,minmax(37px,1fr))}}
+@media(max-height:560px) and (orientation:landscape){.silkLounge{padding:8px 12px;grid-template-columns:1fr 1.06fr}.silkPlan{gap:7px;min-height:0;padding:11px;font-size:13px}.silkKinds{min-height:82px;gap:7px}.silkKinds button small,.silkStartArea p,.silkRosterBar>div:first-child{display:none}.silkKinds button{padding:.4em}.silkMaterials{grid-template-rows:repeat(3,minmax(36px,1fr))}.silkLine{padding:.28em .65em}.silkStartArea button{min-height:38px;font-size:15px;padding-block:.35em}.silkRosterBar{padding:2px 6px}.silkRosterBar button{min-height:37px}.silkPlaque{padding:.22em .55em;display:flex;flex-direction:row;gap:.3em}.silkPlaque b{font-size:1em}.silkPlaque small{font-size:.75em}.silkCast[data-count='4'] .silkPlaque small{display:none}.silkSeat{gap:5px}.silkStage{gap:8px}}

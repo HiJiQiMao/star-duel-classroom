@@ -5,6 +5,61 @@ function base64Bytes(text){
  for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
  return bytes;
 }
+function decodeSound(ctx,data){
+ return data.startsWith('sound-')?soundSlice(data).then(blob=>blob.arrayBuffer()).then(bytes=>ctx.decodeAudioData(bytes)):
+  ctx.decodeAudioData(base64Bytes(data).buffer);
+}
+// Some classroom browsers can play the embedded MP3s even when their Web
+// Audio mixer is disabled. Only local blob URLs reach the media element.
+// A stopped request must not play when its bytes arrive later.
+function nativeSound(data,{loop=false,level=1,offset=0,start,end,fail}={}){
+ let player,url,stopped=false,paused=false,generation=0;
+ function stop(){
+  if(stopped)return;
+  stopped=true;
+  if(player){
+   player.onended=player.onplaying=player.onerror=null;
+   try{player.pause()}catch{}
+   try{player.removeAttribute('src');player.load()}catch{}
+  }
+  if(url)URL.revokeObjectURL(url);
+ }
+ function failed(error){
+  if(stopped)return;
+  stop();queueMicrotask(()=>fail?.(error));
+ }
+ function begin(){
+  if(paused||stopped||!url)return;
+  const current=++generation;
+  player.play()?.catch(error=>{
+   // A slow rejection from an earlier play() must not cancel a successful
+   // resume. A rejection for the active attempt still needs a fallback.
+   if(!paused&&current===generation)failed(error);
+  });
+ }
+ function load(blob){
+  if(stopped)return;
+  url=URL.createObjectURL(blob);player.src=url;
+  if(offset>0)player.currentTime=offset;
+  begin();
+ }
+ try{
+  player=new Audio();player.loop=loop;player.volume=level;
+  player.onplaying=()=>{if(!stopped&&!paused)start?.()};
+  player.onended=()=>{if(!stopped){stop();end?.()}};
+  player.onerror=()=>failed(player.error);
+  if(data.startsWith('sound-'))soundSlice(data).then(load).catch(failed);
+  else load(new Blob([base64Bytes(data)],{type:'audio/mpeg'}));
+ }catch(error){failed(error)}
+ return {stop,get position(){return player?.currentTime||0},mix(on,value){
+  if(stopped)return;
+  try{
+   player.volume=value;
+   if(paused===!on)return;
+   paused=!on;if(on)begin();else player.pause();
+  }catch(error){failed(error)}
+ }};
+}
 // Keep large media out of the executable script. Reads are synchronous and
 // local to the document, including a previously exported offline lesson.
 function mediaData(id){
@@ -17,6 +72,7 @@ function mediaEntries(ids){
  return entries;
 }
 const artURLs=new Map(),artworkBytes=@ARTWORK@;
+const hostedScenes=!!artworkBytes.sky?.startsWith('scene-');
 let preferDataURL=typeof location==='object'&&location?.protocol==='file:',blobProbeDone=false;
 function fallbackArtworkToData(){
  preferDataURL=true;
@@ -32,7 +88,7 @@ function fallbackArtworkToData(){
  }
 }
 function artworkURL(original){
- if(preferDataURL)return original;
+ if(preferDataURL||original.startsWith('scene-'))return original;
  try{
   const bytes=base64Bytes(original.slice(original.indexOf(',')+1));
   const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));

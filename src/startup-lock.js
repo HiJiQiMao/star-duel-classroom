@@ -61,7 +61,7 @@ function startupCredentials(store,cryptoApi){
  async function commit(expected,next,saveCopy){
   if(raw!==expected)throw Error(changed);
   const text=next===null?null:JSON.stringify(next);
-  if(saveCopy)saveCopy(text);
+  if(saveCopy)await saveCopy(text);
   let response;
   try{response=await store.save({expected,next:text})}catch{}
   if(response?.changed)throw Error(changed);

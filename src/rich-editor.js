@@ -62,7 +62,9 @@ async function readPicture(event){
 }
 let idlePictureWorker,pictureExpiry;
 async function pictureInBackground(file){
- if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined')return;
+ // A partial graphics implementation can expose createImageBitmap without
+ // working worker-side Blob decoding. Use the document decoder in that case.
+ if(typeof Worker==='undefined'||typeof createImageBitmap!=='function'||typeof OffscreenCanvas!=='function')return;
  let worker=idlePictureWorker,url,timer;
  idlePictureWorker=null;clearTimeout(pictureExpiry);
  try{
@@ -88,15 +90,16 @@ async function importPicture(file){
  const original=await originalPicture(file);
  const result=await pictureInBackground(original);
  if(result?.data){rememberPicture(result.data);return result.data}
- const url=URL.createObjectURL(original),img=new Image();
+ const img=new Image();
  try{
-  img.decoding='async';img.src=url;await img.decode();
-  return await new Promise((resolve,reject)=>{
-   const reader=new FileReader();reader.onload=()=>{rememberPicture(reader.result);resolve(reader.result)};
+  const data=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result);
    reader.onerror=()=>reject(Error('图片读取失败'));reader.readAsDataURL(original);
   });
+  img.decoding='async';img.src=data;await img.decode();
+  rememberPicture(data);return data;
  }catch(e){throw Error(/[\u4e00-\u9fff]/.test(e.message)?e.message:'无法解码图片，请另存为 PNG 后重试')}
- finally{img.removeAttribute('src');URL.revokeObjectURL(url)}
+ finally{img.removeAttribute('src')}
 }
 const pictureAccept='image/jpeg,image/png,image/webp';
 const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。'];

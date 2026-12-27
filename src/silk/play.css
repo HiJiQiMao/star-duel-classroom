@@ -1,0 +1,246 @@
+/* Each lane owns its paper, canvas and answer area. The response rows line
+   up at the lower edge even when one side has already moved to a new task. */
+.silkPlay{--head:clamp(52px,8.5vh,100px);--gap:clamp(6px,1.12vh,18px);--answer:clamp(21px,min(2.25vw,3.85vh),54px);--prompt:clamp(24px,min(2.6vw,4.5vh),64px)}
+.silkGameTop>div:first-child{gap:.4em;white-space:nowrap}
+.silkGameTop>div:first-child .ico{color:var(--rose);width:1.68em;height:1.68em}
+.silkGameTop b{font-size:1.4em;letter-spacing:.06em}
+.silkGameTop small{padding-left:.85em;border-left:1px solid #c99979;margin-left:.38em;color:#845341;font-size:1.06em}
+.silkGameTop .silkPause{background:#72304c;border-color:#72304c;color:white}
+#silkClock{font-variant-numeric:tabular-nums;font-size:clamp(25px,4.8vh,62px);letter-spacing:.055em;color:#57182f;min-width:5em;text-align:center;line-height:1.15}
+#silkClock.urgent{color:#b41d24;background:#ffe3d6;border:1px solid #f29c83;border-radius:2em}
+.silkLanes,.silkFittings,.silkWinners{display:grid;grid-template-columns:repeat(var(--players),minmax(0,1fr));grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;gap:var(--rim);padding:var(--rim);width:min(100%,239vh);margin:0 auto}
+.silkLanes{padding:clamp(10px,1.9vh,28px) clamp(10px,1.4vw,32px) clamp(14px,2.2vh,32px);gap:clamp(16px,1.9vw,48px)}
+.silkLane{position:relative;display:grid;isolation:isolate;grid-template-columns:38fr 62fr;grid-template-rows:auto minmax(0,1fr) 43%;grid-template-areas:'status status' 'runway paper' 'answers answers';gap:var(--gap);min-height:0;min-width:0;border-radius:1.2em;background:linear-gradient(155deg,#fff7ef66 12%,#fff4de21 32%,var(--pale) 88%);box-shadow:0 0 0 2px #fff9ee,0 0 0 3px var(--edge),0 6px 18px #30182d26;padding:var(--gap)}
+.silkTwin .silkLane:last-child{grid-template-columns:62fr 38fr;grid-template-areas:'status status' 'paper runway' 'answers answers'}
+.silkStatus{grid-area:status;display:flex;gap:.52em;align-items:center;justify-content:center;background:linear-gradient(110deg,var(--side),var(--side) 30%,#0000),var(--side);color:white;font-size:clamp(18px,min(1.85vw,3.05vh),44px);padding:.35em .75em;min-width:0;box-shadow:inset 0 0 0 1px #ffffff77,0 3px 9px #48222a26;border-radius:.6em;line-height:1.24;white-space:nowrap}
+.silkStatus>span:first-child{font:800 .81em Arial;letter-spacing:.025em;border-radius:.42em;padding:.24em .4em;color:var(--side);background:#fffaf2}
+.silkStatus>b{font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.silkStatus>strong{font-size:1.12em;font-variant-numeric:tabular-nums;font-weight:800}
+.silkStars{display:flex;gap:.14em;align-items:center}
+.silkStars svg{width:1.12em;height:1.12em;color:#ffffff90;fill:#ffffff14;transition:color .24s,fill .24s}
+.silkStars svg.lit{color:#fff5b4;fill:#ffda63;filter:drop-shadow(0 0 5px #ffc635);animation:silkLight .36s ease-out}
+.silkRunway{position:relative;grid-area:runway;isolation:isolate;min-width:0;min-height:0;display:grid;margin-bottom:.55em;border-radius:1em;background:radial-gradient(ellipse at 50% 55%,#fffff2bb,transparent 70%)}
+.silkRunway:before{content:'';inset:0;position:absolute;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at center,#fffbdc,#fff1c88f 48%,transparent 72%);opacity:0;z-index:-1}
+.silkRunway .silkStand{padding-bottom:.8vh}
+.silkRunway .silkStand:before{width:88%;height:9%;bottom:0;box-shadow:0 3px 0 1px var(--edge),0 4px 0 1px #fff3da,0 7px 0 #996949,0 9px 17px #6e3e4340,0 0 18px #fff7be}
+.silkRunway .silkStand:after{width:79%;height:7.5%;bottom:.85%;border-color:var(--edge)}
+.silkRunway .silkModel{width:100%;max-width:none}
+.silkDrop{display:none}
+@media(min-aspect-ratio:3/2) and (min-width:930px){
+ .silkTwin .silkDrop{position:absolute;left:11.5%;top:12%;transform:translateX(-50%);display:block;text-align:center;font-weight:800;font-size:1em;border-radius:99px;background:var(--side);color:#fff;border:2px solid #fff2ba;padding:.36em .68em;white-space:nowrap;box-shadow:var(--lift)}
+ .silkTwin .silkLane:not([data-phase=answer]) .silkStand:before{width:min(62%,53vh)}
+ .silkTwin .silkLane:not([data-phase=answer]) .silkStand:after{width:min(56%,48vh)}
+}
+.silkDrop:empty{display:none}
+.silkTask{display:contents}
+.silkPage .silkRead.speaking{color:white;background:var(--side);box-shadow:0 0 0 3px var(--edge)}
+.silkPaper,.silkFinished,.silkFeedback{color:#301e34;display:flex;flex-direction:column;min-height:0;min-width:0;background:linear-gradient(152deg,#fffffff7,#fffaf3f7);border:1px solid #dbbc9e;box-shadow:inset 0 0 0 4px #fffdf8,0 2px 8px #4b223517;border-radius:1em;padding:clamp(9px,1.2vw,27px);overflow:hidden}
+.silkPaper{grid-area:paper}
+.silkQuestionMeta{display:flex;align-items:center;gap:.5em;color:var(--side);font-size:1em;min-height:2.2em;margin-bottom:.3em;white-space:nowrap}
+.silkQuestionMeta>span:nth-child(2){font-size:.93em;color:#745365;overflow:hidden;text-overflow:ellipsis;margin-right:auto;min-width:0}
+.silkProgress{font-size:1.07em;font-weight:800;font-variant-numeric:tabular-nums}
+.silkRead{display:grid;place-items:center;border-radius:50%;width:clamp(36px,4.6vh,58px);height:clamp(36px,4.6vh,58px);color:var(--side);background:var(--pale);border:1px solid var(--edge);flex:none}
+.silkQuestion{min-height:0;min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;overflow:auto;gap:.6em;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.silkQuestion h2{margin:auto 0;padding:.08em 0;min-width:0;max-width:100%;font-size:var(--prompt);font-weight:800;letter-spacing:.008em;line-height:1.38;text-align:center;white-space:pre-line;overflow-wrap:anywhere}
+.silkLong .silkQuestion h2{font-size:calc(var(--prompt)*.8);text-align:left}
+.silkPicture{position:relative;display:block;align-self:stretch;flex:1;min-height:5em;background:#fff;border:1px solid #dcc0ad;border-radius:.7em;overflow:hidden}
+.silkPicture img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.silkResponse{grid-area:answers;min-width:0;min-height:0;position:relative}
+.silkAnswers{display:grid;height:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(53px,1fr);gap:var(--gap);padding:2px 2px 5px}
+.silkOption,.silkPlay .mixKey{display:flex;align-items:center;justify-content:flex-start;gap:.6em;min-height:0;min-width:0;border:2px solid var(--edge);border-radius:clamp(12px,1.15vw,28px);background:linear-gradient(165deg,#fff,#fffcf7);color:#301e34;box-shadow:0 3px 0 var(--edge),0 5px 9px #67334213;overflow-wrap:anywhere;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:var(--answer);font-weight:750;line-height:1.23;text-align:left;padding:.4em .53em;touch-action:pan-y}
+.silkOption em,.silkPlay .mixChoice kbd{display:grid;flex:none;place-items:center;min-width:1.67em;min-height:1.67em;padding:.15em .25em;background:var(--side);color:#fff;font:800 .85em Arial;border-radius:.48em;align-self:center}
+.silkOption span,.silkPlay .mixChoice span{min-width:0;max-height:100%;flex:1;line-height:1.34;overflow-wrap:anywhere;white-space:pre-line}
+.silkLong .silkOption,.silkLong .mixChoice{font-size:max(17px,calc(var(--answer)*.79))}
+.silkPlay .silkOption.silkLetter{padding:.08em;text-align:center;font-size:clamp(26px,calc(var(--answer)*1.39),7.6vh);font-weight:850;color:var(--side)}
+.silkOption:last-child:nth-child(odd){grid-column:1/-1}
+.silkPlay .mixInput{height:100%;padding:1px 2px 4px}
+.silkPlay .mixKeys{gap:var(--gap);padding-bottom:3px}
+.silkPlay .mixKey{border-width:1px;border-radius:.5em;box-shadow:0 2px var(--edge);padding:.25em .4em;gap:.35em;font-size:calc(var(--answer)*.88);line-height:1.15}
+.silkPlay .digits .mixKey,.silkPlay .mixBar .mixKey,.silkPlay .spellTiles .mixKey{justify-content:center;text-align:center;touch-action:none}
+.silkPlay .digits .mixKeys .mixKey{font-size:var(--answer)}
+.silkPlay .mixKey.marked,.silkPlay .mixBar .mixOK{background:var(--side);color:#fff;border-color:var(--side)}
+.silkPlay .mixKey.marked kbd{color:var(--side);background:var(--pale)}
+.silkPlay .mixKey kbd:empty{display:none}
+.silkPlay .mixBar output,.silkPlay .orderCount{background:#fffdef;color:#4b2637;border-color:#c6a488;font-size:1.22em;line-height:1.3;max-height:3.1em}
+.silkPlay .orderCount{font-size:.85em}
+.silkPlay .mixBar .mixKey{padding:.38em .75em;min-height:clamp(44px,5.65vh,74px);font-size:1.15em;white-space:nowrap}
+.silkPlay .sequenceInput .mixKeys{grid-auto-rows:minmax(42px,1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:2px}
+.silkPlay .sequenceInput .mixKey{font-size:1.08em}
+.silkPlay .spellTiles .mixChoice span{font-size:1.28em;text-align:center}
+.silkPlay .sequenceInput .mixBar output{font-size:1.03em;max-height:3em;min-height:2em}
+.silkPlay .mixInput .inkRow{overflow:hidden}
+.silkPlay .mixKey:active:not(:disabled),.silkOption:active{box-shadow:inset 0 0 0 3px var(--side);transform:translateY(2px)}
+.silkFinished,.silkFeedback{grid-column:1/-1;grid-row:3;align-items:center;text-align:center;gap:.6em;overflow-y:auto;scrollbar-width:thin;padding:.8em 1em;font-size:1.05em}
+.silkLane:not([data-phase=answer]) .silkRunway{grid-column:1/-1}
+.silkFinished>*:first-child,.silkFeedback>*:first-child{margin-top:auto}
+.silkFinished>*:last-child,.silkFeedback>*:last-child{margin-bottom:auto}
+.silkFinished>.ico{width:2.2em;height:2.2em;color:#976524}
+.silkFinished h2,.silkFeedback h2{font-size:1.79em;line-height:1.16;color:var(--side)}
+.silkFinished strong{font-size:1.4em}
+.silkFinished p{color:#795667}
+.silkFeedback h2 em{font-style:normal;padding-left:.2em;color:#147252}
+.silkFeedback.silkRight{border-color:#6fad89;background:linear-gradient(155deg,#fffef6,#e3fff2)}
+.silkFeedback.silkRight h2{color:#12623c}
+.silkFeedback.silkReview{background:linear-gradient(145deg,#fffef8,#fff3dd)}
+.silkReview h2{display:flex;align-items:center;justify-content:center;gap:.42em;flex-wrap:wrap}
+.silkDiscuss{display:inline-flex;align-items:center;gap:.36em;border-radius:1.5em;padding:.32em .75em;border:1px solid #c88c54;background:#fffaf2;color:#713714;min-height:clamp(38px,6.1vh,68px);font-size:max(14px,.62em)}
+.silkDiscuss .ico{pointer-events:none}
+.silkCorrection,.silkWinPiece{display:flex;max-width:100%;align-items:center;justify-content:center;gap:.65em}
+.silkCorrection small{color:#6f4a53;white-space:nowrap;font-size:1em}
+.silkCorrection strong{overflow-wrap:anywhere;line-height:1.25;font-size:1.4em}
+.silkReview p{line-height:1.48;font-size:1.18em;overflow-wrap:anywhere;max-width:100%}
+.silkWinPiece{border:1px solid #deb187;background:#fff9ec;border-radius:.85em;padding:.26em 1em .26em .6em;font-size:1.13em}
+.silkWinPiece i,.silkWinPiece img{margin:0;width:2.5em;height:2.5em;object-fit:contain}
+.silkPauseCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:1.4em}
+.silkPauseCards section{display:grid;gap:.55em;padding:1em;background:#1f315c;border:1px solid #6d80af;border-radius:16px;overflow-wrap:anywhere}
+.silkPauseCards p{overflow-y:auto;max-height:15vh}
+.silkPauseCards button{align-self:end}
+.silkReadTask{display:grid;gap:.6em;font-size:clamp(20px,min(2vw,4vh),42px);line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}
+.silkReadTask h2{font-size:1.23em}
+.silkReadTask img{justify-self:center;width:100%;max-height:55vh;object-fit:contain;background:white}
+.silkReadTask strong{color:#ffe397}
+.silkLow .silkLane{grid-template-rows:auto minmax(0,1fr) 36%}
+.silkLow .silkLane.hasMix{grid-template-rows:auto minmax(0,1fr) 40%}
+@keyframes silkLight{from{transform:scale(.45)}60%{transform:scale(1.23)}to{transform:scale(1)}}
+@keyframes silkBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.009) translateY(-.35%)}}
+@keyframes silkWalk{0%{transform:scale(.91)}36%{transform:scale(1.048)}70%{transform:scale(1.016)}100%{transform:none}}
+@keyframes silkBeam{0%,100%{opacity:0;transform:scaleX(.68)}30%,70%{opacity:1;transform:scaleX(1.06)}}
+@keyframes silkBelt{0%{opacity:0;transform:translate(-50%,12px) scale(.75)}35%{opacity:1;transform:translate(-50%,0) scale(1.15)}65%,100%{transform:translate(-50%,0)}}
+.silkPage:not(.silkStill) .silkLane[data-phase=answer] .silkModel[data-ready]{animation:silkBreathe 4.8s ease-in-out infinite}
+.silkPage:not(.silkStill) .silkShowtime .silkStand{animation:silkWalk .95s cubic-bezier(.18,.62,.26,1)}
+.silkPage:not(.silkStill) .silkShowtime .silkRunway:before{animation:silkBeam .95s ease-out}
+.silkPage:not(.silkStill) .silkShowtime .silkDrop{animation:silkBelt .95s ease-out;background:linear-gradient(120deg,#8f5216,#73481a);color:#fff6be;font-size:1.03em}
+/* Celebration artwork is contained behind one student. It has no pointer
+   target and the next question does not wait for an animation to finish. */
+@keyframes silkLaunch{0%,100%{transform:none}18%{transform:translateY(2%) scale(.92)}46%{transform:translateY(-3%) scale(1.01)}78%{transform:translateY(-1%) scale(.99)}}
+.silkPage:not(.silkStill) .silkShowtime[data-wish=flight] .silkStand{animation-name:silkLaunch}
+.silkShowtime[data-wish=flight] .silkRunway:before{background:radial-gradient(ellipse at center,#deffff 0%,#89cfff6b 52%,transparent 74%),conic-gradient(from 156deg at 50% 20%,transparent 0deg,#fff9 8deg,transparent 12deg 19deg,#fff8 24deg,transparent 29deg 36deg,#fff9 40deg,transparent 48deg)}
+.silkShowtime[data-wish=garden] .silkRunway:before{background:radial-gradient(ellipse at 50% 65%,#ffe4b7,#ffc5db9c 56%,transparent 75%)}
+.silkPage:not(.silkStill) .silkShowtime[data-wish=flight] .silkDrop{background:linear-gradient(120deg,#17568e,#2d3679);border-color:#bdffff;color:#f1ffff}
+.silkPage:not(.silkStill) .silkShowtime[data-wish=garden] .silkDrop{background:linear-gradient(120deg,#b93261,#87285a);border-color:#ffda99;color:#fff7e6}
+.silkFlourish{position:absolute;inset:0;color:#c48931;pointer-events:none}
+.silkFlourish>svg{display:block;width:100%;height:100%;overflow:hidden;opacity:0;animation:silkShine .95s ease-out}
+.silkFlourish .silkTrail{opacity:.57}
+.silkFlourish .silkMotifs{animation:silkDrift .95s ease-out}
+[data-wish=flight] .silkFlourish{color:#0075b7}
+[data-wish=garden] .silkFlourish{color:#d34a7b}
+.silkSkipShow{display:grid;place-items:center;pointer-events:auto;position:absolute;top:3%;right:1%;width:clamp(40px,5.7vh,65px);aspect-ratio:1;z-index:1;border:1px solid currentColor;border-radius:50%;background:#fffdf6e8;box-shadow:0 2px 4px #4c212a22;color:var(--side)}
+.silkSkipShow svg{width:56%;height:56%}
+@keyframes silkShine{0%{opacity:0;transform:scale(.7)}30%,58%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+@keyframes silkDrift{from{transform:translate(24px,30px)}to{transform:translate(-16px,-19px)}}
+.silkStill *,.silkStill *:before,.silkStill *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.silkFlourish{display:none}.silkPage *,.silkPage *:before,.silkPage *:after{animation:none!important;transition:none!important}}
+/* A vertical stack in each strip leaves a full-width prompt for a third
+   and fourth student. Long questions and answers scroll independently. */
+.silkMany{--gap:clamp(5px,.86vh,12px);--rim:1vw;--answer:clamp(17px,min(1.68vw,3.15vh),41px);--prompt:clamp(19px,min(1.92vw,3.4vh),48px)}
+.silkMany .silkLanes{gap:clamp(10px,1.2vw,30px);padding-inline:1vw}
+.silkMany .silkLane{grid-template-columns:minmax(0,1fr);grid-template-areas:'status' 'runway' 'paper' 'answers';grid-template-rows:auto minmax(0,1fr) 27% 31%}
+.silkMany .silkLane.hasImage{grid-template-rows:auto minmax(0,1fr) 36% 30%}
+.silkMany .silkLane.hasMix{grid-template-rows:auto minmax(0,1fr) 24% 43%}
+.silkMany .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 40% 0}
+.silkMany .silkStatus{font-size:clamp(15px,min(1.63vw,2.8vh),38px);padding:.43em .48em;gap:.35em}
+.silkMany .silkStars{gap:0;font-size:.8em}
+.silkMany .silkPaper{padding:.4em .7em}
+.silkMany .silkQuestionMeta{font-size:.88em;gap:.32em;margin:0}
+.silkMany .silkRunway .silkStand:before{width:63%}
+.silkMany .silkRunway .silkStand:after{width:55%}
+.silkMany .silkOption{padding:.25em .4em;gap:.35em;border-width:1px}
+.silkMany .silkOption em{font-size:.75em}
+.silkMany .hasWideChoices .silkAnswers{grid-template-columns:1fr;grid-auto-rows:minmax(47px,1fr);overflow:auto;scrollbar-width:thin}
+.silkMany .silkWideName+.silkStars{display:none}
+.silkMany .silkStudent.silkWideName{font-size:.92em}
+.silkWithPhoto .silkQuestion h2{flex:none;font-size:max(16px,calc(var(--prompt)*.78))}
+@media(min-width:1061px){
+ .silkLane .silkReadMore{display:flex;align-items:center;gap:.25em;justify-content:center;width:auto;padding-inline:.6em;border-radius:1.4em}
+}
+@media(max-width:1060px){.silkReadMore>span{display:none}}
+@media(min-aspect-ratio:6/5) and (min-width:731px){
+ .silkTwin .silkLane.hasReading[data-phase=answer]{grid-template-columns:26fr 74fr}
+ .silkTwin .silkLane.hasReading:last-child[data-phase=answer]{grid-template-columns:74fr 26fr}
+ .silkTwin .hasWideChoices .silkOption{padding:.25em .36em;gap:.45em}
+ .silkMany .silkLane.hasReading:not(.hasMix)[data-phase=answer]{grid-template-rows:auto minmax(0,1fr) 39% 31%}
+ .silkMany .silkLane.hasWideChoices[data-phase=answer]{grid-template-rows:auto minmax(0,1fr) 31% 42%}
+ .silkMany .silkLane.hasMix.hasImage[data-phase=answer]{grid-template-rows:auto minmax(0,1fr) 37% 39%}
+ .silkMany .hasWideChoices .silkOption{padding-block:.15em}
+}
+.silkMany .mixBar{gap:4px}
+.silkMany .mixBar .mixKey{font-size:1em;padding:.25em .48em;min-height:clamp(44px,5.4vh,65px)}
+.silkMany .digits .mixBar{grid-template-columns:repeat(3,minmax(0,1fr))}
+.silkMany .digits .mixBar output{grid-column:1/-1;min-height:1.7em;font-size:1.1em}
+.silkMany .silkFeedback{font-size:.93em}
+.silkMany.silkLow .silkLane[data-phase=answer]:not(.hasMix){grid-template-rows:auto minmax(0,1fr) 29% 26%}
+@media(max-width:1060px){.silkMany .silkStars{display:none}.silkQuestionMeta{font-size:.85em}.silkMany .silkQuestionMeta{font-size:.82em}.silkMany .silkOption em{display:none}.silkMany .silkOption{text-align:center}.silkMany .silkPaper{padding:.36em}.silkMany .silkRead{height:32px;width:32px}.silkMany .mixBar .mixKey{padding-inline:.25em}.silkMany .mixChoice{font-size:16px}.silkMany .silkPicture{min-height:4em}}
+@media(max-aspect-ratio:6/5){
+ .silkTwin .silkLane,.silkTwin .silkLane:last-child{grid-template-columns:minmax(0,1fr);grid-template-areas:'status' 'runway' 'paper' 'answers';grid-template-rows:auto minmax(0,1fr) 26% 32%}
+ .silkTwin .silkLane.hasImage{grid-template-rows:auto minmax(0,1fr) 35% 30%}
+ .silkTwin .silkLane.hasMix{grid-template-rows:auto minmax(0,1fr) 24% 43%}
+ .silkTwin .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 38% 0}
+ .silkMany .silkLanes{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));padding:10px;gap:12px}
+ .silkMany .silkLane{grid-template-columns:30fr 70fr;grid-template-areas:'status status' 'runway paper' 'answers answers';grid-template-rows:auto minmax(0,1fr) 42%}
+ .silkMany .silkLane.hasImage,.silkMany .silkLane.hasMix{grid-template-rows:auto minmax(0,1fr) 47%}
+ .silkMany .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 42%}
+ .silkMany .silkLane.hasMix .mixBar button{min-height:33px}
+ .silkMany .silkFeedback{font-size:13px;gap:.35em}
+ .silkGameTop small{display:none}
+}
+@media(max-width:730px){
+ .silkGameTop>div:first-child>.ico,.silkPause span,.silkStars{display:none}
+ .silkGameTop b{font-size:1.07em}#silkClock{font-size:23px;min-width:4em}
+ .silkPlay{--gap:5px;--prompt:18px;--answer:17px;--text:14px}
+ .silkLanes,.silkMany .silkLanes{padding:8px 6px;gap:9px}
+ .silkLane{border-radius:12px}.silkStatus,.silkMany .silkStatus{font-size:14px;padding:.45em .35em;gap:.3em}
+ .silkQuestionMeta,.silkMany .silkQuestionMeta{font-size:12px;gap:4px}.silkRead,.silkMany .silkRead{width:31px;height:31px}.silkPaper{padding:5px}.silkQuestionMeta span:nth-child(2){font-size:11px}
+ .silkLane .silkAnswers{grid-template-columns:1fr;grid-auto-rows:minmax(42px,1fr);overflow-y:auto;scrollbar-width:thin}
+ .silkLane .silkOption{gap:5px;font-size:16px;box-shadow:0 2px var(--edge);padding:.25em .34em;border-width:1px;border-radius:8px;text-align:left}
+ .silkLane .silkOption em{display:grid;font-size:12px}.silkPlay .mixKeys{gap:4px}.silkPlay .mixBar .mixKey{font-size:13px;min-height:33px;padding-inline:4px}
+ .silkPlay .mixChoice{font-size:15px;padding:4px}.silkPlay .mixKey:not(.marked) kbd{display:none}.silkPlay .mixBar output{font-size:14px}
+ .silkPlay .sequenceInput .mixBar{grid-template-columns:repeat(3,minmax(0,1fr))}.silkPlay .keyGroup{display:none}.silkPlay .spellTiles .mixChoice span{font-size:1em}
+ .silkPlay .silkCorrection,.silkPlay .silkWinPiece{flex-direction:column;gap:3px}.silkPlay .silkFeedback,.silkPlay .silkFinished{font-size:13px;gap:5px;padding:6px}
+ .silkWinPiece{flex-direction:row!important}.silkPlay .silkFeedback h2,.silkPlay .silkFinished h2{font-size:1.45em}
+}
+@media(max-width:730px) and (orientation:portrait){
+ .silkMany .silkLanes{overflow-y:auto;grid-template-rows:repeat(2,minmax(482px,1fr))}
+ .silkMany .silkLane,.silkMany .silkLane.hasImage,.silkMany .silkLane.hasMix{grid-template-columns:minmax(0,1fr);grid-template-areas:'status' 'runway' 'paper' 'answers';grid-template-rows:auto minmax(0,1fr) 28% 42%}
+ .silkMany .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 43% 0}
+ .silkQuestionMeta span:nth-child(2){visibility:hidden}.silkQuestionMeta{min-height:29px;gap:2px}.silkMany .silkRunway .silkStand{padding-bottom:2px}.silkRunway .silkStand:before{width:75%}.silkRunway .silkStand:after{width:67%}
+}
+@media(max-height:565px) and (orientation:landscape){
+ .silkPlay{--head:44px;--prompt:18px;--answer:17px;--gap:5px;--text:14px}
+ .silkStatus{font-size:15px;padding:.25em .5em}.silkGameTop small{display:none}.silkQuestionMeta{font-size:12px;gap:4px;margin:0}.silkPaper{padding:4px 7px}.silkRead{height:28px;width:28px}.silkAnswers{overflow-y:auto}.silkLane .mixInput{overflow:auto;grid-template-rows:minmax(105px,1fr) auto}.silkLane .mixBar .mixKey{font-size:13px;min-height:31px}.silkLane .silkFeedback{font-size:12px;gap:.38em}.silkMany .silkLanes{overflow:auto;grid-template-rows:minmax(480px,1fr)}.silkDrop{font-size:13px}
+}
+
+/* A word and its order number need separate space, also on a half tablet.
+   Let sentence rows grow inside the scroll area. Keep the controls below. */
+.silkPlay .sequenceInput:not(.spellTiles) .mixKeys{grid-auto-rows:minmax(min-content,auto)}
+.silkPlay .sequenceInput:not(.spellTiles) .mixChoice{min-height:52px;overflow:visible}
+.silkPlay .sequenceInput:not(.spellTiles) .mixChoice kbd{position:static;font-size:.7em}
+.silkPlay .sequenceInput:not(.spellTiles) .mixChoice span{max-height:none;line-height:1.24;text-align:center}
+.silkMany .sequenceInput:not(.spellTiles) .mixKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* A projector can show eight short words in four rows without moving the
+   submit bar. Reserve a stable line for the result as numbers are added. */
+@media(min-width:1024px) and (min-height:660px) and (min-aspect-ratio:6/5){
+ .silkMany .silkLane.hasShortSort[data-phase=answer]{grid-template-rows:auto minmax(0,1fr) 19% 51%}
+ .silkPlay .hasShortSort .sequenceInput:not(.spellTiles) .mixKeys{gap:clamp(4px,.65vh,8px)}
+ .silkPlay .hasShortSort .sequenceInput:not(.spellTiles) .mixChoice{min-height:44px;padding:.2em .28em;gap:.25em}
+ .silkMany .hasShortSort .sequenceInput .mixChoice{font-size:clamp(16px,1.37vw,29px)}
+ .silkPlay .hasShortSort .orderStatus output{height:calc(2.56em + 2px);padding:.04em .3em;line-height:1.24}
+}
+.silkPlay .spellTiles .mixChoice kbd{font-size:clamp(10px,1.25vmin,16px);min-width:1.35em;min-height:1.35em;top:2px;left:2px;padding:0}
+@media(max-width:1060px){
+ .silkPlay .sequenceInput:not(.spellTiles) .mixKeys{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .silkMany .spellTiles .mixChoice kbd{display:none}
+}
+@media(max-width:730px){
+ .silkPlay .sequenceInput:not(.spellTiles) .mixChoice{min-height:54px}
+ .silkPlay .sequenceInput .mixBar output{font-size:13px;padding:.2em .25em;line-height:1.24;height:3.1em;max-height:3.1em}
+ .silkPlay .sequenceInput .orderCount{font-size:12px;padding:.2em .35em}
+ .silkPlay .sequenceInput .mixKeys .mixKey{padding:3px;gap:3px;line-height:1.18}
+ .silkPlay .sequenceInput:not(.spellTiles) .mixChoice kbd{font-size:11px;min-width:1.45em;min-height:1.45em;padding:0}
+ .silkPlay .spellTiles .mixChoice kbd{display:none}
+}
+@media(max-width:900px){
+ .silkMany .hasPhrases .sequenceInput:not(.spellTiles) .mixKeys{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:540px){
+ .silkPlay .hasPhrases .sequenceInput:not(.spellTiles) .mixKeys{grid-template-columns:minmax(0,1fr)}
+}

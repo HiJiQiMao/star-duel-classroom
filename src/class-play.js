@@ -10,6 +10,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
  function buttons(ready){
   let actions='';
   const use=(label,what,main=false)=>btn('classUse',label,main?'primary':'',what);
+  if(ready&&where==='silk')return use('选用本班','silk',true);
   if(ready&&where!=='prep'){
    if(seats)actions=use('按顺序入座','seats',true);
    else if(teams)actions=use('随机分成两队','teams',true);
@@ -57,6 +58,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
  act.classUse=what=>{
   const chosen=current();if(!chosen)return;
   const names=chosen.people;
+  if(what==='silk'){S.lastClass=chosen.id;save();cancel();return}
   if(what==='solo'){
    const grid=$('#classStudents');
    const present=new Set(presentNames(chosen));

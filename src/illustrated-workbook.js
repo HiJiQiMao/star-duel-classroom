@@ -17,7 +17,23 @@ function exportedPictures(rows,images){
 }
 // The sheet contains no hyperlinks or other objects. All filenames and XML
 // attributes below are internal identifiers. Teachers' text stays in cells.
-async function illustratedWorkbook(api,rows,sources,references){
+// Some offline engines expose createImageBitmap in workers but cannot read
+// a Blob there. Decode the original data URLs in the document on those
+// engines, one at a time. Only a pair of numbers per distinct image is sent
+// alongside the original bytes. Sheet creation stays in the worker.
+async function sheetPictureSizes(sources){
+ const sizes=[];
+ for(const source of sources){
+  const image=new Image();image.decoding='async';
+  try{
+   image.src=source;await image.decode();
+   if(!image.naturalWidth||!image.naturalHeight)throw Error('图片尺寸无效');
+   sizes.push([image.naturalWidth,image.naturalHeight]);
+  }finally{image.removeAttribute('src')}
+ }
+ return sizes;
+}
+async function illustratedWorkbook(api,rows,sources,references,sizes){
  const enc=new TextEncoder(),dec=new TextDecoder();
  const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
  const office='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -41,13 +57,13 @@ async function illustratedWorkbook(api,rows,sources,references){
   let bytes;
   if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(body);
   else{const s=atob(body);bytes=new Uint8Array(s.length);for(let p=0;p<s.length;p++)bytes[p]=s.charCodeAt(p)}
-  const blob=new Blob([bytes],{type:'image/'+format});
   let w,h;
-  if(typeof createImageBitmap==='function'){
-   const image=await createImageBitmap(blob);w=image.width;h=image.height;image.close();
-  }else{
-   const image=new Image(),url=URL.createObjectURL(blob);
-   try{image.src=url;await image.decode();w=image.naturalWidth;h=image.naturalHeight}finally{URL.revokeObjectURL(url)}
+  if(sizes)[w,h]=sizes[i];
+  else{
+   let image;
+   try{image=await createImageBitmap(new Blob([bytes],{type:'image/'+format}))}
+   catch{throw Error('sheet-image-decoder')}
+   w=image.width;h=image.height;image.close();
   }
   if(!w||!h)throw Error('图片尺寸无效');
   const scale=Math.min(280/w,161/h);
@@ -73,28 +89,36 @@ async function illustratedWorkbook(api,rows,sources,references){
  return new Uint8Array(C.write(zip,{fileType:'zip',type:'array'}));
 }
 async function writeIllustratedFile(rows,{sources,references}){
- const fallback=()=>{
+ const workerImages=typeof createImageBitmap==='function'&&typeof OffscreenCanvas==='function';
+ const sizes=workerImages?undefined:await sheetPictureSizes(sources);
+ const fallback=async()=>{
   if(typeof sheetAPI!=='function')throw Error('请从工作台的课堂战报中导出');
-  return illustratedWorkbook(sheetAPI(),rows,sources,references);
+  return illustratedWorkbook(sheetAPI(),rows,sources,references,sizes||await sheetPictureSizes(sources));
  };
- if(typeof Worker==='undefined'||typeof createImageBitmap==='undefined')return fallback();
+ if(typeof Worker==='undefined')return fallback();
  const library=document.getElementById('sheet')?.textContent||window.starDuelPages?.writer?.();
  if(!library)return fallback();
- const code=[library,'\n;',illustratedWorkbook.toString(),'\nonmessage=async e=>{try{const file=await illustratedWorkbook(XLSX,...e.data);postMessage(file,[file.buffer])}catch{postMessage(null)}}'];
+ const code=[library,'\n;',illustratedWorkbook.toString(),`\nonmessage=async e=>{
+  try{const file=await illustratedWorkbook(XLSX,...e.data);postMessage(file,[file.buffer])}
+  catch(error){postMessage(error?.message==='sheet-image-decoder'?'dimensions':null)}
+ }`];
  let worker,url,timer;
  try{
   url=URL.createObjectURL(new Blob(code,{type:'text/javascript'}));worker=new Worker(url);
- }catch{return fallback()}
- finally{if(url)URL.revokeObjectURL(url)}
+ }catch{if(url)URL.revokeObjectURL(url);return fallback()}
  try{
-  const bytes=await new Promise(resolve=>{
+  const request=dimensions=>new Promise(resolve=>{
    timer=setTimeout(()=>resolve(null),45000);
    worker.onmessage=e=>resolve(e.data);worker.onerror=e=>{e.preventDefault();resolve(null)};
-   worker.onmessageerror=()=>resolve(null);worker.postMessage([rows,sources,references]);
+   worker.onmessageerror=()=>resolve(null);worker.postMessage([rows,sources,references,dimensions]);
   });
+  let bytes=await request(sizes);
+  // Some browsers implement both APIs on the main thread only. Retry that
+  // specific decode failure once. A timeout or writer failure must stop.
+  if(bytes==='dimensions'&&!sizes){clearTimeout(timer);bytes=await request(await sheetPictureSizes(sources))}
   if(!bytes?.byteLength)throw Error('带图表格未完成');
   return bytes;
- }finally{clearTimeout(timer);worker.terminate()}
+ }finally{clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url)}
 }
 let writingQuestions=false;
 async function saveQuestionTable(name,rows,images,plainCSV=false){

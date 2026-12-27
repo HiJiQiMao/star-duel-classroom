@@ -1,5 +1,5 @@
-const instant=new Set(['coverCast','trial','pause','readPassage','jumpAnswer','zoomProblem','stationArt','vMark','mixInput','respond','pickPair','pairRead','pairSide','lock','pick','trySkill','startNow','place','placeGomoku','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,#crop'))e.preventDefault()});
+const instant=new Set(['silkAnswer','silkKey','silkWear','silkSlide','silkDone','silkPause','coverCast','trial','pause','readPassage','jumpAnswer','zoomProblem','stationArt','vMark','mixInput','respond','pickPair','pairRead','pairSide','lock','pick','trySkill','startNow','place','placeGomoku','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,.silkPage button,#crop'))e.preventDefault()});
 function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
 // Cover, album and hall use the first block of the offline document. A tap on
 // an action that needs later media should run once, only if it is still current.
@@ -28,16 +28,50 @@ if(document.readyState==='loading'){
 }
 // Let long imported questions scroll without treating a swipe as an answer.
 const held=new Map();
-window.addEventListener('blur',()=>held.clear());
-document.addEventListener('pointercancel',e=>held.delete(e.pointerId));
-document.addEventListener('pointerup',e=>{
- const h=held.get(e.pointerId);held.delete(e.pointerId);
+// A touchscreen may synthesize a click on the *new* screen after an instant
+// control has removed itself (e.g. Done -> Play again). Bind a real click to
+// the button the same finger started on. Keyboard clicks have detail zero.
+let silkPress=null;
+document.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary)return;
+ held.delete('mouse');
+ silkPress=screen==='silkPlay'?{button:getButton(e),id:e.pointerId}:null;
+},true);
+// Some hybrid displays expose PointerEvent but send only mouse events for
+// the teacher's mouse. Real pointer presses already own their compatibility
+// mouse events, including a synthetic click on the next screen.
+document.addEventListener('mousedown',e=>{
+ if(screen!=='silkPlay'||!window.PointerEvent||(silkPress&&!silkPress.mouse)||e.button!==0||e.sourceCapabilities?.firesTouchEvents)return;
+ const button=getButton(e);
+ silkPress=button&&instant.has(button.dataset.do)?{button,mouse:true}:null;
+ if(silkPress)held.set('mouse',{b:button,x:e.clientX,y:e.clientY});else held.delete('mouse');
+},true);
+document.addEventListener('click',e=>{
+ const origin=silkPress;
+ if(!origin||!e.detail)return;
+ silkPress=null;
+ if(origin.button!==getButton(e)){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+window.addEventListener('blur',()=>{held.clear();if(silkPress?.mouse)silkPress=null});
+document.addEventListener('pointercancel',e=>{held.delete(e.pointerId);if(silkPress?.id===e.pointerId)silkPress=null});
+function movePress(e){
+ if(!held.size)return;
+ const id=e.pointerId??'mouse',h=held.get(id);
+ // A drag can return to its origin, particularly on a tall question.
+ if(h&&screen==='silkPlay'&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)held.delete(id);
+}
+function releasePress(e){
+ const id=e.pointerId??'mouse',h=held.get(id);held.delete(id);
  if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
- if(document.elementFromPoint(e.clientX,e.clientY)?.closest('.ans,.pairTile,.mixChoice')===h.b)act[h.b.dataset.do](h.b.dataset.v,h.b,e);
-});
+ if(document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-do]')===h.b)act[h.b.dataset.do]?.(h.b.dataset.v,h.b,e);
+}
+document.addEventListener('pointermove',movePress,{passive:true});
+document.addEventListener('pointerup',releasePress);
+document.addEventListener('mousemove',movePress,{passive:true});
+document.addEventListener('mouseup',releasePress);
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;
- if(b.matches('.reading .ans,.reading .mixChoice,.pairTile.scrollText,.pairReading .pairTile,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
+ if(b.matches('.silkOption,.silkPiece,.silkPageButton,[data-do=silkDone],[data-do=silkKey],.reading .ans,.reading .mixChoice,.pairTile.scrollText,.pairReading .pairTile,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
  e.preventDefault();act[b.dataset.do]?.(b.dataset.v,b,e);
 });
 document.addEventListener('click',e=>{
@@ -78,7 +112,12 @@ requestAnimationFrame(()=>{
 syncMotion();starlight();rally.apply();
 function enterClassroom(){
  if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
- else if(startupGate.resumed)hall();
+ else if(startupGate.resumed){
+  const saved=desktopArena&&window.starDuelPages.section?.();
+  if(saved?.from!=='silk')return hall();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>silkHub.arrive(saved),{once:true});
+  else silkHub.arrive(saved);
+ }
  else cover();
 }
 if(S.pictureRevision)restorePictureStore(enterClassroom);

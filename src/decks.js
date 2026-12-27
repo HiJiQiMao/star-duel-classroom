@@ -80,18 +80,19 @@ function otherAnswers(rows,answer){
  }
  return out;
 }
+function bankQuestion(d,row,tag,list){
+ const [prompt,answer,b,c,e,note]=row;
+ if(row[6])return mixedQuestion(row,tag);
+ let wrong=[b,c,e].filter(Boolean);
+ if(!wrong.length){
+  wrong=otherAnswers(list,answer);if(!wrong.length)wrong=otherAnswers(d.list,answer);
+}
+ return {prompt,answer,...(row[7]?{pic:row[7]}:{}),note:note||'',tag,options:shuffle([answer,...wrong]),english:tag==='英语'||clipIndex.has(norm(prompt))};
+}
 function drawQuestions(d,goal,id='classic',size=partyCount()){
  const count=id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
  const packs=groupRows(d).map(({tag,list})=>({tag,list,used:0}));
- function make(row,tag,list){
-  const [prompt,answer,b,c,e,note]=row;
-  if(row[6])return mixedQuestion(row,tag);
-  let wrong=[b,c,e].filter(Boolean);
-  if(!wrong.length){
-   wrong=otherAnswers(list,answer);if(!wrong.length)wrong=otherAnswers(d.list,answer);
-  }
-  return {prompt,answer,...(row[7]?{pic:row[7]}:{}),note:note||'',tag,options:shuffle([answer,...wrong]),english:tag==='英语'||clipIndex.has(norm(prompt))};
- }
+ const make=(row,tag,list)=>bankQuestion(d,row,tag,list);
  // Most teacher spreadsheets have one subject. No per-question bucket scans
  // or one-element shuffle allocations in full-bank sessions.
  if(packs.length===1){

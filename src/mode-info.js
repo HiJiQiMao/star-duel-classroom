@@ -9,6 +9,15 @@ const modes=[
  {id:'grid',name:'娱乐模式',tag:'益智 · 棋盘',icon:'gem',short:'棋类、消消乐与击鼓传花',rule:'进入后可自由切换「三子连线」「五子棋」「知识消消乐」与「击鼓传花」。三子连线与五子棋轮流答题落子，知识消消乐题目配答案先消完获胜。'},
  {id:'pairs',name:'知识消消乐',tag:'1–4 人',icon:'gem',short:'题目配答案，先消完获胜',rule:'先选人数和英雄。三、四人并排站，白板较高可切到「低位」。长题点「展开阅读」可在自己这列切换题目和答案。每人一块独立牌面，左边是题目，右边是打乱的答案。两边各点一张，顺序不限。点同一张取消，点同侧另一张改选。配对正确就消除，每消除三对放一次大招，配错可以重试。清空一屏自动发下一组，最先消完全部目标的选手立即获胜。时间到或老师提前结算时，先比消除数，再比谁配错得少，仍相同则并列。多人局无人消除时不排名。单人以清空全部为目标。'}
 ];
+// The classroom editor only needs this address, not the fitting room or its art.
+const lockerKey=id=>storeKey+'.silk.class.'+encodeURIComponent(id);
+const silkKinds={
+ duel:{title:'双人 PK',count:2,note:'各答各的，不用等'},
+ rush:{title:'闪电抢答',count:2,note:'同一道题，先答对得分'},
+ trio:{title:'三人 PK',count:3,note:'三人并排，独立答题'},
+ quartet:{title:'四人 PK',count:4,note:'四人并排，独立答题'},
+};
+const silkMode={id:'silk',name:'星穹衣橱',tag:'2–4 人换装',icon:'spark',short:'答对换装，起飞或走秀',rule:'点「星穹衣橱」可直接开始双人 PK，三人、四人也能同时各答各的。闪电抢答比谁先答对。每答对一题得 10 分，自动穿上新单品，连对三题会起飞或走秀。全部答完或整局时间到自动结算，同分并列。选班级同学可保留个人衣橱。想自由试穿，请到封面「体验馆 → 试衣间」。'};
 const duoMode={id:'duo',name:'双星同行',tag:'双人合作',icon:'spark',short:'两人各答一题，合击点亮星图',rule:'两位同学并肩闯关，各用一侧独立答题。两人都提交后一起揭晓，同一轮都答对就能合击。团队共享进度，不分输赢。'};
 const flagsMode={id:'flags',name:'星海夺旗',tag:'全班分组',icon:'flag',short:'各组同时作答，亮出答案夺旗',rule:'全班共用一道题。各组先讨论并写下答案，再同时举牌。老师揭晓后点选答对的小组，确认本轮结果。支持九组及以上。'};
 const singleDraw={id:'randomOne',name:'单人随机',icon:'people',rule:'按姓名或学号随机抽一人，也可点「指定一人」选择同学。可直接答题或先选英雄。每次默认 1 题，点「对局设置」可以修改。独立作答，只记录个人成绩。开答才算上场，本轮随机抽取不重复。'};
@@ -25,7 +34,7 @@ const relayMode={id:'relay',name:'团队车轮战',tag:'分班 · 分组',icon:'
 const gomokuMode={id:'gomoku',name:'五子棋',tag:'9×9 棋盘',icon:'gem',short:'答对落子，五子连珠获胜',rule:'双方轮流答题，答对在 9×9 棋盘落 1 子，每答对 3 题放大招可连落 2 子。横、竖或斜向连成五子立即获胜，时间到比棋子数。'};
 const chaosMode={id:'chaos',name:'觉醒乱斗',tag:'自选异能 · 可配置',icon:'bolt',short:'自由选技能，定时补给',rule:'双方独立选取技能，能干扰对手、保护自己或加分。老师可设置技能池、开局选卡与补给间隔。至少有一方答对过题，才按含技能加成的总分判胜。'};
 const bombMode={id:'bomb',name:'击鼓传花',icon:'drum',rule:'可按姓名、学号或小组传花。拿到花的人答题，答对就把花传给下一位，答错继续答，错题排到最后。鼓停前全班答对指定题数就过关。反馈和选人时停表，最后 10 秒鼓点加快。鼓停时老师可揭晓趣味惩罚或跳过。本局不计入总榜。'};
-const modeInfo=id=>id==='duo'?duoMode:id==='flags'?flagsMode:id==='bomb'?bombMode:id==='randomOne'?singleDraw:id==='boss'?expeditionMode:id==='relay'?relayMode:id==='gomoku'?gomokuMode:id==='chaos'?chaosMode:id==='raid'?{name:'合力挑战（旧版）'}:modes.find(m=>m.id===id)||modes[0];
+const modeInfo=id=>id==='silk'?silkMode:id==='duo'?duoMode:id==='flags'?flagsMode:id==='bomb'?bombMode:id==='randomOne'?singleDraw:id==='boss'?expeditionMode:id==='relay'?relayMode:id==='gomoku'?gomokuMode:id==='chaos'?chaosMode:id==='raid'?{name:'合力挑战（旧版）'}:modes.find(m=>m.id===id)||modes[0];
 let mode='classic',draftFirst=0;
 const activeMode=()=>modeInfo(mode);
 const usesSeats=(id=mode)=>id==='multi'||id==='pairs'||id==='randomOne';
@@ -43,7 +52,7 @@ function unrankedReason(r){
  if(r.mode==='relay'){
   // Knockouts and remaining runners can decide a relay even at zero points.
   if((o.winner!=null&&o.winner>=0)||o.leftAlive?.[0]!==o.leftAlive?.[1])return '';
- }else if(!canRace(r.mode)&&!['rush','tug','solo'].includes(r.mode))return '';
+ }else if(!canRace(r.mode)&&!['rush','tug','solo','silk'].includes(r.mode))return '';
  return r.sides.some(s=>s.score>0)?'':'本局无人得分';
 }
 function participated(s){
@@ -53,7 +62,7 @@ function prepareStandings(r){
  const reason=unrankedReason(r);
  if(reason)r.unranked=reason;
  // In an independent race the winner can finish before another seat even plays.
- if(canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
+ if(r.mode==='silk'||canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
   for(const s of r.sides)if(!participated(s))s.inactive=true;
  }
 }
@@ -95,7 +104,7 @@ function outcome(r){
  if(r.mode==='bomb')return o.defused?'all':'none';
  if(r.mode==='randomOne')return r.sides[0].hits===r.goal?'all':'none';
  if(r.mode==='pairs'&&r.sides.length===1)return r.first===0?'all':'none';
- if(r.finish==='first'||usesSeats(r.mode)){
+ if(r.mode==='silk'||r.finish==='first'||usesSeats(r.mode)){
   const ranks=rankings(r);return ranks[0].rank===ranks[1].rank?-1:ranks[0].i;
  }
  if(r.mode==='raid'||r.mode==='boss')return o.left===0?'all':'none';
@@ -106,4 +115,14 @@ function outcome(r){
  if((r.mode==='grid'||r.mode==='gomoku')&&o.line)return o.cells[o.line[0]];
  const points=(r.mode==='grid'||r.mode==='gomoku')?o.count:r.sides.map(x=>x.score);
  return points[0]===points[1]?-1:points[0]>points[1]?0:1;
+}
+// Keep the wardrobe's settings out of classic, team and voyage rule objects.
+// Only this allowlist can travel in a classroom export. Never include players.
+function silkPreferences(source){
+ const r=source&&typeof source==='object'?source:{};
+ const integer=(v,min,max,otherwise)=>Number.isInteger(v)&&v>=min&&v<=max?v:otherwise;
+ return {kind:typeof r.kind==='string'&&Object.hasOwn(silkKinds,r.kind)?r.kind:'duel',
+  goal:integer(r.goal,1,50,5),timer:integer(r.timer,0,3600,90),
+  reward:['auto','winner','everyone'].includes(r.reward)?r.reward:'auto',diy:integer(r.diy,10,60,30),
+  slow:r.slow===true,low:r.low===true,order:r.order===true};
 }

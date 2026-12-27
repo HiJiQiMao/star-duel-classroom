@@ -20,7 +20,7 @@ function resultTitle(r){
  if(r.mode==='boss')return winner==='all'?(r.objective.chapter?'通关 · '+raidChapters[r.objective.chapter].title:'全班击败沧泷'):r.reason==='时间到'?'远征超时':r.reason==='老师结算'?'远征小结':'远征未通关';
  if(r.mode==='randomOne')return winner==='all'?'全部答对！':attempts(r.sides[0])===r.goal?'答题完成':'本次成绩';
  if(r.mode==='pairs'&&r.sides.length===1)return winner==='all'?'全部消除！':'挑战未完成';
- if(usesSeats(r.mode))return winner===-1?'并列第一':r.sides[winner].name+' · 第一名';
+ if(r.mode==='silk'||usesSeats(r.mode))return winner===-1?'并列第一':r.sides[winner].name+' · 第一名';
  if(winner==='all')return '合力通关';if(winner==='none')return '挑战未完成';
  return winner===-1?'平局':r.sides[winner].name+'胜利';
 }
@@ -38,6 +38,7 @@ function matchDetail(r){
  if(r.mode==='pairs')return `已消除 ${Math.max(...r.sides.map(s=>s.hits))} / ${r.goal} 对${r.sides.length===1?'':r.first!=null?' · 先消完获胜':' · 同进度比配错次数'}`;
  if(r.perfectWin&&r.first!=null)return `答对 ${r.goal} / ${r.goal} 题 · 率先满分`;
  if(r.finish==='first')return r.first!=null?`先答完获胜 · 完成 ${r.goal} 题`:`按进度排名 · 最多答了 ${Math.max(...r.sides.map(attempts))} 题`;
+ if(r.mode==='silk')return (o.rush?'闪电抢答':r.sides.length+' 人独立答题')+' · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='multi'&&o.batches)return `${r.sides.length} 人 · ${o.batches.length} 批 · 最高 ${Math.max(...r.sides.map(s=>s.score))} 分`;
  if(r.mode==='multi')return r.sides.length+' 人 · 比总分 · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='raid')return `合力消耗 ${o.max-o.left} / ${o.max} 点体力 · 合击 ${o.combos||0} 次`;
@@ -110,7 +111,12 @@ function* journeyRows(r,date,title){
   yield [n+1,p.name,q.prompt,q.timeout?'超时未交卷':q.chosen,q.right?'是':'否',q.sync?'是':'否',q.helpTimeout?'超时未交卷':q.retry,q.helpRight==null?'':q.helpRight?'是':'否',q.answer,q.note];
  }
 }
-function rotationReview(r,student){
+function studentReview(r,student){
+ if(r.mode==='silk'){
+  const choices=r.sides.map((s,i)=>`<option value="${i}"${i===student?' selected':''}>${i+1}P · ${esc(s.name)} · ${s.inactive?'未作答':s.score+' 分'}</option>`).join('');
+  const hint=student>=0?'<span>重练只看这位同学，讲评和成绩表包含本局所有人</span>':'';
+  return `<div class="rotationReview"><label>查看答题记录 <select id="reviewStudent"><option value="-1">全部选手</option>${choices}</select></label>${hint}</div>`;
+ }
  const choices=r.sides.map((s,i)=>`<option value="${i}"${i===student?' selected':''}>第 ${s.batch} 批 · ${esc(s.name)} · ${s.inactive?'未作答':s.score+' 分'}</option>`).join('');
  const ranks=`<details class="reviewFleet"><summary>全班排名 · ${r.sides.length} 人</summary>${smallRanking(r)}</details>`;
  return `<div class="rotationReview"><label>查看答题记录 <select id="reviewStudent"><option value="-1">全部同学</option>${choices}</select></label>
@@ -118,8 +124,8 @@ function rotationReview(r,student){
 }
 act.review=v=>review(false,0,v==null||v===''?-1:Number(v));
 function review(only,page=0,student=-1){
- const r=lastReport,{all,wrong}=reportIndex(r),rotation=!!r.objective?.rotation;
- if(!rotation||!Number.isInteger(student)||!r.sides[student])student=-1;
+ const r=lastReport,{all,wrong}=reportIndex(r),byStudent=!!r.objective?.rotation||r.mode==='silk';
+ if(!byStudent||!Number.isInteger(student)||!r.sides[student])student=-1;
  const studentErrors=student<0?wrong:wrong.filter(ref=>ref.i===student);
  const refs=only?studentErrors:student<0?all:all.filter(ref=>ref.i===student);
  const pages=Math.ceil(refs.length/pageSize);
@@ -128,9 +134,12 @@ function review(only,page=0,student=-1){
  const pageNav=pages>1?`<div class="reviewPages">${btn('flipReview','上一页','sm',-1,page?'':'disabled')}<b>${page+1} / ${pages}</b>${btn('flipReview','下一页','sm',1,page+1<pages?'':'disabled')}</div>`:'';
  act.flipReview=v=>review(only,page+Number(v),student);
  act.lecture=()=>openLecture(r,()=>review(only,page,student));
+ const target=r.mode==='silk'?student:-1;
+ const retry=(target<0?wrong:studentErrors).length?btn('retry',target>=0?'个人重练':soloPractice(r)?'错题重练':'全班重练','primary',target):'';
+ const overview=byStudent?studentReview(r,student):r.mode==='flags'?flagReviewSummary(r):usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):'';
  panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''),student)}${btn('wrongOnly','错题 '+studentErrors.length,'sm '+(only?'primary':''),student)}</div></div>
- ${rotation?rotationReview(r,student):r.mode==='flags'?flagReviewSummary(r):usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):''}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i%12}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}${answerReview(r,q)}${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+(wrong.length?btn('retry',soloPractice(r)?'错题重练':'全班重练','primary'):''),{size:'wide',close:()=>{if(screen==='result'){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
- if(rotation)$('#reviewStudent').onchange=e=>review(only,0,Number(e.target.value));
+ ${overview}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i%12}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}${answerReview(r,q)}${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+retry,{size:'wide',close:()=>{if((screen==='result'||screen==='silkResult')){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
+ if(byStudent)$('#reviewStudent').onchange=e=>review(only,0,Number(e.target.value));
 }
 act.wrongOnly=v=>review(true,0,v==null||v===''?-1:Number(v));
 // Export directly from the original logs. Avoid cloning answers, hero data and
@@ -160,20 +169,22 @@ function* reportRows(r){
   }
   return;
  }
- const rule=pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?reportRuleName(r):'';
- const header=['日期','题库',individualReport(r)?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对','大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
+ const rule=r.mode==='silk'?(r.objective?.rush?'抢答计分':'独立答题 · 比总分'):pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?reportRuleName(r):'';
+ const header=['日期','题库',individualReport(r)?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对',r.mode==='silk'?'连对特写次数':'大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
  if(!single)header.push('名次','胜负规则');
  if(pairs)header.push('配错次数');
  if(r.objective?.batches)header.push('上场批次','本批用时（秒）','本批结束原因');
  if(r.objective?.rotation)header.push('轮换班级');
+ if(r.mode==='silk')header.push('班级','席位');
  yield header;
  for(const [i,s] of r.sides.entries()){
   const count=attempts(s);
-  const row=[date,r.name,s.name,s.score,s.hits,count,s.best,Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,title,s.inactive?'未作答':detail];
+  const row=[date,r.name,s.name,s.score,s.hits,count,s.best,r.mode==='silk'?s.shows:Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,title,s.inactive?'未作答':detail];
   if(!single)row.push(pairs&&r.sides.length===1?'':ranks[i]??'',rule);
   if(pairs)row.push(count-s.hits);
   if(r.objective?.batches){const batch=r.objective.batches[s.batch-1];row.push(s.batch,batch.seconds,batch.reason)}
   if(r.objective?.rotation)row.push(r.objective.rotation.label);
+  if(r.mode==='silk')row.push(r.temporary?'临时席位':r.classLabel||'',(i+1)+'P');
   yield row;
  }
  yield [];
@@ -191,17 +202,25 @@ act.exportCSV=()=>{
  const r=lastReport;
  csv('对战成绩-'+safeName(r.name)+'-'+r.date,reportRows(r));
 };
-act.retry=()=>{practice={list:shuffle(misses(lastReport)),n:0,hits:0,chosen:-1};practiceCard()};
-function exitPractice(){practice=null;if(screen==='result')dismiss();else review(true)}
+act.retry=v=>{
+ const r=lastReport,student=r.mode==='silk'&&v!==''&&Number.isInteger(+v)&&r.sides[+v]?+v:-1;
+ const list=student<0?misses(r):r.sides[student].log.filter(q=>!q.missed&&!q.right);
+ if(!list.length)return;
+ practice={list:shuffle(list),student,n:0,hits:0,chosen:-1};practiceCard();
+};
+function exitPractice(){
+ const student=practice?.student??-1;practice=null;
+ if(student<0&&(screen==='result'||screen==='silkResult'))dismiss();else review(true,0,student);
+}
 function practiceCard(){
- const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+btn('retry','再练一遍','primary'),{size:'small',close:exitPractice});return}
+ const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+btn('retry','再练一遍','primary',p.student),{size:'small',close:exitPractice});return}
  // Shuffle only the current card. The answer shown after a tap keeps the same order.
  if(p.chosen<0){
   p.options=q.kind==='整题截图'||q.kind==='判断题'?[...q.options]:shuffledOptions(q.kind,q.answer,q.options);
   p.picks=[];p.pad=null;p.i=0;p.stamp=p.n;
  }
  const done=p.chosen>=0;
- panel(icon('bolt')+`${soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
+ panel(icon('bolt')+`${p.student>=0?esc(lastReport.sides[p.student].name)+' · 个人重练':soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
 }
 act.practiceInput=v=>{
  const p=practice;if(!p||p.chosen!==-1)return;

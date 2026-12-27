@@ -3,6 +3,8 @@
 .classPicker select{flex:1;min-width:0}
 .classEmpty{flex-direction:column;justify-content:center;padding:2em 0}
 .classEmpty p{margin:0;text-align:center;color:#c5d6f6}
+#numberDisplay .agree,#rosterOutfitInfo .agree{display:flex;align-items:center;line-height:1.4;gap:.6em;min-height:44px;cursor:pointer;margin-top:.5em;color:#e4eeff}
+#rosterOutfitInfo .note{color:#ffe0a7;overflow-wrap:anywhere}
 .rosterForm{display:grid;grid-template-columns:2fr 1.5fr 1.5fr 1.05fr;gap:.75em}
 .rosterForm label{min-width:0;color:#cce4ff;font-weight:700}
 .rosterForm label>*{display:block;margin-top:.48em;max-width:100%;width:100%;min-width:0}

@@ -83,6 +83,15 @@ test('Two tabs cannot overwrite the last observed bank, even if pictures never c
   assert(second.conflict&&third.conflict);assert.deepEqual(d.read(),current);assert.equal(d.read().decks[0].name,'新题');
  }
 });
+test('A wardrobe preflight sees a roster replacement before receiving a storage notification',()=>{
+ const d=disk(),first=d.start().api;
+ first.save(lesson(bank('test')));const second=d.start().api;
+ assert.ok(second.isCurrent());
+ first.save({...lesson(bank('test')),classes:[{id:'class',people:['甲','乙']}]});
+ const writes=d.writes.length;
+ assert.equal(second.isCurrent(),false);assert.ok(second.blocked);assert.ok(first.isCurrent());
+ assert.equal(d.writes.length,writes);
+});
 test('A concurrent edit during an image transaction cannot publish stale rows or discard the other tab’s pictures',async()=>{
  const d=disk(),first=d.start().api;first.save(lesson(bank('a',png('A'))));await tick();
  const second=d.start().api;assert(await second.restore(d.read()));second.save(lesson(bank('b',png('B'))));

@@ -15,7 +15,7 @@ function detectRoster(rows){
  }
  return {head,name,num,width};
 }
-function rosterPreview(rows,{head,name,num}){
+function rosterPreview(rows,{head,name,num,showNumbers=false}){
  const entries=[],unique=new Set(),counts=new Map(),issues=[];
  let empty=0,duplicates=0;
  const issue=(n,why)=>{if(issues.length<3)issues.push(`第 ${n} 行${why}`)};
@@ -36,15 +36,29 @@ function rosterPreview(rows,{head,name,num}){
  for(const e of entries){
   const same=counts.get(e.k)>1;
   if(same&&!e.id){issue(e.line,'与其他同学重名，请补学号或修改姓名');continue}
-  const n=same?e.person+'·'+e.id:e.person;
+  const n=same||showNumbers&&e.id?e.person+'·'+e.id:e.person;
   if(n.length>12||/[\t\n\r,，、;；]/.test(n)||used.has(norm(n))){
-   issue(e.line,'的重名标记过长或重复，请调整学号');continue
+   issue(e.line,'的姓名和学号过长或重复，请将显示名控制在 12 个字符内');continue
   }
   used.add(norm(n));people.push(n);
  }
  if(!people.length&&!issues.length)issues.push('没有识别到姓名，请调整列或起始行');
  if(people.length>200)issues.push('每个班最多 200 人，请分班导入');
  return {people,duplicates,empty,issues};
+}
+// Class edits leave previously earned outfits intact for undo and returning
+// pupils. Only read the names on an actual edit. Do not create a silk room.
+function rosterOutfits(id,prior){
+ try{
+  const raw=localStorage.getItem(lockerKey(id));
+  if(prior?.raw===raw)return prior;
+  const rows=raw==null?[]:JSON.parse(raw).people;
+  return {raw,names:new Set(rows.map(row=>row[0]))};
+ }catch{return null}
+}
+function rosterLinks(original,edited,outfits){
+ const old=new Set(original),next=new Set(edited);
+ return {returning:edited.filter(n=>!old.has(n)&&outfits.has(n)),leaving:original.filter(n=>!next.has(n)&&outfits.has(n))};
 }
 // Use the same name matching as roll call, then persist the current spelling.
 // An unrelated edit must not put an excluded student back into the draw.
@@ -82,19 +96,19 @@ act.classroomList=where=>{
  const quick=where==='quick',draw=where==='draw'||where==='edit',teams=where==='teams';
  const seats=where==='seats'||quick&&['pairs','multi'].includes(setup.id);
  if(rolling)return;
- const back=()=>{if(quick)renderLaunch();else if(teams)teamScreen();else if(where==='edit')editRoll();else dismiss()};
+ const back=()=>{if(quick)renderLaunch();else if(teams)teamScreen();else if(where==='edit')editRoll();else if(where==='silk')silkHub.refresh();else dismiss()};
  const classes=()=>S.classes||[];
  let undoClasses=null;
  let chosen=classes().find(c=>c.id===S.lastClass)||classes()[0],session=null,controller,fileName='',picked=[],editing=null;
  const abort=()=>{controller?.abort();controller=null};
  const cancel=()=>{abort();dispose();back()};
  function dispose(){
-  session=null;delete act.managePeople;delete act.classRange;
+  session=null;delete act.managePeople;delete act.classRange;delete act.reviseNames;
   for(const key of ['readNames','editClass','saveClass','deleteClass','classUse','selectOne','chooseSample','resetPick','pasteClass','newClass','manageClasses','classDeletes','classGroups','rotateClass','undoClasses','carryClasses','packClasses'])delete act[key];
  }
  const play=bindClassPlay(where,classes,()=>chosen,picked,cancel,dispose);
  function show(){
-  editing=null;
+  editing=null;delete act.reviseNames;
   const cls=classes(),list=chosen?.people||[],ready=!!chosen;
   const filePicker='<input type="file" id="classFile" accept=".xls,.xlsx,.csv,.txt,.tsv" hidden>';
   const template=btn('nameTemplate',icon('download')+'下载模板','sm subtle');
@@ -137,14 +151,14 @@ act.classroomList=where=>{
   btn('close','返回'),{size:'small',close:show});
  act.carryClasses=()=>{portableClasses.write(true);show()};
  act.editClass=()=>{
-  editing=chosen;
+  editing=chosen;fileName=chosen.label;
   panel(icon('edit')+'编辑班级名单',`<p class="note">每行一人，可以改名、增删。仍在名单中的同学保留抽签进度，历史战报不变。</p><textarea id="pasteClass" rows="9">${esc(chosen.people.join('\n'))}</textarea>`,
     btn('close','返回')+btn('pasteClass','预览修改','primary'),{size:'small',close:show});
  };
  act.newClass=()=>{
   panel(icon('copy')+'粘贴学生名单','<p class="note">从 Excel 复制一列或多列，或每行输入一个姓名。</p><textarea id="pasteClass" rows="8" placeholder="姓名&#9;学号&#10;林晓&#9;01&#10;江宁&#9;02"></textarea>',btn('close','返回')+btn('pasteClass','预览名单','primary'),{size:'small',close:show});
  };
- act.pasteClass=()=>{try{const txt=$('#pasteClass').value;if(!clean(txt))return say('请先粘贴姓名');preview(editing?txt.split(/\r?\n/).map(v=>[v]):parseText(txt),editing?.label||'班级 '+(classes().length+1))}catch(e){say(e.message)}};
+ act.pasteClass=()=>{try{const txt=$('#pasteClass').value;if(!clean(txt))return say('请先粘贴姓名');preview(editing?txt.split(/\r?\n/).map(v=>[v]):parseText(txt),editing?fileName:'班级 '+(classes().length+1))}catch(e){say(e.message)}};
  async function read(files){
   if(files.length!==1)return say('一次只能导入一份名单，请分次拖入');
   const f=files[0];
@@ -163,16 +177,43 @@ act.classroomList=where=>{
   if(!editing&&questionHeader(rows.find(r=>r.some(clean)))){show();return say('这是题库表格，请从「导入题库」导入。',4000)}
   const cols=detectRoster(rows),column=n=>n<26?String.fromCharCode(65+n):'A'+String.fromCharCode(39+n);
   const options=v=>idxList(cols.width).map(i=>`<option value="${i}" ${v===i?'selected':''}>${column(i)} 列 ${esc(clean(rows[cols.head]?.[i]).slice(0,8))}</option>`).join('');
+  let outfits=editing?rosterOutfits(editing.id):null;
+  const revise=editing?btn('reviseNames','返回修改','subtle'):'';
+  if(editing)act.reviseNames=()=>{
+   const pasted=rows.map(row=>row[0]).join('\n'),label=fileName;
+   session=null;act.editClass();fileName=label;$('#pasteClass').value=pasted;
+  };
   panel(icon('people')+'预览学生名单',`<div class="rosterForm"><label>班级名称<input maxlength="24" id="className" value="${esc(title)}"></label>
   <label>姓名<select id="nameColumn">${options(cols.name)}</select></label>
   <label>学号<select id="numColumn"><option value="-1">不使用</option>${options(cols.num)}</select></label>
   <label>从第几行读<input id="classFrom" type="number" min="1" max="${rows.length}" value="${cols.head+2}"></label></div>
-  <div id="rosterInfo" role="status"></div><div class="classGrid" id="classPreview"></div>
-  <p class="note">仅保存预览中的姓名。不同学号的重名同学会自动加上学号，完全相同的记录合并为一人。</p>
-  <p class="note">${portableClasses||sourceData?.connected()?'学生姓名会随游戏文件夹一起复制，请勿公开分享。':sourceData?'当前无法写入文件夹。请先导出含名单的课件，再从外层启动程序打开。':webSave.handle?'姓名将自动写入所选网页，请勿公开分享。':!editing&&standaloneHTML()?'保存班级后，可以选择把题库和名单一起存进 HTML 文件。':'名单保存在本机，换电脑使用时请导出含名单的课件。'}</p>`,btn('close','取消')+btn('saveClass','保存班级','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
+  <div id="numberDisplay" hidden><label class="agree"><input type="checkbox" id="allStudentNumbers">名单上显示所有学号，方便按学号选人</label></div>
+  <div id="rosterInfo" role="status"></div>
+  <div id="rosterOutfitInfo" hidden><p class="note" role="status"></p><div hidden><label class="agree"><input id="linkPrevious" type="checkbox">已核对是原来的同学，接回原衣橱</label></div></div>
+  <div class="classGrid" id="classPreview"></div>
+  <p class="note">只保存预览中显示的内容。默认仅重名时显示学号，完全相同的记录会合并。</p>
+  <p class="note">${portableClasses||sourceData?.connected()?'学生姓名会随游戏文件夹一起复制，请勿公开分享。':sourceData?'当前无法写入文件夹。请先导出含名单的课件，再从外层启动程序打开。':webSave.handle?'姓名将自动写入所选网页，请勿公开分享。':!editing&&standaloneHTML()?'保存班级后，可以选择把题库和名单一起存进 HTML 文件。':'名单保存在本机，换电脑使用时请导出含名单的课件。'}</p>`,btn('close','取消')+revise+btn('saveClass','保存班级','primary'),{close:()=>{session=null;show()},size:'wide classPanel'});
+  const warning=$('#rosterOutfitInfo'),link=$('#linkPrevious'),saveButton=$('[data-do=saveClass]');
+  function showLinks(r){
+   const info=[],{returning,leaving}=rosterLinks(editing.people,r.people,outfits?.names||new Set());
+   if(!outfits)info.push('暂时无法核对班级衣橱。请保留原显示名，新增同名同学请加学号。');
+   if(leaving.length)info.push(`有 ${leaving.length} 位同学的衣橱将移出本班显示。改名不会转移衣橱，请先做私人备份。`);
+   if(returning.length)info.push('本班曾为「'+returning.join('、')+'」保存衣橱。如为新同学，点「返回修改」并加上不同的学号。');
+   warning.hidden=!info.length;warning.querySelector('p').textContent=info.join(' ');
+   warning.querySelector('div').hidden=!returning.length;link.checked=false;
+   const canSave=()=>!r.issues.length&&(!returning.length||link.checked);
+   link.onchange=()=>{saveButton.disabled=!canSave()};saveButton.disabled=!canSave();
+   r.verify=()=>{
+    const latest=rosterOutfits(editing.id,outfits);
+    if(latest===outfits)return canSave();
+    outfits=latest;showLinks(r);say('衣橱资料有更新，请核对后再保存');return false;
+   };
+  }
   function refresh(){
    const head=+$('#classFrom').value-2;
-   const r=rosterPreview(rows,{name:+$('#nameColumn').value,num:+$('#numColumn').value,head:Number.isInteger(head)&&head>=-1?head:-1});
+   const num=+$('#numColumn').value;
+   $('#numberDisplay').hidden=num<0;
+   const r=rosterPreview(rows,{name:+$('#nameColumn').value,num,showNumbers:num>=0&&$('#allStudentNumbers').checked,head:Number.isInteger(head)&&head>=-1?head:-1});
    session=r;fileName=clean($('#className').value);
    if(!fileName)r.issues.unshift('请填写班级名称');
    if(!Number.isInteger(head)||head< -1||head>=rows.length-1)r.issues.unshift('请选择包含姓名的起始行');
@@ -180,12 +221,12 @@ act.classroomList=where=>{
    $('#rosterInfo').classList.toggle('hasIssues',!!r.issues.length);
    $('#rosterInfo').textContent=r.issues.join('　')||`共 ${r.people.length} 人 · 合并 ${r.duplicates} 条重复记录 · 跳过 ${r.empty} 个空行`;
    $('#classPreview').innerHTML=r.people.slice(0,200).map(n=>`<span>${esc(n)}</span>`).join('');
-   $('[data-do=saveClass]').disabled=!!r.issues.length;
+   if(editing)showLinks(r);else saveButton.disabled=!!r.issues.length;
   }
-  $$('.rosterForm input,.rosterForm select').forEach(el=>el.oninput=refresh);refresh();
+  $$('.rosterForm input,.rosterForm select,#allStudentNumbers').forEach(el=>el.oninput=refresh);refresh();
  }
  act.saveClass=()=>{
-  if(!session||session.issues.length)return;
+  if(!session||session.issues.length||session.verify&&!session.verify())return;
   const prev=classes(),old=chosen,oldRoll=S.roll;
   chosen={id:editing?.id||uid(),label:fileName,people:session.people};
   const current=editing&&oldRoll?.classId===chosen.id;
@@ -227,8 +268,9 @@ act.classroomList=where=>{
   if(!applyRoster(change))return;
   undoClasses=prev;show();say('已删除 '+ids.size+' 个班级，可撤销');
  }
- act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`,'删除',()=>removeClasses(new Set([chosen.id])),show,'bad');
- act.manageClasses=()=>chooseRemovals('class',classes().map(c=>({id:c.id,name:c.label,detail:c.people.length+' 人',count:c.people.length})),removeClasses,show);
+ const removalHint='可在当前窗口撤销本次删除。如需保留个人衣橱，请在删除前到「班级衣橱」做私人备份。';
+ act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`+(rosterOutfits(chosen.id)?.names.size?`<p>${removalHint}</p>`:''),'删除',()=>removeClasses(new Set([chosen.id])),show,'bad');
+ act.manageClasses=()=>chooseRemovals('class',classes().map(c=>({id:c.id,name:c.label,detail:c.people.length+' 人',count:c.people.length})),removeClasses,show,removalHint);
  act.managePeople=()=>chooseRemovals('people',chosen.people.map(name=>({id:name,name,detail:chosen.label,count:1})),ids=>{
   if(ids.size===chosen.people.length)return removeClasses(new Set([chosen.id]));
   const prev=snapshot(),people=chosen.people.filter(n=>!ids.has(n)),current=S.roll?.classId===chosen.id;
@@ -245,7 +287,7 @@ act.classroomList=where=>{
   }
   if(!applyRoster(change))return;
   undoClasses=prev;show();say('已从本班移除 '+ids.size+' 名学生，可撤销');
- },show);
+ },show,rosterOutfits(chosen.id)?.names.size?removalHint:undefined);
  act.undoClasses=()=>{if(undoClasses&&applyRoster(undoClasses)){undoClasses=null;show();say('已撤销删除')}};
  show();
 };

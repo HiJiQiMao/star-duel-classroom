@@ -39,7 +39,7 @@ function workspace(base,lock,mainWindow,ipc){
  const pages={game:'index.html',teacher:'workbench.html'};
  const url=key=>pathToFileURL(path.join(base,pages[key])).href;
  const cache=pictureCache();
- let section='desk',pending,authenticated=false,activeLock,readLock,stash=null,busy=false;
+ let section='desk',returnDesk=null,pending,authenticated=false,activeLock,readLock,stash=null,busy=false;
  function source(event){
   const page=mainWindow()?.webContents,frame=event.senderFrame;
   if(!page||event.sender!==page||!frame||frame!==page.mainFrame)return;
@@ -73,6 +73,7 @@ function workspace(base,lock,mainWindow,ipc){
    if(pass?.to===current&&readLock!==undefined&&pass.raw===readLock){
     return true;
    }
+   returnDesk=null;
    return;
   }
   if(action==='entered'){
@@ -82,6 +83,9 @@ function workspace(base,lock,mainWindow,ipc){
   }
   if(!authenticated)return;
   if(action==='section'&&current==='teacher')return section;
+  if(action==='section'&&current==='game'){
+   const once=returnDesk;returnDesk=null;return once;
+  }
   if(action==='scratch'&&current==='teacher')return stash;
   if(action==='picture'&&current==='game')return cache.get(input)||null;
   // Only an explicit illustrated export in the authenticated game needs
@@ -108,8 +112,15 @@ function workspace(base,lock,mainWindow,ipc){
   const check=lock.read();
   if(!check.ok)return false;
   if(from==='teacher')stash=scratch;
-  else section=['people','banks'].includes(scratch)?scratch:'desk';
+  else{
+   // Only an authenticated round-trip can request the previous classroom.
+   // A fresh launch never writes or restores this temporary seat list.
+   const silk=scratch?.from==='silk',part=silk?scratch.section:scratch;
+   section=['people','banks'].includes(part)?part:'desk';
+   returnDesk=silk?{from:'silk',id:scratch.id,names:scratch.names}:null;
+  }
   pending=check.raw===activeLock?{to,raw:activeLock}:undefined;
+  if(!pending)returnDesk=null;
   busy=true;
   const main=mainWindow();
   try{

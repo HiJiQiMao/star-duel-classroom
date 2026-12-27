@@ -57,7 +57,7 @@ function renderLaunch(){
  panel(icon('bolt')+'教师快开',`<div class="fastCards">${cards}</div>
  <div class="fastForm">
  ${field('本局题库','<select id="fastBank">'+menu.join('')+'</select>','fastBank')}
- ${field('玩法','<select id="fastMode">'+opts(launchModes,s.id,launchName)+'</select>','fastMode')}
+ ${field('玩法','<select id="fastMode">'+opts(launchModes,s.id,launchName)+'<option value="silk">星穹衣橱 · 进入选人</option></select>','fastMode')}
  ${field(flower?'全班答对':matching?'每人目标':s.id==='rush'?'抢答题数':s.id==='randomOne'?'单人题数':!s.line&&['classic','grid','tug','relay','gomoku','chaos'].includes(s.id)?'每队题数':'每人题数',`<div class="fastN"><input id="fastN" inputmode="numeric" maxlength="5" value="${esc(s.n)}" autocomplete="off"><span>${plan.unit}</span></div>`)}
  ${field(flower?'传花限时':'整场时间','<select id="fastTime">'+times+'</select>')}
  ${hasSeats?field('上场人数','<select id="fastSeats">'+opts(players,s.size,n=>n+' 人')+'</select>'):''}
@@ -83,7 +83,14 @@ function renderLaunch(){
  $('#fastTime').onchange=e=>{s.time=+e.target.value;resetCard()};
  if(hasSeats)$('#fastSeats').onchange=e=>{s.size=+e.target.value;resetCard()};
  $('#fastMode').onchange=e=>{
-  const id=e.target.value;playCue('mode',launchModes.indexOf(id));
+  const id=e.target.value;
+  // The wardrobe owns its rules. Carry the selected teaching material over
+  // without replacing the last classic shortcut, teams or hero positions.
+  if(id==='silk'){
+   if(deckById(s.bank)&&S.current!==s.bank){S.current=s.bank;save()}
+   setup=null;dismiss();return act.silkSetup();
+  }
+  playCue('mode',launchModes.indexOf(id));
   setup={id,bank:s.bank,n:requestedGoal(S.rules,id),size:seatCount(S.rules,id),time:S.rules.timer};
   if(id==='randomOne'||id==='random')setup.size=id==='randomOne'?1:2;
   renderLaunch();

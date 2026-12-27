@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const script=['portable.js','websave.js'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8')).join('\n');
+const script=['mode-info.js','portable.js','websave.js'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8')).join('\n');
 
 function browser(options={}){
  const S={decks:[{id:'a',name:'测试题库'}],unitChanges:{},current:'a',classes:[],history:['private']};

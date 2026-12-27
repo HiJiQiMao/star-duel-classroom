@@ -22,7 +22,9 @@ function renderFixture({blocked=false,transfer=true,context=true}={}){
   respond(data){this.onmessage({data})}
  }
  const env={document:{createElement:()=>new Plane()},window:{HTMLCanvasElement:Plane,Worker,OffscreenCanvas:true,WebGL2RenderingContext:true},
-  Worker,URL:{createObjectURL:obj=>{urls.push(obj);return 'blob:1'},revokeObjectURL:()=>urls.pop()},Blob,
+  Worker,URL:{createObjectURL:obj=>{urls.push(obj);return 'blob:1'},revokeObjectURL:url=>{
+   assert.equal(url,'blob:1');assert.equal(urls.length,1);urls.pop();
+  }},Blob,
   idxList:n=>Array.from({length:n},(_,i)=>i),lowFX:()=>false,setTimeout:cb=>{jobs.add(cb);return cb},clearTimeout:cb=>jobs.delete(cb),
   loadStorm:()=>()=>({prepare(){calls.push('compile')},draw(){calls.push('draw')},resize(...size){calls.push(size)},dispose(){calls.push('dispose')}})};
  const cinema=vm.runInNewContext(source+'\n'+stage+'\ncinema',env);
@@ -31,11 +33,11 @@ function renderFixture({blocked=false,transfer=true,context=true}={}){
 const layer={x:7,y:9,power:1,radius:3,burst:.2,drive:.4,k:{color:'#123456',light:'#ffeeee',id:'unused'},name:'No roster data',actor:()=>{}};
 test('Storm draws the newest positions without blocking play or sending personal information to the renderer',()=>{
  const f=renderFixture(),v=f.mount(),w=f.workers[0];v.el.hidden=false;
- assert.equal(f.urls.length,0);assert.equal(f.jobs.size,1);
+ assert.equal(f.urls.length,1);assert.equal(f.jobs.size,1);
  v.api.resize(400,220,1.5);v.api.resize(800,440,1.5);
  for(let i=0;i<12;i++)v.api.draw([layer,layer],i,800,440);
  assert.equal(w.messages.length,1);assert.deepEqual(f.calls,[]);
- w.respond('ready');assert.equal(f.jobs.size,0);assert.equal(v.el.dataset.renderer,'worker');
+ w.respond('ready');assert.equal(f.urls.length,0);assert.equal(f.jobs.size,0);assert.equal(v.el.dataset.renderer,'worker');
  assert.deepEqual(w.messages[1],{size:[800,440,1.5]});
  const [actors,t]=w.messages[2].frame;assert.equal(t,11);assert.equal(actors.length,2);
  assert.deepEqual(actors[0],{x:7,y:9,power:1,radius:3,burst:.2,drive:.4,k:{color:'#123456',light:'#ffeeee'}});
@@ -45,6 +47,15 @@ test('Storm draws the newest positions without blocking play or sending personal
  f.cinema.detach();w.respond('shown');assert.equal(w.messages.length,4);
  assert.equal(f.mount(),v);assert.equal(f.jobs.size,0);f.cinema.detach();f.advance();assert.ok(w.stopped);
  w.respond('fallback');assert.deepEqual(f.calls,[]);
+});
+test('A particle worker that closes during startup releases its pending script exactly once',()=>{
+ for(const stop of ['dispose','onerror','onmessageerror']){
+  const f=renderFixture(),v=f.mount(),w=f.workers[0],api=v.api;
+  assert.equal(f.urls.length,1);
+  if(stop==='dispose')api.dispose();else w[stop]({preventDefault(){}});
+  assert.ok(w.stopped);assert.equal(f.urls.length,0);assert.equal(f.jobs.size,0);
+  w.respond('ready');api.dispose();assert.equal(f.urls.length,0);
+ }
 });
 test('Blocked workers, missing canvas transfer and renderer errors use the same main-thread renderer',()=>{
  for(const spec of [{blocked:true},{transfer:false},{}, {timeout:true}]){

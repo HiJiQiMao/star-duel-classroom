@@ -421,6 +421,7 @@ act.quit=()=>confirmBox(game.series?'退出整个分批赛':'退出对战',game.
 window.addEventListener('keydown',e=>{
  if(document.getElementById('lockedGate'))return;
  if(e.repeat||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(screen.startsWith('silk'))return silkHub.key(e);
  if(modal.open){if(e.code==='Space'&&game?.state==='paused'&&$('[data-do="resume"]')){e.preventDefault();act.resume()}return}
  if(screen==='voyage'&&e.code==='Escape'){e.preventDefault();hall();return}
  if(game?.voyage&&voyage.keyboard(game,e))return;

@@ -37,15 +37,15 @@ function openTeacher(section){
  if(!window.starDuelPages)return say('请从文件夹中的启动程序进入教师工作台');
  if(document.getElementById('lockedGate')||document.getElementById('startupSettings'))return;
  flushSelection();dismiss();stopVoice();stopRolling();
- return switchDesktopPage(section);
+ return switchDesktopPage(screen==='silkSetup'?silkHub.departure(section):section);
 }
 act.prepare=()=>{
- if(!['cover','modes'].includes(screen)||document.querySelector('dialog[open]'))return;
+ if(!['cover','modes','silkSetup'].includes(screen)||document.querySelector('dialog[open]'))return;
  return openTeacher('desk');
 };
 act.teacherSection=section=>openTeacher(section);
 function manageLink(section){
- return ['cover','modes'].includes(screen)||!deck().id?
+ return ['cover','modes','silkSetup'].includes(screen)||!deck().id?
   btn('teacherSection',icon('book')+(section==='people'?'导入与编辑名单':'管理题库'),'sm subtle',section):'';
 }
 
@@ -97,7 +97,7 @@ act.classroomList=where=>{
  }
  function cancel(){
   dispose();
-  if(quick)renderLaunch();else if(where==='edit')editRoll();else if(where==='teams')teamScreen();else dismiss();
+  if(quick)renderLaunch();else if(where==='edit')editRoll();else if(where==='teams')teamScreen();else if(where==='silk')silkHub.refresh();else dismiss();
  }
  const play=bindClassPlay(where,classes,()=>chosen,picked,cancel,dispose);
  function show(){

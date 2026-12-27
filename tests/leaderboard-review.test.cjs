@@ -201,6 +201,24 @@ test('Tied leaders share first place in a multiplayer match while lower places l
   a.act.hkSwitch('students');
   assert.equal((a.ui.body.match(/NO\.1/g)||[]).length,2);
 });
+test('Wardrobe uses the shared class points once, excluding guests, missed buzzers and scoreless rounds',()=>{
+ const a=setup();a.S.classes=[{id:'a',label:'一班'},{id:'b',label:'二班'}];
+ function settle(id,values,room='a',temporary=false){
+  const sides=values.map((score,i)=>({name:['同学·01','同学·02','同学·03','同学·04'][i],classId:room,
+   score:score??0,log:score===null?[{missed:true}]:[{right:score>0,chosen:'A'}],hits:Number(score>0)}));
+  const report={id,mode:'silk',individual:true,sides,temporary,objective:{rush:values.length===2}};
+  a.prepareStandings(report);a.recordLeaderboard(report);a.recordLeaderboard(json(report));
+ }
+ const records=a.S.points.students;
+ settle('guests',[10,20],'',true);settle('empty',[0,0]);assert.equal(Object.keys(records).length,0);
+ settle('tie',[20,20,10,null]);settle('race',[10,null],'b');
+ const read=(c,n)=>records['@class:'+JSON.stringify([c,'同学·0'+n])];
+ assert.equal(Object.keys(records).length,4);
+ for(const i of [1,2]){assert.equal(read('a',i).draws,1);assert.equal(read('a',i).score,7)}
+ assert.equal(read('a',3).losses,1);assert.equal(read('a',3).score,6);
+ assert.equal(read('b',1).wins,1);assert.equal(read('b',1).score,21);
+ assert.equal(read('a',4),undefined);assert.equal(read('b',2),undefined);
+});
 
 test('Score ties use wins then fewer losses, exact ties share a rank and unplayed entries have no rank',()=>{
   const a=setup({students:{

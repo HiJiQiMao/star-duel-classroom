@@ -1,17 +1,32 @@
 // The browser can update a chosen file only after a teacher grants access.
 // The handle is deliberately kept in memory for this tab, never in an export.
-const webSave={handle:null,revision:0,written:0,writing:false,failed:false,localFull:false};
+const webSave={handle:null,startMode:undefined,revision:0,written:0,writing:false,failed:false,localFull:false};
 function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass]}
-let lastWebRefs=classroomRefs();
+// A linked file keeps the entry point chosen at authorization, even after
+// returning to the hall. Only compare the public settings, never the players
+// or the object identity of a freshly saved but unchanged rules form.
+function classroomEntry(){
+ return (typeof screen!=='undefined'&&screen==='silkSetup'||bundle?.startMode==='silk')?'silk':undefined;
+}
+function webClassroomRefs(){
+ const refs=classroomRefs();
+ if(webSave.handle)refs.push(JSON.stringify(silkPreferences(S.silkRules)));
+ return refs;
+}
+function followClassroom(handle,entry){
+ webSave.handle=handle;webSave.startMode=entry;
+ lastWebRefs=webClassroomRefs();webSave.revision++;
+}
+let lastWebRefs=webClassroomRefs();
 const sourceData=typeof sourceID==='string'&&sourceID?openSourceData(sourceID):null;
 function canLinkHTML(){return !portableBanks&&!sourceData&&typeof window.showSaveFilePicker==='function'}
 function standaloneHTML(){
  return !portableBanks&&!portableClasses&&!sourceData&&!(typeof sourceMarker!=='undefined'&&sourceMarker)
   &&!/Electron\//i.test(window.navigator?.userAgent||'');
 }
-function classroomHTML(){
- const data={id:uid(),library:bankFields(S),roster:rosterFields(S),rules:S.rules,coverArt:coverPair().map(h=>h.id)};
- return courseHTML(courseText(data));
+function classroomHTML(media,startMode){
+ const data={id:uid(),startMode,library:bankFields(S),roster:rosterFields(S),rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id)};
+ return courseHTML(courseText(data),undefined,media);
 }
 function chooseHTMLFile(){
  return window.showSaveFilePicker({suggestedName:'星穹对决-随身课堂.html',types:[{description:'离线课堂网页',accept:{'text/html':['.html']}}]});
@@ -20,7 +35,7 @@ function chooseHTMLFile(){
 function writingOriginals(){return typeof pictureStore!=='undefined'&&pictureStore.pending}
 function offerHTMLSave(summary,back,localOK){
  if(!standaloneHTML()||webSave.handle||webSave.writing)return false;
- const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
+ const entry=classroomEntry(),groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
  const includeNames=count>0;
  const auto=canLinkHTML()?'<label class="saveFollow"><input type="checkbox" id="followHTML">本次打开期间，自动保存到所选 HTML</label>':'';
  const name='星穹对决-随身课堂'+(includeNames?'-含名单':'')+'.html';
@@ -60,15 +75,16 @@ function offerHTMLSave(summary,back,localOK){
  act.saveImportHTML=async(_,button)=>{
   if(saving)return;
   if(!toggle?.checked){
-   try{download(name,classroomHTML(),'text/html;charset=utf-8')}
-   catch{return report('无法生成 HTML，请检查浏览器可用空间，再试一次。')}
+   saving=true;button.disabled=true;button.textContent='正在准备离线课件…';
+   try{const media=typeof prepareCourseMedia==='function'?await prepareCourseMedia():null;download(name,classroomHTML(media,entry),'text/html;charset=utf-8')}
+   catch(err){return report(err.message||'无法生成 HTML，请检查浏览器可用空间，再试一次。')}
+   finally{saving=false;button.disabled=false;button.innerHTML=buttonLabel(false)}
    webSave.failed=false;
    finish();say('请在浏览器下载记录中找到「'+name+'」，换电脑时复制这份文件。',5000);return;
   }
   saving=true;button.disabled=toggle.disabled=true;problem.hidden=true;
   try{
-   webSave.handle=await chooseHTMLFile();
-   lastWebRefs=classroomRefs();webSave.revision++;
+   followClassroom(await chooseHTMLFile(),entry);
    button.textContent='正在保存…';
    await writeLinkedHTML(false);
    if(webSave.failed)throw Error('write');
@@ -116,7 +132,7 @@ act.unlinkHTML=()=>{
 };
 function trackHTMLChanges(localOK=true){
  webSave.localFull=!localOK;
- const refs=classroomRefs();
+ const refs=webClassroomRefs();
  if(refs.every((x,i)=>x===lastWebRefs[i]))return false;
  if(!localOK&&!webSave.handle)return false;
  lastWebRefs=refs;webSave.revision++;
@@ -130,7 +146,8 @@ async function writeLinkedHTML(announce=true){
  try{
   while(webSave.written!==webSave.revision){
    const revision=webSave.revision;
-   const contents=new Blob(classroomHTML(),{type:'text/html;charset=utf-8'});
+   const media=typeof prepareCourseMedia==='function'?await prepareCourseMedia():null;
+   const contents=new Blob(classroomHTML(media,webSave.startMode),{type:'text/html;charset=utf-8'});
    const target=await webSave.handle.createWritable();
    try{await target.write(contents);await target.close()}
    catch(err){try{await target.abort()}catch{}throw err}
@@ -145,8 +162,8 @@ async function writeLinkedHTML(announce=true){
 async function linkHTML(back){
  if(webSave.writing)return say('请先等本次文件写入完成');
  try{
-  const handle=await chooseHTMLFile();
-  webSave.handle=handle;lastWebRefs=classroomRefs();webSave.revision++;back();await writeLinkedHTML();
+  const entry=classroomEntry(),handle=await chooseHTMLFile();
+  followClassroom(handle,entry);back();await writeLinkedHTML();
  }catch(err){if(err.name!=='AbortError')say('无法选择写入位置，请取消自动保存并直接导出 HTML。',4800)}
 }
 window.addEventListener('beforeunload',event=>{

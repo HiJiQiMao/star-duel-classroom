@@ -37,10 +37,12 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard','silk-gate'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const preview=process.argv.includes('--preview');
-const sourceEdition=process.argv.includes('--source')||(!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
+const site=process.argv.includes('--site');
+if(site&&(preview||process.argv.includes('--source')))throw Error('Build the hosted site separately');
+const sourceEdition=process.argv.includes('--source')||(!site&&!preview&&fs.existsSync(path.join(root,'..','启动星穹对决.exe')));
 const folderId=sourceEdition?require('./classroom-folder.cjs')(root):'';
 if(require('../desktop/package.json').version!==version)throw Error('Desktop and HTML versions must match');
 // Substitute embedded resources before joining the modules. This scans each
@@ -52,18 +54,29 @@ const realSheets=Object.fromEntries(realSheetKeys.map((k,i)=>[i<2?k:String(i-2),
 // Keep the original bytes offline without making V8 compile artwork as code.
 // The inert template is also copied into saved lessons by courseHTML().
 // Make the real cover usable before the parser reaches the large battle atlases.
-const lobbyMedia=[],battleMedia=[];
-function mediaRef(id,data){
+const lobbyMedia=[],battleMedia=[],publisher=site?require('./site-media.cjs')(root):null;
+function mediaRef(id,data,hosted){
  if(!/^[a-z0-9-]+$/i.test(id)||!/^(?:data:image\/(?:png|webp);base64,)?[A-Za-z0-9+/]+=*$/.test(data))throw Error('Invalid media '+id);
  const bank=/^(portrait-|music-|calls-|mandarin-)/.test(id)?lobbyMedia:battleMedia;
+ if(publisher)data=hosted||publisher.publish(id,data);
  bank.push('<i id="art-'+id+'">'+data+'</i>');
  return id;
 }
 function mediaSet(prefix,items){
- const ids=Object.entries(items).map(([k,data],i)=>[k,mediaRef(prefix+'-'+i,data)]);
+ const sounds=publisher&&['words','mandarin','calls'].includes(prefix)?publisher.audio(prefix,Object.values(items)):null;
+ const ids=Object.entries(items).map(([k,data],i)=>[k,mediaRef(prefix+'-'+i,data,sounds?.[i])]);
  return 'mediaEntries('+JSON.stringify(Array.isArray(items)?ids.map(pair=>pair[1]):Object.fromEntries(ids))+')';
 }
+// The game and downloadable lessons share the same renderer. Only the hosted
+// site and two-page workbench can resolve separate images at runtime.
+const silk=require('./silk-assets.cjs')(root);
+const silkModules=['flight','catalog','school','garment','fabric','ornaments','render','art','closet','rules','archive','room','records','setup','play','finish'];
+const silkSource=silkModules.map(name=>r('silk/'+name+'.js')).join('\n');
 const resources={
+ SILKPOSTER:mediaRef('portrait-silk-gate',uri('image/webp',silk.poster)),
+ SILKMODELS:JSON.stringify(JSON.parse(r('silk/models.json'))).replace(/</g,'\\u003c'),
+ SILKCSS:JSON.stringify(['room','setup','play','finish','records'].map(s=>stylesheet('silk/'+s)).join('\n')),
+ SILKSOURCE:silkSource,
  ATLAS:JSON.stringify(rigs),SKILLS:JSON.stringify(JSON.parse(r('skills.json'))).replace(/</g,'\\u003c'),
  FIGHTERS:mediaSet('fighter',Object.fromEntries(Object.keys(rigs).map(id=>[id,uri('image/webp',fs.readFileSync(path.join(root,'src/rigs',id+'.webp')))]))),
  REALSHEETS:mediaSet('real',realSheets),
@@ -84,7 +97,7 @@ const resources={
 const modules=[
  'resources','visuals','app','picture-store','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
  'download','illustrated-workbook','workbook','workbook-art','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
- 'report','history','leaderboard','reward','relay','fun','results','whiteboard','batches','rotation','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','chronicle','voyage-rules','voyage-art','voyage-setup','voyage-duo','voyage-flags','voyage-results','voyage','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','storm-worker','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','rigs-real/techniques','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','boot'
+ 'report','history','leaderboard','reward','relay','fun','results','whiteboard','batches','rotation','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','chronicle','voyage-rules','voyage-art','voyage-setup','voyage-duo','voyage-flags','voyage-results','voyage','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','storm-worker','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','rigs-real/techniques','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','silk-gate','boot'
 ];
 const used=new Set();
 // The launcher uses a loopback service. Normal HTML previews stay self-contained.
@@ -100,15 +113,15 @@ const engine=folderCode+'\n'+modules.map(renderModule).join('\n');
 for(const id of Object.keys(resources))if(!used.has(id))throw Error('Unused resource '+id);
 const sheet=r('xlsx.full.min.js').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,x=>'\\x'+x.charCodeAt(0).toString(16).padStart(2,'0'));
 const license=name=>readText(path.join(root,'licenses',name+'.txt')).replace(/--/g,'—');
-const connectPolicy=sourceEdition?"'self'":"'none'";
+const connectPolicy=sourceEdition||site?"'self'":"'none'";
 const head=`<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a39">
-<meta name="description" content="星穹对决 NOVA 星海共鸣，面向课堂的离线答题对战游戏，30 位英雄，自由对战、双人同行或分组夺旗。">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src ${connectPolicy}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="星穹对决 NOVA 星海共鸣，共用一份题库和班级名单，体验英雄对战、双人同行、分组夺旗和星穹衣橱。支持离线同屏答题。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src ${connectPolicy}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>星穹对决 NOVA ${version} · 星海共鸣 · 全英雄版</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
 <style>${css}</style>
@@ -128,11 +141,14 @@ const dom=`<div id="landscape" aria-hidden="true"></div><div id="stars" aria-hid
 const body=folderId?`<body data-classroom="${folderId}">`:'<body>';
 // No game handlers, roster reads or artwork initialization before authentication.
 function pageHTML(pageHead,tag,source,teacher=false,includeSheet=true){
+ const external=!teacher&&(site||!includeSheet);
+ if(external)pageHead=pageHead.replace('img-src data:',"img-src 'self' data:");
+ const clothes=teacher?'':external?silk.external(site?'site':'desktop'):silk.inline();
  const guard=teacher?"if(!window.starDuelPages){document.getElementById('app').textContent='请双击「启动星穹对决」，再点「教师工作台」。';return;}\n":'';
- const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+guard+r('startup-lock.js')+'\n'+r('startup-screen.js')+
+ const program='(()=>{\n"use strict";\nconst shell='+JSON.stringify(dom)+';\n'+guard+r('silk-media.js')+'\n'+r('startup-lock.js')+'\n'+r('startup-screen.js')+
   '\nstartWithPassword(function runGame(startupGate){\n'+source+'\n});\n})();';
  const early=teacher?'':'<template id="lobbyMedia">'+lobbyMedia.join('')+'</template>\n';
- const media=teacher?'':'<template id="battleMedia">'+battleMedia.join('')+'</template>\n';
+ const media=teacher?'':'<template id="battleMedia">'+battleMedia.join('')+clothes+'</template>\n';
  const html=pageHead+'\n'+tag+'\n'+dom+'\n<script id="pack" type="application/json">null</script>\n'+early+
   '<script id="engine">\n'+program+'\n</script>\n'+media+
   (includeSheet?'<script id="sheet" type="text/plain">\n'+sheet+'\n</script>\n':'')+'</body>\n</html>';
@@ -142,9 +158,10 @@ function pageHTML(pageHead,tag,source,teacher=false,includeSheet=true){
 }
 new Function(sheet);
 const html=pageHTML(head,body,engine);
-const output=preview?'dist/index.html':'index.html';
+const output=site?'dist/site/index.html':preview?'dist/index.html':'index.html';
 fs.mkdirSync(path.dirname(path.join(root,output)),{recursive:true});
 fs.writeFileSync(path.join(root,output),html);
+publisher?.finish();
 console.log('Built',output,Buffer.byteLength(html),'bytes');
 
 if(process.argv.includes('--split')){

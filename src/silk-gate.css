@@ -1,0 +1,36 @@
+/* Three featured journeys over the original eight portals. */
+.hall.starHall .portals{grid-template-columns:repeat(12,minmax(0,1fr))}
+.hall.starHall .portals .journeyGate{grid-column:span 4}
+.hall.starHall .portals .portal{grid-column:span 3}
+.starHall .journeyGate.silkGate{--edge:#ffceba;--glint:#ffe9b2;--tone:#9c4565;--start:#512035}
+.silkPoster{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.silkGate .journeyScene .silkPoster{position:absolute;right:0;top:0;height:100%;width:74%;object-position:55% 14%;mask-image:linear-gradient(90deg,transparent,#000 35%)}
+.starHall .silkGate .journeyScene:after{background:linear-gradient(90deg,#36172cb0 2%,#6a213950 38%,transparent 67%),linear-gradient(0deg,#501633aa,transparent 44%)}
+.hall.starHall .journeyGate .gateLabel{font-size:clamp(11px,min(1.11vw,1.93vh),30px)}
+.hall.starHall .journeyGate .gateLabel b{font-size:2.46em}
+.hall.starHall .journeyGate.silkGate .gateLabel b{font-family:Xing,"STKaiti","KaiTi",serif;font-weight:700}
+.hall.starHall .journeyGate .gateLabel>span{letter-spacing:0}
+.hall.starHall .duoGate .journeyScene{left:14%}
+.hall.starHall .silkGate .journeyScene{inset:0}
+#modal.experienceBox{width:min(91vw,860px);overflow:hidden}
+#modal.experienceBox .body{padding:clamp(12px,2vw,25px)}
+.experienceDoors{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.6vw,22px)}
+.experienceDoors button{position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;min-height:clamp(140px,37vh,315px);text-align:left;border:1px solid #a7987e;background:#261f42;border-radius:18px;overflow:hidden;padding:clamp(14px,2vw,24px);color:#fff6d5;box-shadow:0 8px 18px #0003}
+.experienceDoors .experienceArt,.experienceDoors .silkPoster,.experienceDoors button:after{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:63% top;background:var(--pic) center 10%/cover;transition:transform .22s}
+.experienceDoors button:after{content:'';z-index:-1;background:linear-gradient(0deg,#070d26f2,#181f3eaa 27%,transparent 63%)}
+.experienceDoors button:last-child:after{background:linear-gradient(0deg,#37162ded,#561735aa 29%,transparent 62%)}
+.experienceDoors strong,.experienceDoors small{display:flex;align-items:center;gap:8px;font-size:clamp(23px,2.55vw,34px)}
+.experienceDoors small{font-size:clamp(14px,1.36vw,19px);color:white;margin-top:6px}
+.experienceDoors button>.ico{align-self:flex-end;font-size:26px}
+@media(hover:hover){.experienceDoors button:hover :is(.experienceArt,.silkPoster){transform:scale(1.05)}.experienceDoors button:hover{border-color:#ffe7a7}}
+@media(max-aspect-ratio:6/5) and (min-height:541px), (max-width:759px) and (min-height:541px){
+ .hall.starHall .portals{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:clamp(5px,.85vh,12px) 2vw}
+ .hall.starHall .portals .journeyGate,.hall.starHall .portals .portal{grid-column:auto}
+ .hall.starHall .portals .silkGate{grid-column:span 2;grid-row:2}
+ .hall.starHall .portals .silkGate .journeyScene .silkPoster{width:62%;object-position:56% 18%}
+ .hall.starHall .journeyGate .gateLabel{font-size:clamp(11px,min(1.88vw,1.78vh),23px)}
+ .hall.starHall .journeyGate .gateLabel b{font-size:clamp(19px,min(4.46vw,4.13vh),59px)}
+ .hall.starHall .journeyGate.silkGate .gateLabel{padding-left:2.5%}
+}
+@media(max-height:540px) and (orientation:landscape){.hall.starHall .journeyGate .gateLabel{font-size:clamp(10px,2.32vh,14px)}.hall.starHall .journeyGate .gateLabel b{font-size:clamp(16px,5vh,28px)}}
+@media(max-width:560px){.experienceDoors{grid-template-columns:1fr}.experienceDoors button{min-height:clamp(130px,27vh,232px)}.hall.starHall .journeyGate .gateLabel b{font-size:clamp(18px,min(6vw,4vh),34px)}}

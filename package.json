@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "node scripts/preview.cjs",
     "build": "node scripts/build.cjs",
+    "build:site": "node scripts/build.cjs --site",
     "test": "node scripts/test.cjs",
+    "test:classroom": "node tools/silk-verify.cjs",
     "check": "npm run build && npm test",
     "release:source": "node scripts/source.cjs",
     "desktop": "electron desktop",

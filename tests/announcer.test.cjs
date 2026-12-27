@@ -11,7 +11,7 @@ function player(){
  const ctx={
   S:{sound:true,hype:true},game:{state:'playing'},wordPending:false,readingAloud:false,
   performance:{now:()=>100},act:{},window:{},document:{addEventListener:noop,getElementById:noop},
-  syncMix:noop,unlock:noop,effectBus:{},voiceBus:{},base64Bytes:key=>({buffer:key}),
+  syncMix:noop,unlock:noop,effectBus:{},voiceBus:{},decodeSound:(ac,key)=>ac.decodeAudioData(key),
   ac:{
    decodeAudioData(k){decoded.push(k);return Promise.resolve(k)},
    createBufferSource:()=>({connect:noop,start(){started.push(this.buffer)},stop:noop}),

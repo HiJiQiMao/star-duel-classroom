@@ -105,8 +105,7 @@ async function importRows(file,signal,roster=false,preparation=false){
   const code=[document.getElementById('sheet').textContent,'\n;',sheetValues.toString(),'\n',worksheetRows.toString(),'\n',preparationSheets.toString(),'\nonmessage=',workerRead.toString(),';'];
   url=URL.createObjectURL(new Blob(code,{type:'text/javascript'}));
   worker=new Worker(url);
- }catch{return fallback(content)}
- finally{if(url)URL.revokeObjectURL(url)}
+ }catch{if(url)URL.revokeObjectURL(url);return fallback(content)}
  let cancel,timeout;
  try{
   const result=await new Promise(resolve=>{
@@ -126,5 +125,7 @@ async function importRows(file,signal,roster=false,preparation=false){
   clearTimeout(timeout);
   signal.removeEventListener('abort',cancel);
   worker.terminate();
+  // Some WebKit hosts read the blob after the Worker constructor returns.
+  URL.revokeObjectURL(url);
  }
 }

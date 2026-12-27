@@ -37,11 +37,43 @@ test('A missing picture is reported and cannot quietly become a filename-only ex
  assert.match(messages[0],/1 张原图暂时无法读取/);
 });
 
+test('A partial worker graphics implementation can export the original images using document dimensions',async()=>{
+ const checked=[],removed=[],saved=[];
+ class Image{
+  async decode(){checked.push(this.src);this.naturalWidth=480;this.naturalHeight=240}
+  removeAttribute(k){assert.equal(k,'src');removed.push(this.src)}
+ }
+ const api=load({Image,sheetAPI:()=>XLSX,say(){},download:(name,bytes)=>saved.push({name,bytes}),
+  createImageBitmap:()=>assert.fail('Blob decoding is not available off thread')});
+ await api.saveQuestionTable('纸上问答',rows,images);
+ assert.equal(saved.length,1);assert.equal(saved[0].name,'纸上问答.xlsx');
+ assert.deepEqual(checked,Object.values(images));assert.deepEqual(removed,checked);
+ const book=XLSX.read(saved[0].bytes,{type:'array',bookFiles:true});
+ assert.deepEqual(Buffer.from(book.files['xl/media/picture1.png'].content),Buffer.from([0,3,2,5]));
+ assert.match(Buffer.from(book.files['xl/drawings/drawing1.xml'].content).toString(),/cx="2667000" cy="1333500"/);
+});
+
 test('When the writer is unavailable the independent JSON contains just the selected bank and used pictures',async()=>{
  const saves=[];const api=load({say(){},sheetAPI(){throw Error('offline')},download:(...args)=>saves.push(args)});
  await api.saveQuestionTable('课堂错题',rows,{...images,'其他班级.png':'data:image/png;base64,AAAA'});
  assert.equal(saves.length,1);assert.equal(saves[0][0],'课堂错题.json');
  assert.deepEqual(JSON.parse(saves[0][1]),{rules:{},deck:{name:'课堂错题',list:rows.slice(1),images}});
+});
+
+test('When a worker cannot decode a picture, retry once with dimensions and release the worker and URL',async()=>{
+ const messages=[],saved=[],released=[];
+ class Image{async decode(){this.naturalWidth=320;this.naturalHeight=180}removeAttribute(){}}
+ class Worker{
+  postMessage(input){messages.push(input[3]);this.onmessage({data:input[3]?Uint8Array.of(1,2,3):'dimensions'})}
+  terminate(){released.push('terminated')}
+ }
+ const api=load({Image,Worker,OffscreenCanvas:class{},createImageBitmap:async()=>{},setTimeout,clearTimeout,
+  URL:{createObjectURL(){return 'blob:worker'},revokeObjectURL(url){released.push(url)}},
+  document:{getElementById(){return {textContent:'placeholder'}}},say(){},download:name=>saved.push(name)});
+ await api.saveQuestionTable('配图',rows,images);
+ assert.equal(messages.length,2);assert.equal(messages[0],undefined);
+ assert.deepEqual(Array.from(messages[1],size=>[...size]),[[320,180],[320,180]]);
+ assert.deepEqual(saved,['配图.xlsx']);assert.deepEqual(released,['terminated','blob:worker']);
 });
 
 test('Text-only deck and review keep the usual CSV and workbook formats',async()=>{

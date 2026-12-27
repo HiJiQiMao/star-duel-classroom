@@ -174,7 +174,7 @@ function updateSequence(out,kind,picks,choices,total){
 }
 function inputPanel(q,p,practiceMode=false){
  const number=q.kind==='数字填空',ordered=isSequence(q.kind),disabled=!practiceMode&&mode==='solo'&&p.i===1;
- const hints=practiceMode||mode==='multi'||disabled?'ABCD':keys[p.i];
+ const hints=practiceMode||mode==='multi'||mode==='silk'&&p.i>1||disabled?'ABCD':keys[p.i];
  const key=(label,v,style='')=>`<button class="mixKey ${style}" data-do="${practiceMode?'practiceInput':'mixInput'}" data-v="${p.i}:${v}:${p.stamp}" ${disabled?'disabled':''}>${label}</button>`;
  if(ordered){
   const spell=q.kind==='单词拼写',target=answerParts(q.kind,q.answer).length;
@@ -346,19 +346,22 @@ function togglePad(root,p){
  function point(e){
   return [(e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height];
  }
- canvas.onpointerdown=e=>{
-  if(toggle.disabled||id!==null||e.button!==0||lines.length>=15)return;
-  e.preventDefault();id=e.pointerId;canvas.setPointerCapture(id);rect=canvas.getBoundingClientRect();
+ // A real pointer takes precedence over its compatibility mouse events.
+ // Mouse-only strokes occur on some browsers with a touchscreen attached.
+ const penId=e=>e.pointerId??'mouse';
+ canvas.onpointerdown=canvas.onmousedown=e=>{
+  if(toggle.disabled||id!==null||e.button!==0||lines.length>=15||e.type==='mousedown'&&e.sourceCapabilities?.firesTouchEvents)return;
+  e.preventDefault();id=penId(e);if(id!=='mouse')canvas.setPointerCapture(id);rect=canvas.getBoundingClientRect();
   if(!lines.length){
    canvas.width=Math.max(1,Math.round(rect.width*1.5));canvas.height=Math.max(1,Math.round(rect.height*1.5));
    ctx.lineWidth=5;ctx.strokeStyle='#ffedaf';ctx.lineCap='round';ctx.lineJoin='round';
   }
   lines.push([point(e)]);
  };
- canvas.onpointermove=e=>{
-  if(id!==e.pointerId||toggle.disabled)return;
+ canvas.onpointermove=canvas.onmousemove=e=>{
+  if(id!==penId(e)||toggle.disabled)return;
   const line=lines[lines.length-1];if(line.length>=512)return;
   const pt=point(e);ctx.beginPath();ctx.moveTo(...line[line.length-1]);ctx.lineTo(...pt);ctx.stroke();line.push(pt);
  };
- canvas.onpointerup=canvas.onpointercancel=e=>{if(id===e.pointerId)id=null};
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=canvas.onmouseup=canvas.onmouseleave=e=>{if(id===penId(e))id=null};
 }

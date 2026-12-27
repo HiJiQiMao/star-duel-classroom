@@ -1,0 +1,43 @@
+/* Optional classroom tools use the same warm, high-contrast paper palette.
+   Leave the shared bank, roster and report dialogs in their native style. */
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher){color-scheme:light;color:#472336;background:#fffaf2;border:1px solid #e8c6ac;box-shadow:0 0 0 3px #fff3dd66,0 1em 3em #3514314d;--paper:#4e2d40;--gold:#a52d5a;--line:#d0aa88;--dim:#86566d;--panel:#fff5e7;--navy:#fffaf3}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .dialogTop{background:linear-gradient(125deg,#ffefd6,#ffe8e7 56%,#ffefd9);border-bottom:1px solid #dbb99d;color:#592a3d}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .dialogFoot{background:#fff2e5;border-top:1px solid #e9c4ab;flex-wrap:wrap;gap:.6em;padding-block:.85em}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .dialogTop h2 .ico{color:#a22751;filter:none}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .note,.silkSettingsBody p{color:#795062}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .btn{color:#633047;background:#fffdf8;border:1px solid #d3ac90;box-shadow:0 2px 1px #9d564324;text-shadow:none}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .btn.primary{background:linear-gradient(135deg,#bb3c62,#942148);border-color:#922343;color:#fff}
+#modal.silkTeacher .btn.bad{color:#ae3830;background:#ffece5}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker) :is(input:not([type=checkbox]),select){background:white;color:#51273d;border-color:#cc9f80;min-height:43px}
+.silkSetting button,.silkPeople button,.silkRankBar button{color:#603147;background:#fff5e8;border:1px solid #d8afa1}
+.silkSetting button[aria-pressed=true],.silkPeople button[aria-pressed=true],.silkRankBar button[aria-pressed=true]{color:white;background:#9e2852;border-color:#8f284c;box-shadow:inset 0 0 0 2px #fff2}
+.silkExtras{border-color:#dcbb9e}
+.silkReadTask strong{color:#0d6650}.silkPauseCards section{background:#fff1e3;border-color:#d9b59a}
+.silkRankBar,.silkRankBar>div{display:flex;justify-content:space-between;align-items:center;gap:.65em;flex-wrap:wrap}
+.silkRankBar select{flex:1;max-width:100%;min-width:145px}
+.silkRankBar button{padding:.6em 1.6em;font-size:1.08em;border-radius:12px;min-height:44px;font-weight:700}
+.silkGuide{font-size:.96em;color:#785166;margin:.72em 0}
+.silkEmpty{text-align:center;font-size:1.12em;padding:3em 1em;background:#fff4e5;border-radius:1em;color:#674050}
+.silkPodium{display:flex;justify-content:center;gap:1.1em;margin-bottom:.85em}
+.silkPodium section{display:grid;grid-template-rows:minmax(0,1fr) auto auto;text-align:center;flex:1;min-width:0;max-width:45%;height:clamp(190px,34vh,430px);border-radius:1em;background:linear-gradient(165deg,#fff7e4,var(--pale));border:1px solid var(--edge);color:var(--side);padding:.36em .48em}
+.silkPodium section:first-child{background:linear-gradient(150deg,#fffdeb,#ffeab1);border-color:#e3b158;color:#894721}
+.silkPodium section b{padding-top:7px;font-size:1.07em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.silkPodium .silkStand:before{width:65%;box-shadow:0 3px 0 1px #d2a262,0 5px 9px #8c453633}.silkPodium .silkStand:after{width:59%}
+.silkTopTable{max-height:28vh;overflow:auto;border:1px solid #e3c0ac;border-radius:12px;color:#502239}
+.silkTopTable table{border-collapse:separate;border-spacing:0;width:100%;font-size:1.04em;text-align:center;line-height:1.45}
+.silkTopTable td,.silkTopTable th{padding:.46em .65em;white-space:nowrap}
+.silkTopTable tbody tr:nth-child(even){background:#fff1e5}
+.silkTopTable thead{position:sticky;top:0;background:#f4dece}
+@media(max-width:1300px){.silkOpenArchive span{display:none}}
+@media(max-width:1000px){.silkOpenTrial span{display:none}.silkSetup .silkTop>div:last-child .btn.musicSwitch{display:none}}
+@media(max-width:720px){.silkSetup [data-do=silkHelp]{display:none}.silkRankBar,.silkRankBar>div{justify-content:center}.silkRankBar>div{width:100%}.silkRankBar button{flex:1;padding:.4em .65em}.silkPodium{gap:.38em}.silkPodium section{font-size:13px;padding-inline:.25em}.silkPodium .silkStand{padding:0}.silkTopTable td,.silkTopTable th{padding:.36em .38em}.silkTopTable{font-size:13px}.silkBoardDialog .dialogFoot .btn{padding:.35em .55em;min-height:39px;font-size:14px}.silkBoardDialog .dialogFoot .fill{display:none}}
+@media(max-width:470px){.silkSetup .silkTop .tools .btn.soundSwitch{display:none}.silkSetup .silkTop h1{font-size:20px}.silkTop .silkOpenArchive,.silkTop .silkOpenTrial{min-width:38px;padding:.25em}.silkBoardDialog .silkPodium section{height:205px}.silkBoardDialog .dialogFoot .btn{font-size:13px}}
+@media(max-width:351px){.silkSetup .silkTop{grid-template-columns:1fr 1.6fr 1fr}.silkSetup .silkTop h1{font-size:17px}}
+#modal:is(.silkBoardDialog,.silkSettingsDialog,.silkRosterPicker,.silkZoom,.silkTeacher) .dialogTop h2{color:#592a3d;text-shadow:none}
+#modal.silkBoardDialog .silkTopTable th{background:#f4dece;color:#572639;border-color:#dfbe9f}
+#modal.silkBoardDialog .silkTopTable tbody th{background:none;color:#733146}
+#modal.silkBoardDialog .silkTopTable td{border-color:#dfbe9f}
+#modal.silkBoardDialog .silkTopTable tr:hover{background:#fff1e2}
+#modal.silkRosterPicker #silkFind::placeholder{color:#805f64}
+.silkPage [data-do=silkArchive] span{font-size:.95em}
+@media(max-width:540px){.silkSetting button{font-size:14px;white-space:nowrap;padding-inline:.22em}.silkSettingsBody .silkNumber input{width:4.2em}.silkSetting>div{gap:5px}.silkSetting button:has(+.silkNumber){flex:1.32}.silkNumber{gap:3px}.silkExtras label{font-size:14px}}
