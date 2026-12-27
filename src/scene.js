@@ -14,7 +14,7 @@ function foilFrame(h){
  return `<span class="foilFrame"><span class="folioNo"><em>${icon('star')}</em> ${num}</span><span class="heroStamp">${h.alias||"NOVA "+num} <em>◆</em> ${h.role}</span></span>`;
 }
 // The final 420 ms belong to FIGHT! and never consume question time.
-const introLength=2550,beatLength=710;
+const introLength=3000,beatLength=860;
 function introBeat(g,n){
  const digit=$('#count'),box=digit.closest('.launch');
  digit.textContent=n||'FIGHT!';

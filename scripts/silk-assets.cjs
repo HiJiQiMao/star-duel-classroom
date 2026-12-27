@@ -5,8 +5,10 @@ const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node
 // Only publish real classroom layers. A missing shoe is as much a build
 // failure as a missing full character. Never ship unrelated images in art/.
 const series=(name,n,start=0)=>Array.from({length:n},(_,i)=>name+(i+start));
+const flight=[...series('flightW',6),...series('flightP',6)];
 const expected=[
- ...series('p',30),...series('p',60,2000),...series('p',8,34),...series('p',4,47),'p52','p53',
+ ...flight,
+ 'thumb0',...series('thumb',8,34),...series('p',30),...series('p',60,2000),...series('p',8,34),...series('p',4,47),'p52','p53',
  ...series('sk',8,34),...series('exp',6),...series('hair',4),...series('styled',4),...series('torso',4),...series('pleat',5,1),
  ...[0,1,2,6,7,8,9,10,11].map(id=>'bg'+id),
  ...'band blouse bluecape boots bow bowSocks bunny cape crown ear ebony faces flatswear heels kitten lace mintskirt neck pleat pumpswear rose shirt staff stellar sweater trouser wing'.split(' ')
@@ -18,12 +20,15 @@ function checkArtwork(file,bytes){
 }
 module.exports=function silkAssets(root){
  const folder=path.join(root,'src/silk/art');
+ const manifest=JSON.parse(fs.readFileSync(path.join(root,'artwork/silk-flight/manifest.json'),'utf8'));
+ if(Object.keys(manifest).length!==flight.length||flight.some(id=>!manifest[id]))throw Error('Incomplete flight manifest');
  const entries=expected.map(id=>{
   const file=id+'.webp';
   const bytes=fs.readFileSync(path.join(folder,file));
   checkArtwork(file,bytes);
-  const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
-  return {id,bytes,file:'silk-'+id+'-'+hash+'.webp'};
+  const hash=createHash('sha256').update(bytes).digest('hex');
+  if(manifest[id]&&hash!==manifest[id].webp)throw Error('Mismatched flight artwork '+file);
+  return {id,bytes,file:'silk-'+id+'-'+hash.slice(0,16)+'.webp'};
  });
  const poster=fs.readFileSync(path.join(folder,'../poster.webp'));
  checkArtwork('poster.webp',poster);

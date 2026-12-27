@@ -1,4 +1,4 @@
-/* 星海共鸣 · 双星同行 / 星海夺旗 */
+/* 星装觉醒 · 双星同行 / 星海夺旗 */
 .vSky0{--world:#ffcf7a;--haze:#b57734;--mist:#dfa55d38}
 .vSky1{--world:#82eeff;--haze:#219fc5;--mist:#248ffe42}
 .vSky2{--world:#ffa284;--haze:#d44e37;--mist:#ee604b44}
@@ -378,3 +378,7 @@
  .vHeader>strong{display:none}.vHeader #vRound{border:0;padding-left:0;font-size:.98em}
  .vHeader #vClock{position:absolute;left:45%;translate:-50% 0}.vHeader .vNav{margin-left:auto}
 }
+
+.vOpening{position:absolute;z-index:50;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:radial-gradient(ellipse at center,#254790fa,#071430fb 73%);color:#fff4bd;font-size:clamp(24px,4.2vh,74px);letter-spacing:.2em}
+.vOpening b{display:grid;place-items:center;height:min(57vh,75vw);aspect-ratio:1;border:2px solid #fbe2a787;border-radius:50%;box-shadow:0 0 0 1vh #ffdf940c,0 0 0 1.2vh #ffe79e75,inset 0 0 8vh #40dbff49;font:900 min(40vh,53vw)/1 Georgia,serif;color:#fff9d9;text-shadow:0 0 4vh #fff2bf9c}
+.vArena:has(.vOpening)>:not(.vOpening){visibility:hidden}

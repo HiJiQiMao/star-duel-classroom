@@ -175,7 +175,7 @@
  .stage.draft .camp.soloBoss .soloBossBar{justify-content:center;gap:2.2vh;white-space:normal;text-align:center;background:radial-gradient(ellipse at 50% 42%,#2e4a8470,transparent 54%),#0c1730e6;overflow:hidden}
  .stage.draft .soloBossBar>span{display:flex;flex-direction:column;align-items:center;gap:1.8vh;line-height:1.5;color:#d8ecff;font-size:.94em}
  .stage.draft .soloBossBar>span .ico{width:min(6.1vw,10vh);height:min(6.1vw,10vh);border-radius:50%;padding:.9em;color:#bce4ff;background:#173765;border:1px solid #94c3ebbc;box-shadow:0 0 0 .42em #0a132944,0 0 0 .47em #84bdff44;margin-bottom:.35em}
- .stage.draft .soloBossBar:after{content:'答对三题放大招\A 最终比总分';display:block;white-space:pre-line;font-size:.91em;line-height:1.8;color:#ffe8ae;border-top:1px solid #7eace38c;padding-top:1.5vh}
+ .stage.draft .soloBossBar:after{content:'答对三题放大招\A ' attr(data-rule);display:block;white-space:pre-line;font-size:.91em;line-height:1.8;color:#ffe8ae;border-top:1px solid #7eace38c;padding-top:1.5vh}
  .stage.draft button:focus-visible{outline:2px solid #fff0aa;outline-offset:2px}
 }
 @media(min-width:821px) and (min-height:561px) and (min-aspect-ratio:121/100) and (max-aspect-ratio:3/2){

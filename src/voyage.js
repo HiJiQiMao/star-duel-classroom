@@ -60,9 +60,27 @@ const voyage=(()=>{
    </header>
    ${v.together?voyageDuo.arena(g):voyageFlags.arena(g)}
   </main>`);
-  play('start');newRound(g);
+  play('start');rally.countdown();g.phase='opening';v.introLeft=introLength;
+  $('.vArena').insertAdjacentHTML('beforeend',`<div class="vOpening"><strong>${activeMode().name}</strong><b role="timer"></b>${btn('vReady','跳过倒计时')}</div>`);
+  startIntro(g);
  }
  act.vStart=launch;
+ function startIntro(g){
+  const v=g.voyage;v.openAt=performance.now();
+  function beat(){
+   if(!live(g,'opening')){if(game===g&&document.hidden)pause(g);return}
+   const left=v.introLeft-(performance.now()-v.openAt);
+   if(left<=0)return act.vReady();
+   const n=Math.ceil(left/1000),digit=$('.vOpening b');
+   if(digit.textContent!==String(n)){digit.textContent=n;rally.call(16-n);play('tick')}
+   v.timer=setTimeout(beat,Math.ceil(left-(n-1)*1000));
+  }
+  beat();
+ }
+ act.vReady=()=>{
+  const g=game;if(!g?.voyage||!live(g,'opening'))return;
+  dispose(g);$('.vOpening')?.remove();g.phase='answer';rally.call(0);newRound(g);
+ };
  function newRound(g){
   const v=g.voyage;stopVoice();
   v.page=0;v.excludeMode=false;
@@ -119,6 +137,7 @@ const voyage=(()=>{
  };
  function menu(){
   const g=game;if(!g?.voyage||g.state!=='paused')return;
+  if(g.phase==='opening')return panel('开场已暂停','<p>继续倒计时后开始答题。</p>',btn('vQuit','退出本局')+btn('resume','继续','primary'),{block:true,close:act.resume});
   const v=g.voyage,duo=v.together,graded=g.phase==='feedback';
   const details=duo?`已点亮 ${v.tally.stars} 星 · 合击 ${v.tally.sync} 次`:`${v.ships.length} 组 · 已确认 ${v.step-v.tally.skipped} 题`;
   const message=graded?'本轮已经记录，可撤回本轮。':g.phase==='mark'?'本题还没有确认。继续后可完成判题。':'已经保留本题进度，继续后接着作答。';
@@ -128,12 +147,13 @@ const voyage=(()=>{
  }
  function pause(g){
   if(g!==game||g.state!=='play')return;
+  if(g.phase==='opening')g.voyage.introLeft=Math.max(0,g.voyage.introLeft-(performance.now()-g.voyage.openAt));
   if(g.phase==='answer'&&!document.hidden)timedOut(g);
   stopTiming(g);g.state='paused';stopVoice();rally.stop();clearShow();syncMix();menu();
  }
  function resume(g){
   if(g!==game||g.state!=='paused'||document.hidden)return;
-  dismiss();g.state='play';syncMix();runClock(g);
+  dismiss();g.state='play';syncMix();if(g.phase==='opening')startIntro(g);else runClock(g);
  }
  act.vUndo=()=>{
   const g=game;if(!g?.voyage||g.state!=='paused'||g.phase!=='feedback')return;

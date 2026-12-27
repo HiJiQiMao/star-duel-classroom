@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{
  if(!req.url.startsWith('/lesson/')||!['index.html',...allFiles].includes(name)){res.writeHead(404);res.end();return}
  const file=path.join(dir,name),size=fs.statSync(file).size;
  network.push({step,name,size});
- if(step==='broken-scene'&&/^silk-(bg0|p19)-/.test(name)||step==='replace-scene'&&name===partial){
+ if(step==='broken-scene'&&/^silk-(bg1|p40)-/.test(name)||step==='replace-scene'&&name===partial){
   res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'no-store'});res.end('invalid');return;
  }
  if((step==='cancel'||step==='timeout')&&name===partial){
@@ -141,12 +141,16 @@ async function run(){
   await p.waitForSelector('#silkLane0[data-phase=feedback]');await tap(p,'silkPause');await tap(p,'silkEnd');
   await p.waitForSelector('.silkResult');step='scene-retry';await tap(p,'silkSetup');
   const ready=id=>p.waitForFunction(id=>{const el=document.querySelector('.silkBackdrop');return el?.naturalWidth&&el.dataset.readyScene===id&&el.dataset.scene===id&&el.style.visibility!=='hidden'},String(id));
-  await ready(0);await p.waitForSelector('#silk-seat-0[data-ready]');await tap(p,'silkTrialFromSetup');
+  await ready(1);await p.waitForSelector('#silk-seat-0[data-ready]');await tap(p,'silkTrialFromSetup');
   const scene=async id=>{await tap(p,'silkScenes');await p.locator(`[data-do=silkScene][data-v="${id}"]`).click()};
   await scene(2);await ready(2);step='replace-scene';await scene(9);await ready(2);
   assert.equal(network.filter(x=>x.step===step&&x.name===partial).length,1);
   step='recover-scene';await scene(9);await ready(9);log(step,{failedInitial:true,failedReplacement:true,liveQuiz:true,restored:true});
   await p.context().close();p=null;
+  step='painted-collection';
+  await require('./silk-flight.cjs')(b,origin+'/lesson/index.html',path.join(out,'flight'),'--site');
+  const flight=new Set(network.filter(d=>d.step===step&&d.name.startsWith('silk-flight')).map(d=>d.name));
+  assert.equal(flight.size,12);log(step,{files:flight.size,players:4});
   for(const lang of ['en','zh','off']){
    step='voice-'+lang;
    log(step,await require('./silk-audio.cjs')(b,origin+'/lesson/index.html',lang,issues,false));

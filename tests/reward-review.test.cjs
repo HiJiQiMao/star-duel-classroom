@@ -261,6 +261,13 @@ test('Number range is shared, saved transactionally and never replaces a selecte
   assert.equal(a.saveNumberRange(one),true);
   assert.equal(a.S.roll.single,true);
   assert.deepEqual([...a.S.roll.used],['8 号']);
+  assert.equal(a.saveNumberRange({...one,absent:''}),true);
+  assert.equal(a.S.roll.single,false);
+  assert.deepEqual([...a.S.roll.used],['8 号']);
+  a.S.roll.single=true;
+  assert.equal(a.saveNumberRange(one),true);
+  assert.equal(a.saveNumberRange({...one,absent:''}),true);
+  assert.equal(a.S.roll.single,true);
   const named=a.S.roll={type:'names',names:'乙、丙',classId:'b',absent:'乙',used:['丙']};
   assert.equal(a.saveNumberRange({first:3,last:202,absent:''}),true);
   assert.equal(a.S.roll,named);

@@ -92,7 +92,8 @@ dialog select option{background:#13203b}
 .expRangeDialog .rollRange{display:flex;gap:1em;margin-bottom:1em}
 .expRangeDialog .rollRange label{flex:1;min-width:0;font-weight:700}
 .expRangeDialog .rollRange input{margin-top:.45em;width:100%}
-.expRangeDialog #expAbsent{margin-top:.45em}
+.expRangeDialog #expAbsent,.expRangeDialog #expClassName{margin-top:.45em}
+.expRangeDialog #expAbsent+.fieldTitle{display:block;margin-top:.85em}
 .expRangeDialog #expCount{margin-top:1em;color:#ffe0a5}
 @media(max-height:490px) and (orientation:landscape){
  #modal.expRangeDialog .body{padding-block:8px}

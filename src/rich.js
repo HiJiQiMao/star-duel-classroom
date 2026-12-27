@@ -72,11 +72,17 @@ function typeset(value){
     if(cmd==='frac'||cmd==='dfrac'||cmd==='tfrac')html+='<span class="mFrac"><b>'+arg(depth)+'</b><b>'+arg(depth)+'</b></span>';
     else if(cmd==='sqrt')html+='<span class="mRoot">√<b>'+arg(depth)+'</b></span>';
     else html+=mathSymbols.get(cmd)||esc(c+cmd);
-   }else if((c==='^'||c==='_')&&(s[i]==='{'||/\d/.test(s[i]||''))){
+   }else if(c==='^'||c==='_'){
     const tag=c==='^'?'sup':'sub';
-    const digits=s.slice(i).match(/^\d+/)?.[0];
-    if(digits)i+=digits.length;
-    html+='<'+tag+'>'+(digits||arg(depth))+'</'+tag+'>';
+    // A bare letter is a script after a mathematical base, not part of a
+    // filename or an identifier such as first_name, x_y_z or A_B.png.
+    let atom=s.slice(i).match(/^\d+/)?.[0];
+    if(!atom&&/[a-zA-Zα-ωΑ-Ω0-9)}\]]/.test(s[i-2]||'')&&
+       !/[\w.]/.test(s[i-3]||'')&&/^[a-zA-Zα-ωΑ-Ω](?![\wα-ωΑ-Ω]|\.[a-zA-Z])/.test(s.slice(i)))atom=s[i];
+    if(atom)i+=atom.length;
+    else if(s[i]==='{')atom=arg(depth);
+    else{html+=c;continue}
+    html+='<'+tag+'>'+atom+'</'+tag+'>';
    }else html+=esc(c);
   }
   return html;
@@ -164,11 +170,12 @@ function sequenceDisplay(kind,picks,choices,total){
 function orderCount(selected,total){return `已选 ${selected}/${total}`}
 function sequenceMarkup(kind,picks,choices,total){
  const spell=kind==='单词拼写';
- const value=`<output aria-live="polite" aria-label="${spell?'拼写进度':'已选顺序'}">${esc(sequenceDisplay(kind,picks,choices,total))}</output>`;
+ const value=`<output aria-live="polite" aria-label="${spell?'拼写进度':'已选顺序'}">${typeset(sequenceDisplay(kind,picks,choices,total))}</output>`;
  return spell?value:`<div class="orderStatus">${value}<small class="orderCount">${orderCount(picks.length,total)}</small></div>`;
 }
 function updateSequence(out,kind,picks,choices,total){
- out.textContent=sequenceDisplay(kind,picks,choices,total);
+ const display=sequenceDisplay(kind,picks,choices,total);
+ if(/[\\^_]/.test(display))out.innerHTML=typeset(display);else out.textContent=display;
  if(kind==='排序题')out.nextElementSibling.textContent=orderCount(picks.length,total);
  followSequence(out);
 }

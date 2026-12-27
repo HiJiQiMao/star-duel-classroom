@@ -147,3 +147,6 @@
  .hkOps{gap:2px}
  .hkOps .btn{min-width:27px;padding:3px}
 }
+
+.hkTabs{flex-wrap:wrap}.hkTabs .hkCharm{display:flex;align-items:center;gap:.3em;background:linear-gradient(115deg,#663b66,#42265e);border-color:#f293be;color:#ffe0ed}.hkCharm .ico{width:1.05em;height:1.05em}
+@media(max-width:610px){.hkBanner .hkTabs{gap:4px}.hkBanner .hkTab{font-size:14px;padding:.65em .55em}.hkBanner .hkTab em{display:none}}

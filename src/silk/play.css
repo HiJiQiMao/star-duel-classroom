@@ -102,11 +102,9 @@
 .silkLow .silkLane{grid-template-rows:auto minmax(0,1fr) 36%}
 .silkLow .silkLane.hasMix{grid-template-rows:auto minmax(0,1fr) 40%}
 @keyframes silkLight{from{transform:scale(.45)}60%{transform:scale(1.23)}to{transform:scale(1)}}
-@keyframes silkBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.009) translateY(-.35%)}}
 @keyframes silkWalk{0%{transform:scale(.91)}36%{transform:scale(1.048)}70%{transform:scale(1.016)}100%{transform:none}}
 @keyframes silkBeam{0%,100%{opacity:0;transform:scaleX(.68)}30%,70%{opacity:1;transform:scaleX(1.06)}}
 @keyframes silkBelt{0%{opacity:0;transform:translate(-50%,12px) scale(.75)}35%{opacity:1;transform:translate(-50%,0) scale(1.15)}65%,100%{transform:translate(-50%,0)}}
-.silkPage:not(.silkStill) .silkLane[data-phase=answer] .silkModel[data-ready]{animation:silkBreathe 4.8s ease-in-out infinite}
 .silkPage:not(.silkStill) .silkShowtime .silkStand{animation:silkWalk .95s cubic-bezier(.18,.62,.26,1)}
 .silkPage:not(.silkStill) .silkShowtime .silkRunway:before{animation:silkBeam .95s ease-out}
 .silkPage:not(.silkStill) .silkShowtime .silkDrop{animation:silkBelt .95s ease-out;background:linear-gradient(120deg,#8f5216,#73481a);color:#fff6be;font-size:1.03em}
@@ -151,7 +149,7 @@
 .silkMany .silkStudent.silkWideName{font-size:.92em}
 .silkWithPhoto .silkQuestion h2{flex:none;font-size:max(16px,calc(var(--prompt)*.78))}
 @media(min-width:1061px){
- .silkLane .silkReadMore{display:flex;align-items:center;gap:.25em;justify-content:center;width:auto;padding-inline:.6em;border-radius:1.4em}
+ .silkLane .silkReadMore,.silkShared .silkReadMore{display:flex;align-items:center;gap:.25em;justify-content:center;width:auto;padding-inline:.6em;border-radius:1.4em}
 }
 @media(max-width:1060px){.silkReadMore>span{display:none}}
 @media(min-aspect-ratio:6/5) and (min-width:731px){
@@ -189,7 +187,7 @@
  .silkPlay{--gap:5px;--prompt:18px;--answer:17px;--text:14px}
  .silkLanes,.silkMany .silkLanes{padding:8px 6px;gap:9px}
  .silkLane{border-radius:12px}.silkStatus,.silkMany .silkStatus{font-size:14px;padding:.45em .35em;gap:.3em}
- .silkQuestionMeta,.silkMany .silkQuestionMeta{font-size:12px;gap:4px}.silkRead,.silkMany .silkRead{width:31px;height:31px}.silkPaper{padding:5px}.silkQuestionMeta span:nth-child(2){font-size:11px}
+ .silkQuestionMeta,.silkMany .silkQuestionMeta{font-size:12px;gap:4px}.silkRead,.silkMany .silkRead{width:31px;height:31px}.silkPaper{padding:5px}.silkQuestionMeta>span:nth-child(2){font-size:11px}
  .silkLane .silkAnswers{grid-template-columns:1fr;grid-auto-rows:minmax(42px,1fr);overflow-y:auto;scrollbar-width:thin}
  .silkLane .silkOption{gap:5px;font-size:16px;box-shadow:0 2px var(--edge);padding:.25em .34em;border-width:1px;border-radius:8px;text-align:left}
  .silkLane .silkOption em{display:grid;font-size:12px}.silkPlay .mixKeys{gap:4px}.silkPlay .mixBar .mixKey{font-size:13px;min-height:33px;padding-inline:4px}
@@ -202,7 +200,7 @@
  .silkMany .silkLanes{overflow-y:auto;grid-template-rows:repeat(2,minmax(482px,1fr))}
  .silkMany .silkLane,.silkMany .silkLane.hasImage,.silkMany .silkLane.hasMix{grid-template-columns:minmax(0,1fr);grid-template-areas:'status' 'runway' 'paper' 'answers';grid-template-rows:auto minmax(0,1fr) 28% 42%}
  .silkMany .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 43% 0}
- .silkQuestionMeta span:nth-child(2){visibility:hidden}.silkQuestionMeta{min-height:29px;gap:2px}.silkMany .silkRunway .silkStand{padding-bottom:2px}.silkRunway .silkStand:before{width:75%}.silkRunway .silkStand:after{width:67%}
+ .silkQuestionMeta>span:nth-child(2){visibility:hidden}.silkQuestionMeta{min-height:29px;gap:2px}.silkMany .silkRunway .silkStand{padding-bottom:2px}.silkRunway .silkStand:before{width:75%}.silkRunway .silkStand:after{width:67%}
 }
 @media(max-height:565px) and (orientation:landscape){
  .silkPlay{--head:44px;--prompt:18px;--answer:17px;--gap:5px;--text:14px}

@@ -54,3 +54,27 @@ test('Preparation keeps local image positions and drawing relationships without 
  assert(!art.get('xl/worksheets/sheet1.xml').includes('sheetData'));assert.match(art.get('xl/worksheets/sheet1.xml'),/drawing/);
  assert.equal(art.get('xl/media/photo.jpeg').toString(),'original');assert(!art.has('xl/styles.xml'));
 });
+
+// The same file carries shared rich strings, inline runs and a plain roster.
+test('Excel letter scripts survive the editor and workbench without changing a roster or a picture key',async()=>{
+ const b=XLSX.utils.book_new();
+ for(const name of ['题目','名单'])XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([['Fx','xα','literal','','','','','Fx']]),name);
+ const zip=XLSX.CFB.read(XLSX.write(b,{type:'buffer',bookType:'xlsx',bookSST:true}),{type:'buffer'});
+ function edit(ending,fn){
+  const part=zip.FileIndex[zip.FullPaths.findIndex(p=>p.endsWith(ending))];
+  const src=Buffer.from(part.content).toString();const value=fn(src);assert.notEqual(src,value);
+  part.content=Buffer.from(value);part.size=part.content.length;
+ }
+ edit('sharedStrings.xml',s=>s.replace('<t>Fx</t>','<r><t>F</t></r><r><rPr><vertAlign val="subscript"/></rPr><t>x</t></r>'));
+ edit('sheet1.xml',s=>s.replace(/<c r="B1"[^>]*>.*?<\/c>/,'<c r="B1" t="inlineStr"><is><r><t>x</t></r><r><rPr><vertAlign val="superscript"/></rPr><t>α</t></r></is></c>'));
+ const file=input(XLSX.CFB.write(zip,{type:'buffer',fileType:'zip'}));
+ const [row]=await read(file,{});assert.equal(row[0],'F_{x}');assert.equal(row[1],'x^{α}');assert.equal(row[7],'Fx');
+ assert.equal((await read(file,{},true))[0][0],'Fx');
+ const {sheets}=await read(file,{},false,true);vm.runInNewContext(code+';applyMathRuns',{TextDecoder})(sheets[0]);
+ assert.equal(sheets[0].rows[0][0],'F_{x}');assert.equal(sheets[0].rows[0][1],'x^{α}');assert.equal(sheets[1].rows[0][0],'Fx');
+});
+test('Excel scripts fall back on mismatched text and only produce escaped math markup',()=>{
+ const math=vm.runInNewContext(code+';mathRuns');
+ const xml='<r><t>a &amp; b</t></r><r><rPr><vertAlign val="subscript"/></rPr><t>&lt;i&gt;</t></r>';
+ assert.equal(math(xml,'mismatch'),'mismatch');assert.equal(math(xml,'a & b<i>'),'a & b_{<i>}');
+});

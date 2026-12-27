@@ -1,0 +1,232 @@
+/* Pearl paper, berry ink and lilac shadows are shared by the studio,
+   question cards and the podium. Dark ink stays legible on a projector. */
+.silkPage{--plum:#512442;--rose:#ae3567;--cocoa:#763c5d;--goldLine:1px solid #dba487;--panel:#fff9fcf7;--lift:0 10px 30px #54205a24,0 2px 6px #8c4d7322}
+.silkPage:not(.silkOpening) .silkWash{background:linear-gradient(180deg,#ffe3f57d,transparent 24%,transparent 80%,#ffddec44),radial-gradient(ellipse at 50% 100%,#f2c7ec55,transparent 65%)}
+.silkPage .silkTop{border-bottom:1px solid #efbdc4;background:linear-gradient(168deg,#fffafdfe,#fff8f1f2 33%,#fff2f8fc 73%,#f6eefffa);box-shadow:0 2px #fffbedc7,0 4px 18px #743a7226}
+.silkTop .silkBack,.silkTop .silkTool,.silkTop .tools .btn,.silkPage .silkSoft{border-color:#e7b9c9;color:#71304e;background:linear-gradient(155deg,#fff,#fff6f8 52%,#ffe6f1);box-shadow:inset 0 0 0 2px #fffafa9e,0 2px #cf89a13b,0 2px 8px #86345310}
+.silkPage .silkPrimary,.silkGameTop .silkPause{color:white;background:linear-gradient(140deg,#d14a7f,#af2862 65%,#99306b);border-color:#a42c60;box-shadow:inset 0 1px #ffe1ea8f,inset 0 -3px #9f215141,0 3px #902d5f,0 5px 13px #bf296935;text-shadow:0 1px 3px #8d1945}
+.silkPage .silkPrimary{border-radius:1.8em}
+.silkCase,.silkPlan{border:1px solid #e6a7ba;background:linear-gradient(152deg,#fffaf8fa,#fff8fded 42%,#fff6faf5 80%,#fcedfbf7);box-shadow:0 0 0 4px #fff8fcbd,inset 0 0 0 5px #fffdfcf5,inset 0 0 0 6px #e7b1c477,0 12px 30px #5422603b}
+.silkPage .silkStand:before{background:radial-gradient(ellipse,#fffbebd9,#fffde6f0 42%,#ffe9f590 67%,#fff6e8ea 70%,#ffe89900 77%);border:1px solid #fffde3;box-shadow:0 0 2px 2px #ffe9b2,0 0 12px 3px #fff1cfab,0 0 3vh 1vh #ffdbed86}
+.silkPage .silkStand:after{background:radial-gradient(ellipse,#70365033,transparent 57%);box-shadow:inset 0 0 0 2px #fff8;border-color:#e8b894}
+.silkPage [data-wish=flight] .silkStand:before{box-shadow:0 0 0 2px #c0fcff,0 0 14px 5px #7ff5ff91,0 0 3vh 1vh #8dc5ff80}
+.silkPage [data-wish=garden] .silkStand:before{box-shadow:0 0 0 2px #ffe7a2,0 0 14px 5px #ffe7c4ca,0 0 3vh 1vh #ffa5c694}
+.silkPage .silkModel{filter:drop-shadow(0 3px 3px #45203235)}
+.silkPlay .silkRunway[data-light]{background:radial-gradient(ellipse 63% 69% at 50% 50%,var(--silkBeam),var(--silkFade) 54%,transparent 87%) center / min(100%,42vh) 100% no-repeat}
+.silkPlay.silkSolo .silkRunway[data-light]{background:radial-gradient(ellipse 58% 65% at 50% 50%,var(--silkBeam),var(--silkFade) 52%,transparent 86%)}
+.silkRunway[data-light=violet]{--silkBeam:#7563aaed;--silkFade:#a29ad2ab}
+.silkRunway[data-light=pearl]{--silkBeam:#fff9f2ef;--silkFade:#ffefe7c2}
+.silkPlay .silkRunway .silkModel{filter:drop-shadow(0 1px 2px #42204788)}
+.silkPage:not(.silkStill) :is(.silkSeat,.silkMirror,.silkResultSeat) .silkStand:after{animation:silkGlow 4s ease-in-out infinite}
+@keyframes silkGlow{50%{box-shadow:inset 0 0 12px 4px #fffbe6,0 0 22px 6px #fff6e8b3}}
+/* Keep facial detail on a stable pixel grid. Only the light moves at rest. */
+.silkSpark{display:none;position:absolute;width:clamp(11px,2vh,26px);height:clamp(11px,2vh,26px);pointer-events:none;color:#fffbdd;filter:drop-shadow(0 0 4px #ffd482)}
+.silkSpark:before,.silkSpark:after{content:'';position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 0,60% 36%,100% 50%,60% 59%,50% 100%,40% 59%,0 50%,40% 36%)}
+.silkSpark:after{transform:translate(74%,68%) scale(.46)}
+.silkPage:not(.silkStill) :is(.silkMirror:not(.silkCloseup),.silkSeat,.silkEntrance,.silkResultSeat,.silkLane[data-phase=answer]) .silkSpark{display:block;top:70%;left:23%;animation:silkGlint 4.6s ease-in-out infinite}
+.silkPage:not(.silkStill) .silkStand .silkSpark+.silkSpark{left:74%;top:32%;animation-delay:-2.5s}
+.silkPage:not(.silkStill) .tone1 .silkSpark{animation-delay:-1.2s}
+@keyframes silkGlint{0%,68%,100%{opacity:0;transform:scale(.32)}27%{opacity:.95;transform:translateY(-40%) rotate(-10deg)}67%{transform:translateY(-96%) scale(.46)}}
+/* Small points of reflected light, aligned to the clasp and sash. */
+.silkDetails,.silkDetails>i,.silkCourier{position:absolute;display:block;pointer-events:none}
+.silkJewel{background:radial-gradient(ellipse,#fff 3%,#fff5d9ad 18%,transparent 66%);opacity:0}
+.silkJewel:before,.silkJetWish:before{content:'';display:block;width:100%;height:100%;background:#fffdf6;clip-path:polygon(50% 0,55% 37%,68% 30%,61% 45%,100% 50%,61% 55%,68% 70%,55% 63%,50% 100%,45% 62%,31% 70%,39% 55%,0 50%,39% 45%,31% 30%,45% 38%)}
+.silkCourier svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #80274e42)}
+.silkFoxTail{transform-origin:54px 75px}.silkFoxEye{transform-origin:39px 38px}
+.silkPetWish{opacity:0;filter:drop-shadow(0 1px 2px #a64066)}
+.silkPetWish:not(.silkJetWish):before{content:'';position:absolute;inset:0;background:linear-gradient(125deg,#fff7bd,#ffafbb 40%,#f35e80 96%);clip-path:polygon(50% 94%,7% 52%,0 33%,5% 17%,18% 8%,32% 8%,50% 23%,68% 8%,82% 8%,95% 17%,100% 33%,93% 52%)}
+.silkJetWish{filter:drop-shadow(0 0 4px #94f9ff)}
+@media(prefers-reduced-motion:no-preference){
+ .silkDetails .silkJewel{animation:silkFacet 6.2s ease-in-out infinite}
+ .silkDetails .silkJewel:nth-child(2){animation-delay:.46s}.silkDetails .silkJewel:nth-child(3){animation-delay:1s}
+ .tone1 .silkDetails,.tone3 .silkDetails{--silkOffset:-2.9s}
+ .silkDetails .silkFoxTail{animation:silkFlick 3.2s ease-in-out var(--silkOffset,0s) infinite}
+ .silkDetails .silkFoxEye{animation:silkBlink 4.65s ease-in-out var(--silkOffset,0s) infinite}
+ .silkDetails .silkPetWish{animation:silkBubble 5s ease-out var(--silkOffset,0s) infinite}
+}
+@keyframes silkFacet{0%,15%,100%{opacity:0;transform:rotate(-22deg) scale(.23)}7%{opacity:1;transform:rotate(8deg) scale(1.15)}12%{opacity:.33;transform:rotate(25deg) scale(.6)}}
+@keyframes silkFlick{0%,62%,100%{transform:rotate(0)}28%{transform:rotate(-12deg)}75%{transform:rotate(-8deg)}87%{transform:rotate(4deg)}}
+@keyframes silkBlink{0%,48%,53%,89%,94%,100%{transform:scaleY(1)}50.5%,91.5%{transform:scaleY(.08)}}
+@keyframes silkBubble{0%,4%,36%,100%{opacity:0;transform:scale(.1)}15%{opacity:1;transform:translateY(-60%) rotate(-7deg) scale(1.1)}35%{opacity:0;transform:translate(60%,-155%) rotate(18deg) scale(.65)}}
+.silkPage.silkHeld *,.silkPage.silkHeld *:before,.silkPage.silkHeld *:after,body:has(#modal[open]) .silkPage :is(.silkDetails *,.silkSpark),body:has(#modal[open]) .silkPage .silkStand:after{animation-play-state:paused!important}
+.silkPage .tone0,.silkPodium .tone0{--side:#af3467;--pale:#ffe9f2;--edge:#e38aa9;--icing:#dd6393}
+.silkPage .tone1,.silkPodium .tone1{--side:#54409c;--pale:#f0edff;--edge:#a998e3;--icing:#9078d4}
+.silkPage .tone2{--side:#18665c;--pale:#e1fff8;--edge:#73beaf;--icing:#359784}
+.silkPage .tone3{--side:#874682;--pale:#fff0fd;--edge:#ce90c5;--icing:#b762ad}
+.silkPlaque{border-radius:1.7em;padding-inline:1.7em;box-shadow:0 0 0 3px #fff8fdca,0 4px 12px #56244530}
+.silkRosterBar{background:#fffbfded;border-color:#f9c1d6;box-shadow:0 0 0 2px #fff8,0 4px 14px #55214c22}
+.silkKinds>button,.silkGroupMode{border-radius:1em;border:1px solid #e4b3c5;color:#612545;background:linear-gradient(136deg,#fffbff,#ffedf4 90%);box-shadow:0 3px 0 #db95b038,inset 0 0 0 3px #ffffff96}
+.silkKinds>button:nth-child(2){background:linear-gradient(135deg,#fefaff,#efe9ff);border-color:#c7b8ea}
+.silkKinds>button:nth-child(4){background:linear-gradient(135deg,#fffbff,#f9e7ff);border-color:#dfb3dc}
+.silkKinds>button b{font-size:1.22em}.silkKinds>button small{color:#764461}
+.silkKinds>button[aria-pressed=true],.silkGroupMode[data-active=true]{border-color:#b12e66;color:white;background:linear-gradient(130deg,#d14c83,#aa2860 70%,#982866);box-shadow:inset 0 0 0 2px #ffc6d773,0 4px 15px #a7256330}
+.silkKinds>button[aria-pressed=true] small{color:#fff9fe}
+.silkGroupMode{display:flex;flex-direction:column;justify-content:center;gap:.1em;padding:.18em .36em .34em;min-width:0}
+.silkGroupMode .silkGroupTitle,.silkGroupMode .silkGroupTitle[aria-pressed=true]{background:none;color:inherit;padding:.2em .35em;box-shadow:none;border:0;flex:auto;min-height:32px;justify-content:center;font-size:.94em;gap:.42em}
+.silkGroupMode .silkGroupTitle>.ico{height:1.56em;width:1.56em;color:inherit}.silkGroupMode button[aria-pressed=true]:after{display:none}
+.silkGroupMode>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3em}
+.silkGroupMode>div button,.silkGroupMode>div button[aria-pressed=true]{font-size:.94em;white-space:nowrap;font-weight:800;min-height:clamp(35px,5vh,64px);padding:.25em 0;justify-content:center;text-align:center;border:1px solid #dea8bd;border-radius:.72em;color:#8c3057;background:#fff9fb}
+.silkGroupMode[data-active=true]>div button{color:white;border-color:#ffcfdd99;background:#fff1f41f;box-shadow:none}
+.silkGroupMode[data-active=true]>div button[aria-pressed=true]{color:#932049;background:white;border-color:white;box-shadow:0 2px 6px #6c132844}
+.silkLine+.silkLine{border-color:#efceda}.silkMaterials{background:#ffffffc9;border-color:#e8bfd3}
+.silkLine>b{color:#714057}.silkKinds button:active,.silkGroupMode>div button:active{transform:translateY(1px)}
+.silkLane{background:linear-gradient(154deg,#fff4fc8a,#fae8fd30 27%,var(--pale) 86%);border-radius:1.35em;box-shadow:0 0 0 2px #fffbff,0 0 0 3px var(--edge),0 8px 20px #64266829}
+.silkStatus{background:linear-gradient(120deg,var(--side),var(--side) 44%,#ffffff12),var(--side);border-radius:1.4em .62em 1.4em .62em;box-shadow:inset 0 1px #fff9,0 0 0 1px var(--edge),0 3px 9px #48222a26}
+.silkStatus>span:first-child{border-radius:1.5em;background:var(--pale)}
+.silkStars svg.lit{color:#fffbe0;fill:#ffd877}
+.silkPaper,.silkFinished,.silkFeedback{position:relative;background:radial-gradient(ellipse at 60% 2%,#fff,#fffbff 66%,var(--pale));border-color:var(--edge);border-radius:1.26em;box-shadow:inset 0 0 0 3px white,inset 0 0 0 4px var(--pale),0 3px 9px #642a561a;color:#351f39}
+.silkQuestionMeta{position:relative;flex:none}
+.silkQuestionMeta:after{position:absolute;content:'';height:1px;bottom:-.18em;left:0;right:0;background:linear-gradient(90deg,var(--edge),var(--pale) 94%,transparent);pointer-events:none}
+.silkOption,.silkPlay .mixKey:not(.marked):not(.mixOK){background:linear-gradient(160deg,#fff,#fffcfe 54%,var(--pale));box-shadow:inset 0 0 0 2px #fffcfe,0 3px 0 var(--edge),0 6px 10px #6e284916}
+.silkOption{border-radius:clamp(14px,1.4vw,32px);border-width:1.5px}
+.silkOption em,.silkPlay .mixChoice kbd{background:linear-gradient(140deg,var(--side) 52%,var(--icing));border-radius:50% 50% 50% 15%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--pale);color:#fff}
+.silkPlay .mixKey.marked,.silkPlay .mixBar .mixOK{background:linear-gradient(145deg,var(--side),var(--side) 72%,var(--icing));border-color:var(--side)}
+.silkFeedback.silkRight{color:var(--side);background:radial-gradient(ellipse at 50% 15%,#fff,#fff9ed 56%,var(--pale));border-color:var(--edge)}
+.silkFeedback.silkRight h2{color:var(--side);letter-spacing:.07em}.silkFeedback.silkRight h2:before{content:'✦';color:#ba7531;padding-right:.45em}
+.silkWinPiece{border-radius:1.8em;background:#fffafd;border:1px solid var(--edge);box-shadow:0 3px 12px var(--pale)}
+.silkPage:not(.silkStill) .silkWinPiece{animation:silkArrive .3s cubic-bezier(.2,.62,.25,1);--from:0}
+.silkReview{--from:0}.silkPage:not(.silkStill) .silkReview{animation:silkArrive .22s ease-out}
+.silkPlay .silkPull{align-items:center;display:flex;justify-content:center;flex-shrink:0;gap:.35em;background:var(--pale);color:var(--side);border-radius:4em;padding:.38em .62em;font-size:.9em;min-height:clamp(32px,4.5vh,52px);min-width:34px;cursor:ns-resize;touch-action:none}
+.silkPull i{width:.75em;height:.75em;border:2px solid;border-left:0;border-bottom:0;transform:translateY(.16em) rotate(-45deg)}.silkPull[aria-expanded=true] i{transform:translateY(-.16em) rotate(135deg)}
+.silkLane.silkExpanded[data-phase=answer] .silkPaper{grid-column:1/-1;grid-row:2 / -2;z-index:2;background:white}
+.silkLane.silkExpanded[data-phase=answer] .silkRunway{visibility:hidden}
+.silkExpanded .silkQuestion h2{font-size:var(--prompt);padding:.3em}
+/* The grip enlarges only this pupil’s paper. Keep the answer row fully
+   reachable and the other pupil’s controls in their original positions. */
+@media(min-aspect-ratio:6/5) and (min-height:540px){
+ .silkTwin .silkLane.silkExpanded[data-phase=answer]:not(.hasMix):not(.hasWideChoices){grid-template-rows:auto minmax(0,1fr) 30%}
+ .silkSolo .silkLane.silkExpanded[data-phase=answer]:not(.hasMix):not(.hasWideChoices){grid-template-rows:auto minmax(0,1fr) 30%}
+}
+.silkPlay .silkDouble{gap:.38em}.silkDouble .silkWinPiece{font-size:1em}.silkDouble .silkWinPiece :is(i,img){width:2.1em;height:2.1em}
+.silkShared .silkQuestionMeta .silkPull{margin-left:auto}
+.silkShared.silkExpanded .silkQuestion h2{font-size:calc(var(--prompt)*.92)}
+@media(max-width:1000px){.silkShared .silkQuestionMeta{gap:4px}.silkShared .silkPull span{display:none}}
+@media(max-width:560px){.silkShared .silkQuestionMeta>span:nth-child(2){display:none}.silkShared .silkQuestionMeta{font-size:11px}.silkShared .silkPull,.silkShared .silkRead{min-width:28px;width:28px;padding:.2em}}
+/* One shared paper, two independent response areas. The status, runway
+   and responses keep fixed grid tracks when the first player misses. */
+.silkRush .silkLanes{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) 43%;gap:calc(1.4 * var(--gap)) clamp(9px,1.65vw,40px)}
+@media(min-height:540px){.silkRush .silkLanes.silkReading:not(:has(.hasMix,.hasWideChoices)){grid-template-rows:auto minmax(0,1fr) 30%}}
+.silkRush .silkLane{display:contents;--seat:1;--actor:1}
+.silkRush .silkLane.tone1{--seat:3;--actor:4}
+.silkRush .silkStatus{grid-row:1;grid-column:var(--seat) / span 2}
+.silkRush .silkLane .silkRunway{grid-row:2;grid-column:var(--actor);margin-bottom:1vh}
+.silkRush .silkResponse,.silkRush .silkFinished,.silkRush .silkFeedback{grid-row:3;grid-column:var(--seat) / span 2}
+.silkRush .silkResponse{padding:.35em .45em;border-radius:1.35em;background:var(--pale);box-shadow:0 0 0 2px #fff9}
+.silkShared{display:grid;min-height:0;min-width:0;grid-column:2 / span 2;grid-row:2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.silkShared .silkPaper{grid-area:1/1;box-shadow:inset 0 0 0 4px #fff,0 0 0 3px #fff9,0 5px 19px #57123423}
+.silkShared.silkExpanded{grid-column:1/-1;z-index:2}
+.silkRush .silkShared.silkExpanded~.silkLane .silkRunway{visibility:hidden}
+.silkSolo .silkLanes{max-width:min(95vw,179vh)}
+.silkSolo .silkLane{grid-template-columns:minmax(0,39fr) minmax(0,61fr);grid-template-areas:'status status' 'runway paper' 'runway answers';grid-template-rows:auto minmax(0,1fr) 43%}
+.silkSolo .silkLane:not([data-phase=answer]) .silkRunway{grid-area:runway}
+.silkSolo .silkLane :is(.silkFeedback,.silkFinished){grid-column:2;grid-row:2/-1}
+.silkSolo .silkLane.silkExpanded[data-phase=answer] .silkPaper{grid-column:1/-1;grid-row:2}
+.silkWinners[data-count='1']{width:min(100%,80vh);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+@media(max-width:1200px){.silkLane .silkPull>span{display:none}.silkLane .silkPull{padding:.25em}}
+@media(max-aspect-ratio:6/5){.silkSolo .silkLane{grid-template-columns:1fr;grid-template-areas:'status' 'runway' 'paper' 'answers';grid-template-rows:auto minmax(0,1fr) 28% 32%}.silkSolo .silkLane:not([data-phase=answer]){grid-template-rows:auto minmax(0,1fr) 36% 0}.silkSolo .silkLane :is(.silkFeedback,.silkFinished){grid-column:1;grid-row:3}.silkSolo .silkLane.silkExpanded[data-phase=answer] .silkPaper{grid-row:2/-2}.silkRush .silkLanes{grid-template-columns:19fr 31fr 31fr 19fr}}
+@media(max-width:840px){.silkPull>span{display:none}.silkKinds>button b{font-size:1.14em}.silkKinds>button small{font-size:.8em}.silkGroupMode>div button{min-height:34px}.silkQuestionMeta .silkPull{padding:.26em}.silkQuestionMeta>.silkProgress{font-size:1em}}
+@media(max-width:650px){.silkGroupMode>div button,.silkGroupMode>div button[aria-pressed=true]{min-height:30px;font-size:13px}.silkGroupMode .silkGroupTitle{min-height:22px}.silkKinds>button small{font-size:11px}.silkLane .silkProgress{font-size:11px}.silkLane .silkQuestionMeta>span:nth-child(2){display:none}.silkLane .silkQuestionMeta .silkPull{margin-left:auto}.silkRush .silkLanes{gap:9px 6px}.silkRush .silkResponse{padding:3px}.silkRush .silkLane .silkRunway{overflow:visible}.silkRush .silkStand{align-items:center}.silkRush .silkStand .silkModel{object-position:center center}.silkRush .silkStand:before,.silkRush .silkStand:after{display:none}}
+@media(max-height:560px) and (orientation:landscape){.silkGroupMode>div button,.silkGroupMode>div button[aria-pressed=true]{min-height:30px}.silkGroupMode .silkGroupTitle{min-height:24px;padding:.08em}.silkKinds .silkGroupTitle b{font-size:1.07em}.silkKinds .silkGroupMode .silkGroupTitle .ico{height:1.07em}.silkKinds{min-height:112px}.silkRush .silkLanes{grid-template-rows:auto minmax(0,1fr) 46%}}
+
+/* Leave room for all three controls on long, spoken questions. */
+@media(max-width:440px){
+ .silkQuestionMeta .silkProgress b{display:none}
+ .silkQuestionMeta .silkProgress{word-spacing:-.18em}
+ .silkLane .silkQuestionMeta :is(.silkRead,.silkPull){width:28px;min-width:28px;height:28px;min-height:28px;padding:3px}
+}
+@media(max-width:440px) and (max-height:710px) and (orientation:portrait){
+ .silkTwin .silkLane[data-phase=answer]:not(.hasMix,.hasImage,.hasWideChoices){grid-template-rows:auto minmax(0,1fr) 26% max(179px,34%)}
+ .silkTwin .silkLane:not(.hasWideChoices) .silkAnswers{grid-auto-rows:minmax(38px,1fr)}
+}
+
+/* Fitting room. On a projector the accessory rail lives at the right edge,
+   leaving three full rows of large outfit thumbnails next to the mirror. */
+.silkRoom .silkStudio{padding-block:2.5vh 3.5vh;gap:1vw}
+.silkMirror{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:1.5vh}
+.silkMirror .silkNameTag{grid-row:2;grid-column:1;justify-self:center;align-self:center;z-index:1;flex-direction:column;gap:.08em;padding:.38em 2em;min-width:12em;background:linear-gradient(160deg,#fffdfd,#fff0f6);color:#6d3159;border-color:#db9fb3;box-shadow:0 0 0 3px #fff8ffbd,0 5px 12px #76364f28}
+.silkMirror .silkNameTag strong:before{content:'✦';font-size:.73em;color:#ba7d36;margin-right:.56em}
+.silkMirror .silkNameTag span{font-size:.88em;color:#835370;border:0;padding:0}
+.silkMirror>.silkStand{grid-area:1/1;min-height:0;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;padding:0 0 2.4vh}
+.silkMirror .silkStand .silkModel{flex:none;object-position:center bottom}
+.silkMirror.silkCloseup>.silkStand{justify-content:flex-start;mask-image:linear-gradient(#000 0%,#000 91%,transparent)}
+.silkMirror.silkCloseup>.silkStand .silkModel{max-width:175%;height:179%;object-position:top center}
+.silkMirror.silkCloseup>.silkStand:before,.silkMirror.silkCloseup>.silkStand:after{display:none}
+.silkMirror .silkLookBar,.silkCameraTools{grid-area:1/1;align-self:center;justify-self:start;display:flex;flex-direction:column;gap:.6em;padding:0;z-index:2}
+.silkCameraTools{justify-self:end}
+.silkMirror .silkLookBar button,.silkCameraTools button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.14em;border-radius:50%;font-size:.85em;line-height:1.15;padding:.25em;width:clamp(48px,7.7vh,95px);min-height:0;aspect-ratio:1;white-space:nowrap;box-shadow:0 0 0 2px #fffafe96,0 4px 10px #59386331}
+.silkMirror .silkLookBar button:first-child{font-size:.76em}
+.silkMirror .silkLookBar .ico,.silkCameraTools button .ico{width:1.48em;height:1.48em}
+.silkCameraTools .silkTakePhoto,.silkCameraTools button[aria-pressed=true]{background:linear-gradient(145deg,#d45686,#ad356d);color:white;border-color:#fff0f6}
+.silkCaseHead b{color:#773357}.silkCaseHead b:before{content:'✦';font-size:.8em;color:#c28948;margin-right:.45em}
+.silkTabs button{display:flex;align-items:center;justify-content:center;gap:.25em;background:linear-gradient(#fff,#fff0f7);border-color:#eec4d5;color:#683356}
+.silkTabs button[aria-pressed=true]{background:linear-gradient(135deg,#d44b86,#aa2861);color:white;box-shadow:0 3px 8px #a92b5326}
+.silkRoom .silkRoles button,.silkRoom .silkItems button{border-color:#e3bed0;background:linear-gradient(138deg,#fffeff,#ffedf4 90%);color:#653451;box-shadow:inset 0 0 0 3px #fff9,0 2px 6px #8925520f}
+.silkRoom .silkRoles button:nth-child(even),.silkRoom .silkItems button:nth-child(3n+2){background:linear-gradient(145deg,#fbfcff,#eeedff)}
+.silkRoom .silkItems button:nth-child(3n){background:linear-gradient(145deg,#fffbf6,#fff1e2)}
+.silkRoom :is(.silkRoles,.silkItems) button[aria-pressed=true]{background:linear-gradient(135deg,#fffafe,#ffdce9);border-color:#c94378;box-shadow:inset 0 0 0 1px #c94378,0 2px 9px #cb356a35}
+.silkRoom :is(.silkRoles,.silkItems) button[aria-pressed=true]:after{background:#b23262}
+.silkShelf,.silkTabs{scrollbar-color:#dc9cbb #fff2f8}
+/* The result actions and full-length portrait stay put even after 50 wins. */
+.silkWinners[data-count='1'] .silkStat{min-width:0;max-width:100%;min-height:0;grid-template-columns:minmax(0,1fr);width:min(100%,34em)}
+.silkStat>.silkLoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.3em),1fr));align-items:stretch;gap:.42em;font-size:1.04em;overflow-y:auto;max-height:26vh;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cd81a2 #fffbf9;touch-action:pan-y}
+.silkLoot span{display:flex;align-items:center;justify-content:center;white-space:normal;overflow-wrap:anywhere;gap:.36em;line-height:1.2;color:#6d244c;background:linear-gradient(120deg,#fffefe,#fff2f8);border-radius:.8em;padding:.28em .35em;border:1px solid #e3bad0;box-shadow:inset 0 0 0 2px #fff9}
+.silkLoot :is(img,i){height:2.3em;width:2.3em;flex:none;object-fit:contain;margin:0}
+@media(min-aspect-ratio:6/5) and (min-width:600px){
+ .silkWinners[data-count='1']{width:min(97%,148vh)}
+ .silkWinners[data-count='1'] .silkResultSeat{grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);gap:0 1.7vw}
+ .silkWinners[data-count='1'] .silkStand{grid-area:1/1/-1/2;padding-bottom:2.5vh}
+ .silkWinners[data-count='1'] h2{grid-area:2/2;align-self:end;z-index:1;font-size:1.34em;margin-bottom:-.72em}
+ .silkWinners[data-count='1'] .silkStat{grid-area:3/2;padding:1.65em 1.25em 1em;gap:.72em;border-radius:1.4em;background:linear-gradient(160deg,#fffdf9 25%,#fff0f7 84%,#ffdfec)}
+ .silkWinners[data-count='1'] .silkStat>div:first-child{font-size:1.55em}
+ .silkWinners[data-count='1'] small{font-size:1.06em}
+ .silkStat>.silkLoot{max-height:35vh;gap:.58em}
+ .silkLoot :is(img,i){width:2.96em;height:2.96em}
+}
+@media(max-height:565px) and (orientation:landscape){
+ .silkWinners[data-count='1'] .silkStat{padding:1.35em .7em .55em;gap:.34em}
+ .silkWinners[data-count='1'] h2{font-size:1em}
+ .silkStat>.silkLoot{max-height:30vh;gap:.3em}
+ .silkLoot :is(img,i){width:2em;height:2em}
+}
+@media(max-width:480px){
+ .silkStat>.silkLoot{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr))}
+ .silkWinners[data-count='1']~footer .silkContinue .ico{display:none}
+}
+@media(max-width:380px) and (max-height:650px){
+ .silkStat>.silkLoot{max-height:16.5vh}
+ .silkWinners[data-count='1']~footer .silkRecap{font-size:12px}
+ .silkWinners[data-count='1']~footer .silkContinue button{font-size:13px;padding-inline:.45em}
+}
+.silkPhoto{display:grid;grid-template-columns:minmax(0,1fr);height:min(63vh,740px);gap:1em}
+.silkPhoto.hasGuests{grid-template-columns:minmax(0,1fr) minmax(240px,31%)}
+.silkPhoto>section{display:grid;grid-template-rows:auto minmax(0,1fr);gap:.55em;min-height:0}.silkPhoto h3{font-size:1.1em;text-align:center;color:#713451}
+.silkPrint{display:grid;place-items:center;background:linear-gradient(140deg,#f7e4f3,#efe9ff);border:1px solid #e0aec7;box-shadow:inset 0 0 15px #6023600c;min-height:0;min-width:0;position:relative;border-radius:1em;overflow:hidden;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.silkPrint canvas{display:block;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 4px 14px #76394c22}
+.silkPrint span[hidden]{display:none}.silkPrint span{position:absolute;padding:.5em 1em;bottom:5%;border-radius:2em;background:white;color:#80335d}
+.silkAlbumGrid,.silkPhotoPicks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55em;align-content:start;min-width:0}
+.silkPhotoPicks{grid-template-columns:repeat(3,minmax(0,1fr));padding:.26em;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.silkPhotoPicks button,.silkAlbumGrid button{display:grid;gap:.2em;padding:.36em;justify-items:center;background:#fff7fc;border:1px solid #ddb4c6;border-radius:.85em;color:#643554;min-width:0;font-size:clamp(13px,1.07vw,24px)}
+.silkPhotoPicks [aria-pressed=true]{background:#b12c63;color:#fff;border-color:#a62057}
+.silkPhotoPicks [aria-pressed=true] span:last-child:before{content:'✓ '}
+.silkPhotoPicks .silkFace,.silkAlbumGrid .silkFace{max-width:14vh}
+@media(min-aspect-ratio:1/1) and (min-width:760px) and (min-height:570px){
+ .silkRoom:not(.silkStarter) .silkCase{grid-template-columns:minmax(0,1fr) clamp(64px,5.35vw,112px);grid-template-rows:auto minmax(0,1fr) auto;gap:1.1vh .86vw;padding:2.4vh 1.14vw}
+ .silkRoom:not(.silkStarter) .silkTabs{grid-area:1/2/4/3;flex-wrap:nowrap;flex-direction:column;gap:.24em;overflow:auto;max-height:none;min-height:0;padding:2px 4px 2px 2px}
+ .silkRoom:not(.silkStarter) .silkTabs button{min-height:clamp(48px,7.1vh,92px);min-width:0;font-size:.9em;flex-direction:column;gap:.05em;padding:.32em .1em;border-radius:.78em}
+ .silkTabs button .ico{width:1.48em;height:1.48em}
+ .silkRoom:not(.silkStarter) .silkCase:has(.silkTwinRail){grid-template-columns:minmax(0,1fr) clamp(108px,9.6vw,195px)}
+ .silkRoom:not(.silkStarter) .silkTabs.silkTwinRail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(44px,1fr);gap:.28em;padding-inline:1px}
+ .silkRoom:not(.silkStarter) .silkTabs.silkTwinRail button{min-height:0;font-size:clamp(13px,min(1.16vw,2vh),21px);line-height:1.1;gap:.12em;padding:2px 0}
+ .silkRoom:not(.silkStarter) .silkTabs.silkTwinRail button:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;gap:.35em}
+ .silkCaseHead{grid-area:1/1}.silkRoom:not(.silkStarter) .silkShelf{grid-area:2/1}.silkRoom:not(.silkStarter) .silkCaseFoot{grid-area:3/1}
+ .silkRoom .silkCaseHead small{font-size:.78em}.silkRoom .silkCaseHead b{font-size:1.13em}
+ .silkTrialRoom .silkShelf:is([data-category=suit],[data-category=skirt]) .silkItems{grid-template-columns:repeat(3,minmax(0,1fr));height:100%;--rowGap:clamp(8px,.7vw,17px);gap:var(--rowGap);grid-auto-rows:max(92px,calc((100% - 2 * var(--rowGap)) / 3))}
+ .silkTrialRoom .silkShelf:is([data-category=suit],[data-category=skirt]) .silkItems button{min-height:0;padding:.35em}
+ .silkTrialRoom .silkShelf:is([data-category=suit],[data-category=skirt]) .silkItems :is(img,i){flex:auto;min-height:0;height:0;max-width:100%}
+ .silkTrialRoom .silkShelf:is([data-category=suit],[data-category=skirt]) .silkItems span{flex:none}
+ .silkCaseFoot{padding-top:.48em}
+}
+@media(max-width:1050px){.silkMirror .silkLookBar button,.silkCameraTools button{font-size:13px;width:49px}.silkMirror .silkLookBar button:first-child{font-size:11px}.silkPlaque{padding-inline:.6em}.silkCast:is([data-count='3'],[data-count='4']) .silkPlaque{width:100%;padding-inline:.28em}.silkCast:is([data-count='3'],[data-count='4']) .silkWideName em{display:none}}
+@media(max-width:760px),(max-height:569px){.silkTabs{flex-wrap:nowrap}.silkTabs button{padding:.36em .54em}.silkTabs button .ico{display:none}.silkRoom .silkStudio{padding:9px;gap:9px}.silkCameraTools,.silkMirror .silkLookBar{gap:.45em}.silkMirror .silkNameTag{font-size:12px;flex-direction:row;gap:.45em;min-width:0;padding:.28em .84em}.silkMirror .silkLookBar button,.silkCameraTools button{width:43px;font-size:12px}.silkMirror .silkLookBar button:first-child{font-size:10px}.silkMirror .silkLookBar .ico,.silkCameraTools button .ico{width:1.2em;height:1.2em}.silkPhoto.hasGuests{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(100px,26%)}.silkPhotoPicks{display:flex;overflow-x:auto;gap:5px}.silkPhotoPicks button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:70px;padding:.2em}.silkPhotoPicks .silkFace{flex:auto;min-height:0;width:auto;max-width:100%;height:0}.silkPhoto>section{gap:0}.silkPhoto>section h3{font-size:14px}.silkAlbumGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.silkPhoto{height:55vh}.silkPhotoPicks .silkFace{height:42px}.silkPhotoPicks span:last-child{font-size:12px}.silkPhotographer .dialogFoot .btn{font-size:13px;padding-inline:.6em}}
+@media(max-width:620px){.silkResult .silkTakePhoto span{display:none}.silkCast .silkPlaque{padding-inline:.28em}.silkPlaque .silkWideName+small{display:none}.silkTop:has(.silkTakePhoto) .tools .btn.musicSwitch{display:none}}
+@media(max-height:650px) and (orientation:portrait){.silkMirror{gap:2px}.silkMirror .silkLookBar button,.silkCameraTools button{width:38px}.silkMirror .silkLookBar button .ico,.silkCameraTools button .ico{display:none}}

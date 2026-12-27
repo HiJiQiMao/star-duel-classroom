@@ -78,7 +78,8 @@ function displayAsset(item){return item.asset==='flats'||item.asset==='pumps'?it
 function itemIcon(item,k){
  if(k==='dye'&&item.id)return `<i class="silkDye" style="background:${SWATCH[item.id]}"></i>`;
  if(!item.asset)return `<i class="silkRemove" aria-hidden="true">↺</i>`;
- return `<img class="silkIcon" loading="lazy" alt="" decoding="async" draggable="false" data-asset="${displayAsset(item)}" style="filter:${item.filter}">`;
+ const thumb=k==='suit'&&(item.id===0||item.id>=34&&item.id<=41);
+ return `<img class="silkIcon" loading="${thumb?'eager':'lazy'}" alt="" decoding="async" draggable="false" data-asset="${thumb?'thumb'+item.id:displayAsset(item)}" style="filter:${item.filter}">`;
 }
 function fillIcons(container){
  for(const img of container.querySelectorAll('img[data-asset]')){
@@ -257,8 +258,8 @@ function earnCard(p){
  for(const k of new Set(parts)){
   if(k==='footwear'&&(!l.skirt||tailoring(l)))continue;
   for(const item of catalog(k,l)){
-   // Even the smallest catalogue has 50 alternatives after excluding the
-   // starting outfit. A DIY card should always toggle to a different piece.
+   // Reserve 50 answers plus one bonus. Exclude even a fully dressed
+   // starting look so every DIY selection can actually change the outfit.
    if(isBase(k,item.id,person)||p.base[k]===item.id||isWorn(l,k,item.id))continue;
    const code=codeFor(k,item.id,person),owned=ownedCodes.has(code);
    const matches=tags.filter(tag=>item.tags.includes(tag)).length;
@@ -277,6 +278,8 @@ function earnCard(p){
   }
  }
  p.look=putOn(l,card.k,card.id);
- if(!codes.has(card.code))p.prizes.push(card);
+ // A display piece can be reused when a collection is exhausted. It must
+ // never swallow a new grant for another unlocked character.
+ if(!codes.has(card.code)||card.collect)p.prizes.push(card);
  return card;
 }

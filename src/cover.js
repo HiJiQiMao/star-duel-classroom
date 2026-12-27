@@ -45,7 +45,7 @@ function cover(){
  ${faces.map(preview).join('')}
  <div class="opening"><div class="openerMedal" aria-hidden="true"><i></i>${resonanceSeal()}<i></i></div>
  <h1>星穹对决</h1><div class="latin" aria-hidden="true"><i></i>STAR DUEL<i></i></div>
- <div class="coverIntro ${direct?'coverLesson':''}">${direct?lesson:'<b class="coverChapter"><i></i>星海共鸣<i></i></b><p>双人并肩闯关　·　全班分组夺旗</p>'}</div>
+ <div class="coverIntro ${direct?'coverLesson':''}">${direct?lesson:'<b class="coverChapter"><i></i>星装觉醒<i></i></b><p>答题有力量，换装有星光。</p>'}</div>
  <button class="enterGame" data-do="enterGame"><span class="gateWings" aria-hidden="true"><em></em><em></em></span><i></i><b>${silk?'进入衣橱':drawing?'进入抽签':direct?'选择英雄':'进入游戏'}</b><i></i></button>
  <div class="coverLinks">${launchButton()}<i></i><button data-do="experience" class="dojoGate" title="演武场与试衣间">${icon('spark')}体验馆</button><i></i>${direct?`<button data-do="hall">${icon('home')}模式大厅</button>`:`<button data-do="album">${icon('hero')}英雄图鉴</button>`}<i></i><button data-do="help">${icon('help')}玩法说明</button></div></div>
  ${faces.map(tag).join('')}<div class="coverTrim" aria-hidden="true"></div></div>`);

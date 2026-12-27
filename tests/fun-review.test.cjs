@@ -9,12 +9,12 @@ function fixture(config={}){
   const game={mode:'chaos',state:'play',phase:'answer',start:0,elapsed:0,limit:Infinity,
     sides:[0,1].map(i=>({i,stamp:1,until:null,log:[],questions:[q,q],score:0,hits:0}))};
   const nodes={},act={},modal={open:false};
-  const run=vm.runInNewContext(src('fun.js')+'\n({initChaos,startChaosOpening,chaosOpeningTick,chaosTick,nextChaosWake,chaosCanAnswer,chaosChoiceBlocked,restoreChaosChoices,chaosScoreGain,resolveChaosAnswer,CHAOS_SKILLS,parseCustomChaosSkills,gomokuLine,gomokuObjective})',{
+  const run=vm.runInNewContext(src('fun.js')+'\n({initChaos,startChaosOpening,chaosOpeningTick,chaosTick,nextChaosWake,chaosCanAnswer,chaosChoiceBlocked,canTradeTasks,tradeTasks,restoreChaosChoices,chaosScoreGain,resolveChaosAnswer,CHAOS_SKILLS,parseCustomChaosSkills,gomokuLine,gomokuObjective})',{
     game,act,modal,S:{chaosCfg:config,rules:{pace:1}},window:{addEventListener:noop},
     $:selector=>nodes[selector],esc:String,clean:v=>String(v).trim(),keys:[['A','S','D'],['J','K','L']],
     performance:{now:()=>game.now??0},shuffle:a=>[...a],sideLabel:['红方','蓝方'],
     play:noop,say:noop,scoreView:noop,wakeClock:noop,lowFX:()=>true,compound:q=>!!q.kind,
-    speakingSide:'',player:()=>'',highlights:{score:noop},reward:noop,
+    stopVoice:noop,showBatch:players=>players.forEach(p=>p.stamp++),speakingSide:'',player:()=>'',highlights:{score:noop},reward:noop,
     theatre:{strikeAt:(i,ultimate)=>{game.strike=[i,ultimate]}},
     recordAnswer:(p,q)=>{p.log.push(q);p.score+=q.gain;p.hits++},
     afterAnswer:(g,p,right,delay)=>{p.until=g.elapsed+delay},
@@ -178,4 +178,43 @@ test('Gomoku detects all four directions, excludes row wrap and updates after a 
   assert.equal(f.gomokuObjective(g).finish,'五子连珠');
   a.log.pop();assert.equal(f.gomokuObjective(g).count[0],4);
   a.log[2].cells.pop();assert.equal(f.gomokuObjective(g).count[0],3);
+});
+
+test('Question swap trades complete records and stamps once, preserving cards on unsuitable targets',()=>{
+ const f=fixture(),[a,b]=f.game.sides;
+ const x={prompt:'x',pic:'a.png',answer:'A',note:'X'},y={prompt:'y',pic:'b.png',answer:'B',note:'Y'};
+ a.questions=[x,{prompt:'later'}];b.questions=[y,{prompt:'other'}];
+ f.give(0,'trade');a.picks=[1];f.act.castChaos('0:0');assert.equal(f.left.hand.length,1);
+ a.picks=[];b.pad={};f.act.castChaos('0:0');assert.equal(f.left.hand.length,1);
+ b.pad=null;b.questions.unshift(x);b.log.push(x);f.act.castChaos('0:0');assert.equal(f.left.hand.length,1);b.log.pop();b.questions.shift();
+ f.act.castChaos('0:0');assert.equal(f.left.hand.length,0);assert.equal(a.questions[0],y);assert.equal(b.questions[0],x);
+ assert.equal(a.stamp,2);assert.equal(b.stamp,2);assert.equal(a.log.length,0);
+ f.right.shield=1;f.give(0,'trade');f.act.castChaos('0:0');assert.equal(f.right.shield,0);assert.equal(a.questions[0],y);
+});
+test('An option seal neither gives away correctness nor submits the tap used to break it',()=>{
+ const f=fixture(),p=f.game.sides[1];f.give(0,'frost','frost');f.act.castChaos('0:0');
+ const j=f.right.seal.index;assert.ok(j>=0&&j<4);assert.equal(f.nextChaosWake(f.game),1000);
+ f.act.castChaos('0:0');assert.equal(f.left.hand.length,1);
+ assert.equal(f.chaosChoiceBlocked(f.game,p,(j+1)%4),false);
+ assert.equal(f.chaosChoiceBlocked(f.game,p,j),true);assert.equal(f.chaosChoiceBlocked(f.game,p,j),false);assert.equal(p.log.length,0);
+ f.act.castChaos('0:0');f.game.elapsed=3000;assert.equal(f.chaosChoiceBlocked(f.game,p,f.right.seal.index),false);
+ f.give(0,'frost');p.questions=[{kind:'数字填空',options:[]}];f.game.now=3500;f.act.castChaos('0:0');assert.equal(f.left.hand.length,1);
+});
+
+test('Short banks can trade upcoming questions without repeating earlier work or sharing mutable choices',()=>{
+ const {canTradeTasks,tradeTasks}=fixture();
+ const q=prompt=>({prompt,pic:prompt+'.webp',options:['A','B'],answer:'B',note:'for '+prompt});
+ for(const [left,right] of [['abc','bac'],['ab','bc'],['acd','bca'],['ab','ba']]){
+  const a={index:0,questions:[...left].map(q)},b={log:[],questions:[...right].map(q)};
+  assert.ok(canTradeTasks(a,b));tradeTasks(a,b);
+  for(const [p,letter] of [[a,'b'],[b,'a']]){
+   assert.deepEqual(plainQuestion(p.questions[0]),q(letter));
+   assert.equal(new Set(p.questions.map(o=>o.prompt)).size,p.questions.length);
+   for(const other of (p===a?b:a).questions)assert.notEqual(other.options,p.questions[0].options);
+  }
+ }
+ function plainQuestion(task){return JSON.parse(JSON.stringify(task))}
+ const a={index:1,questions:['a','b','c'].map(q)},b={log:[],questions:[q('a'),q('c')]};
+ assert.ok(!canTradeTasks(a,b));b.questions[0]=q('b');assert.ok(!canTradeTasks(a,b));
+ b.questions[0].pic='independent.webp';assert.ok(canTradeTasks(a,b));
 });

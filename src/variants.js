@@ -21,7 +21,7 @@ function updateMission(g){
   const meter=$('.tugMeter');meter.querySelector('b').textContent=o.finish||(!o.pull?`领先 ${o.limit} 格获胜`:`${sideLabel[o.pull>0?0:1]}领先 ${Math.abs(o.pull)} 格`);
   meter.querySelector('em').style.left=(50-o.pull/o.limit*50)+'%';
  }else if(g.mode==='rush'){
-  $('.missionText').textContent=g.phase==='wait'?'本题揭晓':g.rushPending===null?'先答对得分':`等待${sideLabel[1-g.rushPending]}作答`;
+  $('.missionText').textContent=g.phase==='wait'?'本题揭晓':g.rushPending===null?(g.finish==='hp'?'先答对出招':'先答对得分'):`等待${sideLabel[1-g.rushPending]}作答`;
  }else if(g.mode==='grid'||g.mode==='gomoku'){
   $('.missionText').textContent=o.finish||`${sideLabel[g.turn]}${g.phase==='place'?'落子':g.phase==='wait'?'回合结束':'作答'}`;
  }
@@ -53,6 +53,7 @@ function afterAnswer(g,p,right,delay){
   updateMission(g);if(!right&&queuesDone(g))closeRound('双方完成');return;
  }
  p.until=g.elapsed+delay;
+ if(g.finish==='hp'&&p.dealt>=g.hpMax)return closeRound('血量清零');
  // Finishing early requires every answer to be correct. All other results use points.
  if(g.perfectWin&&right&&p.hits===g.goal){g.first=p.i;return closeRound('率先满分')}
  const o=updateMission(g);
@@ -72,7 +73,8 @@ function resolveRush(g,p,right,delay){
  if(compound(item))lockInput(panel,item,false);
  else panel.querySelectorAll('.ans').forEach((b,j)=>{b.disabled=true;if(item.options[j]===item.answer){b.classList.add('correct');b.querySelector('i').innerHTML=icon('check')}});
  g.phase='wait';g.rushPending=null;g.advanceAt=g.elapsed+Math.max(delay,1050*S.rules.pace);updateMission(g);
- if(queuesDone(g))closeRound('抢答结束');
+ if(g.finish==='hp'&&p.dealt>=g.hpMax)closeRound('血量清零');
+ else if(queuesDone(g))closeRound('抢答结束');
 }
 function gridTurn(g){
  g.phase='answer';showQuestion(g.sides[g.turn]);drawGrid(g);

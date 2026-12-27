@@ -17,7 +17,7 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {lifeLimit,lifeStrike,lifeLeft,lifeEnabled,duelPreferences,sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -166,19 +166,22 @@ test('Full release version is consistent across game, launchers and included gui
  const version=require('../package.json').version;
  assert.match(version,/^\d+\.\d+\.\d+$/);
  assert.equal(require('../desktop/package.json').version,version);
- assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>星穹对决 NOVA '+version+' · 星海共鸣'));
+ const title='星穹对决 '+version.split('.').slice(0,2).join('.')+' · 星装觉醒';
+ assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>'+title+'</title>'));
  assert.ok(source.includes('<strong>NOVA '+version+'</strong>'));
  for(const file of ['desktop/Launcher.cs','scripts/source-launcher.cs']){
   const code=fs.readFileSync(path.join(root,file),'utf8');
   for(const field of ['AssemblyVersion','AssemblyFileVersion'])assert.ok(code.includes(field+'("'+version+'.0")'),file+' '+field);
  }
  for(const file of ['README.md','使用说明.txt','desktop/workbench-guide.txt']){
-  assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes('NOVA '+version+' · 星海共鸣'),file);
+  assert.ok(fs.readFileSync(path.join(root,file),'utf8').split('\n')[0].includes(title),file);
  }
 });
 test('The versioned teacher guide offers the same templates and examples as the game',()=>{
  const version=require('../package.json').version;
- const guide=fs.readFileSync(path.join(root,'00-星穹对决-NOVA-'+version+'-教师图解手册.html'),'utf8');
+ const guide=fs.readFileSync(path.join(root,'使用手册.html'),'utf8');
+ assert.equal((guide.match(/data-copy="ai\w+Text"/g)||[]).length,8);
+ for(const asset of ['Windows-x64.zip','Win7.zip','Android.apk','Offline.html'])assert.ok(guide.includes('/releases/download/v'+version+'/StarDuel-'+asset),asset);
  for(const text of ['NOVA '+version,'击鼓传花','远征地图 2.0','单词拼写','分组管理'])assert.ok(guide.includes(text),text);
  for(const name of ['混合题库模板.xlsx','通用题库模板.xlsx','学生名单模板.xlsx']){
   const copies=guide.split('download="'+name+'"').slice(1);
@@ -476,6 +479,116 @@ function battleFor(mode,a,b){
  const sides=[a,b].map((n,i)=>({i,log:Array.from({length:n},(_,k)=>({right:true,gain:api.scoreFor(k+1)}))}));
  sides.forEach(api.getScores);return {mode,goal:8,sides};
 }
+function lifeMatch(mode='classic',goal=8){
+ const sides=[0,1].map(i=>({i,name:i?'蓝':'红',log:[],score:0,dealt:0,hits:0,chain:0,best:0,unclaimed:0}));
+ const g={sides,mode,goal,first:null,finish:'hp',hpMax:api.lifeLimit(goal),date:0};
+ const play=(i,seq)=>{
+  const p=sides[i];
+  for(const mark of seq){
+   const right=mark==='Y',missed=mark==='-';
+   const q={right,chosen:missed||mark==='/'?'':mark,missed,gain:right?api.scoreFor(p.hits+1):0,...api.lifeStrike(g,p,right)};
+   api.recordAnswer(p,q);
+  }
+  g.objective=api.objective(g);
+ };
+ return {g,play};
+}
+test('HP is isolated by mode and old course preferences survive import',()=>{
+ const modes=['classic','random','rush','solo'];
+ for(const id of modes)assert.equal(api.lifeEnabled(id,api.defaultRules),true);
+ for(const id of ['multi','randomOne','silk','relay','tug','boss','flags','duo','pairs','bomb','grid','gomoku','chaos'])assert.equal(api.lifeEnabled(id,api.defaultRules),false,id);
+ assert.deepEqual(json(api.duelPreferences({finish:'first'})),{duelFinish:'first',rushFinish:'hp',soloFinish:'hp'});
+ const prev=api.courseRules({finish:'score'});for(const id of modes)assert.equal(api.lifeEnabled(id,prev),false);
+ assert.equal(api.courseRules({finish:'first'}).duelFinish,'first');
+ const fresh=api.courseRules({duelFinish:'hp',rushFinish:'score',soloFinish:'hp',finish:'first'});
+ assert.deepEqual(modes.map(id=>api.lifeEnabled(id,fresh)),[true,true,false,true]);
+ assert.equal(fresh.finish,'first');assert.equal(api.courseRules({duelFinish:'invalid',rushFinish:'first'}).rushFinish,'score');
+ assert.equal(api.lifeStrike({finish:'score'},{},true),null);
+});
+test('HP uses real harm, never negative, even on a one-question bank and the last partial blow',()=>{
+ for(const n of [1,2,3,4,5,6,7,8,9,20,100,4999,5000]){
+  const {g}=lifeMatch('classic',n);
+  let hit=0;
+  while(g.sides[0].dealt<g.hpMax&&hit<n){
+   const p=g.sides[0],q=api.lifeStrike(g,p,true);
+   assert.equal(q.power,hit%3===2?20:hit?15:10);
+   assert.ok(q.damage>0&&q.damage<=q.power);
+   api.recordAnswer(p,{right:true,gain:api.scoreFor(++hit),chosen:'Y',...q});
+  }
+  assert.equal(g.sides[0].dealt,g.hpMax);
+  assert.deepEqual(json(api.objective(g)),{max:g.hpMax,left:[g.hpMax,0]});
+  assert.equal(api.lifeStrike(g,g.sides[0],true).damage,0);
+ }
+ const {g,play}=lifeMatch();play(1,'YYYYYYY');
+ assert.equal(g.hpMax,100);assert.deepEqual(g.sides[1].log.map(q=>q.damage),[10,15,20,15,15,20,5]);
+ assert.equal(g.sides[1].score,90);assert.equal(api.outcome(g),1);
+});
+test('An unanswered rush is neutral, a mistake breaks the chain, and undo restores both HP and charge',()=>{
+ const {g,play}=lifeMatch('rush');play(0,'Y-YNYNYY');
+ const p=g.sides[0];assert.deepEqual(p.log.map(q=>q.damage),[10,0,15,0,20,0,10,15]);
+ assert.equal(api.attempts(p),7);assert.equal(p.dealt,70);assert.equal(p.chain,2);
+ api.undoAnswer(p);assert.equal(p.dealt,55);assert.equal(p.chain,1);
+ api.undoAnswer(p);assert.equal(p.dealt,45);assert.equal(p.chain,0);
+ assert.equal(api.lifeLeft(g,1),55);assert.equal(api.lifeLeft(g,0),100);
+ play(0,'Y/');assert.equal(p.dealt,55);assert.equal(p.hits,4);assert.equal(p.chain,0);
+ assert.equal(api.lifeStrike(g,p,true).power,10);
+});
+test('All eight-question rush outcomes preserve HP, score and combo across both players’ undos',()=>{
+ // Derive the answer from a marked paper independently of the game log.
+ // The same paper occurs against many opponents, so score it just once.
+ const memo=new Map();
+ const expected=paper=>{
+  if(memo.has(paper))return memo.get(paper);
+  const runs=paper.replaceAll('-','').split('N');
+  let damage=0,hits=0;
+  for(const run of runs)for(let j=0;j<run.length;j++){
+   hits++;damage+=hits%3===0?20:j===0?10:15;
+  }
+  const row=[Math.min(100,damage),10*(hits+Math.floor(hits/3)),hits,runs.at(-1).length,Math.max(...runs.map(run=>run.length)),runs.join('N').length];
+  memo.set(paper,row);return row;
+ };
+ const state=p=>[p.dealt,p.score,p.hits,p.chain,p.best,api.attempts(p)];
+ const {g,play}=lifeMatch('rush'),[red,blue]=g.sides;
+ let leaves=0,early=0;
+ function visit(a,b){
+  const ra=expected(a),rb=expected(b);
+  assert.deepEqual(state(red),ra);assert.deepEqual(state(blue),rb);
+  assert.equal(api.lifeLeft(g,0),100-rb[0]);assert.equal(api.lifeLeft(g,1),100-ra[0]);
+  if(a.length===8||ra[0]===100||rb[0]===100){
+   assert.equal(api.outcome(g),ra[0]===rb[0]?-1:ra[0]>rb[0]?0:1);
+   leaves++;if(a.length<8)early++;return;
+  }
+  // A first correct tap, a correction by the rival, or two wrong answers.
+  for(const [x,y] of ['Y-','-Y','YN','NY','NN']){
+   play(0,x);play(1,y);visit(a+x,b+y);
+   api.undoAnswer(red);api.undoAnswer(blue);
+  }
+  assert.deepEqual(state(red),ra);assert.deepEqual(state(blue),rb);
+ }
+ visit('','');
+ // Seven consecutive hits can end an eight-question match, on either side.
+ assert.equal(early,2*2**7);assert.equal(leaves,5**8-early*4);
+});
+test('HP decides the winner, including a lower-score win, a points tie and a life tie. CSV and history agree',()=>{
+ for(const mode of ['classic','random','rush','solo']){
+  const {g,play}=lifeMatch(mode,16);
+  play(0,'YNYNYNYNYNYNYNYN');play(1,mode==='rush'?'-Y-Y-Y-Y-Y-Y-Y-N':'YYYYYYYNNNNNNNNN');api.prepareStandings(g);
+  assert.equal(g.sides[0].score,100);assert.equal(g.sides[1].score,90);
+  assert.deepEqual(json(g.objective.left),[100,110]);assert.equal(api.outcome(g),1);assert.equal(api.resultTitle(g),'蓝胜利');
+  assert.match(api.resultDetail(g),/100 ∶ 110/);assert.deepEqual(json(api.rankings(g).map(t=>t.i)),[1,0]);
+  const rows=Array.from(api.reportRows(g));assert.equal(rows[1][12],2);assert.equal(rows[2][12],1);
+  assert.equal(rows[2][13],'血量对战');assert.deepEqual(json(rows[2].slice(14,17)),[210,110,110]);
+  assert.deepEqual(json(rows[4].slice(-2)),['出招','实际扣血']);assert.deepEqual(json(rows[5].slice(-2)),['命中',10]);
+  const saved=json(g);saved.finish='score';assert.equal(api.outcome(saved),0);
+  const equal=lifeMatch(mode);equal.play(0,'YNYN');equal.play(1,'-Y-Y');assert.equal(api.outcome(equal.g),1);
+  equal.play(0,'YN');equal.play(1,'-Y');assert.equal(api.outcome(equal.g),1);
+  const blank=lifeMatch(mode);blank.play(0,'N/');blank.play(1,'--');api.prepareStandings(blank.g);
+  assert.ok(blank.g.unranked);assert.equal(api.outcome(blank.g),-1);assert.equal(blank.g.sides[1].inactive,true);
+ }
+ const draw=lifeMatch('classic',12);draw.play(0,'YYYY');draw.play(1,'YNYNYNYNYN');
+ assert.notEqual(draw.g.sides[0].score,draw.g.sides[1].score);assert.equal(api.outcome(draw.g),-1);
+ assert.deepEqual(json(api.rankings(draw.g).map(t=>t.rank)),[1,1]);
+});
 function pointsMatch(mode,goal,perfectWin=true){
  const sides=Array.from({length:mode==='multi'?3:2},(_,i)=>({
   i,name:'P'+i,log:[],questions:Array(goal).fill({}),score:0,hits:0,chain:0,best:0,until:null
@@ -734,19 +847,22 @@ test('Every shortcut uses the real question limit without changing settings on p
  for(const n of [0,1,'1.2','1e3',5001,''])assert.equal(api.planFor({id:'pairs',bank:source.id,n}).actual,0);
  assert.equal(api.planFor({id:'multi',bank:'removed',n:5}).actual,0);
 });
-test('Quick start and old saved shortcuts follow the current perfect-score setting',()=>{
- const previous=api.S.rules.finish;
+test('Quick start and old saved shortcuts respect separate pair and multi rules',()=>{
+ const previous=api.S.rules;
  try{
-  for(const finish of ['first','score']){
-   api.S.rules.finish=finish;
+  for(const finish of ['first','score'])for(const duelFinish of ['hp','first','score']){
+   api.S.rules={...previous,finish,duelFinish};
    for(const id of ['multi','random','classic']){
     const plan=api.planFor({...api.starts[1],id,bank:units[0].id,first:finish!=='first'});
+    const selected=id==='multi'?finish:duelFinish;
     assert.equal(plan.rules.finish,finish);
-    assert.equal(plan.condition.includes('满分'),finish==='first');
+    assert.equal(plan.rules.duelFinish,duelFinish);
+    assert.equal(plan.condition.includes('满分'),selected==='first');
+    assert.equal(plan.condition.includes('血量'),selected==='hp');
     assert.equal(api.S.rules.finish,finish);
    }
   }
- }finally{api.S.rules.finish=previous}
+ }finally{api.S.rules=previous}
 });
 test('Incremental scores match an independent history replay after mistakes, misses and undo',()=>{
  const p={log:[],score:0,chain:0,hits:0,best:0};
@@ -1281,14 +1397,18 @@ test('Warm-up covers both attacks, the ultimate, guard and recovery without fill
  }
  assert.ok(count<api.starters.length*11);
 });
-test('Rivergate is the default and all three full-resolution sheets are offline',()=>{
+test('Rivergate is the default and all full-resolution stage sheets are lossless and offline',()=>{
  assert.equal(api.defaultRules.stageStyle,'ring');
  assert.equal(typeof api.ringStage.paint,'function');
- for(const file of ['terrace.png','crimson.png','azure.png']){
-  const data=fs.readFileSync(path.join(root,'src/ring',file));
-  assert.ok(data.readUInt32BE(16)>=1200);
+ for(const key of ['terrace','crimson','azure','duel','momentum']){
+  const master=fs.readFileSync(path.join(root,'src/ring',key+'.png'));
+  const data=fs.readFileSync(path.join(root,'src/ring',key+'.webp'));
+  assert.ok(master.readUInt32BE(16)>=1200);
+  assert.equal(data.toString('ascii',8,16),'WEBPVP8L');
+  assert.equal((data.readUInt32LE(21)&16383)+1,master.readUInt32BE(16));
+  assert.equal(((data.readUInt32LE(21)>>>14)&16383)+1,master.readUInt32BE(20));
   const token=data.toString('base64');
-  assert.ok(html.includes('id="art-'+file.split('.')[0]+'">data:image/png;base64,'+token));
+  assert.ok(html.includes('id="art-'+key+'">data:image/webp;base64,'+token));
   assert.equal(html.indexOf(token),html.lastIndexOf(token));assert.ok(!source.includes(token));
  }
 });
@@ -1370,13 +1490,13 @@ test('Ultimates leave the arena visible and both extended move sets are offline'
  assert.ok(!source.includes('奥义释放'));
  assert.ok(!source.includes("row('cutin'"));
  assert.ok(!source.includes('lanePortrait('));
- const token=fs.readFileSync(path.join(root,'src/ring/momentum.png')).toString('base64');
- assert.ok(html.includes('id="art-momentum">data:image/png;base64,'+token));
+ const token=fs.readFileSync(path.join(root,'src/ring/momentum.webp')).toString('base64');
+ assert.ok(html.includes('id="art-momentum">data:image/webp;base64,'+token));
  assert.equal(html.indexOf(token),html.lastIndexOf(token));assert.ok(!source.includes(token));
 });
 
 test('Three voiced beats and the final cue fit inside the original unscored countdown',()=>{
- assert.equal(api.introLength,2550);assert.equal(api.introLength-3*api.beatLength,420);
+ assert.equal(api.introLength,3000);assert.equal(api.introLength-3*api.beatLength,420);
  for(let n=1;n<=150;n++)assert.ok(api.rally.streak(n)<=10);
 });
 
@@ -1576,4 +1696,11 @@ test('A screenshot can carry the whole question. Other question kinds and blank 
  assert.throws(()=>prepareRows([['','C','','','','','单选题','第三页.png'],first]),/缺少/);
  assert.throws(()=>prepareRows([['','','','','','','整题截图','第三页.png'],first]),/缺少/);
  assert.throws(()=>prepareRows([['','C','','','','','整题截图','第一页.png'],first]),/同名题答案不同/);
+});
+
+test('Single-letter scripts and braced labels work in answers and order tiles',()=>{
+ assert.equal(api.typeset('F_x + a_n + x^α + F_{net}'),'F<sub>x</sub> + a<sub>n</sub> + x<sup>α</sup> + F<sub>net</sub>');
+ for(const v of ['a_b_c','first_name','A_B.png','test_a','_f','a_nice'])assert.equal(api.typeset(v),v);
+ assert.match(api.sequenceMarkup('排序题',[0],['F_x'],1),/F<sub>x<\/sub>/);
+ assert.ok(!api.typeset('F_{<i>}').includes('<i>'));
 });

@@ -367,7 +367,7 @@ function buildCatalog(k, l) {
       break;
   }
   if (airCollection[k]) {
-    airCollection[k].forEach(([name, , , tags], i) => add(20 + i, name, `air-${k}-${i}`, tags));
+    airCollection[k].forEach(([name, , , tags], i) => add(20 + i, name, airKey(k, i), tags));
   }
   if (male(l) && postParts[k]) {
     return list

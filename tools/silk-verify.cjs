@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:
 const {createHash}=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const engines=['chrome','msedge','firefox','webkit'];
-const checks=['hall','match','layout','classroom','shared','materials','illustrated','archive','art','portable','audio','whiteboard','guide'];
+const checks=['hall','health','match','layout','classroom','shared','materials','illustrated','archive','art','flight','atelier','effects','rosters','reading','notation','crossover','portable','audio','whiteboard','guide'];
 const tokens=process.argv.slice(2);
 if(tokens.includes('--help')){
  console.log('npm run test:classroom -- chrome,msedge,firefox,webkit [--release] [--site] [--only=match,layout]');
@@ -21,7 +21,7 @@ function selected(arg,options){
 const targets=selected(tokens.length&&!tokens[0].startsWith('--')?tokens.shift():'chrome',engines);
 const file=tokens.includes('--release')?'index.html':'dist/index.html';
 const site=tokens.includes('--site');
-const guide=`00-星穹对决-NOVA-${require('../package.json').version}-教师图解手册.html`;
+const guide='使用手册.html';
 let suite=checks;
 for(const flag of tokens){
  if(flag.startsWith('--only=')&&suite===checks)suite=selected(flag.slice(7),checks);
@@ -37,7 +37,7 @@ for(const browser of targets){
 if(site)all.push({browser:'chrome',name:'site'});
 if(!all.length)throw Error('没有可运行项目。白板多点检查需要 Chrome 或 Edge。');
 require.resolve('playwright');
-if(suite.includes('illustrated')){
+if(suite.includes('illustrated')||suite.includes('notation')){
  const cmd=process.env.PYTHON||(process.platform==='win32'?'python':'python3');
  if(spawnSync(cmd,['-B','-c','import xlsxwriter'],{windowsHide:true}).status!==0)
   throw Error('图文 Excel 检查需要带 xlsxwriter 的 Python 3。可通过 PYTHON 指定解释器。');
@@ -54,7 +54,7 @@ console.log('检查目录',dir);save();
 for(const {browser,name} of all){
  const label=name+'-'+browser,out=path.join(dir,label),start=Date.now();
  const args=name==='audio'||name==='whiteboard'?[file,browser]:name==='site'?['dist/site',out,browser,file]:[name==='guide'?guide:file,out,browser];
- const tool=name==='whiteboard'?'tools/whiteboard-check.cjs':`tools/silk-${name}.cjs`;
+ const tool=name==='whiteboard'?'tools/whiteboard-check.cjs':name==='health'?'tools/battle-health.cjs':`tools/silk-${name}.cjs`;
  console.log(`[${report.runs.length+1}/${all.length}]`,label);
  const fd=fs.openSync(out+'.log','wx');let child;
  try{child=spawnSync(process.execPath,[tool,...args],{cwd:root,stdio:['ignore',fd,fd],windowsHide:true})}

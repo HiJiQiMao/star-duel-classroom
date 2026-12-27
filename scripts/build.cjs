@@ -39,6 +39,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
 const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard','silk-gate'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
+const gameTitle=`星穹对决 ${version.split('.').slice(0,2).join('.')} · 星装觉醒`;
 const preview=process.argv.includes('--preview');
 const site=process.argv.includes('--site');
 if(site&&(preview||process.argv.includes('--source')))throw Error('Build the hosted site separately');
@@ -47,7 +48,9 @@ const folderId=sourceEdition?require('./classroom-folder.cjs')(root):'';
 if(require('../desktop/package.json').version!==version)throw Error('Desktop and HTML versions must match');
 // Substitute embedded resources before joining the modules. This scans each
 // source once, without repeatedly searching through megabytes of base64.
-const ringImage=file=>uri('image/png',fs.readFileSync(path.join(root,'src/ring',file)));
+// Full-size lossless runtime copies. tools/prepare-ring-art.py --check
+// compares every RGBA pixel against the retained PNG masters.
+const ringImage=id=>uri('image/webp',fs.readFileSync(path.join(root,'src/ring',id+'.webp')));
 const rigs=JSON.parse(r('rigs/atlas.json'));
 const realSheetKeys=['idle','twin','iron','roots','pulse','jade','harbor','aureate','river','petal','fire','breeze','gate','dusk'];
 const realSheets=Object.fromEntries(realSheetKeys.map((k,i)=>[i<2?k:String(i-2),uri('image/webp',fs.readFileSync(path.join(root,'src/rigs-real/sheets',k+'.webp')))]));
@@ -70,12 +73,12 @@ function mediaSet(prefix,items){
 // The game and downloadable lessons share the same renderer. Only the hosted
 // site and two-page workbench can resolve separate images at runtime.
 const silk=require('./silk-assets.cjs')(root);
-const silkModules=['flight','catalog','school','garment','fabric','ornaments','render','art','closet','rules','archive','room','records','setup','play','finish'];
+const silkModules=['flight','catalog','school','garment','fabric','ornaments','render','art','closet','rules','archive','room','records','setup','stage','play','finish','photo'];
 const silkSource=silkModules.map(name=>r('silk/'+name+'.js')).join('\n');
 const resources={
  SILKPOSTER:mediaRef('portrait-silk-gate',uri('image/webp',silk.poster)),
  SILKMODELS:JSON.stringify(JSON.parse(r('silk/models.json'))).replace(/</g,'\\u003c'),
- SILKCSS:JSON.stringify(['room','setup','play','finish','records'].map(s=>stylesheet('silk/'+s)).join('\n')),
+ SILKCSS:JSON.stringify(['room','setup','play','finish','records','stage','boutique'].map(s=>stylesheet('silk/'+s)).join('\n')),
  SILKSOURCE:silkSource,
  ATLAS:JSON.stringify(rigs),SKILLS:JSON.stringify(JSON.parse(r('skills.json'))).replace(/</g,'\\u003c'),
  FIGHTERS:mediaSet('fighter',Object.fromEntries(Object.keys(rigs).map(id=>[id,uri('image/webp',fs.readFileSync(path.join(root,'src/rigs',id+'.webp')))]))),
@@ -83,11 +86,16 @@ const resources={
  VERSION:version,
  ARTWORK:mediaSet('portrait',artwork),
  WORLDS:mediaSet('world',[0,1,2].map(i=>asset('world'+i+'.webp','image/webp'))),
- MOMENTUM:mediaRef('momentum',ringImage('momentum.png')),
- CRIMSON:mediaRef('crimson',ringImage('crimson.png')),DUEL:mediaRef('duel',ringImage('duel.png')),
- AZURE:mediaRef('azure',ringImage('azure.png')),
- TERRACE:mediaRef('terrace',ringImage('terrace.png')),
- CALLS:mediaSet('calls',Array.from({length:17},(_,i)=>fs.readFileSync(path.join(root,'src/ring/voices',String(i).padStart(3,'0')+'.mp3')).toString('base64'))),
+ MOMENTUM:mediaRef('momentum',ringImage('momentum')),
+ CRIMSON:mediaRef('crimson',ringImage('crimson')),DUEL:mediaRef('duel',ringImage('duel')),
+ AZURE:mediaRef('azure',ringImage('azure')),
+ TERRACE:mediaRef('terrace',ringImage('terrace')),
+ CALLS:mediaSet('calls',[
+  ...Array.from({length:17},(_,i)=>fs.readFileSync(path.join(root,'src/ring/voices',String(i).padStart(3,'0')+'.mp3')).toString('base64')),
+  ...['three','two','one','go','perfect','bravo','ready'].map(id=>fs.readFileSync(path.join(root,'src/silk/audio',id+'.mp3')).toString('base64'))
+ ]),
+ WALTZ:mediaRef('music-waltz',fs.readFileSync(path.join(root,'src/silk/audio/waltz.mp3')).toString('base64')),
+ SILKROUND:mediaRef('music-round',fs.readFileSync(path.join(root,'src/silk/audio/round.mp3')).toString('base64')),
  NOVA:JSON.stringify(heroes).replace(/</g,'\\u003c'),
  PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')+'\n'+stylesheet('bank-scroll')),
  DECKS:r('decks.json'),QUESTIONS:r('questions.json'),AUDIO:mediaSet('words',JSON.parse(r('clips.json'))),MANDARIN:mediaSet('mandarin',JSON.parse(r('ring/voices/mandarin.json'))),
@@ -120,9 +128,9 @@ const head=`<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101a39">
-<meta name="description" content="星穹对决 NOVA 星海共鸣，共用一份题库和班级名单，体验英雄对战、双人同行、分组夺旗和星穹衣橱。支持离线同屏答题。">
+<meta name="description" content="${gameTitle}。答题有力量，换装有星光。共用一份题库和班级名单，体验英雄对战、双人同行、分组夺旗和星穹衣橱。支持离线同屏答题。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src data:; connect-src ${connectPolicy}; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星穹对决 NOVA ${version} · 星海共鸣 · 全英雄版</title>
+<title>${gameTitle}</title>
 <link rel="icon" href="${uri('image/png',fs.readFileSync(path.join(root,'desktop','icon.png')))}">
 <style>${css}</style>
 <style id="portraitStyles"></style>
@@ -179,7 +187,7 @@ if(process.argv.includes('--split')){
  const teacherCSS=['style','lobby','battle','responsive','variants','party','bank-scroll','banks','classroom','aurora','dialogs','startup','rich','leaderboard'].map(stylesheet).join('\n')
   .replace('@TITLE@',asset('title.woff2','font/woff2'))+
   '\nbody[data-view=prep] #stars,body[data-view=prep] #landscape{display:none}body[data-view=prep]{background:#0c1630}';
- const teacherHead=head.replace(css,()=>teacherCSS).replace('全英雄版</title>','教师工作台</title>');
+ const teacherHead=head.replace(css,()=>teacherCSS).replace('</title>',' · 教师工作台</title>');
  const both=html=>html.replace('</style>',()=>stylesheet('desktop-switch')+'</style>');
  const gameHTML=pageHTML(both(head),body,game.map(renderModule).join('\n'),false,false);
  const workbench=pageHTML(both(teacherHead),'<body data-teacher>',teacher.map(renderModule).join('\n'),true);

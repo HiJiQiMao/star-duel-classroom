@@ -10,7 +10,7 @@ function quick(){
  const $=key=>fields[key]??={classList:{toggle(){}}};
  const ctx={act:{},S,modal,$,$$:()=>[],esc:String,icon:()=>'',btn:(id,text)=>text,
   deck:()=>bank,decks:()=>[bank],deckById:id=>id===bank.id?bank:null,modeInfo:id=>({name:id}),
-  canRace:()=>false,supportsLineup:()=>false,distinctPick:()=>false,rosterEntry:()=>'班级名单',
+  canRace:()=>false,lifeEnabled:()=>false,supportsLineup:()=>false,distinctPick:()=>false,rosterEntry:()=>'班级名单',
   ensureClassroomMeta(){},ensureRewards(){},playCue(){},save(){},norm:s=>s,
   numberRange:()=>({first:1,last:2,list:ctx.present}),present:['1号','2号'],
   panel:(_,body,foot)=>{modal.open=true;modal.body=body+foot},dismiss:()=>modal.open=false,

@@ -1,4 +1,4 @@
-const instant=new Set(['silkAnswer','silkKey','silkWear','silkSlide','silkDone','silkPause','coverCast','trial','pause','readPassage','jumpAnswer','zoomProblem','stationArt','vMark','mixInput','respond','pickPair','pairRead','pairSide','lock','pick','trySkill','startNow','place','placeGomoku','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
+const instant=new Set(['silkSelectCard','silkPower','silkAnswer','silkKey','silkWear','silkSlide','silkDone','silkPause','coverCast','trial','pause','readPassage','jumpAnswer','zoomProblem','stationArt','vMark','mixInput','respond','pickPair','pairRead','pairSide','lock','pick','trySkill','startNow','place','placeGomoku','realm','surprise','partyPick','partyPage','partyLock','partyArrow','partyList','partyTry','partyRandom']);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.stage button,.silkPage button,#crop'))e.preventDefault()});
 function getButton(e){const b=e.target.closest('button[data-do]');return b&&!b.disabled&&(!modal.open||modal.contains(b))?b:null}
 // Cover, album and hall use the first block of the offline document. A tap on
@@ -12,7 +12,7 @@ if(document.readyState==='loading'){
   if(early.has(id)||id==='enterGame'&&!bundle)return;
   if(id==='album'||id==='mode'&&deck().id&&!['duo','flags'].includes(b.dataset.v)){installArtwork();return}
   if(e.type==='pointerdown'&&!instant.has(id))return;
-  if(e.type==='click'&&instant.has(id)&&e.detail>0&&window.PointerEvent)return;
+  if(e.type==='click'&&instant.has(id)&&pending===b&&e.detail>0){e.preventDefault();e.stopImmediatePropagation();return}
   e.preventDefault();e.stopImmediatePropagation();
   if(pending)pending.removeAttribute('aria-busy');
   pending=b;b.setAttribute('aria-busy','true');
@@ -31,38 +31,45 @@ const held=new Map();
 // A touchscreen may synthesize a click on the *new* screen after an instant
 // control has removed itself (e.g. Done -> Play again). Bind a real click to
 // the button the same finger started on. Keyboard clicks have detail zero.
-let silkPress=null;
+let pressOrigin=null;
 document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary)return;
  held.delete('mouse');
- silkPress=screen==='silkPlay'?{button:getButton(e),id:e.pointerId}:null;
+ const button=getButton(e);
+ pressOrigin=screen==='silkPlay'||instant.has(button?.dataset.do)?{button,id:e.pointerId}:null;
+},true);
+document.addEventListener('pointerup',e=>{
+ if(pressOrigin?.id===e.pointerId)Object.assign(pressOrigin,{up:performance.now(),x:e.clientX,y:e.clientY});
 },true);
 // Some hybrid displays expose PointerEvent but send only mouse events for
 // the teacher's mouse. Real pointer presses already own their compatibility
-// mouse events, including a synthetic click on the next screen.
+// mouse events, including a synthetic click on the next screen. A touch
+// with no click must not eat the next real press across the board.
 document.addEventListener('mousedown',e=>{
- if(screen!=='silkPlay'||!window.PointerEvent||(silkPress&&!silkPress.mouse)||e.button!==0||e.sourceCapabilities?.firesTouchEvents)return;
+ if(!window.PointerEvent||e.button!==0||e.sourceCapabilities?.firesTouchEvents)return;
+ const prior=pressOrigin;
+ if(prior&&!prior.mouse&&(prior.up==null||performance.now()-prior.up<650&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<=12))return;
  const button=getButton(e);
- silkPress=button&&instant.has(button.dataset.do)?{button,mouse:true}:null;
- if(silkPress)held.set('mouse',{b:button,x:e.clientX,y:e.clientY});else held.delete('mouse');
+ pressOrigin=button&&instant.has(button.dataset.do)&&document.readyState!=='loading'?{button,mouse:true}:null;
+ if(pressOrigin)held.set('mouse',{b:button,x:e.clientX,y:e.clientY});else held.delete('mouse');
 },true);
 document.addEventListener('click',e=>{
- const origin=silkPress;
+ const origin=pressOrigin;
  if(!origin||!e.detail)return;
- silkPress=null;
+ pressOrigin=null;
  if(origin.button!==getButton(e)){e.preventDefault();e.stopImmediatePropagation()}
 },true);
-window.addEventListener('blur',()=>{held.clear();if(silkPress?.mouse)silkPress=null});
-document.addEventListener('pointercancel',e=>{held.delete(e.pointerId);if(silkPress?.id===e.pointerId)silkPress=null});
+window.addEventListener('blur',()=>{held.clear();pressOrigin=null});
+document.addEventListener('pointercancel',e=>{held.delete(e.pointerId);if(pressOrigin?.id===e.pointerId)pressOrigin=null});
 function movePress(e){
  if(!held.size)return;
  const id=e.pointerId??'mouse',h=held.get(id);
  // A drag can return to its origin, particularly on a tall question.
- if(h&&screen==='silkPlay'&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)held.delete(id);
+ if(h&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)held.delete(id);
 }
 function releasePress(e){
  const id=e.pointerId??'mouse',h=held.get(id);held.delete(id);
- if(!h||!h.b.isConnected||h.b.disabled||modal.open||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
+ if(!h||!h.b.isConnected||h.b.disabled||(modal.open&&!modal.contains(h.b))||Math.hypot(e.clientX-h.x,e.clientY-h.y)>12)return;
  if(document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-do]')===h.b)act[h.b.dataset.do]?.(h.b.dataset.v,h.b,e);
 }
 document.addEventListener('pointermove',movePress,{passive:true});
@@ -71,7 +78,7 @@ document.addEventListener('mousemove',movePress,{passive:true});
 document.addEventListener('mouseup',releasePress);
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;const b=getButton(e);if(!b||!instant.has(b.dataset.do))return;
- if(b.matches('.silkOption,.silkPiece,.silkPageButton,[data-do=silkDone],[data-do=silkKey],.reading .ans,.reading .mixChoice,.pairTile.scrollText,.pairReading .pairTile,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
+ if(b.matches('.silkMagic,.silkPower,.silkOption,.silkPiece,.silkPageButton,[data-do=silkDone],[data-do=silkKey],.reading .ans,.reading .mixChoice,.pairTile.scrollText,.pairReading .pairTile,.scrollGrid .pairTile')){held.set(e.pointerId,{b,x:e.clientX,y:e.clientY});return}
  e.preventDefault();act[b.dataset.do]?.(b.dataset.v,b,e);
 });
 document.addEventListener('click',e=>{

@@ -2,7 +2,7 @@
 const defaultRoll=()=>({single:false,type:'id',first:1,last:40,names:'',absent:'',used:[],round:1});
 let pair=null,pairCounted=false,rolling=0,rollForm;
 // One local number range. Only attendance is shared, never a draw's turn or the class roster.
-const numberNote='随机 PK、全班远征、击鼓传花、抽奖和按学号选人共用范围和缺席设置。各自记进度，不改班级名单和已保存的分组。';
+const numberNote='随机 PK、全班远征、击鼓传花、抽奖、星穹衣橱和按学号选人共用范围和缺席设置。各自记进度，不改班级名单和已保存的分组。';
 function numberRange(state=S){
  const r=state.roll?.type==='id'&&state.roll;
  // Preserve a customized legacy PK roll, or a legacy expedition if PK was still at its default.
@@ -20,6 +20,7 @@ function numericRoll(range,prev,single){
  const {first,last,absent,list}=range;
  const all=new Set(absent?drawNames({first,last,type:'id',single:true}).list:list);
  return {...defaultRoll(),first,last,absent,single:!!single||list.length===1,
+  ...(!single&&list.length===1?{resumePairs:true}:{}),
   used:(Array.isArray(prev?.used)?prev.used:[]).filter(n=>all.has(n)),round:prev?.round||1};
 }
 function rollData(){
@@ -42,8 +43,9 @@ function rememberNumbers(r){
 function saveNumberRange(settings,switchToNumbers=false){
  const {first,last,absent}=settings,list=drawNames({...settings,type:'id',single:true}).list;
  const old=S.roll,was=S.numberRange;
- const current=old?.type==='id',next=numericRoll({...settings,list},current?old:S.numberProgress,settings.single??old?.single);
- const invalid=current&&pair?.some(n=>!list.includes(n));
+ const current=old?.type==='id',single=current&&old.resumePairs?false:settings.single??old?.single;
+ const next=numericRoll({...settings,list},current?old:S.numberProgress,single);
+ const invalid=current&&pair&&(pair.length!==(next.single?1:2)||pair.some(n=>!list.includes(n)));
  if(invalid&&['home','party','result'].includes(screen)&&['random','randomOne'].includes(mode)){
   say('已选选手不在新范围内，请先返回抽人页再修改。');return false;
  }
@@ -53,24 +55,50 @@ function saveNumberRange(settings,switchToNumbers=false){
   S.roll=old;S.numberRange=was;
   say('学号设置未保存，请检查本机存储空间。');return false;
  }
- if(screen==='draw'&&(invalid||switchToNumbers&&!current)){pair=null;pairCounted=false}
+ if(invalid||screen==='draw'&&switchToNumbers&&!current){pair=null;pairCounted=false}
  return true;
 }
-function numberRangeRow(where,back,groupButton=''){
- if(where!=='hall'&&where!=='prep')return '';
+function numberRangeRow(where,back,groupButton='',returnToGame=back){
+ if(where!=='hall'&&where!=='prep'&&where!=='silk')return '';
  const {first,last,list}=numberRange();
- act.classRange=()=>editNumberRange('参与',back,back);
- return '<div class="numberRow"><div><b>通用学号　'+(first===last?first:first+'–'+last)+' 号 · '+list.length+' 人</b><small>无需导入名单，按学号抽人、抽奖或分组</small></div>'+btn('classRange',icon('gear')+'设置学号','sm')+groupButton+'</div>';
+ const wardrobe=where==='silk';
+ act.classRange=()=>editNumberRange('参与',created=>{
+  if(!wardrobe)return back();
+  silkHub.roster(!created);returnToGame();
+ },back,'',wardrobe);
+ const tip=wardrobe?'可直接用通用学号，也可填班名建立独立名单':'无需导入名单，按学号抽人、抽奖或分组';
+ return '<div class="numberRow"><div><b>通用学号　'+(first===last?first:first+'–'+last)+' 号 · '+list.length+' 人</b><small>'+tip+'</small></div>'+btn('classRange',icon('gear')+'设置学号','sm')+groupButton+'</div>';
 }
-function editNumberRange(verb,onSave,close=dismiss,note=''){
+// A named range is a regular classroom roster with a new permanent identity.
+// Never copy the shared range's scores or change a different class's draw.
+function numberClass(settings,label){
+ const {first,last}=settings;
+ label=clean(label);
+ if(!label||label.length>24||/^通用学号\s*\d+/.test(norm(label)))throw Error('请填写 1–24 字的班名，避免与通用学号混淆');
+ if(S.classes?.some(c=>norm(c.label)===norm(label)))throw Error('已有同名班级，请直接选用或换一个班名');
+ const people=drawNames({first,last,type:'id',single:true}).list;
+ const active=new Set(drawNames({...settings,type:'id',single:true}).list);
+ return {label,people,progress:{round:1,used:[],absent:people.filter(n=>!active.has(n)).join('、')}};
+}
+function addNumberClass(data){
+ if(!pictureStore.isCurrent()){say('其他窗口有更新，请重新打开后再建班');return}
+ const old=S.classes,prior=S.lastClass,created={...data,id:uid()};
+ S.classes=[...(old||[]),created];S.lastClass=created.id;
+ if(save(true))return created;
+ S.classes=old;S.lastClass=prior;
+ if(portableClasses||sourceData)save(true);
+ say('班级未保存，请检查本机存储空间或重新打开后再试');
+}
+function editNumberRange(verb,onSave,close=dismiss,note='',allowClass=false){
  const c=numberRange();
- panel(icon('people')+'设置通用学号',`<div class="rollRange">
+ const name=allowClass?'<label class="fieldTitle" for="expClassName">班级名称（选填）</label><input id="expClassName" maxlength="24" autocomplete="off" placeholder="填班名建独立班，留空用通用学号">':'';
+ panel(icon('people')+(allowClass?'设置学号':'设置通用学号'),`<div class="rollRange">
   <label>起始学号<input id="expFirst" inputmode="numeric" maxlength="6" value="${esc(c.first)}"></label>
   <label>结束学号<input id="expLast" inputmode="numeric" maxlength="6" value="${esc(c.last)}"></label></div>
   <label class="fieldTitle" for="expAbsent">缺席学号（选填）</label>
   <input id="expAbsent" placeholder="例如 3、8、12-14" value="${esc(c.absent)}">
-  <p class="infoLine" id="expCount" aria-live="polite"></p><p class="note">${numberNote}${esc(note)}</p>`,
-  btn('close','取消')+btn('numberRangeSave','确定','primary'),{size:'small expRangeDialog',close});
+  ${name}<p class="infoLine" id="expCount" aria-live="polite"></p><p class="note" id="expRangeNote">${numberNote}${esc(note)}</p>`,
+  btn('close','取消')+btn('numberRangeSave','确定','primary'),{size:'small expRangeDialog'+(allowClass?' silkTeacher':''),close,dispose:()=>{delete act.numberRangeSave}});
  const check=()=>{
   const result=$('#expCount'),confirm=$('[data-do="numberRangeSave"]');
   const number=id=>{
@@ -78,17 +106,24 @@ function editNumberRange(verb,onSave,close=dismiss,note=''){
    return /^\d+$/.test(text)?Number(text):0;
   };
   const settings={first:number('#expFirst'),last:number('#expLast'),absent:$('#expAbsent').value.trim()};
+  const label=allowClass?clean($('#expClassName').value):'';
+  if(allowClass){
+   confirm.textContent=label?'新建并选用':'确定';
+   $('#expRangeNote').textContent=label?'按上面的学号新建名单，和星穹对决共用。新班独立记录成绩和衣橱，原通用学号与缺席设置保持不变。':'同一范围共用本机衣橱。多个班级请分别填班名建班。'+numberNote;
+  }
   try{
    const count=drawNames({...settings,type:'id',single:true}).list.length;
+   const roster=label?numberClass(settings,label):null;
    result.textContent=`${count} 人可${verb} · ${settings.last-settings.first+1-count} 人缺席`;
-   confirm.disabled=false;return settings;
+   confirm.disabled=false;return {settings,roster};
   }catch(error){result.textContent=error.message;confirm.disabled=true}
  };
  $$('#modal input').forEach(el=>el.oninput=check);check();
  act.numberRangeSave=()=>{
   if(!$('#expCount'))return;
-  const settings=check();if(!settings)return;
-  if(saveNumberRange(settings))onSave();
+  const valid=check();if(!valid)return;
+  if(valid.roster){const created=addNumberClass(valid.roster);if(created)onSave(created)}
+  else if(saveNumberRange(valid.settings))onSave();
  };
 }
 function splitNames(text){return String(text??'').split(/[\n\r\t,，、;；]+/).map(clean).filter(Boolean)}
@@ -98,6 +133,30 @@ function classAbsences(c){
 function presentNames(c){
  const absent=new Set(splitNames(classAbsences(c)).map(norm));
  return [...new Set(c.people)].filter(n=>!absent.has(norm(n)));
+}
+// The active random PK keeps its live attendance in S.roll. Other classes
+// retain it with their own draw progress. Only update the source in use.
+function setClassAttendance(c,away){
+ if(!S.classes?.includes(c)||!pictureStore.isCurrent())return '名单已变化，请重新打开游戏后核对';
+ const out=c.people.filter(name=>away.has(name));
+ if(out.length!==away.size)return '名单已变化，请重新核对缺席同学';
+ if(out.length===c.people.length)return '请至少保留一名在场同学';
+ const current=S.roll?.classId===c.id,old=current?S.roll:c.progress;
+ const next={round:1,used:[],...old,absent:out.join('、')};
+ // Keep the teacher's original draw size when a class briefly drops to
+ // one pupil. A roster intentionally set to solo should stay solo.
+ if(current&&c.people.length-out.length===1){
+  if(!next.single)next.resumePairs=true;
+  next.single=true;
+ }else if(current&&next.resumePairs){next.single=false;delete next.resumePairs}
+ if(current)S.roll=next;else c.progress=next;
+ if(!save(true)){
+  if(current)S.roll=old;else if(old)c.progress=old;else delete c.progress;
+  if(portableClasses||sourceData)save(true);
+  return '缺席设置未保存，请检查本机存储空间或重新打开后再试';
+ }
+ if(current&&pair&&(pair.length!==(next.single?1:2)||pair.some(n=>away.has(n)))){pair=null;pairCounted=false}
+ return '';
 }
 function drawNames(r){
  const min=r.single?1:2;
@@ -152,7 +211,7 @@ function fitDrawNames(){
  }
 }
 function openSingleDraw(){
- pair=null;pairCounted=false;rollData().single=true;save();drawRoom();
+ pair=null;pairCounted=false;const r=rollData();r.single=true;delete r.resumePairs;save();drawRoom();
 }
 function drawRoom(){
  stopGame();stopRolling();const r=rollData(),{list,left,played,guest}=rollStatus(r);
@@ -212,7 +271,7 @@ act.rollSize=v=>{
  const r=rollData(),single=v==='1';
  if(rolling||screen!=='draw'||single===!!r.single)return;
  if(!single&&rollStatus(r).list.length<2)return say('双人 PK 至少需要两人，请先修改名单');
- r.single=single;pair=null;playCue('switch',single);pairCounted=false;save();drawRoom();
+ r.single=single;delete r.resumePairs;pair=null;playCue('switch',single);pairCounted=false;save();drawRoom();
 };
 act.answerAlone=()=>{if(screen==='draw'&&mode==='randomOne'&&pair?.length===1&&!rolling)begin()};
 act.rollBack=()=>{if(pairCounted)pair=null;drawRoom()};
@@ -262,9 +321,13 @@ function editRoll(){
    const all=new Set(drawNames({...r,absent:''}).list);
    rememberNumbers(old);
    S.roll={...r,classTitle:edited?'':r.classTitle,classId:edited?'':r.classId,first:1,last:40,used:keep?old.used.filter(n=>all.has(n)):[],round:keep?old.round:1};
+   if(S.roll.resumePairs&&(edited||list.length>=2)){
+    if(!edited)S.roll.single=false;
+    delete S.roll.resumePairs;
+   }
    if(!save(true)){S.roll=old;if(registered)registered.progress=before;return say('名单未保存，请检查本机存储空间。')}
   }
-  if(!keep||pair?.some(n=>!list.includes(n))){pair=null;pairCounted=false}
+  if(!keep||pair&&(pair.length!==(S.roll.single?1:2)||pair.some(n=>!list.includes(n)))){pair=null;pairCounted=false}
   drawRoom();
  };
  act.eraseRoll=()=>confirmBox(id?'重置通用学号':'清除抽签名单',id?'<p>通用学号恢复为 1–40 号，清空缺席设置和随机 PK 学号进度。保留班级名单、分组和战报。</p>':'<p>清除当前点名名单和轮次，切回通用学号。保留已保存的班级、分组和战报。</p>',id?'重置':'清除',()=>{

@@ -1,6 +1,20 @@
 const distinctPick=()=>!usesSeats()&&mode!=='boss'&&mode!=='bomb'&&mode!=='solo'&&S.rules.draft==='turn';
-// Keep the existing preference values in saved lessons. Only an early perfect score can stop a points match.
-const perfectWinEnabled=(id=mode)=>canRace(id)&&S.rules.finish==='first';
+// Classic and random pairs share one rule. Nothing here changes the finish
+// condition of multiplayer races, relays, chess, raids or the wardrobe.
+const duelKey=id=>id==='classic'||id==='random'?'duelFinish':id==='rush'?'rushFinish':id==='solo'?'soloFinish':null;
+const lifeEnabled=(id=mode,rules=S.rules)=>!!duelKey(id)&&rules[duelKey(id)]==='hp';
+const perfectWinEnabled=(id=mode)=>canRace(id)&&S.rules[duelKey(id)||'finish']==='first';
+const lifeHint='答对扣对方 10 血，连对扣 15，大招扣 20';
+// A typical 8-question queue gives 100 HP. The goal is the actual, possibly
+// bank-limited, deal. No rounding drift on short or very long worksheets.
+const lifeLimit=n=>10*(n+Math.floor(n/3));
+const lifeLeft=(g,i)=>g.hpMax-g.sides[1-i].dealt;
+function lifeStrike(g,p,right){
+ if(g.finish!=='hp')return null;
+ if(!right)return {damage:0};
+ const power=(p.hits+1)%3===0?20:p.chain>0?15:10;
+ return {power,damage:Math.min(power,g.hpMax-p.dealt)};
+}
 const SOLO_BOSS='nova23';
 const sideData=i=>mode==='bomb'?{name:matchLabel(i),hero:'nova04',classId:game?.bomb?.classId}:mode==='boss'?bossSide(i):usesSeats()?playingSeat(game?.sides?.[i]?.seat??i):mode==='solo'?(i===1?{...S.teams[1],name:'星核守卫',hero:SOLO_BOSS}:S.teams[0]):S.teams[i];
 function refreshSetup(){if(screen==='silkSetup')silkHub.refresh();else if(screen==='voyage')voyage.refresh();else if(screen==='modes')hall();else if(screen==='draw')drawRoom();else home()}
@@ -95,7 +109,11 @@ function hall(){
   warmArtwork(S.teams.flatMap((t,i)=>realmHeroes[heroOf(t,i).group??0].map(h=>h.id)));
   cinema.warm();
  }
- const hallModes=['solo','classic','random','rush','tug','multi','grid','chaos'].map(modeInfo);
+ const hallModes=['solo','classic','random','rush','tug','multi','grid','chaos'].map(id=>{
+  const card=modeInfo(id);
+  if(duelKey(id)&&!lifeEnabled(id))return {...card,short:id==='classic'?`独立答题，${ruleName(perfectWinEnabled(id))}`:id==='rush'?'同一道题，先答对得分':card.short};
+  return card;
+ });
  if(!hostedScenes&&window.requestIdleCallback)setTimeout(()=>{
   if(screen==='modes'||screen==='home')requestIdleCallback(ringStage.warm);
  },620);
@@ -114,6 +132,7 @@ function pullLimit(n){return Math.min(4,n+Math.floor(n/3))}
 const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function boardLine(cells){return lines.find(line=>cells[line[0]]!=null&&line.every(pos=>cells[pos]===cells[line[0]]))||null}
 function objective(g){
+ if(g.finish==='hp')return {max:g.hpMax,left:[lifeLeft(g,0),lifeLeft(g,1)]};
  if(g.mode==='bomb')return bombObjective(g);
  if(g.mode==='boss')return bossObjective(g);
  if(g.mode==='relay')return relayObjective(g);
@@ -138,6 +157,7 @@ function modeHint(){
  if(mode==='pairs')return `左右各选一张 · ${pairTarget(seatCount(),questionCount())} · 消除 3 对放大招`;
  if(game?.series)return `${batches.title(game.series)} · 每人 ${game.goal} 题 · 统一比总分`;
  if(mode==='multi')return `${partyCount()} 人独立答题 · 每人 ${questionCount()} 题 · ${ruleName(perfectWinEnabled())}`;
+ if(lifeEnabled())return (mode==='rush'?'同题抢答':mode==='solo'?'挑战守卫':'独立答题')+' · '+lifeHint;
  if(mode==='solo')return '你 vs 星核守卫 · 答对三题放大招 · 结算比总分';
  if(canRace(mode))return scoreHint(perfectWinEnabled());
  if(mode==='tug')return `领先 ${pullLimit(questionCount())} 格就赢 · 普通技能拉一格，大招拉两格`;
@@ -150,5 +170,5 @@ function modeHint(){
 }
 function explain(){
  const list=['cover','modes'].includes(screen)?[silkMode,duoMode,flagsMode,...modes,relayMode,expeditionMode,gomokuMode,chaosMode,bombMode]:[activeMode()];
- panel(icon('help')+'课堂玩法',`<div class="prose guide"><h3>选好玩法，选择英雄</h3><p>双人对战时，左右两边各有三组英雄。点组名两边的箭头换组，点头像选人。点大图或技能名试放大招，也可以随机选人或上传图片。自由选将可选同一英雄。轮流选将由先手锁定后，另一方挑选不同的英雄。双方锁定后倒计时。多人 PK 中的同屏竞赛和知识消消乐可以改人数和姓名，点各自的立绘换英雄。全员锁定或老师点「开始对战」即可开局。</p>${list.map(m=>`<h3>${m.name}</h3><p>${m.rule}</p>`).join('')}<h3>比总分与满分即胜</h3><p>经典对决、随机双人 PK 和多人 PK 每题只答一次，答错不得分。全员答完、时间到或老师提前结算时按总分排名，同分并列。全员零分时只留战报，不排名、不计入总榜。独立答题和多人消消乐中，未作答的选手不排名、不算输赢、不参加本局奖惩抽取。</p><p>在「对局设置」开启「满分即胜」后，第一位全部答对的选手立即获胜。先交卷有错题，其他人继续答。想让每位同学都做完，关闭此项并选「不限时」。</p><h3>技能与能量</h3><p>全班远征按连对次数出招，答错会断连。其他答题对战每答对一题加 10 分，每累计答对三题自动放大招，该题共 20 分。答错不扣分，保留能量。三子连线每次答对落一子，五子棋大招可连落两子。劲爆模式增加连击特效和战斗播报。关闭音效可保留画面特效，背景音乐独立控制。在「对局设置」可切换播报语言或只关播报。</p><h3>老师操作</h3><p>${desktopArena?'在大厅点「题库」或「班级」切换。导入、编辑、历史战报与导出课件请到「教师工作台」。':'点「题库」选学科、导入或编辑题目。每题都能单独修改或删除，批量删除时可以跨页勾选。'}选英雄时，点「个人对战」指定同学或随机抽人，成绩计入个人榜。点「团队对战」选两组，成绩计入团队榜。固定队与车轮战共用「管理分组」，普通团队赛只计团队榜，车轮战另给上场学生计个人分。「临时组队」可点名或随机平分，默认独立计入团队榜，取消勾选可只留战报。回大厅解散。「对局设置」可换人物画风或进入演武场。随机 PK 可指定两人，也可按轮次抽人。多人 PK 可直接触屏或用鼠标点选。双人模式红方按 A S D F，蓝方按 J K L 分号键，棋盘按数字 1–9 落子。空格暂停。知识消消乐和击鼓传花可以提前结算，其他模式还支持撤回或跳题。战报可重练错题和导出成绩。</p></div>`,btn('close','明白了','primary'));
+ panel(icon('help')+'课堂玩法',`<div class="prose guide"><h3>选好玩法，选择英雄</h3><p>双人对战时，左右两边各有三组英雄。点组名两边的箭头换组，点头像选人。点大图或技能名试放大招，也可以随机选人或上传图片。自由选将可选同一英雄。轮流选将由先手锁定后，另一方挑选不同的英雄。双方锁定后倒计时。多人 PK 中的同屏竞赛和知识消消乐可以改人数和姓名，点各自的立绘换英雄。全员锁定或老师点「开始对战」即可开局。</p>${list.map(m=>`<h3>${m.name}</h3><p>${m.rule}</p>`).join('')}<h3>血量对战</h3><p>经典对决、随机双人、单人对战和闪电抢答默认使用血量。${lifeHint}。每累计答对 3 题放一次大招，伤害不叠加。答错不扣自己的血，连对从头算。每局按实际题数定初始血量，8 题为 100 血。先把对方血量打到 0 就赢，题尽、到时或老师提前结算时比剩余血量，同血平局。分数另记在战报里。</p><h3>比总分与满分即胜</h3><p>想让全员做完，选「比总分」和「不限时」。每题只答一次，答错不得分。全员答完、时间到或老师提前结算时按总分排名，同分并列。全员零分时只留战报，不排名、不计入总榜。独立答题和多人消消乐中，未作答的选手不排名、不算输赢、不参加本局奖惩抽取。</p><p>经典对决、随机双人 PK 和同屏多人 PK 也可选「满分即胜」，第一位全部答对的选手立即获胜。先交卷有错题，其他人继续答。分批赛统一比总分。</p><h3>技能与能量</h3><p>全班远征按连对次数出招，答错会断连。星穹衣橱每题固定 10 分。英雄对战每答对一题加 10 分，每累计答对三题自动放大招，该题共 20 分。答错不扣分，保留能量。三子连线每次答对落一子，五子棋大招可连落两子。劲爆模式增加连击特效和战斗播报。关闭音效可保留画面特效，背景音乐独立控制。在「对局设置」可切换播报语言或只关播报。</p><h3>老师操作</h3><p>${desktopArena?'在大厅点「题库」或「班级」切换。导入、编辑、历史战报与导出课件请到「教师工作台」。':'点「题库」选学科、导入或编辑题目。每题都能单独修改或删除，批量删除时可以跨页勾选。'}选英雄时，点「个人对战」指定同学或随机抽人，成绩计入个人榜。点「团队对战」选两组，成绩计入团队榜。固定队与车轮战共用「管理分组」，普通团队赛只计团队榜，车轮战另给上场学生计个人分。「临时组队」可点名或随机平分，默认独立计入团队榜，取消勾选可只留战报。回大厅解散。「对局设置」可换人物画风或进入演武场。随机 PK 可指定两人，也可按轮次抽人。多人 PK 可直接触屏或用鼠标点选。双人模式红方按 A S D F，蓝方按 J K L 分号键，棋盘按数字 1–9 落子。空格暂停。知识消消乐和击鼓传花可以提前结算，其他模式还支持撤回或跳题。战报可重练错题和导出成绩。</p></div>`,btn('close','明白了','primary'));
 }

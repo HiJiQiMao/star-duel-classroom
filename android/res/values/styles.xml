@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sky">#101A39</color>
+    <style name="StarDuel" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sky</item>
+        <item name="android:statusBarColor">@color/sky</item>
+        <item name="android:navigationBarColor">@color/sky</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorAccent">#FFE9A8</item>
+    </style>
+</resources>

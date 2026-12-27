@@ -420,11 +420,26 @@ function edit(mode){
  const isEdit=mode==='edit';oldRow=isEdit?active.at:-1;
  edits=mode==='add'?Array(8).fill(''):[...row()];draftPic=picSrc(edits)||null;
  popup((isEdit?'编辑第 '+(active.at+1)+' 题':mode==='copy'?'复制为新题':'添加题目'),`<div class="row"><label>题型</label><select class="field" id="kind">${questionKinds.map((x,i)=>`<option ${(edits[6]||'单选题')===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="prepMath"><button type="button" class="btn" data-script="_">下标</button><button type="button" class="btn" data-script="^">上标</button><span id="scriptPreview" aria-label="排版预览"></span></div>
  <label>题目 <small>最多 2000 个字符</small><textarea class="field" rows="3" id="q0" placeholder="输入题目内容">${esc(edits[0])}</textarea></label><div id="slot"></div>
  <div id="answers"></div><label>答案解析 <small>选填，最多 3000 个字符</small><textarea class="field" rows="3" id="q5" placeholder="可以写下提示或解题思路">${esc(edits[5])}</textarea></label>`,'保存题目',applyEdit,true);
  hookImage();
  $('#kind').onchange=()=>{edits[1]=$('#q1')?.value||'';edits[2]=edits[3]=edits[4]='';answerFields()};answerFields();
- if(!edits[1]&&edits[0])$('#q1').focus();else $('#q0').focus()
+ const preview=$('#scriptPreview');let target=$('#q0');
+ const mathField=e=>{
+  if(!e.target.matches('textarea.field,input.field')||!/^q[0-5]$/.test(e.target.id))return;
+  target=e.target;preview.innerHTML=typeset(target.value);
+ };
+ // Limit listeners to this particular edit panel, including replacement
+ // answer fields when the question type changes.
+ const form=preview.closest('.prepMath').parentElement;
+ form.addEventListener('focusin',mathField);form.addEventListener('input',mathField);
+ for(const tool of $$('[data-script]'))tool.onclick=()=>{
+  if(!target.isConnected)target=$('#q0');
+  insertMath(target,tool.dataset.script);preview.innerHTML=typeset(target.value);
+ };
+ if(!edits[1]&&edits[0])$('#q1').focus();else $('#q0').focus();
+ preview.innerHTML=typeset(target.value)
 }
 function answerFields(){
  const k=$('#kind').value,yes=k==='判断题',snap=k==='整题截图',opts=yes?['对','错']:snap?[...letters]:null,keys=k==='多选题'||k==='排序题';
@@ -520,9 +535,10 @@ async function sheetFile(file,progress,signal){
  if(!workbookFile(file.name)){loadRows(result,name);return}
  const art=result.art.size?workbookPictures(result.art,progress,signal,addPhoto):null;
  let any=false;
- for(const {index,label,rows} of result.sheets){
+ for(const {index,label,rows,formats} of result.sheets){
   const kind=prepImportKind(rows,label);
   if(!kind)continue;
+  if(kind==='q')applyMathRuns({rows,formats});
   if(kind==='q'&&art)await art(index,rows);
   if(signal.aborted)return;
   loadRows(rows,/^(Sheet\d+|题库|班级名单|名单)$/i.test(label)?name:label,kind);any=true;

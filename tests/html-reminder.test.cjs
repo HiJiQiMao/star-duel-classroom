@@ -43,9 +43,9 @@ test('A full browser keeps linked roster deletion and undo in sync with HTML, wi
  api.act.unlinkHTML();S.classes=[];assert.equal(api.save(),false);await tick();
  assert.equal(files.length,3);
 });
-test('Source folders and desktop apps never offer an HTML save after importing',()=>{
+test('Source folders, desktop and Android apps never offer an HTML save after importing',()=>{
  const bridge={load:()=>({status:'new',token:'new'}),save:()=>({status:'ok',token:'ok'})};
- for(const config of [{sourceMarker:true},{sourceID:'local'},{window:{starDuelBanks:bridge}},
+ for(const config of [{sourceMarker:true},{sourceID:'local'},{window:{starDuelBanks:bridge}},{window:{starDuelAndroid:{}}},
   {window:{starDuelClasses:bridge}},{window:{navigator:{userAgent:'Electron/45.0'}}}]){
   const ui=browser(config);
   assert.equal(ui.offer(),false);assert.equal(ui.body,undefined);

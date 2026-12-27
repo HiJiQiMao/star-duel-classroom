@@ -34,11 +34,11 @@ function silkKeydown(e){
  }
  const g=match;if(!g||g.paused)return;
  if(e.code==='Space'){e.preventDefault();pauseMatch();return}
- if(g.phase!=='play'||g.sides.length!==2)return;
+ if(g.phase!=='play'||g.sides.length>2)return;
  const code=e.code,at=shortcuts.indexOf(code),enter=code==='Enter'||code==='NumpadEnter',group=code==='KeyQ'||code==='KeyU';
  const digit=/^(Digit|Numpad)[0-9]$/.test(code)?code.slice(-1):numberKeys[code];
  if(at<0&&!enter&&!group&&!digit)return;
- const i=at<0?Number(code.startsWith('Numpad')||code==='Delete'||code==='KeyU'):at>>2,p=g.sides[i],q=p.questions[p.index];
+ const i=g.sides.length===1?0:at<0?Number(code.startsWith('Numpad')||code==='Delete'||code==='KeyU'):at>>2,p=g.sides[i],q=p.questions[p.index];
  if(!q||p.phase!=='answer')return;
  if(q.kind==='数字填空'){
   if(!digit&&!enter)return;
@@ -96,14 +96,10 @@ function launchMatch(){
  const players=seatsNow(),hands=drawSilk(bank,r,r.order?desk.offset:0);
  if(!hands.length||hands.some(q=>!q.length))return say('当前题库暂时没有可用题目');
  const g=match=makeMatch(bank,r,players,hands,performance.now());
- if(r.order)desk.offset=(desk.offset+g.goal*(g.rush?1:n))%bank.list.length;
- markRoster(desk.turns,desk.names);
  const nav=action('Pause',icon('pause')+'<span>暂停</span>','','silkTool silkPause','aria-label="暂停与讲题"');
  const title=`<header class="silkTop silkGameTop"><div>${silkSymbol()}<b>星穹衣橱</b><small>${currentKind().title}</small></div>
   <strong id="silkClock" role="timer" aria-label="整局剩余时间"></strong><div>${toolsBar(false)}${nav}</div></header>`;
- screenFrame('Play',title+`<div class="silkLanes" data-count="${n}" style="--players:${n}">${g.sides.map(p=>laneShell(p,g)).join('')}</div>`,g.scenes.play,(r.low?'silkLow ':'')+(n>2?'silkMany':'silkTwin'));
- for(const p of g.sides){renderModel($('#silk-seat-'+p.i),p.look);paintQuestion(g,p)}
- g.since=performance.now();play('go');rally.warmCheers();schedule(g);
+ g.header=title;openStage(g);
 }
 act.silkStart=launchMatch;
 function questionLabel(q){return q.kind||'单选题'}
@@ -113,7 +109,7 @@ function questionPicture(q,p){
 }
 function paintQuestion(g,p){
  const lane=laneAt(p),area=lane.querySelector('.silkTask');
- lane.dataset.phase=p.phase;lane.classList.remove('silkShowtime');
+ lane.dataset.phase=p.phase;lane.classList.remove('silkShowtime','silkExpanded');showPower(p);
  lane.querySelector('.silkFlourish')?.remove();
  lane.querySelector('.silkDrop').textContent='';
  if(p.phase==='done'){
@@ -133,16 +129,20 @@ function paintQuestion(g,p){
   `<div class="silkAnswers" data-size="${q.options.length}">${q.options.map((v,index)=>
    action('Answer',(shot?'':`<em>${'ABCD'[index]||index+1}</em>`)+`<span>${typeset(v)}</span>`,`${p.i}:${index}:${p.stamp}`,shot?'silkOption silkLetter':'silkOption')).join('')}</div>`;
  const voice=q.english?action('Speak',icon('sound'),p.i,'silkRead','aria-label="朗读单词"'):'';
- const progress=`<span class="silkProgress">第 ${p.index+1} / ${g.goal} 题</span>`;
+ const progress=`<span class="silkProgress"><b>第 </b>${p.index+1} / ${g.goal}<b> 题</b></span>`;
  area.className='silkTask'+(long?' silkLong':'')+(q.pic?' silkWithPhoto':'')+(compound(q)?' silkMix':'');
  const zoomText=long||q.pic;
  const text=shot&&q.pic&&q.prompt==='看图作答'?'':`<h2>${typeset(q.prompt)}</h2>`;
  const zoom=action('Zoom',icon('expand')+(zoomText?'<span>放大</span>':''),p.i,'silkRead'+(zoomText?' silkReadMore':''),'title="放大题目并停表" aria-label="放大题目并停表"');
- area.innerHTML=`<div class="silkPaper"><div class="silkQuestionMeta">${progress}<span>${number}</span>${voice}${zoom}</div>
-  <div class="silkQuestion">${text}${questionPicture(q,p)}</div></div>
-  <div class="silkResponse">${buttons}</div>`;
- if(q.pic){
-  const img=area.querySelector('.silkPicture img');
+ const pull=long||q.pic?action('Pull','<i></i><span>上拉展开</span>',p.i,'silkPull','aria-expanded="false" aria-label="上拉或点按展开题目"'):'';
+ const paper=`<div class="silkPaper"><div class="silkQuestionMeta">${progress}<span>${number}</span>${pull}${voice}${zoom}</div>
+  <div class="silkQuestion">${text}${questionPicture(q,p)}</div></div>`;
+ const target=g.rush?$('.silkShared'):area;
+ if(g.rush&&!p.i){target.parentElement.classList.remove('silkReading');target.className='silkShared tone0'+(long?' silkLong':'')+(q.pic?' silkWithPhoto':'');target.innerHTML=paper}
+ area.innerHTML=(g.rush?'':paper)+`<div class="silkResponse">${buttons}</div>`;
+ if(!g.rush||!p.i)wirePull(target);
+ if(q.pic&&(!g.rush||!p.i)){
+  const img=target.querySelector('.silkPicture img');
   try{const source=g.bank.images?.[q.pic];if(source)img.src=source;else img.alt='题图暂时无法读取'}catch{img.alt='题图暂时无法读取'}
  }
  if(q.kind==='多选题')area.querySelectorAll('kbd').forEach((b,j)=>{b.dataset.hint=b.textContent=String.fromCharCode(65+j)});
@@ -151,6 +151,51 @@ function paintQuestion(g,p){
   for(const badge of area.querySelectorAll('kbd')){badge.dataset.hint='';badge.textContent=''}
  }
 }
+// A dedicated grip owns the gesture. Dragging question text keeps native
+// scrolling, and expanding one board never pauses or hides the other side.
+function expandPaper(button,open){
+ const scope=button.closest('.silkLane,.silkShared');if(!scope)return;
+ scope.classList.toggle('silkExpanded',open);
+ if(scope.classList.contains('silkShared'))scope.parentElement.classList.toggle('silkReading',open);
+ // Move the existing card with the reader. Keeping just one button also
+ // keeps the same question stamp and the one-use lock across a resize.
+ const power=scope.querySelector('.silkPower');
+ if(power){
+  if(open)button.before(power);else scope.querySelector('.silkRunway').append(power);
+ }
+ button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'收起题目':'上拉或点按展开题目');
+ button.querySelector('span').textContent=open?'收起':'上拉展开';
+}
+function wirePull(target){
+ const handle=target.querySelector('.silkPull');if(!handle)return;
+ let start;
+ function end(y){
+  const dy=y-start.y;start=null;
+  if(Math.abs(dy)>10){handle.dragAt=performance.now();expandPaper(handle,dy<0)}
+ }
+ // Some classroom drivers and Firefox only deliver the compatibility mouse
+ // events. Release anywhere on the board without treating the drag as a click.
+ handle.onmousedown=e=>{
+  if(start||e.button!==0)return;
+  start={y:e.clientY};
+  const done=ev=>{
+   window.removeEventListener('mouseup',done,true);window.removeEventListener('blur',done);
+   if(!start||start.id!=null)return;
+   if(ev.type==='mouseup'&&handle.isConnected&&!modal.open&&!match?.paused)end(ev.clientY);else start=null;
+  };
+  window.addEventListener('mouseup',done,true);window.addEventListener('blur',done);
+ };
+ handle.onpointerdown=e=>{start={id:e.pointerId,y:e.clientY};handle.setPointerCapture?.(e.pointerId)};
+ handle.onpointercancel=()=>{start=null};
+ handle.onpointerup=e=>{
+  if(e.pointerId!==start?.id)return;
+  if(!match?.paused&&!modal.open)end(e.clientY);else start=null;
+ };
+}
+act.silkPull=(_,button,e)=>{
+ if(!button.isConnected||match?.paused||e?.detail&&performance.now()-button.dragAt<400)return;
+ expandPaper(button,button.getAttribute('aria-expanded')!=='true');
+};
 function rewardCaption(p,card){
  const prize=card.collect||card;
  const look=card.collect?{person:prize.person,[prize.k]:prize.id}:p.look;
@@ -159,7 +204,7 @@ function rewardCaption(p,card){
 }
 function paintFeedback(g,p){
  const lane=laneAt(p),area=lane.querySelector('.silkTask'),feedback=p.feedback;
- lane.dataset.phase=p.phase;
+ lane.dataset.phase=p.phase;lane.classList.remove('silkExpanded');showPower(p);
  if(p.phase==='waiting'){
   // Conceal the answer and note while the opponent can still score.
   area.innerHTML='<div class="silkFinished"><strong>本次未答对</strong><p>另一边还有一次机会</p></div>';return;
@@ -167,10 +212,10 @@ function paintFeedback(g,p){
  const q=p.questions[p.index],ok=feedback.right,miss=feedback.missed;
  const label=ok?(feedback.show?p.combo+' 连对 · '+showName(p)+'！':'答对了！'):miss?'对方先答对':'再想一想';
  const correct=`<div class="silkCorrection"><small>正确答案</small><strong>${typeset(q.answer)}</strong></div>`;
- const note=!ok&&q.note?`<p>${typeset(q.note)}</p>`:'';
+ const note=!ok&&!miss&&g.r.slow&&q.note?`<p>${typeset(q.note)}</p>`:'';
  const teach=!ok&&!miss?action('Discuss',icon('book')+'讲解',`${p.i}:${p.stamp}`,'silkDiscuss','aria-label="暂停并讲解本题"'):'';
- area.innerHTML=`<div class="silkFeedback ${ok?'silkRight':'silkReview'}" role="status"><h2>${label}${ok?' <em>+10</em>':teach}</h2>${correct}${note}
-  ${ok&&feedback.card?rewardCaption(p,feedback.card):''}
+ area.innerHTML=`<div class="silkFeedback ${ok?'silkRight':'silkReview'}${feedback.extra?' silkDouble':''}" role="status"><h2>${label}${ok?' <em>+10</em>':teach}</h2>${ok||miss?'':correct}${note}
+  ${ok&&feedback.card?rewardCaption(p,feedback.card):''}${feedback.extra?rewardCaption(p,feedback.extra):''}
  </div>`;
  if(ok){
   fillIcons(area);renderModel(lane.querySelector('canvas.silkModel'),p.look,true);
@@ -199,11 +244,15 @@ function commitChoice({g,p,time},value){
  play(feedback.right?feedback.show?'wave':'right':'wrong');
  // A streak uses the short, positive "Perfect" cue in the classroom's
  // chosen language. Never call combat or elimination lines in the studio.
- if(feedback.show)rally.call(10);
+ if(feedback.show)rally.studio('perfect');
  schedule(g);
 }
 act.silkAnswer=(v,b)=>{
  const a=seenQuestion(v,b);if(!a||compound(a.q)||a.q.options[a.key]==null)return;
+ if(a.p.excluded?.has(+a.key))return;
+ if(sealAlive(a.p.seal,a.p,a.time)&&a.p.seal.index===+a.key){
+  a.p.seal=null;drawSeal(laneAt(a.p),null,a.p,a.time);play('tap');say('已破冰，再点一下即可作答');return;
+ }
  commitChoice(a,a.q.options[a.key]);
 };
 act.silkKey=(v,b)=>{
@@ -212,7 +261,7 @@ act.silkKey=(v,b)=>{
  if(value!=null)commitChoice(a,value);
 };
 act.silkSpeak=i=>{
- const g=match,p=g?.sides[i];if(!g||g.paused||p?.phase!=='answer')return;
+ const g=match,p=g?.sides[i];if(!g||g.paused||g.rush&&g.sides.every(s=>s.locked)||!g.rush&&p?.phase!=='answer')return;
  if(!S.sound)return say('当前已静音，点右上角的音效按钮开启朗读');
  const q=p.questions[p.index];if(q.english){speakingSide=String(p.i);speak(q.prompt)}
 };
@@ -220,13 +269,14 @@ function schedule(g){
  clearTimeout(g.timer);g.timer=0;
  if(g!==match||g.paused)return;
  const time=currentTime(g,performance.now());
- if(time>=g.limit)return g.phase==='diy'?endDiy(g):endPlay(g,'时间到');
  if(document.hidden)return pauseMatch();
+ if(g.phase==='count')return introTick(g,time);
+ if(time>=g.limit)return g.phase==='draft'?autoCards(g):g.phase==='diy'?endDiy(g):endPlay(g,'时间到');
  let next=g.limit-time;
  if(g.phase==='play'){
   for(const p of advanceSeats(g,time))paintQuestion(g,p);
   if(g.sides.every(p=>p.phase==='done'))return endPlay(g,'答题结束');
-  for(const p of g.sides)next=Math.min(next,p.ready-time);
+  for(const p of g.sides)next=Math.min(next,p.ready-time,refreshSeal(p,time));
  }
  const clock=$('#silkClock'),left=g.limit-time;
  if(clock){
@@ -239,18 +289,30 @@ function schedule(g){
 }
 function resumeMatch(){
  const g=match;if(!g?.paused||document.hidden)return;
- dismiss();restartClock(g,performance.now());syncMix();schedule(g);
+ dismiss();holdStage(false);restartClock(g,performance.now());syncMix();schedule(g);
+}
+function holdStage(paused){
+ const page=$('.silkPage');if(!page)return;
+ page.classList.toggle('silkHeld',paused);
+ // The opening digits and costume reveal use the Web Animations API.
+ for(const element of page.querySelectorAll('.silkModel,#silkBeat')){
+  for(const anim of element.getAnimations?.()||[]){
+   if(!['silkReveal','silkCount'].includes(anim.id)||anim.playState==='finished')continue;
+   if(paused)anim.pause();else if(anim.playState==='paused')anim.play();
+  }
+ }
 }
 function freeze(){
  const g=match;if(!g)return false;
  if(g.paused)return true;
  const now=performance.now();
- if(currentTime(g,now)>=g.limit){schedule(g);return false}
- held.clear();holdClock(g,now);stopVoice();rally.stop();syncMix();return true;
+ if(!document.hidden&&currentTime(g,now)>=g.limit){schedule(g);return false}
+ held.clear();holdClock(g,now);holdStage(true);stopVoice();rally.stop();syncMix();return true;
 }
 function pauseMatch(){
  if(!freeze())return;
  const g=match;
+ if(['count','draft'].includes(g.phase))return panel('准备已暂停','<p>开场和选卡时间都不占用答题时间。</p>',btn('silkQuit','退出本局')+btn('silkResume','继续','primary'),{size:'small silkTeacher',close:resumeMatch,block:true});
  if(g.phase==='diy')return panel('搭配已暂停','<p>每人已选的单品都保留。继续搭配，或直接完成。</p>',btn('silkSkip','全部完成')+btn('silkResume','继续搭配','primary'),{size:'small silkTeacher',close:resumeMatch,block:true});
  const rows=g.sides.map(p=>{
   const q=p.questions[p.index],done=p.phase==='done';

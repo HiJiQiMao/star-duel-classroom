@@ -19,9 +19,9 @@ function followClassroom(handle,entry){
 }
 let lastWebRefs=webClassroomRefs();
 const sourceData=typeof sourceID==='string'&&sourceID?openSourceData(sourceID):null;
-function canLinkHTML(){return !portableBanks&&!sourceData&&typeof window.showSaveFilePicker==='function'}
+function canLinkHTML(){return !window.starDuelAndroid&&!portableBanks&&!sourceData&&typeof window.showSaveFilePicker==='function'}
 function standaloneHTML(){
- return !portableBanks&&!portableClasses&&!sourceData&&!(typeof sourceMarker!=='undefined'&&sourceMarker)
+ return !window.starDuelAndroid&&!portableBanks&&!portableClasses&&!sourceData&&!(typeof sourceMarker!=='undefined'&&sourceMarker)
   &&!/Electron\//i.test(window.navigator?.userAgent||'');
 }
 function classroomHTML(media,startMode){

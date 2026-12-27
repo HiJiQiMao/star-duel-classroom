@@ -79,6 +79,8 @@ function packDialog(back){
   if(asJSON){
    if(new Blob([json]).size>96*1024*1024)return say('文件超过 96 MB，请精简图片或分批导出');
    download(title+'.json',json,'application/json');
+  }else if(window.starDuelAndroid){
+   if(!window.starDuelAndroid.saveLesson(title+'.html',json))return;
   }else{
    const controller=preparing=new AbortController(),label=button.innerHTML;
    const fields=$$('.exportForm input:enabled,.exportForm select:enabled');

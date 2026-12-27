@@ -5,7 +5,7 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const version=require('../package.json').version;
-const dest=path.join(root,'release',`星穹对决-星海共鸣-V${version}-源码版`);
+const dest=path.join(root,'release',`星穹对决-星装觉醒-V${version}-源码版`);
 const launcherName='启动星穹对决.exe';
 
 function compileLauncher(project,stage){

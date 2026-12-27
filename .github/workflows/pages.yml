@@ -25,7 +25,7 @@ jobs:
         run: |
           npm run check
           npm run build:site
-          cp "00-星穹对决-NOVA-$(node -p 'require("./package.json").version')-教师图解手册.html" dist/site/guide.html
+          cp "使用手册.html" dist/site/guide.html
       - if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true
         uses: actions/upload-pages-artifact@v5
         with:

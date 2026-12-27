@@ -21,7 +21,7 @@ function planFor(s){
  const unit=matching?'对':'题';
  const subject=s.id==='bomb'?'全班':s.id==='randomOne'||s.id==='rush'?'共':matching||s.id==='multi'||s.id==='random'||s.line?'每人':s.id==='solo'?'双方各':'每队';
  const count=subject+' '+actual+' '+unit;
- const condition=matching?s.size===1?'清空通关':'先消完获胜':canRace(s.id)?scoreHint(perfectWinEnabled(s.id)):({bomb:'答对传花，答错继续答',rush:'同题抢答',relay:'分组接力车轮战',solo:'挑战星核守卫',randomOne:'可随机抽取或指定一人',tug:'答对拉动旗帜',grid:'答对落子，三格连线',gomoku:'答对落子，五子连珠',chaos:'可选开局抽卡和定时补给'}[s.id]);
+ const condition=lifeEnabled(s.id,rules)?'血量归零结束，未清零比剩余血量':matching?s.size===1?'清空通关':'先消完获胜':canRace(s.id)?scoreHint(perfectWinEnabled(s.id)):({bomb:'答对传花，答错继续答',rush:'同题抢答 · 比总分',relay:'分组接力车轮战',solo:'挑战星核守卫 · 比总分',randomOne:'可随机抽取或指定一人',tug:'答对拉动旗帜',grid:'答对落子，三格连线',gomoku:'答对落子，五子连珠',chaos:'可选开局抽卡和定时补给'}[s.id]);
  const reason=!bank?'请先选择题库':!n?'请输入 '+goalMinimum(s.id)+' 至 '+maxGoal+' 的整数':!actual?matching?pairIssue(bank):'题目不够，请切换题库或减少人数':actual<n?'题库不足，已调整为'+count:count;
  return {bank,n,rules,random,actual,reason,condition,unit};
 }

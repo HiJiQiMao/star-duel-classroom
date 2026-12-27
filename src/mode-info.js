@@ -1,9 +1,9 @@
 // Each game has one task for the class. The deck, gestures and teacher controls stay shared.
 const modes=[
- {id:'solo',name:'单人对战',tag:'单人挑战',icon:'bolt',short:'选英雄，挑战星核守卫',rule:'一名同学独立选英雄，面对会自动作答的星核守卫。答对三题释放大招，双方答完或时间到时比总分，同分平局。'},
- {id:'classic',name:'经典对决',tag:'双人对战',icon:'flame',short:'独立答题，分高者胜',rule:'两位同学或两支队伍各答一套题，独立翻页。按总分决胜，可开启「满分即胜」。'},
- {id:'random',name:'随机 PK',tag:'1–2 人',icon:'people',short:'按姓名或学号随机抽人',rule:'单人随机只抽一人，自己答题，战报可再抽一人。双人 PK 抽两人，独立答题比总分。两种抽法共用本轮上场进度。'},
- {id:'rush',name:'闪电抢答',tag:'双人抢答',icon:'bolt',short:'同一道题，先答对得分',rule:'两边同时看到同一道题，每方只有一次机会。先答对就拿下本题，答错只能等对方作答。'},
+ {id:'solo',name:'单人对战',tag:'单人挑战',icon:'bolt',short:'选英雄，挑战星核守卫',rule:'选择英雄，挑战自动答题的星核守卫。双方的扣血规则完全相同，也可以在对局设置改为比总分。'},
+ {id:'classic',name:'经典对决',tag:'双人对战',icon:'flame',short:'独立答题，连对加伤',rule:'两位同学或两支队伍各答一套题，独立翻页。默认比血量，也可以选「比总分」或「满分即胜」。'},
+ {id:'random',name:'随机 PK',tag:'1–2 人',icon:'people',short:'按姓名或学号随机抽人',rule:'单人随机只抽一人，自己答题，战报可再抽一人。双人 PK 抽两人，独立作答，沿用经典对决的胜负规则。两种抽法共用本轮上场进度。'},
+ {id:'rush',name:'闪电抢答',tag:'双人抢答',icon:'bolt',short:'同一道题，先答对出招',rule:'双方同时看到同一道题，每方只有一次机会。先答对就拿下本题。先答错，另一方还能答。没抢到不扣自己的连对次数。可单独改为比总分。'},
  {id:'tug',name:'团队争霸',tag:'团队 · 全班',icon:'flag',short:'车轮战、能量拔河或全班远征',rule:'进入后可自由切换「团队车轮战」「能量拔河」与「全班远征」。能量拔河为各答各的题，普通技能拉一格，大招拉两格，拉到己方终点即胜。'},
  {id:'multi',name:'多人 PK',tag:'3–12 人',icon:'people',short:'3–4 人并排站，独立答题',rule:'同屏支持 3 至 12 人。3、4 位同学从左到右各用一列。白板较高时，点对局设置或暂停，选择「低位」。5 人起可分批上场，每批最多 3 或 4 人，统一比总分，同分并列。整班参加时，点「名单选人 → 全班轮换」，按名单或随机排批，最多 200 人。同屏可开启「满分即胜」。'},
  {id:'grid',name:'娱乐模式',tag:'益智 · 棋盘',icon:'gem',short:'棋类、消消乐与击鼓传花',rule:'进入后可自由切换「三子连线」「五子棋」「知识消消乐」与「击鼓传花」。三子连线与五子棋轮流答题落子，知识消消乐题目配答案先消完获胜。'},
@@ -12,12 +12,14 @@ const modes=[
 // The classroom editor only needs this address, not the fitting room or its art.
 const lockerKey=id=>storeKey+'.silk.class.'+encodeURIComponent(id);
 const silkKinds={
+ solo:{title:'个人答题',count:1,note:'点名挑战，收集战利品'},
+ awaken:{title:'换装觉醒',count:2,note:'开局抽卡，各答各的'},
  duel:{title:'双人 PK',count:2,note:'各答各的，不用等'},
  rush:{title:'闪电抢答',count:2,note:'同一道题，先答对得分'},
  trio:{title:'三人 PK',count:3,note:'三人并排，独立答题'},
  quartet:{title:'四人 PK',count:4,note:'四人并排，独立答题'},
 };
-const silkMode={id:'silk',name:'星穹衣橱',tag:'2–4 人换装',icon:'spark',short:'答对换装，起飞或走秀',rule:'点「星穹衣橱」可直接开始双人 PK，三人、四人也能同时各答各的。闪电抢答比谁先答对。每答对一题得 10 分，自动穿上新单品，连对三题会起飞或走秀。全部答完或整局时间到自动结算，同分并列。选班级同学可保留个人衣橱。想自由试穿，请到封面「体验馆 → 试衣间」。'};
+const silkMode={id:'silk',name:'星穹衣橱',tag:'1–4 人换装',icon:'spark',short:'答对换装，起飞或走秀',rule:'「多人 PK」选 2、3 或 4 人，各答各的。个人答题可点名或随机抽人，换装觉醒开局每人抽一张技能卡。闪电抢答比谁先答对。每答对一题得 10 分，自动穿上新单品，连对三题会起飞或走秀。全部答完或整局时间到自动结算，同分并列。用名单或通用学号选人可保留个人衣橱。想自由试穿，请到封面「体验馆 → 试衣间」。'};
 const duoMode={id:'duo',name:'双星同行',tag:'双人合作',icon:'spark',short:'两人各答一题，合击点亮星图',rule:'两位同学并肩闯关，各用一侧独立答题。两人都提交后一起揭晓，同一轮都答对就能合击。团队共享进度，不分输赢。'};
 const flagsMode={id:'flags',name:'星海夺旗',tag:'全班分组',icon:'flag',short:'各组同时作答，亮出答案夺旗',rule:'全班共用一道题。各组先讨论并写下答案，再同时举牌。老师揭晓后点选答对的小组，确认本轮结果。支持九组及以上。'};
 const singleDraw={id:'randomOne',name:'单人随机',icon:'people',rule:'按姓名或学号随机抽一人，也可点「指定一人」选择同学。可直接答题或先选英雄。每次默认 1 题，点「对局设置」可以修改。独立作答，只记录个人成绩。开答才算上场，本轮随机抽取不重复。'};
@@ -42,7 +44,7 @@ const canRace=id=>['classic','random','multi'].includes(id);
 const ruleName=perfect=>perfect?'满分即胜':'比总分';
 const scoreHint=perfect=>perfect?'先拿满分立即获胜，否则比总分':'全员答完或时间到，比总分';
 // Older races ranked submission count ahead of points. Keep their saved results intact.
-const reportRuleName=r=>r.finish==='first'?'先答完获胜':r.perfectWin?'比总分 · 满分即胜':'比总分';
+const reportRuleName=r=>r.finish==='hp'?'血量对战':r.finish==='first'?'先答完获胜':r.perfectWin?'比总分 · 满分即胜':'比总分';
 // Decide once at settlement. Older saved matches keep the rules they used.
 function unrankedReason(r){
  const o=r.objective||{};
@@ -62,11 +64,11 @@ function prepareStandings(r){
  const reason=unrankedReason(r);
  if(reason)r.unranked=reason;
  // In an independent race the winner can finish before another seat even plays.
- if(r.mode==='silk'||canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
+ if(r.finish==='hp'||r.mode==='silk'||canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
   for(const s of r.sides)if(!participated(s))s.inactive=true;
  }
 }
-const noScore=r=>!!r.unranked||(r.perfectWin!=null&&canRace(r.mode)&&!r.sides.some(s=>s.score>0));
+const noScore=r=>!!r.unranked||((r.finish==='hp'||r.perfectWin!=null&&canRace(r.mode))&&!r.sides.some(s=>s.score>0));
 function individualReport(r){
  return !!r.individual||r.mode==='solo'||r.mode==='random'||usesSeats(r.mode);
 }
@@ -83,6 +85,7 @@ function rankings(r){
  });
  function compare(a,b){
   if(r.sides[a.i].inactive||r.sides[b.i].inactive)return Number(!!r.sides[a.i].inactive)-Number(!!r.sides[b.i].inactive);
+  if(r.finish==='hp')return r.objective.left[b.i]-r.objective.left[a.i];
   if(pairs)return b.done-a.done||a.errors-b.errors;
   if(legacyRace)return Number(b.first)-Number(a.first)||b.done-a.done||b.score-a.score;
   return b.score-a.score;
@@ -99,10 +102,11 @@ function smallRanking(r){return `<div class="shortRanks">${rankings(r).map(t=>`<
 function outcome(r){
  if(noScore(r))return -1;
  const o=r.objective||{};
+ if(r.finish==='hp')return o.left[0]===o.left[1]?-1:o.left[0]>o.left[1]?0:1;
  if(r.mode==='duo')return o.won?'all':'none';
  if(r.mode==='flags')return -1; // The class is one reporting side. Team places belong to objective.order.
  if(r.mode==='bomb')return o.defused?'all':'none';
- if(r.mode==='randomOne')return r.sides[0].hits===r.goal?'all':'none';
+ if(r.mode==='randomOne'||r.mode==='silk'&&r.sides.length===1)return r.sides[0].hits===r.goal?'all':'none';
  if(r.mode==='pairs'&&r.sides.length===1)return r.first===0?'all':'none';
  if(r.mode==='silk'||r.finish==='first'||usesSeats(r.mode)){
   const ranks=rankings(r);return ranks[0].rank===ranks[1].rank?-1:ranks[0].i;

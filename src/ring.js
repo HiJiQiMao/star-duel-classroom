@@ -31,16 +31,32 @@ const ringStage=(()=>{
   a.combo=lowFX()?null:preload(3);
   if(s.loaded)for(const im of [a.sheet,a.combo])if(im&&!im.complete)im.addEventListener('load',s.loaded,{once:true});
  }
- function playerCard(i,h){
-  return `<span class="matchFace">${portrait(h)}</span><div class="forceTrack" title="气势条随对方得分下降，按所选胜负规则结算"><div><i id="force${i}"></i></div></div>`;
+ function playerCard(i,h,g){
+  const face=`<span class="matchFace">${portrait(h)}</span>`;
+  if(g.finish!=='hp')return face+`<div class="questionRail"><span id="progress${i}">进度 0 / ${g.goal}</span><div><i id="force${i}"></i></div></div>`;
+  return face+`<div class="forceTrack" role="meter" aria-label="${sideLabel[i]}剩余血量" aria-valuemin="0" aria-valuemax="${g.hpMax}" aria-valuenow="${g.hpMax}" title="${lifeHint}。血量归零结束"><div><em></em><i id="force${i}"></i></div></div>`;
  }
- function syncScore(g,i){
+ function syncScore(g,i,hit,ultimate){
   streaks[i]=g.sides[i]?.chain||0;
-  const el=$('#force'+(1-i));if(!el)return;
-  const max=40*Math.floor(g.goal/3)+10*(g.goal%3);
-  const ratio=clamp(1-g.sides[i].score/(max||1));
-  el.style.transform=`scaleX(${ratio})`;
-  el.closest('.forceTrack')?.classList.toggle('danger',ratio>0&&ratio<=.28);
+  const hp=g.finish==='hp',side=hp?1-i:i,el=$('#force'+side);if(!el)return;
+  if(!hp){
+   const n=g.sides[i].log.length;
+   $('#progress'+i).textContent=`进度 ${n} / ${g.goal}`;
+   el.style.transform=`scaleX(${clamp(n/g.goal)})`;return;
+  }
+  const left=lifeLeft(g,side),ratio=left/g.hpMax,track=el.parentNode.parentNode;
+  if(track.getAttribute('aria-valuenow')===String(left))return;
+  track.setAttribute('aria-valuenow',left);
+  track.classList.toggle('danger',ratio>0&&ratio<=.28);
+  track.classList.toggle('empty',left===0);
+  track.style.setProperty('--fill',ratio);
+  const value=$('#pts'+side),loss=$('#gain'+side);
+  value.textContent=left;
+  for(const animation of loss.getAnimations?.()||[])animation.cancel();
+  if(!hit){loss.textContent='';return}
+  const log=g.sides[i].log;
+  loss.textContent='−'+log[log.length-1].damage;
+  loss.classList.toggle('super',ultimate);flash(loss);
  }
  function enter(s,wake){
   streaks[0]=streaks[1]=0;

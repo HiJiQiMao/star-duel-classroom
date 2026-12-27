@@ -19,10 +19,25 @@ module.exports = async function check(win,split=false) {
     if (document.querySelector('.dojoStage,.silkModel') || !document.querySelector('.cover [data-do="experience"]')) throw Error('practice entry');
     pick('experience');pick('dojo','experience');pick('leavePractice');
     pick('silkTrial');
+    if(!document.querySelector('[data-do="silkItem"][data-v="suit:40"][aria-pressed=true]'))throw Error('default studio dress');
+    pick('silkTab','roles');
     if(document.querySelectorAll('[data-do="silkRole"]').length!==60||document.querySelector('[data-do="silkWish"]'))throw Error('fitting room collection');
     pick('silkRole',30);
     for(let i=0;i<50&&!document.querySelector('#silk-mirror[data-person="30"]');i++)await new Promise(resolve=>setTimeout(resolve,50));
     if(!document.querySelector('#silk-mirror[data-ready][data-person="30"]'))throw Error('fitting room portrait');
+    const mirror=document.querySelector('#silk-mirror');
+    for(const [part,id,w,h] of [['wings',21,1416,1000],['pet',23,480,460]]){
+      pick('silkTab',part);delete mirror.dataset.person;pick('silkItem',part+':'+id);
+      const image=document.querySelector('.silkItems [aria-pressed=true] img');
+      image.loading='eager';await image.decode();
+      if(image.naturalWidth!==w||image.naturalHeight!==h)throw Error('painted '+part+' preview');
+      for(let i=0;i<80&&mirror.dataset.person!=='30';i++)await new Promise(resolve=>setTimeout(resolve,50));
+      if(mirror.dataset.person!=='30')throw Error('painted '+part+' on portrait');
+    }
+    const surface=document.createElement('canvas');surface.width=380;surface.height=470;
+    const pen=surface.getContext('2d');pen.drawImage(mirror,0,0,380,470);
+    const ink=(x,y,w,h)=>pen.getImageData(x,y,w,h).data.filter((c,i)=>i%4===3&&c>128).length;
+    if(ink(0,0,70,230)<900||ink(310,0,70,230)<900||ink(300,300,80,165)<500)throw Error('missing wings or jet');
     pick('silkCloseMirror');pick('close');
     if (!document.querySelector('.cover') || document.querySelector('.portal')) throw Error('cover');
     if (document.querySelector('.pageLock,.pinScreen')) throw Error('password should default to off');
@@ -64,8 +79,16 @@ module.exports = async function check(win,split=false) {
     pick('close');pick('enterGame');pick('cover');pick('enterGame');
     if(document.querySelectorAll('.portal').length!==8||document.querySelectorAll('.journeyGate').length!==3)throw Error('mode lobby');
     pick('silkSetup');
-    if(document.querySelectorAll('.silkSeat').length!==2||document.querySelectorAll('.silkKinds button').length!==4)throw Error('wardrobe setup');
-    pick('silkStart');
+    if(document.querySelectorAll('.silkSeat').length!==2||document.querySelectorAll('[data-do="silkKind"]').length!==6)throw Error('wardrobe setup');
+    pick('silkChoose');
+    if(document.querySelectorAll('.silkPeople button').length!==40)throw Error('no-roster number range');
+    pick('close');pick('silkKind','awaken');pick('silkStart');pick('silkGo');
+    if(document.querySelectorAll('.silkMagic').length!==6)throw Error('wardrobe card draft');
+    pick('silkSelectCard','0:0');pick('silkSelectCard','1:0');
+    if(document.querySelectorAll('.silkPower').length!==2)throw Error('wardrobe powers');
+    pick('silkPause');pick('silkQuit');pick('yes');pick('silkKind','duel');pick('silkStart');
+    if(document.querySelector('#silkBeat')?.textContent!=='3'||document.querySelector('.silkLane'))throw Error('wardrobe countdown');
+    pick('silkGo');
     if(document.querySelectorAll('.silkLane[data-phase="answer"]').length!==2)throw Error('wardrobe independent seats');
     pick('silkPause');pick('silkQuit');pick('yes');pick('silkHall');
     pick('mode','duo');
@@ -105,10 +128,22 @@ module.exports = async function check(win,split=false) {
     const q = [...document.querySelectorAll('.questionText')].map(el=>el.textContent);
     if (!document.querySelector('.kinetic #dojoLive')?.width) throw Error('classroom actors');
     if (q.length !== 2 || !q[0] || !q[1] || q[0] === q[1]) throw Error('separate decks');
+    const hp=()=>[...document.querySelectorAll('.duelist [role=meter]')].map(el=>Number(el.getAttribute('aria-valuenow')));
+    const full=hp();
+    if(full.length!==2||full[0]!==full[1]||!(full[0]>10))throw Error('initial duel health');
     for (const b of document.querySelectorAll('.board')) b.querySelector('.ans').click();
     if (document.querySelectorAll('.board .correct').length !== 2) throw Error('parallel answers');
-    pick('pause');pick('undo',0);pick('resume');pick('pause');pick('end');pick('yes');
-    if (document.querySelectorAll('.results .cardStats').length !== 2) throw Error('report');
+    // Replay the revealed answer after undoing it. This works with shuffled
+    // options, including the case where the first test tap was a miss.
+    const leftAnswers=()=>[...document.querySelectorAll('#board0 .ans')];
+    const correct=leftAnswers().findIndex(el=>el.classList.contains('correct'));
+    const red=hp()[0];
+    pick('pause');pick('undo',0);pick('resume');
+    if(hp()[0]!==red||hp()[1]!==full[1])throw Error('undo restored the wrong health bar');
+    leftAnswers()[correct].click();
+    if(hp()[0]!==red||hp()[1]!==full[1]-10)throw Error('duel damage');
+    pick('pause');pick('end');pick('yes');
+    if (document.querySelectorAll('.results .cardStats').length !== 2 || !document.querySelector('.lifeResult')) throw Error('health report');
     pick('hall');pick('mode','multi');pick('partySize','4');
     const rowOf=(selector,n)=>{
       const row=[...document.querySelectorAll(selector)];
@@ -140,7 +175,7 @@ module.exports = async function check(win,split=false) {
     pick('setRule','timer:0');pick('saveRules');
     if (!document.querySelector('.dock').textContent.includes('16 题')) throw Error('custom question count');
     pick('rules');pick('setRule','goal:8');pick('saveRules');
-    return {actors:30,wardrobe:60,silkModes:4,standing:4,batches:true,cooperation:true,flagGroups:9,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
+    return {actors:30,wardrobe:60,silkModes:6,studioDraft:true,standing:4,batches:true,cooperation:true,flagGroups:9,motionRestored:true,customGoal:true,questionBank:true,heroes:names, independentBoards:q.length, healthAndUndo:true, multi:lanes.length, pairs:true, report:true, firstFinisher:true};
   `);
   if(split){
     await run(`

@@ -106,7 +106,18 @@ const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答
 function kindOptions(kind=''){
  return questionKinds.map((x,i)=>`<option ${kind===x?'selected':''} value="${i?x:''}">${x}</option>`).join('');
 }
-const mathTools=[['分数','\\frac{1}{2}'],['根号','\\sqrt{9}'],['平方','^2'],['下标','_2'],['π','π'],['×','×'],['÷','÷']];
+const mathTools=[['分数','\\frac{1}{2}'],['根号','\\sqrt{9}'],['平方','^2'],['下标','_'],['上标','^'],['π','π'],['×','×'],['÷','÷']];
+// The same notation is preserved in the question bank, preparation room,
+// game, CSV and HTML lessons. Keep the digit selected for immediate typing.
+function insertMath(target,insert){
+ const start=target.selectionStart,end=target.selectionEnd;
+ if(insert==='_'||insert==='^'){
+  const selected=target.value.slice(start,end);
+  target.setRangeText(insert+'{'+(selected||'2')+'}',start,end,'end');
+  if(!selected)target.setSelectionRange(start+2,start+3);
+ }else target.setRangeText(insert,start,end,'end');
+ target.focus();
+}
 function richToolbar(kind){
  return `<div class="richTools"><select id="qKind" aria-label="题型">${kindOptions(kind)}</select>
  <label class="artPicker">＋ 配图<input hidden type="file" accept="${pictureAccept}" id="qArt"></label>
@@ -128,7 +139,7 @@ function wireRich(fields,images,initial,saveButton){
   field.onfocus=field.oninput=()=>{target=field;$('#mathPreview').innerHTML=typeset(field.value)};
  }
  for(const tool of $$('[data-math]'))tool.onclick=()=>{
-  target.setRangeText(mathTools[+tool.dataset.math][1],target.selectionStart,target.selectionEnd,'end');target.focus();refresh();
+  insertMath(target,mathTools[+tool.dataset.math][1]);refresh();
  };
  remove.onclick=()=>{pic='';refresh()};
  async function load(file){

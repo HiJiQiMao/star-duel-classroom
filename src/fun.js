@@ -186,7 +186,9 @@ const CHAOS_SKILLS = [
   { id: 'charge', ico: '💫', name: '能量满溢', tag: '加分', cat: 'buff', desc: '下次答对额外加 10 分' },
   { id: 'magnet', ico: '🧲', name: '积分磁铁', tag: '加分', cat: 'buff', desc: '8 秒内对方每答对 1 题，己方加 5 分' },
   { id: 'guide', ico: '🎯', name: '精准制导', tag: 'SSR', cat: 'ssr', desc: '高亮正确选项，适用于单选和判断题' },
-  { id: 'quake', ico: '🌪️', name: '狂风乱舞', tag: '干扰', cat: 'prank', desc: '让对方的答题区晃动 3 秒' }
+  { id: 'quake', ico: '🌪️', name: '狂风乱舞', tag: '干扰', cat: 'prank', desc: '让对方的答题区晃动 3 秒' },
+  { id:'trade', ico:'🪄', name:'移花接木', tag:'换题', cat:'prank', desc:'交换双方尚未作答的题目，题图、答案和解析一起交换' },
+  { id:'frost', ico:'💎', name:'冰晶封印', tag:'干扰', cat:'ctrl', desc:'随机冰封对方一个选项 3 秒，点一下破冰，再点作答' }
 ];
 
 // English is an optional voice layer. Keep the visual skill cards Chinese,
@@ -195,7 +197,7 @@ const chaosSkillEnglish = sk => ({
   freeze: 'Absolute Zero', flip: 'Mirror Flip', fog: 'Veil of Mist', eye: 'True Sight',
   thunder: 'Sky Thunder', steal: 'Score Shift', double: 'Double Score', swap: 'Fate Exchange',
   shield: 'Shield Counter', skipWin: 'Instant Pass', bless: 'Holy Blessing', shuffle: 'Chaos Shuffle',
-  charge: 'Energy Overflow', magnet: 'Score Magnet', guide: 'Precision Guidance', quake: 'Gale Dance'
+  charge: 'Energy Overflow', magnet: 'Score Magnet', guide: 'Precision Guidance', quake: 'Gale Dance', trade: 'Question Swap', frost: 'Crystal Seal'
 }[sk?.id] || 'Special Skill');
 
 function defaultChaosCfg() {
@@ -255,6 +257,8 @@ function activeChaosPool() {
 
 // Separate icons keep the settings panel consistent across Windows and mobile fonts.
 const chaosGlyphs={
+ trade:'M3 5h7v9H3zM14 10h7v9h-7zM13 4h6v3m-3-1 3 1 2-3M11 20H5v-3m-2 3 2-3 3 1',
+ frost:'M3 8l4-5h10l4 5-9 13zM3 8h18M8 8l4 13 4-13-4-5z',
  freeze:'M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 4l3 3 3-3M9 20l3-3 3 3M4 11l3-1-1-4m12 0-1 4 3 1M4 13l3 1-1 4m12 0-1-4 3-1',
  flip:'M12 3v18M3 6l6 3v9l-6 3zM21 6l-6 3v9l6 3z',
  fog:'M3 8h11a3 3 0 1 0-3-3M5 12h14a2 2 0 1 0-2-2M2 16h12a3 3 0 1 1-3 3M18 16h3',
@@ -275,7 +279,7 @@ const chaosGlyphs={
 const chaosShort=['冻结对手 3 秒','倒转题目和选项 3 秒','模糊题目和选项 3 秒','排除最多 2 个错项',
  '对方最多扣 20 分','转走对方最多 20 分','8 秒内基础分翻倍','交换双方总分',
  '挡一次攻击，反冻 3 秒','本题直接得 10 分','立即加 15 分','打乱对方单选题的选项',
- '下次答对多得 10 分','8 秒内对手每答对一题，己方加 5 分','高亮正确选项','晃动对方答题区 3 秒'];
+ '下次答对多得 10 分','8 秒内对手每答对一题，己方加 5 分','高亮正确选项','晃动对方答题区 3 秒','双方交换当前题目','随机冻一项，点一下破冰'];
 function showChaosCfg(cfg){
  const off=new Set(cfg.disabled);
  const cards=CHAOS_SKILLS.map((sk,i)=>`<label class="chaosChk cat-${sk.cat}" title="${esc(sk.desc)}">
@@ -427,7 +431,7 @@ function nextChaosWake(g) {
   for (const [i, cs] of c.sides.entries()) {
     if (!cs.redraftReady && !cs.drafting && g.sides[i].log.length < g.sides[i].questions.length) next = Math.min(next, cs.nextRedraftAt);
     if (cs.drafting) next = Math.min(next, nextDigit(cs.draftDeadline, g.elapsed));
-    for (const end of [cs.frozenUntil, cs.doubleUntil, cs.magnetUntil]) {
+    for (const end of [cs.frozenUntil, cs.doubleUntil, cs.magnetUntil,cs.seal?.end]) {
       if (end > g.elapsed) next = Math.min(next, nextDigit(end, g.elapsed));
     }
     for (const end of [cs.fogUntil, cs.flipUntil, cs.quakeUntil]) {
@@ -620,6 +624,10 @@ function syncChaosUI(g) {
     const p = g.sides[side], done = p.log.length >= p.questions.length;
     const board = $('#board' + side);
     if (!board) return;
+    if(cs.seal){
+      if(done||p.until!=null||!sealAlive(cs.seal,p,now))cs.seal=null;
+      drawSeal(board,cs.seal,p,now);
+    }
     const frRem = done ? 0 : seconds(cs.frozenUntil);
     const locked = cs.drafting || cs.waitingOther || frRem > 0;
     const isFog = !done && cs.fogUntil > now, isFlip = !done && cs.flipUntil > now, isQuake = !done && cs.quakeUntil > now;
@@ -701,15 +709,54 @@ function chaosCanAnswer(g, p) {
   return !g.chaos.openingActive && !cs.drafting && !cs.waitingOther && cs.frozenUntil <= g.elapsed;
 }
 
-// Save only the option indices for this question. An undo rebuilds the DOM with
-// a new stamp, so retaining buttons here would lose the effects or reuse stale input.
+// The wardrobe tracks a live index. Hero players advance with their log.
+const taskPosition=p=>p.index??p.log.length;
+const sameTask=(a,b)=>a.prompt===b.prompt&&(a.pic||'')===(b.pic||'');
+function canTradeTasks(a,b){
+ const x=a.questions[taskPosition(a)],y=b.questions[taskPosition(b)];
+ if(!x||!y||a.picks?.length||b.picks?.length||a.pad||b.pad)return false;
+ const seen=(p,q)=>p.questions.slice(0,taskPosition(p)+1).some(t=>sameTask(t,q));
+ return !seen(a,y)&&!seen(b,x);
+}
+function tradeTasks(a,b){
+ const x=a.questions[taskPosition(a)],y=b.questions[taskPosition(b)];
+ // A short bank can include the incoming question later on the same side.
+ // Put the outgoing question there so the pupil still sees it exactly once.
+ for(const [p,incoming,outgoing] of [[a,y,x],[b,x,y]]){
+  const i=taskPosition(p),later=p.questions.findIndex((q,j)=>j>i&&sameTask(q,incoming));
+  if(later>=0)p.questions[later]={...outgoing,options:[...(outgoing.options||[])]};
+  p.questions[i]=incoming;
+ }
+}
+function sealOption(q,stamp,now,excluded){
+ if(!q||compound(q)||q.kind==='整题截图')return;
+ const candidates=q.options.map((_,i)=>i).filter(i=>!excluded?.has(i));
+ if(candidates.length<2)return;
+ // Draw independently of correctness. Any frozen tile can be opened
+ // immediately. A tap to break the seal is never graded as an answer.
+ return {index:candidates[Math.floor(Math.random()*candidates.length)],stamp,end:now+3000};
+}
+function sealAlive(seal,p,now){return !!seal&&seal.stamp===p.stamp&&seal.end>now}
+function drawSeal(root,seal,p,now){
+ const index=sealAlive(seal,p,now)?seal.index:-1;
+ for(const b of root.querySelectorAll('.ans,.silkOption')){
+  const on=Number(b.dataset.v.split(':')[1])===index;
+  if(on){b.dataset.ice='点破冰 · '+Math.ceil((seal.end-now)/1000);b.setAttribute('aria-description','点击破冰后再选')}
+  else if(b.dataset.ice){delete b.dataset.ice;b.removeAttribute('aria-description')}
+ }
+}
+// Keep indices, since a teacher undo rebuilds the controls with a new stamp.
 function chaosChoices(cs,p) {
   if(cs.choices?.stamp!==p.stamp)cs.choices={stamp:p.stamp,removed:new Set()};
   return cs.choices;
 }
 
 function chaosChoiceBlocked(g, p, j) {
-  const choices=g.chaos?.sides[p.i].choices;
+  const cs=g.chaos?.sides[p.i],choices=cs?.choices;
+  if(sealAlive(cs?.seal,p,g.elapsed)&&cs.seal.index===j){
+    cs.seal=null;const board=$('#board'+p.i);if(board)drawSeal(board,null,p,g.elapsed);
+    play('tap');say('已破冰，再点一下即可作答');return true;
+  }
   return !!choices && choices.stamp===p.stamp && choices.removed.has(j);
 }
 
@@ -780,7 +827,7 @@ act.castChaos = v => {
   if (!q || pMe.until !== null) return say('请在答题时使用技能');
   const id = sk.customEffect || sk.id;
   const timed = { freeze: 'frozenUntil', cFreeze: 'frozenUntil', fog: 'fogUntil', cFog: 'fogUntil', flip: 'flipUntil', cFlip: 'flipUntil', quake: 'quakeUntil' }[id];
-  const offensive = timed || ['shuffle', 'thunder', 'steal', 'swap', 'cSub'].includes(id);
+  const offensive = timed || ['shuffle', 'thunder', 'steal', 'swap', 'cSub','trade','frost'].includes(id);
   const label = sideLabel[side], other = sideLabel[foeSide];
   const amount = sk.customVal;
   const blocked = offensive && foe.shield > 0;
@@ -790,7 +837,7 @@ act.castChaos = v => {
     return say('双方分数相同，技能已保留');
   // Validate every target before removing the card. A stale answer or unsuitable
   // question should leave the player's hand intact.
-  if (timed || id === 'shuffle') {
+  if (timed || ['shuffle','trade','frost'].includes(id)) {
     if (!target || pFoe.until !== null || foe.drafting) return say('请等对方进入答题状态后再使用');
     if (timed && foe[timed] > g.elapsed) return say('对方已受该技能影响，请稍后再使用');
   }
@@ -810,6 +857,15 @@ act.castChaos = v => {
     wrap = $('#board' + foeSide)?.querySelector('.answers');
     if (!wrap || wrap.children.length < 2 || compound(target)) return say('请等对方进入单选题或判断题再使用');
   }
+  let seal;
+  if(id==='trade'&&(!chaosCanAnswer(g,pFoe)||!canTradeTasks(pMe,pFoe)||me.choices||foe.choices||
+     sealAlive(me.seal,pMe,g.elapsed)||sealAlive(foe.seal,pFoe,g.elapsed)))
+    return say('双方需在未作答、未提示的不同题目上换题，卡片已保留');
+  if(id==='frost'){
+    if(!chaosCanAnswer(g,pFoe)||sealAlive(foe.seal,pFoe,g.elapsed))return say('对方仍在冰冻，卡片已保留');
+    seal=sealOption(target,pFoe.stamp,g.elapsed,foe.choices?.removed);
+    if(!seal)return say('对方需要有两个可选的单选或判断选项，卡片已保留');
+  }
   me.hand.splice(idx, 1);
   if (typeof clearRoundReview === 'function') clearRoundReview(g);
   if (blocked) {
@@ -823,7 +879,12 @@ act.castChaos = v => {
     play('skill');
     speakSkill(sk.name,4,S.announcer==='en'?chaosSkillEnglish(sk):sk.customEffect?sk.name:'');
     const notice = text => say(`${sk.ico} ${label}使用「${sk.name}」 · ${text}`);
-    if (timed) {
+    if(id==='trade'){
+      stopVoice();tradeTasks(pMe,pFoe);showBatch(g.sides);
+      notice('双方已换题，答题进度不变');
+    }else if(id==='frost'){
+      foe.seal=seal;notice(other+'点一下破冰，再点作答');
+    }else if (timed) {
       const seconds = amount || 3;
       foe[timed] = g.elapsed + seconds * 1000;
       if (!lowFX()) {
@@ -859,6 +920,9 @@ act.castChaos = v => {
         choices.removed.add(index(b));
         b.disabled = true;
         b.classList.add('chaosEliminated');
+      }
+      if(me.seal&&choices.removed.has(me.seal.index)){
+        me.seal=null;const board=$('#board'+side);if(board)drawSeal(board,null,pMe,g.elapsed);
       }
       notice(`已排除 ${removed.length} 个错误选项`);
     } else if (id === 'magnet') {

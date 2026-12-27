@@ -22,11 +22,20 @@ act.experience=()=>{
 };
 const silkHub=(()=>{
  let room,style;
- function open(trial=false,saved){
-  stopGame();stopRolling();
+ function load(){
   if(!room)room=createSilk();
   if(!style){style=document.createElement('style');style.textContent=@SILKCSS@}
   if(!style.isConnected)document.body.appendChild(style);
+ }
+ act.silkCharm=()=>{
+  if(!$('.hkTabs'))return;
+  load();room.archive('style',()=>{
+   if(!screen.startsWith('silk')){room.release();style.remove()}
+   renderLeaderboardModal();
+  });
+ };
+ function open(trial=false,saved){
+  stopGame();stopRolling();load();
   mode='silk';
   if(trial)room.trial();else room.setup(saved);
  }
@@ -34,6 +43,7 @@ const silkHub=(()=>{
  act.silkTrial=()=>open(true);
  return {
   refresh:()=>open(),
+  roster:numbered=>room?.roster(numbered),
   departure:section=>room?.departure(section)||section,
   arrive:saved=>open(false,saved),
   leave(view){room?.leave(view);style?.remove()},
@@ -44,6 +54,6 @@ const silkHub=(()=>{
 function createSilk(){
  const {people:PEOPLE,fit:FIT}=@SILKMODELS@;
  @SILKSOURCE@
- return {setup:showSetup,trial:startTrial,leave:leaveSilk,key:silkKeydown,paused:()=>!!match?.paused,quantity,
+ return {setup:showSetup,roster:n=>{if(setupReady())desk.numbers=n},trial:startTrial,archive:act.silkArchive,release:releaseImages,leave:leaveSilk,key:silkKeydown,paused:()=>!!match?.paused,quantity,
   departure:section=>({section,from:'silk',id:desk?.roster?.id,names:desk?.names.slice()})};
 }

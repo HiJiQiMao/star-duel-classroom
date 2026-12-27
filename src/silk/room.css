@@ -71,8 +71,10 @@ body[data-view^=silk] #landscape,body[data-view^=silk] #stars{display:none}
 .silkRoles button[aria-pressed=true]:after,.silkItems button[aria-pressed=true]:after{content:'✓';display:grid;place-items:center;color:#fff;position:absolute;top:0;right:0;border-radius:0 0 0 .75em;background:#a62553;width:1.55em;height:1.55em}
 .silkFace{display:block;width:100%;aspect-ratio:1;background-size:1000% 600%;background-repeat:no-repeat;border-radius:.62em}
 .silkItems button{padding:.5em;background:linear-gradient(145deg,#fff,#ffedde)}
-.silkIcon,.silkDye,.silkRemove{height:clamp(54px,min(13vh,8.1vw),160px);width:100%;object-fit:contain;display:block;pointer-events:none}
-.silkDye,.silkRemove{margin:.15em 0;aspect-ratio:1;width:auto;max-width:90%;border-radius:50%;box-shadow:inset 0 0 0 3px #fff6,0 2px 5px #5b334421}
+.silkIcon,.silkDye,.silkRemove{--icon-size:clamp(54px,min(13vh,8.1vw),160px);display:block;pointer-events:none}
+.silkIcon{width:100%;height:var(--icon-size);object-fit:contain}
+/* Resolve the width inside the actual card before deriving the diameter. */
+.silkDye,.silkRemove{margin:.15em 0;aspect-ratio:1;width:min(90%,var(--icon-size));height:auto;flex:none;min-width:0;border-radius:50%;box-shadow:inset 0 0 0 3px #fff6,0 2px 5px #5b334421}
 .silkRemove{display:grid;place-items:center;font-size:2.15em;color:#a12d56;background:#fff9ee}
 .silkCaseFoot{padding-top:.62em;border-top:1px solid #e6c9ae}
 .silkCaseFoot .silkPrimary{flex:1;font-size:1.1em}

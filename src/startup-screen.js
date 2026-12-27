@@ -28,7 +28,7 @@ async function startWithPassword(startGame){
  const control={settings,lock,enabled:()=>auth.enabled()};
  function gate(host=app){
   if(host===app)document.body.dataset.view='locked';
-  host.innerHTML='<section class="pinScreen"><div class="pinCard" aria-labelledby="pinTitle"><div class="pinBrand">星穹对决　·　NOVA</div>'+lockMark+'<div class="pinBody"></div></div></section>';
+  host.innerHTML='<section class="pinScreen"><div class="pinCard" aria-labelledby="pinTitle"><div class="pinBrand">星穹对决 · 星装觉醒</div>'+lockMark+'<div class="pinBody"></div></div></section>';
   return host.querySelector('.pinBody');
  }
  // At the initial recovery screen the game has not started. Only inspect the
@@ -109,7 +109,7 @@ async function startWithPassword(startGame){
   const row=(...items)=>'<div class="pinRow">'+items.join('')+'</div>';
   const next=(caption,style='main')=>button('submit',caption,style);
   const note=text=>'<p class="pinNote">'+text+'</p>';
-  const help=html?'密码随新下载的 HTML 保存，原文件不变。换电脑时请带上新文件。':'设置保存在「游戏文件 → 课堂数据」里，换电脑时复制整个游戏文件夹。';
+  const help=html?'密码随新下载的 HTML 保存，原文件不变。换电脑时请带上新文件。':window.starDuelAndroid?'启动密码仅对本机应用生效，导出的课件不带此密码。':'设置保存在「游戏文件 → 课堂数据」里，换电脑时复制整个游戏文件夹。';
   let privacy='';
   if(html&&(step==='code'||step==='remove')){
    const saved=control.options?null:recoveredLesson();

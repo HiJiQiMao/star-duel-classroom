@@ -37,7 +37,7 @@ function drawSilk(d,r,offset=0){
 // a shared open sky and each player keeps their own runway and combo effect.
 function stageScenes(kind,players){
  const flight=players.some(p=>p.wish==='flight'),garden=players.some(p=>p.wish==='garden');
- const play=kind==='rush'?11:flight?10:garden?8:kind==='quartet'?7:kind==='trio'?6:0;
+ const play=flight?10:garden?8:kind==='rush'?6:kind==='quartet'?7:kind==='trio'?6:kind==='solo'?2:1;
  return {play,diy:flight?0:2,result:flight?(garden?1:7):garden?6:8};
 }
 function makeMatch(bank,rules,players,hands,now){
@@ -54,16 +54,21 @@ function holdClock(g,now){g.elapsed=currentTime(g,now);g.paused=true;clearTimeou
 function restartClock(g,now){g.since=now;g.paused=false}
 function answered(p,value){
  const q=p.questions[p.index],right=isRight(q,value),gain=right?10:0;
- let card=null,show=false;
+ let card=null,extra=null,show=false;
  if(right){
   p.score+=gain;p.hits++;p.combo++;p.best=Math.max(p.best,p.combo);
   show=p.combo%3===0;if(show)p.shows++;
-  card=earnCard(p);
- }else p.combo=0;
+  const wish=p.wish;
+  if(['garden','flight'].includes(p.power))p.wish=p.power;
+  card=earnCard(p);p.wish=wish;
+  if(p.power==='gift')extra=earnCard(p);
+  if(['gift','garden','flight'].includes(p.power))p.power=null;
+ }else if(p.power==='star'&&p.combo>0)p.power=null;
+ else p.combo=0;
  p.log.push({...q,right,chosen:chosenText(value),gain,player:p.name});
- p.feedback={right,card,show};p.locked=true;return right;
+ p.feedback={right,card,extra,show};p.locked=true;return right;
 }
-function feedbackDuration(g,right){return right?1050:g.r.slow?4700:2350}
+function feedbackDuration(g,right){return right?1050:g.r.slow?4700:1400}
 function acceptChoice(g,i,stamp,value,time){
  const p=g.sides[i];
  if(g.paused||g.phase!=='play'||time>=g.limit||!p||p.phase!=='answer'||p.locked||p.stamp!==stamp)return false;
@@ -88,14 +93,14 @@ function advanceSeats(g,time){
  for(const p of g.sides){
   if(p.phase!=='feedback'||time<p.ready)continue;
   p.index++;p.stamp++;p.ready=Infinity;p.locked=false;p.feedback=null;
-  p.picks=[];p.pad=null;p.tilePage=0;
+  p.picks=[];p.pad=null;p.tilePage=0;p.excluded=null;p.seal=null;
   p.phase=p.index>=g.goal?'done':'answer';changed.push(p);
  }
  return changed;
 }
 function buildReport(g,reason,elapsed){
  const r={deckId:g.bank.id,id:g.id,mode:'silk',individual:true,temporary:!g.sides[0].classId,
-  objective:{rush:g.rush},date:Date.now(),name:g.bank.name,goal:g.goal,reason,seconds:Math.round(elapsed/100)/10,
+  objective:{rush:g.rush,kind:g.r.kind},date:Date.now(),name:g.bank.name,goal:g.goal,reason,seconds:Math.round(elapsed/100)/10,
   sides:g.sides.map(p=>({name:p.name,classId:p.classId,hero:PEOPLE[p.look.person].name,
    score:p.score,hits:p.hits,best:p.best,shows:p.shows,log:p.log}))};
  prepareStandings(r);return r;

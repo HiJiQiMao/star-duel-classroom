@@ -7,7 +7,7 @@ const plain=x=>JSON.parse(JSON.stringify(x));
 function makeApi(random){
  const values=new Map(),storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value))};
  const room=['flight','catalog','school','ornaments','closet','rules','archive'].map(s=>src('silk/'+s)).join('\n');
- const exports=['drawRoster','markRoster','classBoard','stylePoints','scoreRows','classForRestore','privateClass','parsePrivate','previousRecord','isWorn','tuneChoices','airArt','postDecoration','male','defaults','postParts','catalog','partsFor','usable','codeFor','isBase','cleanLook','allowed','castFor','inventoryKeys','putOn','cleanRecord','newRecord','writeClass','readClass','lockerKey','trialKey','earnCard','silkKinds','currentTime','holdClock','restartClock','makeMatch','advanceSeats','acceptChoice','prepareLooks','afterMatch','prizeChoice','combineLook','buildReport','drawSilk','attempts','rankings','isRight','silkPreferences','savedLook','labelFor'];
+ const exports=['drawRoster','markRoster','classBoard','stylePoints','scoreRows','classForRestore','privateClass','parsePrivate','previousRecord','isWorn','tuneChoices','airFiles','courierFox','postDecoration','male','defaults','postParts','catalog','partsFor','usable','codeFor','isBase','cleanLook','allowed','castFor','inventoryKeys','putOn','cleanRecord','newRecord','writeClass','readClass','lockerKey','trialKey','earnCard','silkKinds','currentTime','holdClock','restartClock','makeMatch','advanceSeats','acceptChoice','prepareLooks','afterMatch','prizeChoice','combineLook','buildReport','drawSilk','attempts','rankings','isRight','silkPreferences','savedLook','labelFor'];
  exports.push('canRestoreLook','outfitName');
  const task=src('rich').split('// Only generate the markup')[0];
  const program=`const clean=v=>String(v??'').trim(),norm=v=>clean(v).toLowerCase();
@@ -30,6 +30,23 @@ function round(kind='duel',r={},count=5){
 }
 const submit=(g,i,b=true,time=1)=>api.acceptChoice(g,i,g.sides[i].stamp,b?'yes':'no',time);
 const report=g=>api.buildReport(g,'时间到',15000);
+test('An existing class can wear its painted wing and companion codes without reacquiring items',()=>{
+ const sets={wings:'云隼机翼 烈焰战翼 苍穹光翼 琥珀星帆 青玉星帆 星云水晶',pet:'巡航小鲸 抹茶小鲸 云霞小鲸 闪电号 破晓号 极光号'};
+ for(const person of [0,30])for(let i=0;i<6;i++){
+  const id=20+i,look={...api.defaults(person),pet:id,wings:id};
+  const items=['wings:'+id,'pet:'+id];
+  const r=api.cleanRecord({...api.newRecord(),items,last:person,looks:{[person]:look},pinned:{[person]:look}});
+  assert.deepEqual(plain(api.savedLook(r)),plain(look));assert.deepEqual(plain(r.pinned[person]),plain(look));
+  assert.deepEqual(new Set(r.items),new Set(items));
+  for(const [part,names] of Object.entries(sets)){
+   const it=api.catalog(part,look).find(t=>t.id===id);
+   assert.equal(it.name,names.split(' ')[i]);assert.equal(it.asset,`air-${part}-${i}`);
+   assert.equal(api.airFiles.get(it.asset),(part==='wings'?'flightW':'flightP')+i);
+   assert.equal(api.savedLook({...r,items:[]})[part],0);
+  }
+ }
+ assert.ok(!api.airFiles.has('air-pet-6'));assert.match(api.courierFox(),/silkFoxTail/);
+});
 test('Mixed seat counts keep random turns balanced across partial groups, including a fixed champion',()=>{
  for(const size of [4,5,6,7,11,20,23,24,39,60,199])for(const defending of [false,true]){
   const people=Array.from({length:size},(_,i)=>'同学'+i),keep=defending?[people[0]]:[],turns=new Map();
@@ -80,7 +97,7 @@ test('Rush gives exactly one chance, hides an error until the other side answers
  assert.deepEqual(plain(a.questions),plain(b.questions));assert.notEqual(a.questions[0].options,b.questions[0].options);
  assert.ok(submit(g,1,false,0));assert.equal(b.phase,'waiting');assert.equal(submit(g,1,true,10),false);
  assert.ok(submit(g,0,true,21));assert.equal(a.ready,b.ready);assert.equal(b.feedback.right,false);
- assert.equal(api.advanceSeats(g,2300).length,0);api.advanceSeats(g,2400);assert.ok(submit(g,0,true,2450));assert.equal(b.log[1].missed,true);
+ assert.equal(api.advanceSeats(g,1420).length,0);assert.equal(api.advanceSeats(g,1421).length,2);assert.ok(submit(g,0,true,2450));assert.equal(b.log[1].missed,true);
  assert.equal(api.attempts(b),1);assert.equal(api.attempts(a),2);assert.equal(a.score,20);assert.equal(b.score,0);
  api.advanceSeats(g,4000);assert.ok(submit(g,1,false,4100));assert.ok(submit(g,0,false,4200));
  assert.equal(a.ready,b.ready);assert.equal(a.combo,0);assert.equal(b.prizes.length,0);
@@ -199,7 +216,7 @@ test('Both starters can collect all items without changing role. Duplicate wear 
    assert.equal(api.castFor(next).length,Math.min(2+Math.floor(next.items.length/3),60));
    r=next;
   }
-  assert.ok(redirected>0);assert.equal(r.items.length,pool.size);assert.equal(r.items.length,195);
+  assert.ok(redirected>0);assert.equal(r.items.length,pool.size);assert.equal(r.items.length,196);
  }
 });
 test('The basic school uniform is only available after earning school clothing and survives saving all basic variants',()=>{
@@ -284,18 +301,18 @@ test('Full records and compact records in a new window restore the exact same lo
  assert.deepEqual(restored,valid);assert.equal(restored.looks[0].school,1);
  assert.equal(restored.pinned[59].head,0);assert.equal(restored.pinned[0].suit,39);
 });
-test('A fifty-answer run really changes the outfit each time, including the collection with fewer original accessories',()=>{
+test('A full 50-question lesson plus the double reward changes every look without losing a card',()=>{
  for(const person of [0,1,8,25,30,59]){
   const base=api.defaults(person),record=api.newRecord();
   const p={base,look:{...base},record,prizes:[],diy:true,choices:new Map()};
   const cards=[];
-  for(let j=0;j<50;j++){
+  for(let j=0;j<51;j++){
    const old={...p.look};const card=api.earnCard(p);
    assert.ok(card,person+' at '+j);assert.ok(api.isWorn(p.look,card.k,card.id),card.code);
    assert.ok(!api.isWorn(old,card.k,card.id));assert.notDeepEqual(plain(p.look),old);
    cards.push(card.code);
   }
-  assert.equal(new Set(cards).size,50);assert.equal(p.prizes.length,50);
+  assert.equal(new Set(cards).size,51);assert.equal(p.prizes.length,51);
   api.tuneChoices(p);
   for(const card of [...p.prizes,...p.prizes].reverse()){
    api.prizeChoice(p,card);
@@ -356,6 +373,29 @@ test('Every fully equipped role can earn fifty alternatives, remove cards and sa
   }
   const rec=api.afterMatch(p);assert.equal(rec.items.length,all.length);
   assert.deepEqual(plain(api.savedLook(rec,person)),plain(p.look));
+ }
+});
+test('A fully dressed student can collect all 51 prizes in the longest awakening game, even with no spare suit',()=>{
+ for(let person=30;person<60;person++){
+  let base=api.defaults(person),record=api.newRecord();record.inherited=[...new Set([0,30,person])];
+  for(const k of api.partsFor(base)){
+   const {id}=api.catalog(k,base).at(-1);base=api.putOn(base,k,id);
+   record.items.push(api.codeFor(k,id,person));
+  }
+  const bank={...d,list:Array.from({length:100},(_,i)=>[String(i+1),'yes','no','','',''])};
+  const r=api.silkPreferences({kind:'awaken',goal:50,reward:'everyone'});
+  const seats=[{base,record,classId:'extra',name:'甲'},{base:api.defaults(0),record:api.newRecord(),classId:'extra',name:'乙'}];
+  const g=api.makeMatch(bank,r,seats,api.drawSilk(bank,r),0),p=g.sides[0];p.power='gift';
+  const received=[];
+  for(let i=0;i<50;i++){
+   const now=i*1100;assert.ok(submit(g,0,true,now));
+   for(const card of [p.feedback.card,p.feedback.extra].filter(Boolean))received.push(card.collect?.code||card.code);
+   api.advanceSeats(g,now+1050);
+  }
+  assert.equal(p.score,500);assert.equal(received.length,51);assert.equal(new Set(received).size,51);
+  const result=api.afterMatch(p);
+  assert.deepEqual(new Set(result.items),new Set([...record.items,...received]),'Lost a displayed prize for role '+person);
+  assert.equal(new Set(p.prizes.map(c=>c.code)).size,51);
  }
 });
 test('The two class boards handle ties, attendance, private names and style independently of game scores',()=>{
@@ -548,4 +588,30 @@ test('Every allowed fitting time, mode and award rule can share a class across i
  assert.equal(students.size,150);assert.equal(totals.rounds,2448);
  for(const [name,rec] of students)assert.deepEqual(plain(rec),plain(restored.students.get(name)));
  t.diagnostic(JSON.stringify(totals));
+});
+
+test('Awakening rewards affect clothing only and a star shields an existing streak once',()=>{
+ const g=round('awaken'),[p,other]=g.sides;p.power='star';
+ assert.ok(submit(g,0,false,1));assert.equal(p.power,'star');api.advanceSeats(g,1500);
+ assert.ok(submit(g,0,true,1600));api.advanceSeats(g,2700);
+ assert.ok(submit(g,0,false,2800));assert.equal(p.power,null);assert.equal(p.combo,1);api.advanceSeats(g,4300);
+ assert.ok(submit(g,0,false,4500));assert.equal(p.combo,0);assert.equal(p.score,10);
+ other.power='gift';assert.ok(submit(g,1,false,10));assert.equal(other.power,'gift');api.advanceSeats(g,1500);
+ assert.ok(submit(g,1,true,1600));assert.equal(other.power,null);assert.equal(other.prizes.length,2);
+ assert.equal(other.hits,1);assert.equal(other.score,10);assert.equal(other.log[1].gain,10);assert.equal(other.combo,1);
+ assert.equal(api.afterMatch(other).items.length,2);assert.equal(p.record.items.length,0);
+});
+test('Solo challenge uses one independent desk and awards only right answers',()=>{
+ const g=round('solo',{reward:'everyone'},2),p=g.sides[0];assert.equal(g.sides.length,1);
+ submit(g,0,false,10);api.advanceSeats(g,1410);submit(g,0,true,1500);api.advanceSeats(g,2550);
+ const r=report(g);assert.equal(r.sides.length,1);assert.equal(r.objective.kind,'solo');assert.equal(r.sides[0].score,10);
+ assert.deepEqual(plain(api.prepareLooks(g,r)),[0]);assert.equal(api.afterMatch(p).items.length,1);
+ assert.equal(api.afterMatch(p).attempts,2);assert.equal(api.afterMatch(p).hits,1);
+});
+test('Temporary preference cards favour the selected set without changing the student preference',()=>{
+ for(const power of ['garden','flight']){
+  const g=round('awaken'),p=g.sides[0];p.wish='auto';p.power=power;submit(g,0,true,10);
+  assert.equal(p.wish,'auto');assert.equal(p.power,null);assert.equal(p.score,10);
+  assert.equal(p.prizes[0].k,power==='garden'?'pet':'wings');assert.equal(p.prizes[0].id>=20,power==='flight');
+ }
 });

@@ -8,6 +8,8 @@ function expeditionAction(q){
  return ({normal:'普通攻击',ultimate:'专属大招',assist:'英雄合击',finish:'终极合击',counter:'沧泷反击'})[q.action]||'';
 }
 function duoMissing(o){return o.attempts<o.played*2}
+function lifeMove(q){return q.power===20?'大招':q.power===15?'连击':'命中'}
+function lifeFeedback(q){return q.right?`${lifeMove(q)} · 对方 −${q.damage} 血`:q.chosen?'答错，连对中断':'已跳过'}
 function resultTitle(r){
  if(noScore(r))return r.unranked||'本局无人得分';
  if(r.mode==='duo')return r.objective.won?'双星同行 · 通关':duoMissing(r.objective)?'最后一轮有搭档未交卷':!r.objective.done||r.reason==='老师结算'?'航程小结':'双星同行 · 再接再厉';
@@ -18,7 +20,7 @@ function resultTitle(r){
  const winner=outcome(r);
  if(r.mode==='bomb')return winner==='all'?'传花完成！':r.reason==='时间到'?'鼓声停了！':'传花小结';
  if(r.mode==='boss')return winner==='all'?(r.objective.chapter?'通关 · '+raidChapters[r.objective.chapter].title:'全班击败沧泷'):r.reason==='时间到'?'远征超时':r.reason==='老师结算'?'远征小结':'远征未通关';
- if(r.mode==='randomOne')return winner==='all'?'全部答对！':attempts(r.sides[0])===r.goal?'答题完成':'本次成绩';
+ if(r.mode==='randomOne'||r.mode==='silk'&&r.sides.length===1)return winner==='all'?'全部答对！':attempts(r.sides[0])===r.goal?'答题完成':'本次成绩';
  if(r.mode==='pairs'&&r.sides.length===1)return winner==='all'?'全部消除！':'挑战未完成';
  if(r.mode==='silk'||usesSeats(r.mode))return winner===-1?'并列第一':r.sides[winner].name+' · 第一名';
  if(winner==='all')return '合力通关';if(winner==='none')return '挑战未完成';
@@ -32,13 +34,14 @@ function matchDetail(r){
  if(r.mode==='duo')return `${o.stars} / ${o.need} 星 · 合击 ${o.sync} 次 · 援助成功 ${o.saved} 次`;
  if(r.mode==='flags')return `${o.order.length} 组 · ${o.played} 题 · 各组答对 ${o.hits} / ${o.attempts} 次`;
  if(noScore(r))return '不排名 · 不计入总榜';
+ if(r.finish==='hp')return `剩余血量 ${o.left[0]} ∶ ${o.left[1]} · 初始 ${o.max}`;
  if(r.mode==='bomb')return `传递 ${Number(o.passes)||0} 次 · 答对 ${r.sides[0].hits} / ${r.goal} 题`;
  if(r.mode==='boss')return (o.chapter?`第 ${Number(o.chapter)} 关 · ${Number(o.stars)} 星 · `:'')+`${expeditionLevels[o.level]||'标准'} · 造成 ${o.max-o.left} / ${Number(o.max)} 伤害 · 合击 ${Number(o.combos)||0} 次`;
  if(r.mode==='randomOne')return `已答 ${attempts(r.sides[0])} / ${r.goal} 题 · ${r.sides[0].score} 分`;
  if(r.mode==='pairs')return `已消除 ${Math.max(...r.sides.map(s=>s.hits))} / ${r.goal} 对${r.sides.length===1?'':r.first!=null?' · 先消完获胜':' · 同进度比配错次数'}`;
  if(r.perfectWin&&r.first!=null)return `答对 ${r.goal} / ${r.goal} 题 · 率先满分`;
  if(r.finish==='first')return r.first!=null?`先答完获胜 · 完成 ${r.goal} 题`:`按进度排名 · 最多答了 ${Math.max(...r.sides.map(attempts))} 题`;
- if(r.mode==='silk')return (o.rush?'闪电抢答':r.sides.length+' 人独立答题')+' · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
+ if(r.mode==='silk')return r.sides.length===1?'个人答题 · 答对 '+r.sides[0].hits+' / '+r.goal+' 题':(o.rush?'闪电抢答':o.kind==='awaken'?'换装觉醒':r.sides.length+' 人独立答题')+' · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='multi'&&o.batches)return `${r.sides.length} 人 · ${o.batches.length} 批 · 最高 ${Math.max(...r.sides.map(s=>s.score))} 分`;
  if(r.mode==='multi')return r.sides.length+' 人 · 比总分 · 最高 '+Math.max(...r.sides.map(s=>s.score))+' 分';
  if(r.mode==='raid')return `合力消耗 ${o.max-o.left} / ${o.max} 点体力 · 合击 ${o.combos||0} 次`;
@@ -87,7 +90,8 @@ function answerReview(r,q){
   const help=q.helpRight==null?'':`<p class="${q.helpRight?'good':'oops'}">搭档援助　${q.helpTimeout?'超时未交卷':typeset(q.retry)}　${q.helpRight?'补 1 星':'未补星'}</p>`;
   return `<p class="${q.right?'good':'oops'}">首次作答　${first}　${q.sync?'答对并合击':q.right?'答对':'未答对'}</p>${help}${q.right?'':`<p>正确答案　${typeset(q.answer)}</p>`}`;
  }
- return `<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain}`:`${q.chosen?'作答　'+typeset(q.chosen):'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>`;
+ const hp=r.finish==='hp'?`　${lifeFeedback(q)}`:'';
+ return `<p class="${q.right?'good':'oops'}">${q.right?`✓ ${typeset(q.answer)}　+${q.gain} 分${hp}`:`${q.chosen?'作答　'+typeset(q.chosen)+hp:'已跳过'}　<span>正确答案　${typeset(q.answer)}</span>`}</p>`;
 }
 function* journeyRows(r,date,title){
  const o=r.objective;
@@ -146,7 +150,7 @@ act.wrongOnly=v=>review(true,0,v==null||v===''?-1:Number(v));
 // options into a second full-sized table. CSV always includes all pages.
 function* reportRows(r){
  const pairs=r.mode==='pairs',single=r.mode==='randomOne',race=canRace(r.mode);
- const order=race||pairs?rankings(r):[],ranks=[];
+ const hp=r.finish==='hp',order=race||pairs||hp?rankings(r):[],ranks=[];
  for(const row of order)ranks[row.i]=row.rank;
  const title=resultTitle(r),detail=resultDetail(r),date=new Date(r.date).toLocaleString('zh-CN');
  if(r.mode==='duo'||r.mode==='flags'){yield* journeyRows(r,date,title);return}
@@ -169,9 +173,10 @@ function* reportRows(r){
   }
   return;
  }
- const rule=r.mode==='silk'?(r.objective?.rush?'抢答计分':'独立答题 · 比总分'):pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race?reportRuleName(r):'';
+ const rule=r.mode==='silk'?(r.objective?.rush?'抢答计分':r.sides.length===1?'个人答题':r.objective?.kind==='awaken'?'换装觉醒':'独立答题 · 比总分'):pairs?(r.sides.length===1?'单人清空':'先消完获胜'):race||hp||['solo','rush'].includes(r.mode)?reportRuleName(r):'';
  const header=['日期','题库',individualReport(r)?'姓名或学号':'队名','总分',pairs?'消除对数':'答对',pairs?'配对次数':'已答','最长连对',r.mode==='silk'?'连对特写次数':'大招次数','用时（秒）','玩法','结果',single?'答题进度':'判胜进度'];
  if(!single)header.push('名次','胜负规则');
+ if(hp)header.push('初始血量','剩余血量','造成伤害','结束原因');
  if(pairs)header.push('配错次数');
  if(r.objective?.batches)header.push('上场批次','本批用时（秒）','本批结束原因');
  if(r.objective?.rotation)header.push('轮换班级');
@@ -181,6 +186,7 @@ function* reportRows(r){
   const count=attempts(s);
   const row=[date,r.name,s.name,s.score,s.hits,count,s.best,r.mode==='silk'?s.shows:Math.floor(s.hits/3),r.seconds,modeInfo(r.mode).name,title,s.inactive?'未作答':detail];
   if(!single)row.push(pairs&&r.sides.length===1?'':ranks[i]??'',rule);
+  if(hp)row.push(r.objective.max,r.objective.left[i],r.objective.max-r.objective.left[1-i],r.reason);
   if(pairs)row.push(count-s.hits);
   if(r.objective?.batches){const batch=r.objective.batches[s.batch-1];row.push(s.batch,batch.seconds,batch.reason)}
   if(r.objective?.rotation)row.push(r.objective.rotation.label);
@@ -189,11 +195,13 @@ function* reportRows(r){
  }
  yield [];
  const fields=['选手','题号','学科','题目','所选答案','正确答案','得分','解析','落子格'];
+ if(hp)fields.push('出招','实际扣血');
  yield single?fields:[individualReport(r)?'参赛人':'队名',...fields];
  for(const side of r.sides){
   for(let n=0;n<side.log.length;n++){
    const q=side.log[n];if(q.missed)continue;
    const row=[q.player,n+1,q.tag,q.prompt,q.chosen||'跳过',q.answer,q.gain,q.note,q.cell==null?'':q.cell+1];
+   if(hp)row.push(q.right?lifeMove(q):q.chosen?'答错':'跳过',q.damage||0);
    yield single?row:[side.name,...row];
   }
  }

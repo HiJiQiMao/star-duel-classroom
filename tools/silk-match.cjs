@@ -26,7 +26,10 @@ const profile=(list,rules={})=>({teams:[{name:'分组甲',hero:'nova00',members:
  current:'a',decks:[{id:'a',name:'课堂实测',list,tag:'数学'}],lastClass:roster.id,classes:[roster],history:[],sound:false,music:false,
  silkRules:{goal:5,timer:90,order:true,kind:'duel',reward:'auto',...rules}});
 const button=(p,id,v)=>p.locator(`[data-do="${id}"]`+(v!==undefined?`[data-v="${v}"]`:''));
-const tap=(p,id,v)=>button(p,id,v).first().tap();
+const tap=async(p,id,v)=>{
+ await button(p,id,v).first().tap();
+ if(['silkStart','silkAgain','silkLaunchPicked'].includes(id))await button(p,'silkGo').tap();
+};
 const board=(p,n)=>p.locator('#silkLane'+n);
 const snapshot=async(p,tag,delay=160)=>{await p.waitForTimeout(delay);await p.screenshot({path:path.join(out,tag+'.jpg'),quality:89})};
 const view=(p,id)=>p.locator(`body[data-view="silk${id}"]`).waitFor();
@@ -39,7 +42,7 @@ const choice=async(p,n,text)=>{
 };
 const next=async (p,n,number)=>p.waitForFunction(({n,number})=>{
  const lane=document.getElementById('silkLane'+n);
- return lane?.dataset.phase==='answer'&&lane.querySelector('.silkProgress').textContent.includes(`第 ${number} /`);
+ return lane?.dataset.phase==='answer'&&(lane.querySelector('.silkProgress')||document.querySelector('.silkShared .silkProgress')).textContent.includes(`第 ${number} /`);
 },{n,number});
 async function tapAll(p,selectors,stroke=false){
  const points=[];
@@ -135,7 +138,7 @@ async function taskMatrix(p){
 }
 async function race(p){
  await seat(p,2);await tap(p,'silkStart');await next(p,0,1);
- assert.equal(await board(p,0).locator('.silkQuestion').innerText(),await board(p,1).locator('.silkQuestion').innerText());
+ assert.equal(await p.locator('.silkQuestion').count(),1);assert.equal(await p.locator('.silkShared .silkQuestion').innerText(),rows[0][0]);
  assert.deepEqual(await board(p,0).locator('.silkOption span').allInnerTexts(),await board(p,1).locator('.silkOption span').allInnerTexts());
  await choice(p,0,'3');await p.waitForSelector('#silkLane0[data-phase=waiting]');
  assert.ok(!/正确答案|1 \+ 1/.test(await board(p,0).innerText()));assert.equal(await button(p,'silkDiscuss').count(),0);await snapshot(p,'rush-wait');
@@ -346,6 +349,38 @@ async function digits(p){
  log('Two physical number pads handle decimals, corrections, held keys and independent submits. Drag and pause cancel an unfinished tap');
 }
 
+async function mixedInput(p){
+ await tap(p,'silkStart');await next(p,0,1);
+ // Some whiteboards send pointer events without a synthetic click, then
+ // expose the teacher's separate mouse through only mousedown/up. Test that
+ // transition as well as a compatibility mouse replay on the first option.
+ const states=await p.evaluate(()=>{
+  const pick=(i,answer)=>[...document.querySelectorAll('#silkLane'+i+' .silkOption')].find(b=>b.querySelector('span').textContent===answer);
+  const mouse=(b,x,y)=>{
+   for(const type of ['mousedown','mouseup','click'])b.dispatchEvent(new MouseEvent(type,{clientX:x,clientY:y,bubbles:true,cancelable:true,button:0,detail:1}));
+  };
+  const center=b=>{const r=b.getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]};
+  const left=pick(0,'11'),right=pick(1,'13'),[x,y]=center(left);
+  for(const type of ['pointerdown','pointerup'])left.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:71,isPrimary:true,clientX:x,clientY:y,bubbles:true,cancelable:true,button:0}));
+  const scores=()=>[...document.querySelectorAll('.silkStatus strong')].map(s=>s.textContent);
+  const first=scores();mouse(right,...center(right));const second=scores();
+  return [first,second];
+ });
+ assert.deepEqual(states,[['10 分','0 分'],['10 分','10 分']]);
+ await next(p,0,2);await next(p,1,2);
+ const touched=await p.evaluate(()=>{
+  const options=[...document.querySelectorAll('#silkLane0 .silkOption')],node=options[0];
+  const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  const opts={pointerType:'touch',pointerId:73,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y,button:0,detail:1};
+  for(const [type,clientX] of [['pointerdown',x],['pointermove',x+32],['pointerup',x]])node.dispatchEvent(new PointerEvent(type,{...opts,clientX}));
+  for(const type of ['mousedown','mouseup','click'])node.dispatchEvent(new MouseEvent(type,opts));
+  return node.closest('.silkLane')?.dataset.phase;
+ });
+ assert.equal(touched,'answer');await choice(p,0,'12');await choice(p,1,'14');await result(p);
+ assert.deepEqual(await p.locator('.silkStat strong').allInnerTexts(),['20 分','20 分']);
+ log('A whiteboard tap without a click can be followed by a mouse-only answer. A drag with a compatibility click never submits');
+}
+
 async function lateRelease(p){
  await seat(p,2);await tap(p,'silkStart');await next(p,1,1);
  const row=board(p,0).locator('.silkOption').first(),box=await row.boundingBox();
@@ -430,12 +465,20 @@ async function selectAndDress(p){
    assert.equal(await p.locator('.silkBackdrop').getAttribute('data-scene'),'10');
    await p.locator('.silkShowtime').nth(1).waitFor();
    assert.equal(await p.locator('.silkFlourish').count(),2);
-   await snapshot(p,'flight-show',245);
    assert.match(await board(p,0).innerText(),/起飞/);assert.match(await board(p,1).innerText(),/走秀/);
-   await tap(p,'silkSkipShow',0);
-   assert.equal(await board(p,0).locator('.silkFlourish').count(),0);
-   assert.equal(await board(p,1).locator('.silkFlourish').count(),1);
+   // Saving a full-window screenshot on WebKit can outlast a 950 ms cut-in.
+   // Touch its actual centre while both are live. Inspect the two sides in
+   // the same frame, and only then encode the remaining pupil's celebration.
+   const skip=button(p,'silkSkipShow',0);
+   const target=await skip.evaluate(el=>{
+    const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    return {x,y,hit:el.contains(document.elementFromPoint(x,y)),width:r.width,height:r.height};
+   });
+   assert.ok(target.hit&&target.width>=40&&target.height>=40,JSON.stringify(target));
+   await p.touchscreen.tap(target.x,target.y);
+   assert.deepEqual(await p.locator('.silkLane').evaluateAll(lanes=>lanes.map(l=>l.querySelectorAll('.silkFlourish').length)),[0,1]);
    assert.equal(await board(p,0).locator('.silkStatus strong').textContent(),'30 分');
+   await snapshot(p,'flight-show',95);
   }
  }
  await result(p);await snapshot(p,'showcase');assert.equal(await p.locator('.silkBackdrop').getAttribute('data-scene'),'1');
@@ -518,6 +561,7 @@ async function run(){
   await check('keys',simple,{goal:2,timer:0},{},keyControl);
   await check('digits',[rows[2],['输入八点二五','8.25','','','','小数','数字填空']],{goal:1,timer:0},{},digits);
   await check('late',simple,{kind:'rush',goal:2,timer:0},{},lateRelease);
+  await check('hybrid',simple,{goal:2,timer:0},{},mixedInput);
   await check('order',[['按时间顺序排列','立春、春分、立夏、夏至、立秋、秋分、立冬、冬至','','','','','排序题'],['拼出教室','classroom','z','','','','单词拼写']],{goal:1,timer:0},{},orderKeys);
   await check('pens',[['填写负十一点五。','-11.5','','','','','数字填空']],{kind:'quartet',goal:1,timer:0,low:true},{},pens);
   await check('choose',simple,{goal:3,timer:90},{motion:'no-preference'},selectAndDress);

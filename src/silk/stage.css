@@ -1,0 +1,62 @@
+/* Countdown and opening draw. The ornamental dial stays independent of
+   the participants so every student keeps their own, uncropped stage. */
+.silkOpening .silkWash{background:radial-gradient(ellipse at 50% 37%,#4d224c67,#955f8310 65%),linear-gradient(#54245e55,#38165318 68%,#57396257)}
+.silkPrelude{color:white;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:3.5vh;padding:3.5vh 3vw 5vh;min-height:0;align-items:stretch}
+.silkEntrants{display:grid;grid-template-columns:1fr min(34vw,58vh) 1fr;align-items:center;min-height:0}
+.silkPrelude[data-count="1"] .silkEntrants{width:min(100%,161vh);grid-template-columns:1fr 1fr;justify-self:center}
+.silkWing{display:grid;grid-template-columns:repeat(var(--group),minmax(0,1fr));height:100%;min-height:0;min-width:0}
+.silkEntrance{display:grid;min-width:0;min-height:0}
+.silkEntrance .silkStand{padding-bottom:2.3vh}
+.silkEntrance .silkModel{flex:none;max-width:120%;width:120%;object-position:center bottom}
+.silkWing[style*="--group:2"] .silkModel{max-width:130%;width:130%}
+.silkDial{text-align:center;z-index:1;display:flex;align-items:center;flex-direction:column;gap:1vh;min-width:0;text-shadow:0 2px 5px #652452,0 0 16px #5d2349}
+.silkDial>span{letter-spacing:.25em;font:bold clamp(11px,min(1.4vw,2vh),27px) Georgia,serif;color:#fff2ba}
+.silkDial>h2{font:800 clamp(22px,min(4.2vw,6vh),83px)/1.16 STKaiti,KaiTi,serif;letter-spacing:.09em}
+.silkDialFace{position:relative;width:min(100%,51vh);aspect-ratio:1;display:grid;place-items:center;isolation:isolate}
+.silkMarquee{position:absolute;inset:0;fill:none;stroke:#fff8cc;width:100%;height:100%;filter:drop-shadow(0 1px 3px #d78988)}
+.silkMarquee g{fill:#fff8d0;stroke:#ffe19c;stroke-width:1}
+.silkDialFace:before{content:'';position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 42% 19%,#fff8f8 0,#fff6fcf0 25%,#ffe7f5d6 69%,#ffa7d0df);z-index:-1;border:2px solid #fff9f5;box-shadow:0 0 4vh #ffe394a6,inset 0 0 1.8vh #fffefa}
+#silkBeat{font:italic bold min(33vh,21vw)/1 Georgia,serif;letter-spacing:.04em;color:#be3975;text-shadow:0 .022em #fff9e7,0 .032em #f8b1a9,0 .05em .07em #b3336544;margin-bottom:6%;margin-right:3%}
+.silkDial button{font-size:1.02em;border-radius:4em;padding-inline:1.6em;text-shadow:none;min-height:44px}
+.silkRollcall{display:flex;gap:1vw;justify-content:center;min-width:0}
+.silkRollcall b{font-size:clamp(16px,min(2vw,3.4vh),40px);gap:.65em;min-width:0;padding:.44em 1.5em;background:linear-gradient(#fff,#ffedf4);color:#702b56;text-align:center;border-radius:3em;border:2px solid #f1bb98;box-shadow:0 0 0 3px #ffffffe0,0 3px 12px #5914393b}
+.silkRollcall em{font:italic 800 1em Georgia;color:#c44370}
+@keyframes silkArrive{from{opacity:.12;transform:translate3d(var(--from,-12%),3%,0) scale(.94)}70%{opacity:1}to{transform:none}}
+@keyframes silkCircle{to{transform:rotate(360deg)}}
+.silkWing:last-child{--from:12%}
+.silkOpening:not(.silkStill) .silkMarquee,.silkPhoto .silkMarquee{animation:silkCircle 25s linear infinite}
+.silkPage:not(.silkStill) .silkEntrance,.silkPage:not(.silkStill) .silkSeat{animation:silkArrive .55s cubic-bezier(.12,.74,.26,1) backwards}
+.silkSeat:nth-child(even){--from:12%}
+.silkDraft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;padding:4.5vh var(--rim);gap:var(--rim);align-content:center;overflow:auto}
+.silkDraft section{background:linear-gradient(158deg,#fffafaff,#fff7f8ed 45%,var(--pale));color:var(--side);border:2px solid var(--edge);box-shadow:0 0 0 4px #fffffff0,0 8px 32px #77225b4a;min-width:0;border-radius:2em;padding:3vh 1vw;display:grid;text-align:center;gap:3vh}
+.silkDraft h2{font-size:clamp(18px,2.05vw,46px);font-weight:800;overflow-wrap:anywhere}
+.silkDraft section>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1vw}
+.silkDraft .silkMagic{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;min-width:0;min-height:36vh;position:relative;padding:.85em .58em 1.3em;font-size:clamp(16px,1.5vw,38px);background:radial-gradient(ellipse at 50% 0%,white,transparent 65%),linear-gradient(135deg,var(--pale),white 65%,var(--pale));border-radius:1.1em;border:1px solid var(--edge);box-shadow:inset 0 0 0 4px white,inset 0 0 0 5px var(--edge),0 5px 0 var(--edge),0 11px 12px #5e14351a}
+.silkMagic:before,.silkMagic:after{position:absolute;content:'✧';color:#b27628;font-size:1.2em;left:.4em;top:.25em}
+.silkMagic:after{inset:auto .4em .25em auto}
+.silkDraft .silkMagic .ico{height:3em;width:3em;border-radius:50%;padding:.55em;box-shadow:inset 0 0 0 2px #fff5d8,0 0 0 1px #efc48d,0 3px 11px #a83c6726;background:var(--pale)}
+.silkMagic small{font-size:.84em;color:#513248;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere}.silkMagic b{line-height:1.45}
+.silkDraft .silkMagic[aria-pressed=true]{opacity:1;box-shadow:inset 0 0 0 3px white,inset 0 0 0 5px var(--side),0 0 16px var(--edge);background:var(--pale)}
+.silkOpening:not(.silkStill) .silkMagic{animation:silkArrive .36s ease-out backwards}
+.silkOpening .silkMagic:nth-child(2){animation-delay:.08s}.silkOpening .silkMagic:nth-child(3){animation-delay:.16s}
+.silkPlay .silkPower{position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-radius:3em;background:#fff9ee;color:var(--side);min-width:7em;display:flex;justify-content:center;align-items:center;gap:.26em;min-height:44px;padding:.25em .7em;white-space:nowrap;border:2px solid var(--edge);box-shadow:0 3px 7px #38103744;z-index:1;font-size:.95em;font-weight:800}
+.silkPower small{display:block;font-size:.78em;font-weight:600}
+.silkPlay .silkPower:disabled{opacity:1;background:var(--pale)}
+.silkExpanded .silkQuestionMeta .silkPower{position:static;transform:none;min-width:0;flex:none;font-size:1em;min-height:clamp(34px,5.5vh,58px);padding:.22em .58em;box-shadow:0 2px 0 var(--edge)}
+.silkQuestionMeta .silkPower small{display:inline;margin-left:.45em}
+@media(max-width:1060px){.silkQuestionMeta .silkPower small{display:none}}
+@media(max-width:610px){
+ .silkExpanded .silkQuestionMeta{flex-wrap:wrap}
+ .silkExpanded .silkQuestionMeta .silkPower{order:1;flex-basis:100%}
+ .silkQuestionMeta .silkPower small{display:inline;font-size:.9em}
+}
+.silkPlay .silkLane:has(.silkPower) .silkStand{margin-bottom:clamp(36px,6vh,76px)}
+.silkPlay .silkExcluded{text-decoration:line-through}
+@media(max-aspect-ratio:6/5){
+ .silkPrelude{gap:2vh;padding:4vh 2vw}.silkEntrants{grid-template-columns:1fr 1fr;grid-template-rows:48% 52%}.silkDial{grid-row:1;grid-column:1/-1;gap:.45vh}.silkDialFace{width:min(46vw,24vh)}#silkBeat{font-size:min(16vh,28vw)}
+ .silkPrelude[data-count="1"] .silkWing{grid-column:1/-1}
+ .silkRollcall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15vh 2.5vw}.silkRollcall b{padding:.26em .65em;justify-content:center}.silkRollcall b:only-child{grid-column:1/-1;justify-self:center}
+ .silkDraft{padding:2vh 2vw;gap:3vw}.silkDraft section{padding:2vh 1.25vw;gap:1.5vh;border-radius:1em}.silkDraft section>div{grid-template-columns:1fr;gap:1.5vh}.silkDraft .silkMagic{min-height:13vh;gap:.5vh}.silkDraft .silkMagic .ico{height:2.3em;width:2.3em;padding:.4em}.silkDraft section>p{font-size:13px}.silkDraft .silkMagic{padding:.42em .25em}.silkMagic:before,.silkMagic:after{display:none}
+}
+@media(max-width:600px){.silkPower .ico{display:none}.silkPlay .silkPower{font-size:12px;min-width:6em;min-height:36px}.silkRollcall b{font-size:13px}.silkMagic small{font-size:12px}}
+@media(max-height:550px) and (orientation:landscape){.silkDial>span{display:none}.silkDialFace{width:min(34vw,39vh)}#silkBeat{font-size:24vh}.silkRollcall b{padding:.25em .6em;font-size:14px}.silkDial button{min-height:35px;padding:.25em .7em}}

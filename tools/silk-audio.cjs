@@ -9,7 +9,10 @@ const mp3=f=>fs.readFileSync(path.join(src,f+'.mp3'));
 const mandarin=require('../src/ring/voices/mandarin.json');
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const mark={theme:mp3('skyward'),word:Buffer.from(require('../src/clips.json')[0],'base64'),
- en3:mp3('ring/voices/010'),enWin:mp3('ring/voices/012'),zh3:Buffer.from(mandarin.完美连击,'base64'),zhWin:Buffer.from(mandarin.胜利,'base64')};
+ waltz:mp3('silk/audio/waltz'),round:mp3('silk/audio/round'),
+ enThree:mp3('silk/audio/three'),enTwo:mp3('silk/audio/two'),enOne:mp3('silk/audio/one'),enGo:mp3('silk/audio/go'),
+ zhThree:Buffer.from(mandarin.三,'base64'),zhTwo:Buffer.from(mandarin.二,'base64'),zhOne:Buffer.from(mandarin.一,'base64'),zhGo:Buffer.from(mandarin.开战,'base64'),
+ en3:mp3('silk/audio/perfect'),enWin:mp3('silk/audio/bravo'),zh3:Buffer.from(mandarin.完美连击,'base64'),zhWin:Buffer.from(mandarin.胜利,'base64')};
 const ids=Object.fromEntries(Object.entries(mark).map(([k,v])=>[digest(v),k]));
 const profile='starDuel.constellation.v1.local';
 async function checkSound(browser,url,lang,issues,offline,fallback=''){
@@ -20,7 +23,7 @@ async function checkSound(browser,url,lang,issues,offline,fallback=''){
  p.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,180))});
  p.on('request',q=>{if(/^https?:/.test(q.url())){
   if(offline||new URL(q.url()).origin!==new URL(url).origin)issues.push('Network request '+q.url().slice(0,85));
-  if(q.url().includes('/sound-'))requests.push(new URL(q.url()).pathname.split('/').pop().split('-')[1]);
+  if(q.url().includes('/sound-'))requests.push(new URL(q.url()).pathname.split('/').pop().slice(6).replace(/-[a-f0-9]+\.(mp3|bin)$/,''));
  }});
  await p.addInitScript(({profile,lang,ids,fallback})=>{
   const data={decks:[{id:'audio',name:'听力练习',tag:'英语',list:['exchange','circle','orange','foot','rain','mouse'].map((term,i)=>[term,'答案'+i,'错一','错二','错三','听音认词'])}],
@@ -34,7 +37,7 @@ async function checkSound(browser,url,lang,issues,offline,fallback=''){
    if(fallback==='missing'){
     for(const key of ['AudioContext','webkitAudioContext'])Object.defineProperty(window,key,{value:undefined,configurable:true});
    }else if(fallback==='decoder')BaseAudioContext.prototype.decodeAudioData=()=>Promise.reject(Error('Simulated unavailable decoder'));
-   const urls=new Map(),players=new WeakSet();state.live=0;
+   const urls=new Map(),players=new WeakSet();state.live=0;state.continued=[];
    const create=URL.createObjectURL,revoke=URL.revokeObjectURL;
    URL.createObjectURL=function(blob){
     const url=create.call(this,blob);
@@ -54,8 +57,15 @@ async function checkSound(browser,url,lang,issues,offline,fallback=''){
     const job=urls.get(this.src);
     if(job&&!players.has(this)){
      players.add(this);
-     this.addEventListener('playing',()=>job.then(id=>state.played.push(id)));
-     this.addEventListener('pause',()=>job.then(id=>state.stopped.push(id)));
+     // Seeking to the stored offset on Firefox can produce another
+     // `playing` event without a pause or a second audio element. Count
+     // playback sessions and keep these extra notifications visible.
+     let playing=false;
+     this.addEventListener('playing',()=>{
+      const bucket=playing&&this.loop?'continued':'played';playing=true;
+      job.then(id=>state[bucket].push(id));
+     });
+     this.addEventListener('pause',()=>{playing=false;job.then(id=>state.stopped.push(id))});
      this.addEventListener('error',()=>state.failed.push(this.error?.code));
     }
     return real.call(this);
@@ -90,15 +100,17 @@ async function checkSound(browser,url,lang,issues,offline,fallback=''){
  const info=()=>p.evaluate(()=>window.testAudio);
  try{
   await p.goto(url);await button('enterGame').waitFor();await p.waitForTimeout(550);assert.deepEqual(requests,[]);
-  await click('enterGame');await click('silkSetup');await played('theme');await click('silkStart');
+  await click('enterGame');await played('theme');await click('silkSetup');await played('waltz');await click('silkStart');
+  await played('round');await button('silkSpeak',0).waitFor();
+  if(lang!=='off')await played(lang+'Go');
   if(!fallback&&lang!=='off')await wait(l=>testAudio.decoded.includes(l+'3')&&testAudio.decoded.includes(l+'Win'),lang);
   assert.ok((await info()).mix.includes(.14));
   await click('silkSpeak',0);await played('word');
   await wait(()=>testAudio.mix.lastIndexOf(.14)>testAudio.mix.lastIndexOf(.055)&&testAudio.mix.includes(.055));
-  await p.keyboard.press('m');await wait(()=>testAudio.stopped.includes('theme'));
+  await p.keyboard.press('m');await wait(()=>testAudio.stopped.includes('round'));
   const old=await info();await click('silkSpeak',0);await p.waitForTimeout(180);
   assert.equal((await info()).played.length,old.played.length);assert.equal(await button('music').getAttribute('aria-pressed'),'false');
-  await p.keyboard.press('m');await wait(()=>testAudio.played.filter(k=>k==='theme').length>=2);
+  await p.keyboard.press('m');await wait(()=>testAudio.played.filter(k=>k==='round').length>=2);
   await click('music');await p.keyboard.press('m');await p.keyboard.press('m');
   assert.equal(await button('sound').getAttribute('aria-pressed'),'true');assert.equal(await button('music').getAttribute('aria-pressed'),'false');
   await click('music');await p.keyboard.press('Escape');await button('silkResume').waitFor();const time=await p.locator('#silkClock').innerText();
@@ -129,13 +141,16 @@ async function checkSound(browser,url,lang,issues,offline,fallback=''){
   if(lang!=='off')await played(lang+'3');
   await p.locator('#silkLane0[data-phase=done]').waitFor();await click('silkPause');await click('silkEnd');await p.locator('.silkResult').waitFor();
   if(lang!=='off')await played(lang+'Win');
+  await wait(()=>testAudio.played.filter(k=>k==='waltz').length===2);
   if(fallback)await wait(()=>testAudio.live===1);
   const samples=await info();
   assert.deepEqual(samples.failed,[]);assert.equal(samples.decoded.filter(x=>x==='theme').length,1);
-  assert.deepEqual(samples.played.filter(x=>/^(zh|en)/.test(x)),lang==='off'?[]:[lang+'3',lang+'Win']);
+  for(const k of ['round','waltz'])assert.equal(samples.decoded.filter(x=>x===k).length,fallback&&k==='waltz'?2:1);
+  assert.deepEqual(samples.played.filter(x=>/^(zh|en)/.test(x)),lang==='off'?[]:['Three','Two','One','Go','3','Win'].map(s=>lang+s));
   assert.equal(samples.played.filter(x=>x==='word').length,2);
-  if(!offline){const expected=['music','words',...lang==='off'?[]:[lang==='zh'?'mandarin':'calls']];assert.deepEqual([...requests].sort(),expected.sort())}
-  return {lang,engine:fallback||'Web Audio',requests,played:samples.played,decoded:samples.decoded,levels:[...new Set(samples.mix)],faults:samples.failed};
+  await click('silkHall');await wait(()=>testAudio.played.filter(k=>k==='theme').length===2);
+  if(!offline){const expected=['music-skyward','music-waltz','music-round','words',...lang==='off'?[]:[lang==='zh'?'mandarin':'calls']];assert.deepEqual([...requests].sort(),expected.sort())}
+  return {lang,engine:fallback||'Web Audio',requests,played:samples.played,continued:samples.continued,decoded:samples.decoded,levels:[...new Set(samples.mix)],faults:samples.failed};
  }catch(e){console.error('Sound',lang,requests,await info().catch(()=>null),issues.slice(0,5));throw e}
  finally{await context.close()}
 }

@@ -76,7 +76,7 @@ async function test(){
   if(await retreat.count())await retreat.first().tap();else await p.keyboard.press('Escape');
   await waitForPage(p,'cover');if(!await get(p,'silkTrial').count())await click(p,'experience');
   await click(p,'silkTrial');await p.waitForSelector('#silk-mirror[data-ready]');
-  await click(p,'silkRole',32);await click(p,'silkTab','wings');await click(p,'silkItem','wings:21');await click(p,'silkTab','pet');await click(p,'silkItem','pet:23');
+  await click(p,'silkTab','roles');await click(p,'silkRole',32);await click(p,'silkTab','wings');await click(p,'silkItem','wings:21');await click(p,'silkTab','pet');await click(p,'silkItem','pet:23');
   await click(p,'silkScenes');await click(p,'silkScene',10);await click(p,'silkSaveLook');await shot(p,'trial');
   let s=await state(p);assert.equal(s.books.length,0);assert.equal(s.history.length,0);assert.equal(JSON.parse(s.trial).last,32);
   await click(p,'silkCloseMirror');await waitForPage(p,'cover');await back(p);await click(p,'enterGame');await click(p,'silkSetup');
@@ -108,7 +108,7 @@ async function test(){
   await click(p,'silkRole',30);assert.equal(await get(p,'silkPin').count(),0);await click(p,'silkSaveLook');await click(p,'silkSettings');
   await click(p,'silkReward','everyone');await shot(p,'rules');await p.fill('#silk-diy','9');await click(p,'silkApply');assert.ok(await get(p,'silkApply').isVisible());
   await p.fill('#silk-diy','10');await p.fill('#silk-goal','1');await click(p,'silkApply');await closed(p);
-  await click(p,'silkStart');await click(p,'silkPause');await shot(p,'pause');await click(p,'silkExplain',0);await shot(p,'explain');
+  await click(p,'silkStart');await click(p,'silkGo');await click(p,'silkPause');await shot(p,'pause');await click(p,'silkExplain',0);await shot(p,'explain');
   await click(p,'silkResume');await click(p,'silkPause');await click(p,'silkQuit');await click(p,'yes');await closed(p);
   await waitForPage(p,'silkSetup');s=await state(p);assert.equal(s.history.length,0);
   await click(p,'silkGuest');await click(p,'silkStart');await p.locator('#silkLane0 .silkOption').first().tap();await p.locator('#silkLane1 .silkOption').first().tap();

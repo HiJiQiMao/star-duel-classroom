@@ -1,6 +1,6 @@
 // Optional long run against a built document, with real browser timers. Only
 // generated fixtures in a fresh, offline Playwright context are used.
-// node tools/silk-soak.cjs dist/index.html 120 chrome dist/silk-soak.jsonl
+// node tools/silk-soak.cjs dist/index.html 120 chrome dist/silk-soak.jsonl --all-modes
 'use strict';
 const os=require('node:os');
 const { chromium } = require('playwright');
@@ -10,6 +10,8 @@ const { pathToFileURL }=require('node:url');
 const [input='dist/index.html',minutes='5',channel='chrome',output='dist/silk-soak.jsonl']=process.argv.slice(2);
 const software=process.argv.includes('--software'),reduced=process.argv.includes('--reduced');
 const natural=process.argv.includes('--natural-gc');
+const allModes=process.argv.includes('--all-modes');
+const rotation=['duel','rush','trio','quartet',...(allModes?['solo','awaken']:[])];
 // Turn on actual Web Audio for a continuous lesson. The browser is still
 // headless. Count real source starts and check the exact bundled MP3 bytes.
 const sound=process.argv.find(arg=>arg.startsWith('--sound='))?.slice(8)??'off';
@@ -18,8 +20,8 @@ function audioDigests(lang){
  if(lang==='off')return null;
  const zh=require('../src/ring/voices/mandarin.json');
  const mp3=f=>fs.readFileSync(path.join(__dirname,'..','src',f+'.mp3'));
- const clips={theme:mp3('skyward'),combo:lang==='zh'?Buffer.from(zh.完美连击,'base64'):mp3('ring/voices/010'),
-  win:lang==='zh'?Buffer.from(zh.胜利,'base64'):mp3('ring/voices/012')};
+ const clips={theme:mp3('silk/audio/round'),combo:lang==='zh'?Buffer.from(zh.完美连击,'base64'):mp3('silk/audio/perfect'),
+  win:lang==='zh'?Buffer.from(zh.胜利,'base64'):mp3('silk/audio/bravo')};
  return Object.fromEntries(Object.entries(clips).map(([key,bytes])=>[createHash('sha256').update(bytes).digest('hex'),key]));
 }
 const location=pathToFileURL(path.resolve(input)).href;
@@ -70,7 +72,7 @@ async function run(){
   return {...stats,collected,freeMB:Math.round(os.freemem()/1048576),heapMB:+(heap.usedSize/1048576).toFixed(1),nativeMB:+(heap.backingStorageSize/1048576).toFixed(1),nodes:dom.nodes,listeners:dom.jsEventListeners};
  };
  try{
-  log({event:'start',sha,minutes,channel,version:b.version(),software,reduced,natural,sound});
+  log({event:'start',sha,minutes,channel,version:b.version(),software,reduced,natural,sound,rotation});
   await p.addInitScript(({k,sound,digests})=>{
    if(!location.protocol.startsWith('file'))return;
    if(digests){
@@ -139,12 +141,15 @@ async function run(){
   await p.goto(location);await poke('enterGame');await poke('silkSetup');
   do{
    stage='seating';driverGap=0;
-   const t0=Date.now(),kind=['duel','rush','trio','quartet'][round%4],n=[2,2,3,4][round%4];
+   // Rotate the starting mode in each set of six so every mode encounters
+   // early confirmation, the teacher skip and a full DIY timeout.
+   const t0=Date.now(),kind=rotation[(round+(allModes?Math.floor(round/6):0))%rotation.length];
+   const n={duel:2,rush:2,trio:3,quartet:4,solo:1,awaken:2}[kind],powers=[];
    if(round){
     await poke(round%7===0?'silkHall':'silkSetup');if(round%7===0)await poke('silkSetup');
    }
    if(round%5===0){
-    await poke('silkTrialFromSetup');
+    await poke('silkTrialFromSetup');await poke('silkTab','roles');
     for(let j=0;j<6;j++){
      const i=(round*6/5+j)%60;await poke('silkRole',i);await poke('silkShuffleLook');
      await p.locator(`#silk-mirror[data-person="${i}"]`).waitFor();
@@ -158,19 +163,29 @@ async function run(){
    if(round%3===0){
     await poke('silkMirror',String(round%n));await poke('silkWish',round%2?'garden':'flight');await poke('silkSaveLook');
    }
-   stage='questions';await poke('silkStart');
-   await p.locator('.silkLane').first().waitFor();assert.equal(await p.locator('.silkLane').count(),n);
+   stage='questions';await poke('silkStart');await poke('silkGo');
+   if(kind==='awaken'){
+    // Exercise the real opening draft. Interference and ice have separate
+    // deterministic tests. Passive draws make the prize count predictable.
+    stage='draft';
+    for(let i=0;i<n;i++){
+     const offer=p.locator(`#silkPack${i} :is([data-card=gift],[data-card=star],[data-card=garden],[data-card=flight])`).first();
+     powers.push(await offer.getAttribute('data-card'));await offer.tap();
+    }
+    stage='questions';
+   }
+   await p.locator('.silkLane .silkOption').first().waitFor();assert.equal(await p.locator('.silkLane').count(),n);
    assert.ok(!(await p.locator('.silkStatus').allInnerTexts()).join('').includes('测试20'));
    if(round%9===1){await poke('silkPause');await wait(1180);await poke('silkResume')}
    const scores=Array(n).fill(0);let committed=0;
    for(let j=0;j<5;j++){
     const rush=kind==='rush',first=rush?(j+round)%2:0;
-    await p.locator('.silkLane[data-phase=answer]').nth(n-1).waitFor();
+    await p.locator('.silkLane[data-phase=answer]').nth(n-1).waitFor({state:'attached'});
     await wait(680+(round+j)%4*370);
     const order=rush?[first,1-first]:Array.from({length:n},(_,i)=>i);
     for(const i of order){
      const lane=p.locator('#silkLane'+i);
-     const prompt=await lane.locator('.silkQuestion h2').innerText();
+     const prompt=await (rush?p:lane).locator('.silkQuestion h2').innerText();
      const correct=String(parseInt(prompt)+10),options=await lane.locator('.silkOption span').allTextContents();
      const right=rush?i!==first||j!==2:(round+i+j)%11!==0;
      const index=options.findIndex(value=>(value===correct)===right);assert.ok(index>=0);
@@ -203,18 +218,19 @@ async function run(){
     await p.locator('#modal[open]').waitFor({state:'hidden'});
     if(Date.now()-ts>1200)log({event:'slow-close',round,ms:Date.now()-ts});
    }
-   await p.locator('.silkResultSeat canvas[data-ready]').nth(n-1).waitFor();
+   await p.locator('.silkResultSeat canvas[data-ready]').nth(n-1).waitFor({state:'attached'});
    await wait(720);completed+=committed;
    const stats=await sample();assert.equal(stats.attempts,completed);
    assert.equal(stats.fitting.clock,'00:10');
-   assert.deepEqual(stats.fitting.rack,scores.filter(s=>s>0).map(s=>s/10));
+   assert.deepEqual(stats.fitting.rack,scores.map((s,i)=>s/10+Number(s>0&&powers[i]==='gift')).filter(Boolean));
+   if(kind==='solo')assert.equal(await p.locator('.silkLoot [role=listitem]').count(),scores[0]/10);
    assert.equal(stats.fitting.done,round%6===2||round%6===3?0:fittings);
    assert.equal(stats.fitting.skip,round%6===2?1:0);
    if(round%6===3)assert.ok(stats.fitting.ms>=9990&&stats.fitting.ms<12000,JSON.stringify(stats.fitting));
    else assert.ok(stats.fitting.ms>0&&stats.fitting.ms<10000,JSON.stringify(stats.fitting));
    assert.equal(stats.responseMs.length,committed,'Check pointer-up responses');
    if(stats.collected){assert.ok(stats.nodes<10000,'Growing detached DOM: '+stats.nodes);assert.ok(stats.listeners<200,'Check detached listeners')}
-   log({event:'match',round:++round,kind,total,cards,seconds:+((Date.now()-t0)/1000).toFixed(2),controllerMs,driverGap,...stats});
+   log({event:'match',round:++round,kind,...(powers.length?{powers}:{}),total,cards,seconds:+((Date.now()-t0)/1000).toFixed(2),controllerMs,driverGap,...stats});
    assert.equal(faults.length,0);
   }while(Date.now()<deadline);
   if(sound!=='off'){

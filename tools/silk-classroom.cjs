@@ -217,18 +217,30 @@ async function uniform(p){
 async function collect(p){
  const before=await read(p,book);assert.equal(before.people[0][1].items.length,56);
  await seats(p,2);await until(p,'#silk-seat-0[data-person="30"]');await tap(p,'silkStart');
- await answer(p,0);assert.match(await p.locator('#silkLane0 .silkWinPiece').innerText(),/收集 · 望舒/);
+ await answer(p,0);assert.match(await p.locator('#silkLane0 .silkWinPiece').innerText(),/星邮小狐/);
  await tap(p,'silkPause');await tap(p,'silkEnd');await until(p,'#silk-fit-0[data-ready]');
  assert.deepEqual(await read(p,book),before);
  await p.locator('#silkFitting0 .silkPiece').first().tap();await tap(p,'silkDone',0);await until(p,'.silkResult');
  const rows=(await read(p,book)).people;assert.equal(rows.length,1);
- const result=rows[0][1];assert.equal(result.last,30);assert.equal(result.items.length,57);assert.ok(result.items.includes('suit:2003'));
+ const result=rows[0][1];assert.equal(result.last,30);assert.equal(result.items.length,57);assert.ok(result.items.includes('pet:26'));
+ assert.equal(result.items.includes('suit:2003'),false);
  assert.equal(result.hits,57);assert.equal(result.attempts,58);assert.equal(result.inherited.length,21);assert.equal(result.looks[30].suit,2000);
  assert.match(await p.locator('.silkStat small').first().innerText(),/新角色/);
+ // The new fox completes this pupil's first collection. Only the next
+ // correct answer may fill another role's closet, without changing roles.
+ await tap(p,'silkAgain');await tap(p,'silkGo');await answer(p,0);
+ assert.match(await p.locator('#silkLane0 .silkWinPiece').innerText(),/收集 · 望舒/);
+ await tap(p,'silkPause');await tap(p,'silkEnd');await until(p,'#silk-fit-0[data-ready]');
+ assert.deepEqual((await read(p,book)).people,rows);
+ await tap(p,'silkDone',0);await until(p,'.silkResult');
+ const second=(await read(p,book)).people;assert.equal(second.length,1);
+ const final=second[0][1];assert.equal(final.last,30);assert.equal(final.items.length,58);
+ assert.deepEqual(final.items.slice(-2),['pet:26','suit:2003']);
+ assert.equal(final.hits,58);assert.equal(final.attempts,59);assert.deepEqual(final.inherited,result.inherited);
  await p.reload();await tap(p,'enterGame');await opening(p);await seats(p,2);
  await tap(p,'silkMirror',0);await tap(p,'silkRole',31);await tap(p,'silkTab','suit');await tap(p,'silkItem','suit:2003');await tap(p,'silkSaveLook');
  await until(p,'#silk-seat-0[data-person="31"]');assert.equal((await read(p,book)).people[0][1].looks[31].suit,2003);
- log('A complete personal outfit keeps earning for unlocked characters without changing the active role or scoring twice',{before:56,after:57,roles:21});
+ log('The last wearable fox unlocks a role, then the next answer awards a different role’s outfit without scoring twice',{before:56,after:58,roles:21});
 }
 async function stale(p){
  await seats(p,2);await tap(p,'silkStart');await until(p,'.silkLane[data-phase=answer]');await answer(p,0);

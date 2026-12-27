@@ -146,10 +146,10 @@ function settle(g){
  const r=g.report,status=storeResult(g),ranks=rankings(r),leaders=ranks.filter(x=>x.rank===1);
  lastReport=r;act.lecture=()=>openLecture(r,dismiss);
  const winner=leaders.length===1?leaders[0].i:-1;
- finishState={report:r,winner};
+ finishState={report:r,winner,scene:g.scenes.result,looks:g.sides.map(p=>({...p.look}))};
  const cards=g.sides.map(p=>{
   const count=attempts(p),rank=ranks.find(x=>x.i===p.i).rank;
-  const place=rank?(rank===1&&leaders.length>1?'并列第一':'第 '+rank+' 名'):count?'已完成':'未作答';
+  const place=g.sides.length===1?(p.prizes.length?`我的战利品 · ${p.prizes.length} 件`:'本局成绩'):rank?(rank===1&&leaders.length>1?'并列第一':'第 '+rank+' 名'):count?'已完成':'未作答';
   const fresh=p.prizes.filter(newPiece).length;
   const items=!g.stored?'试穿 '+p.prizes.length+' 件单品':fresh?'新入库 '+fresh+' 件单品':'已拥有这些单品';
   const gained=p.unlocks?.length||0,roles=castFor(p.record);
@@ -159,19 +159,25 @@ function settle(g){
    <h2>${rank===1?silkSymbol('shine'):''}${place}</h2>
    <div class="silkStand">${avatar('out-'+p.i,p.look,p.name)}</div>
    <div class="silkStat"><div>${studentLabel(p.name)}<strong>${p.score} 分</strong></div>
+    ${g.sides.length===1&&p.prizes.length?`<div class="silkLoot" role="list" tabindex="0" aria-label="本局单品">${p.prizes.map(card=>{
+      const c=g.stored&&card.collect||card;
+      return `<span role="listitem">${itemIcon(selected(c.k,{person:c.person??p.look.person,[c.k]:c.id}),c.k)}${esc(c.name)}</span>`;
+     }).join('')}</div>`:''}
     <p>${count?'答对 '+p.hits+' / '+count+' 题':'未作答'}${p.shows?' · '+showName(p)+' '+p.shows+' 次':''}</p><small>${esc(news)}</small></div>
    </section>`;
  }).join('');
  const again=action('Again',icon('play')+'再来一局','','silkPrimary');
  const change=action('Setup',icon('people')+'重新选人','','silkSoft');
- const draw=!r.temporary?action('Next',icon('swap')+'随机换人','','silkSoft'):'';
- const defend=winner!==-1&&!r.temporary&&presentNames(desk.roster).length>g.sides.length?action('Defend','胜者守擂','','silkSoft'):'';
+ const draw=!r.temporary||g.sides.length===1&&presentNames(desk.roster).length?action('Next',icon('swap')+(g.sides.length===1?r.temporary?'随机抽人':'再抽一人':'随机换人'),'','silkSoft'):'';
+ const defend=g.sides.length>1&&winner!==-1&&!r.temporary&&presentNames(desk.roster).length>g.sides.length?action('Defend','胜者守擂','','silkSoft'):'';
  const more=(r.temporary?'':action('Archive',icon('trophy')+'班级衣橱','','silkLink'))+action('Review',icon('book')+'逐题回顾','','silkLink')+(reportIndex(r).studentErrors?action('Teach','错题讲评','','silkLink'):'')+action('CSV',icon('download')+'导出成绩','','silkLink');
- const heading=topLine(['Hall','模式大厅'],noScore(r)?'本局小结':leaders.length>1?'并列第一':'造型展示');
+ const photograph=action('Photo',silkSymbol('camera')+'<span>'+(g.sides.length===1?'拍照':'合影')+'</span>','','silkTool silkTakePhoto','aria-label="拍照留念"');
+ const heading=topLine(['Hall','模式大厅'],noScore(r)?'本局小结':leaders.length>1?'并列第一':'造型展示',photograph);
  screenFrame('Result',heading+`<div class="silkEndStage"><div class="silkWinners" data-count="${g.sides.length}" style="--players:${g.sides.length}">${cards}</div>
   <footer><div class="silkRecap"><span role="status">${status}</span><div>${more}</div></div><div class="silkContinue">${change}${draw}${defend}${again}</div></footer></div>`,g.scenes.result);
+ if(g.sides.length===1)fillIcons($('.silkWinners'));
  for(const p of g.sides)renderModel($('#silk-out-'+p.i),p.look);
- play(winner===-1?'draw':'win');if(winner!==-1)rally.call(12);
+ play(winner===-1?'draw':'win');if(winner!==-1)rally.studio('bravo');
 }
 act.silkReview=()=>{if(finishState)review(false)};
 act.silkTeach=()=>{if(finishState)openLecture(finishState.report,dismiss)};
@@ -191,7 +197,7 @@ function rotateSilk(defend){
   names.splice(i,0,names.shift());
  }else names=randomNames(c,n);
  if(!useNames(c,names))return staleDesk();
- showSetup();
+ showSetup();if(n===1)launchMatch();
 }
 act.silkNext=()=>rotateSilk(false);
 act.silkDefend=()=>rotateSilk(true);

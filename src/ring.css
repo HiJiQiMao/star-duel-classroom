@@ -40,7 +40,24 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .ringMatch .forceTrack{position:absolute;inset:38% 0 auto var(--face);height:23%;clip-path:polygon(0 0,100% 0,97.5% 100%,0 100%);padding:2px;background:linear-gradient(180deg,#ffebbb,#bc6f41 60%,#ffd689);filter:drop-shadow(0 3px 0 #000)}
 .ringMatch .c1 .forceTrack{left:0;right:var(--face);transform:scaleX(-1)}
 .forceTrack>div{height:100%;clip-path:inherit;background:#290f24;position:relative}
-.forceTrack i{position:absolute;inset:0;background:linear-gradient(0deg,#290a1a48 0%,transparent 48%,#fff7 52%,transparent 100%),linear-gradient(90deg,var(--bar),var(--shine));transform-origin:left center;transition:transform .33s cubic-bezier(.2,.75,.18,1)}
+.forceTrack i,.forceTrack em{position:absolute;inset:0;transform-origin:left center;transform:scaleX(var(--fill,1))}
+.forceTrack i{background:linear-gradient(0deg,#290a1a48 0%,transparent 48%,#fff7 52%,transparent 100%),linear-gradient(90deg,var(--bar),var(--shine));transition:transform .21s cubic-bezier(.2,.75,.18,1)}
+.forceTrack em{background:#fff2ca;box-shadow:inset -3px 0 6px #fff;transition:transform .36s .19s ease-out}
+.lifeMatch .duelist:has(.forceTrack.danger,.forceTrack.empty) .power .points strong,.arena.lifeMatch.knockout .centerMeter em{color:#ffaf9f}
+.arena.lifeMatch .power .hitNumber{color:#ffead7;text-shadow:0 2px #ae1b1b,0 0 5px #350411,0 1px 10px #350411;pointer-events:none}
+.arena.lifeMatch .power .hitNumber.super{color:#ffdf7d}
+.arena.ringMatch.lifeMatch .points{white-space:nowrap;font-variant-numeric:tabular-nums;margin-right:1.1cqw}
+.arena.ringMatch.lifeMatch .c1 .points{margin:0 0 0 1.1cqw}
+.arena.ringMatch.lifeMatch .points strong{font-size:clamp(14px,min(2.42cqw,8cqh),65px)}
+/* A points, relay or board game shows a labelled, growing question count.
+   Only an actual life bar starts full and drains towards the player. */
+.questionRail{position:absolute;inset:34% 1% auto calc(var(--face) + .75cqw);height:29%;display:flex;align-items:center;gap:.65em;color:#ffeedf;white-space:nowrap;font:700 clamp(10px,min(1.02cqw,4cqh),30px)/1 Arial,sans-serif;text-shadow:0 1px 3px #170720}
+.c1 .questionRail{right:calc(var(--face) + .75cqw);left:1%;flex-direction:row-reverse}
+.questionRail>div{flex:1;position:relative;background:#1a102ae8;height:42%;border:1px solid #efdbff73;border-radius:1em;overflow:hidden}
+.questionRail i{position:absolute;inset:0;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,var(--bar),var(--shine));transition:transform .25s ease-out}
+.c1 .questionRail>div{transform:scaleX(-1)}
+body.lite .forceTrack :is(i,em),body.lite .questionRail i{transition:none}
+@media(max-width:620px){.arena.ringMatch.lifeMatch .points strong{font-size:clamp(12px,3.85cqw,20px)}.arena.ringMatch.lifeMatch .points{font-size:10px;gap:.18em}}
 .forceTrack>div:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(103deg,transparent 0 calc(10% - 2px),#1d092c5e calc(10% - 2px) 10%)}
 .arena.ringMatch .power .gems{grid-column:1;grid-row:3;width:100%;margin:0;gap:.23em}
 .arena.ringMatch .gems i{height:clamp(6px,2.9cqh,22px);border:1px solid #fff9;box-shadow:0 1px 4px #180822}
@@ -69,6 +86,8 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
  .dojoCommands .tools span,.coverCommands .tools span,.arena.ringMatch .arenaBar .tools .tools span{display:none}
 }
 @media(max-aspect-ratio:1/1){
+ .arena.ringMatch.lifeMatch .points{margin-right:2.1cqw}
+ .arena.ringMatch.lifeMatch .c1 .points{margin:0 0 0 2.1cqw}
  .arena.ringMatch{--ring-height:37}
  .arena.ringMatch .duelist{--face:0px}
  .ringMatch .matchFace,.arena.ringMatch .gems,.ringTitle i,.dojoCommands .hypeButton span,.ringMatch .arenaBar .btn:not(.hypeButton) span{display:none}

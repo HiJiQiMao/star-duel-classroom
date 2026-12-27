@@ -1,4 +1,4 @@
-/* NOVA 6.0 · 星海共鸣. The hero art is the full-resolution original.
+/* NOVA 7.0 · 星装觉醒. The hero art is the full-resolution original.
    Motifs use the current duo's two colours, including saved cover pairs. */
 .cover .skyMap,.cover .dawn{position:absolute;z-index:-1;pointer-events:none;left:50%;translate:-50% -50%}
 .cover .skyMap{top:44%;width:min(62vw,106vh);opacity:.7;transition:opacity .32s;mask-image:radial-gradient(ellipse 46% 64%,#0003 24%,#000 57%,transparent 100%)}

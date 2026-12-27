@@ -128,7 +128,7 @@ act.classroomList=where=>{
    `<div class="classEmpty"><h3>添加第一个班级</h3><p>先预览名单，确认无误后再保存。</p>${drop}
    <div class="center">${paste+template}</div>
    <small>读取首张表的前 32 列 · 每班最多 200 人<br>支持单列姓名，重名时请填写学号。</small></div>`;
-  const range=numberRangeRow(where,show,ready?'':groupButton);
+  const range=numberRangeRow(where,show,ready?'':groupButton,cancel);
   const contents=ready?roster+drop+range:range+roster;
   const actions=play.buttons(ready);
   const store=portableClasses?.status();
@@ -244,6 +244,9 @@ act.classroomList=where=>{
   const prior=S.lastClass;S.lastClass=chosen.id;
   const saved=save(),added=!editing;
   if(!saved&&!(standaloneHTML()&&added)){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;chosen=old;return say('本机空间不足，名单未保存')}
+  // Saving a roster selects it in S.lastClass. Return to this class even
+  // if the wardrobe was previously using an anonymous number range.
+  if(where==='silk')silkHub.roster(false);
   undoClasses=null;
   if(current&&draw){pair=null;pairCounted=false;rollForm={...S.roll};drawRoom()}
   session=null;picked.length=0;

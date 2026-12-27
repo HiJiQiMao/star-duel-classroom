@@ -28,7 +28,8 @@
 .silkTopTable td,.silkTopTable th{padding:.46em .65em;white-space:nowrap}
 .silkTopTable tbody tr:nth-child(even){background:#fff1e5}
 .silkTopTable thead{position:sticky;top:0;background:#f4dece}
-@media(max-width:1300px){.silkOpenArchive span{display:none}}
+@media(max-width:1120px){.silkOpenArchive span{display:none}}
+@media(min-width:1121px) and (max-width:1350px){.silkSetup .silkTop .silkTool{font-size:min(1.34vw,18px);padding-inline:.64em}.silkSetup .silkTop .tools .btn{max-width:4vw}}
 @media(max-width:1000px){.silkOpenTrial span{display:none}.silkSetup .silkTop>div:last-child .btn.musicSwitch{display:none}}
 @media(max-width:720px){.silkSetup [data-do=silkHelp]{display:none}.silkRankBar,.silkRankBar>div{justify-content:center}.silkRankBar>div{width:100%}.silkRankBar button{flex:1;padding:.4em .65em}.silkPodium{gap:.38em}.silkPodium section{font-size:13px;padding-inline:.25em}.silkPodium .silkStand{padding:0}.silkTopTable td,.silkTopTable th{padding:.36em .38em}.silkTopTable{font-size:13px}.silkBoardDialog .dialogFoot .btn{padding:.35em .55em;min-height:39px;font-size:14px}.silkBoardDialog .dialogFoot .fill{display:none}}
 @media(max-width:470px){.silkSetup .silkTop .tools .btn.soundSwitch{display:none}.silkSetup .silkTop h1{font-size:20px}.silkTop .silkOpenArchive,.silkTop .silkOpenTrial{min-width:38px;padding:.25em}.silkBoardDialog .silkPodium section{height:205px}.silkBoardDialog .dialogFoot .btn{font-size:13px}}
@@ -39,5 +40,17 @@
 #modal.silkBoardDialog .silkTopTable td{border-color:#dfbe9f}
 #modal.silkBoardDialog .silkTopTable tr:hover{background:#fff1e2}
 #modal.silkRosterPicker #silkFind::placeholder{color:#805f64}
+#modal.silkRosterPicker .dialogFoot{gap:.5em}
+#modal.silkRosterPicker .silkAbsent{max-height:49vh}
+#silkPresent{color:#79274e;margin:.65em 0;font-weight:700}
+.silkAbsent [aria-pressed=true]:after{content:' · 缺席'}
+#modal.expRangeDialog.silkTeacher :is(input,.infoLine){background:#fff;border:1px solid #d6aac3;color:#592a3d}
+#modal.expRangeDialog.silkTeacher .fieldTitle{color:#592a3d}
+#modal.expRangeDialog.silkTeacher input::placeholder{color:#836571}
+@media(max-width:720px){
+ #modal.silkRosterPicker .dialogFoot{gap:6px;padding:9px;justify-content:center}
+ #modal.silkRosterPicker .dialogFoot .btn{padding:.42em .62em;font-size:14px;min-height:38px}
+ #modal.silkRosterPicker .dialogFoot .fill{display:none}
+}
 .silkPage [data-do=silkArchive] span{font-size:.95em}
 @media(max-width:540px){.silkSetting button{font-size:14px;white-space:nowrap;padding-inline:.22em}.silkSettingsBody .silkNumber input{width:4.2em}.silkSetting>div{gap:5px}.silkSetting button:has(+.silkNumber){flex:1.32}.silkNumber{gap:3px}.silkExtras label{font-size:14px}}

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = json.loads((ROOT / 'package.json').read_text('utf-8'))['version']
 if json.loads((ROOT / 'desktop/package.json').read_text('utf-8'))['version'] != VERSION:
     raise SystemExit('Desktop and HTML versions must match')
-RELEASE_NAME = f'星穹对决-NOVA-{VERSION}'
+RELEASE_NAME = f'星穹对决-星装觉醒-{VERSION}'
 RUNTIMES = {
     'windows': ('45.4.1', 'win32-x64', '2ba6223afa9121f42831fefe92c434334907540165294fc56697449d12e7cfe9'),
     'mac': ('45.4.1', 'darwin-arm64', 'd080c3b05a01bd16137f2c12ab9ebf083c577757fe846844ba325bafa8e8bdf4'),
@@ -51,7 +51,7 @@ APP_DIR = '星穹对决/'
 FILES_DIR = APP_DIR + '游戏文件/'
 RUNTIME_DIR = FILES_DIR + '程序/'
 LAUNCHER = '启动星穹对决.exe'
-MANUAL = f'00-{RELEASE_NAME}-教师图解手册.html'
+MANUAL = '使用手册.html'
 TEMPLATES = ('通用题库模板.xlsx', '混合题库模板.xlsx', '题库模板.csv', '学生名单模板.xlsx', '三人竞速-桌面课件.json', '在线游戏二维码.png')
 
 
@@ -175,8 +175,10 @@ def materials(bundle, workbench=False):
 def offline(dest, tmp):
     # Distribute the verified standalone game, never a saved classroom copy.
     game = FILES[0].read_bytes()
+    # The window title shows major.minor. The cover carries the exact build.
+    badge = f'<strong>NOVA {VERSION}</strong>'.encode('utf-8')
     if (b'<script id="pack" type="application/json">null</script>' not in game
-            or b'<body data-classroom=' in game or VERSION.encode() not in game[:1800]):
+            or b'<body data-classroom=' in game or badge not in game):
         raise SystemExit('Run npm run check to create a clean standalone game first.')
     out = tmp / 'offline.html'
     out.write_bytes(game)

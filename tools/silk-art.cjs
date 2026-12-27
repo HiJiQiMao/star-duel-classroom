@@ -13,8 +13,8 @@ async function projector(p){
   const ready=await p.waitForFunction(()=>{
    const models=[...document.querySelectorAll('.silkModel')];
    return models.length&&models.every(c=>{
-    const px=Math.min(c.clientWidth,c.clientHeight*38/47)*Math.min(2,Math.max(1.25,devicePixelRatio*1.2));
-    return c.dataset.ready&&c.width===38*Math.min(19,Math.max(7,Math.ceil(px/38)));
+    const px=Math.min(c.clientWidth,c.clientHeight*38/47)*Math.min(2.5,Math.max(2,devicePixelRatio*1.12));
+    return c.dataset.ready&&c.width===38*Math.min(c.id==='silk-mirror'?34:28,Math.max(9,Math.ceil(px/38)));
    });
   },null,{timeout:6000});await ready.dispose();
  };
@@ -53,8 +53,8 @@ async function projector(p){
   }
   await tap('silkSaveLook');
  }
- const wings=await inspect('wide');await tap('silkStart');const lanes=await inspect('lanes');
- for(const group of [quartet,wings,lanes])for(const s of group)assert.deepEqual(s.bounds.map(v=>v.role),[19,48,42,14]);
+ const wings=await inspect('wide');await tap('silkStart');await tap('silkGo');const lanes=await inspect('lanes');
+ for(const group of [quartet,wings,lanes])for(const s of group)assert.deepEqual(s.bounds.map(v=>v.role),[0,48,14,42]);
  console.log('Projector resizing, consistent identities and no neighboring seat overlap',windows.length*5,'states');
  return {mirror,trio,quartet,wings,lanes};
 }

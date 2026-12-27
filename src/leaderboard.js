@@ -180,6 +180,7 @@ function recordLeaderboard(report) {
   const points = S.points;
   if (report.id && points.ids.includes(report.id)) return;
   const w = outcome(report);
+  if(report.mode==='silk'&&report.classLabel&&report.sides[0]?.classId?.startsWith('@silk-number:'))points.classLabels[report.sides[0].classId]=report.classLabel;
   const leaders = w === -1 && report.sides.length > 2
     ? new Set(rankings(report).filter(x => x.rank === 1).map(x => x.i)) : null;
   const result = i => w === -1 && (!leaders || leaders.has(i)) ? 'draw' : w === i || w === 'all' ? 'win' : 'loss';
@@ -272,7 +273,7 @@ function renderLeaderboardModal(keep = false) {
   const banner = `<div class="hkBanner">
     <div class="hkBannerLeft"><span class="hkSeason">S${S.points.season} 星穹赛季</span><b>${S.points.partial ? '至少 ' : ''}${S.points.matches} 场对局</b></div>
     <div class="hkTabs">${[['groups','团队'], ['students','个人']].map(([id, title]) =>
-      `<button class="hkTab ${honorTab===id?'on':''}" data-do="hkSwitch" data-v="${id}" aria-pressed="${honorTab===id}">${title}榜 <em>${Object.keys(S.points[id]).length}</em></button>`).join('')}</div>
+      `<button class="hkTab ${honorTab===id?'on':''}" data-do="hkSwitch" data-v="${id}" aria-pressed="${honorTab===id}">${title}榜 <em>${Object.keys(S.points[id]).length}</em></button>`).join('')}${typeof act.silkCharm==='function'?`<button class="hkTab hkCharm" data-do="silkCharm" title="星穹衣橱 · 独立魅力榜">${icon('spark')}魅力榜</button>`:''}</div>
   </div>`;
   const podium = list[0]?.rank ? `<div class="hkPodiumRow">
     ${[1,0,2].map(i => renderPodiumCard(list[i]?.rank ? list[i] : null, list[i]?.rank || i+1, honorTab)).join('')}
@@ -481,10 +482,7 @@ act.lbAdjS = v => adjustHonor('students',v);
 act.lbExport = () => {
   ensureClassroomMeta();
   const {ids,...stats}=S.points;
-  const blob = new Blob([JSON.stringify(stats, null, 2)], { type:'application/json' });
-  const a = document.createElement('a'), url=URL.createObjectURL(blob);
-  a.href=url; a.download=`星穹对决-S${stats.season}-荣耀总榜.json`; a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  download(`星穹对决-S${stats.season}-荣耀总榜.json`,JSON.stringify(stats,null,2),'application/json');
 };
 act.lbClear = () => confirmBox('开启新赛季', '<p>将清空本赛季团队和个人榜单，保留分组名单和历史战报。请先导出需要保留的成绩。</p>', '确认清空', () => {
   const previous=S.points;

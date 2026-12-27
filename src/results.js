@@ -31,8 +31,8 @@ function resultPrizes(r,winner=outcome(r)){
 }
 function showResult(r,draw){
  lastReport=r;act.lecture=()=>openLecture(r,dismiss);if(r.mode==='bomb')return bombResult(r,draw);if(r.mode==='boss')return bossResult(r);if(usesSeats(r.mode)&&r.sides.length>1)return partyResult(r);const winner=outcome(r),bad=reportIndex(r).wrong.length;
- setView('result',`<div class="stage result"><div class="topbar">${mast()}${ornament(r.mode==='randomOne'?'个人战报':'对战战报')}${toolsBar(false)}</div><div class="winnerLine">${laurel()}<h1>${esc(resultTitle(r))}</h1>${laurel()}</div><div class="subtitle">${modeInfo(r.mode).name} · ${resultDetail(r)}${(r.mode==='pairs'||r.perfectWin)&&r.first!=null?'':' · '+esc(r.reason)} · ${r.seconds} 秒</div>
- <div class="results${r.sides.length===1?' soloPairResult':''}">${r.sides.map((p,i)=>`<section class="c${i} ${winner===i||winner==='all'?'first':''}"><div class="avatar">${podium()}<span class="rig enter">${puppet(heroOf(p,i))}</span></div><div class="cardStats"><h3>${esc(p.name)}</h3><div class="points"><strong>${p.score}</strong>分</div><div class="statLine"><b>${p.inactive?'未作答':r.mode==='pairs'?`消除 ${p.hits} 对 · 配错 ${attempts(p)-p.hits} 次`:`答对 ${p.hits} / ${attempts(p)}`}</b><b>最高 ${p.best} ${r.mode==='pairs'?'连消':'连对'}</b><b>${Math.floor(p.hits/3)} 次大招</b></div></div></section>`).join('')}</div>
+ setView('result',`<div class="stage result${r.finish==='hp'?' lifeResult':''}"><div class="topbar">${mast()}${ornament(r.mode==='randomOne'?'个人战报':'对战战报')}${toolsBar(false)}</div><div class="winnerLine">${laurel()}<h1>${esc(resultTitle(r))}</h1>${laurel()}</div><div class="subtitle">${modeInfo(r.mode).name} · ${resultDetail(r)}${(r.mode==='pairs'||r.perfectWin)&&r.first!=null?'':' · '+esc(r.reason)} · ${r.seconds} 秒</div>
+ <div class="results${r.sides.length===1?' soloPairResult':''}">${r.sides.map((p,i)=>`<section class="c${i} ${winner===i||winner==='all'?'first':''}"><div class="avatar">${podium()}<span class="rig enter">${puppet(heroOf(p,i))}</span></div><div class="cardStats"><h3>${esc(p.name)}</h3><div class="points">${r.finish==='hp'?`<strong>${r.objective.left[i]}</strong> 血`:`<strong>${p.score}</strong>分`}</div><div class="statLine"><b>${p.inactive?'未作答':r.mode==='pairs'?`消除 ${p.hits} 对 · 配错 ${attempts(p)-p.hits} 次`:`答对 ${p.hits} / ${attempts(p)}`}</b><b>最高 ${p.best} ${r.mode==='pairs'?'连消':'连对'}</b><b>${r.finish==='hp'?p.score+' 分':Math.floor(p.hits/3)+' 次大招'}</b></div></div></section>`).join('')}</div>
  <div class="recap">${resultPrizes(r,winner)}${btn('leaderboard',icon('star')+'总榜')}${btn('review',icon('book')+'逐题回顾')}${lectureButton(r)}${bad?btn('retry',icon('bolt')+'错题重练 · '+bad):''}${btn('exportCSV',icon('download')+'导出成绩')}${r.mode==='randomOne'?btn('designate',icon('people')+'指定一人'):''}</div><div class="recap mainActions">${btn('hall',icon('home')+'模式大厅')}${btn('home',icon('hero')+'重新选英雄')}${r.mode==='randomOne'?btn('again','再练一次')+btn('nextPair',icon('people')+'再抽一人','primary'):r.mode==='random'?btn('again','原班再战')+btn('nextPair',icon('people')+'再抽两人','primary'):btn('again',icon('play')+'再来一局','primary')}</div></div>`);
  decorateResult(r,winner);
  const success=winner!==-1&&winner!=='none'&&!(r.mode==='solo'&&winner===1);
@@ -41,7 +41,7 @@ function showResult(r,draw){
  if(winner===-1||winner==='none'||(r.mode==='solo'&&winner===1)){
   if(S.hype&&rally.lang()==='zh')rally.cue(winner===-1?'平局':'再接再厉',8);
  }else{
-  const sweep=r.sides.length===2&&r.finish==='score'&&r.sides[winner]?.score>0&&r.sides[1-winner]?.score===0;
+  const sweep=r.sides.length===2&&['hp','score'].includes(r.finish)&&r.sides[winner]?.score>0&&r.sides[1-winner]?.score===0;
   rally.call(sweep?11:12,winner==='all'?'挑战成功':r.mode==='solo'?'胜利':winner?'蓝方获胜':'红方获胜');
  }
 }

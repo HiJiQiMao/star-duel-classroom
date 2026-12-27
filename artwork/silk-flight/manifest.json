@@ -1,0 +1,62 @@
+{
+  "flightW0": {
+    "source": "云隼机翼.png",
+    "png": "da9d66e04052aa85b0c9fe85ee74d0497fc2295ba2845cda02d9c6d1d48e507e",
+    "webp": "20f5cbb913d5507b7709935a21ac59a0565e0e2c317eeac11d10172191098430"
+  },
+  "flightW1": {
+    "source": "烈焰战翼.png",
+    "png": "8a338c3b0b3f4ed50b01a5f63a1273307a157e1e9da816f1a3aea79a4ebe9a48",
+    "webp": "50906d3beaaccc6032443aebcc289f3a907b67f5da5403ef8e4be25b436e3664"
+  },
+  "flightW2": {
+    "source": "苍穹光翼.png",
+    "png": "e277069965298f23e391c7d1a64159950713295936bb05f1b898bf1f4e537d41",
+    "webp": "bf3bfe46bb4420010a59306086557ab839b3a92fa928fffbd440e1e00c984b0d"
+  },
+  "flightW3": {
+    "source": "琥珀星帆.png",
+    "png": "178fd5218495d2c54488e6c665ce88a96b02f0d57d211b7941e14b8df21e05ad",
+    "webp": "ffe72c8d785c1e5e9dca4b20e87101fa41a9d66ef6c17e08d832e22d18f07826"
+  },
+  "flightW4": {
+    "source": "青玉星帆.png",
+    "png": "0d395a9c4b6869742923c423e8fb0278c034697575a87ca9ebed979859cc1e4e",
+    "webp": "3a39d7ee6bbb67487ea39896beb9249e44ffc8b84e0afc5ff7effe96d2868c6e"
+  },
+  "flightW5": {
+    "source": "星云水晶.png",
+    "png": "1304a624498aadea9738de91e03b4fe6f23d7cdc0c08c3f7f9444c6ae255a8f0",
+    "webp": "3a8268eb25852b068a9327ae46a20ce074527255f5f0ba8aa2e42ef3a3ee6aa1"
+  },
+  "flightP0": {
+    "source": "巡航小鲸.png",
+    "png": "77f1be6c0cefc0b877bde48999becf972290e7cdea6c1ab316579da34efef79f",
+    "webp": "0f6be1867a16aa06c2703594c63db8f7dbf63af3111bcfef96bbbdaf95afebbd"
+  },
+  "flightP1": {
+    "source": "抹茶小鲸.png",
+    "png": "ca83057417fa4ef2a84830902e4a4be8d3b6f08f3f7c98dfd51d0816134af429",
+    "webp": "25119f224afecc4c8d4c9d8d6598d6f6f6f7e2b6b8f41dce4a17bdd8bc1d50de"
+  },
+  "flightP2": {
+    "source": "云霞小鲸.png",
+    "png": "475b57011f008c14dd63a8f2fa5ae78415b67d193801fa426bd568a35bb7f9bb",
+    "webp": "8801d4ff6c00f63c2ad50543757cbc8bcc42ee736e37171d528298f73470466c"
+  },
+  "flightP3": {
+    "source": "闪电号.png",
+    "png": "e418d3300dc66f763c9ca632a94802f39fcbb406c2700cc924ea7619ac5ac87b",
+    "webp": "a1ca9186a87f684366802302edda048a63fa7e40bd0d03bbbeb4417d900bbaac"
+  },
+  "flightP4": {
+    "source": "破晓号.png",
+    "png": "b1b2c91f8e1dd424276129f01a099210a1e08eec76805da3f8fb4d825be1f84e",
+    "webp": "8e0ce1f6a909823279a35f02c4c1101009502025acff55a6fdafe2e8722621a2"
+  },
+  "flightP5": {
+    "source": "极光号.png",
+    "png": "1024aaedadc87103d5527f844cd300278165f69fcfe4b33ebd4f0d5b541cb5cf",
+    "webp": "f6cb970250322474506e8d330c960e6e610c3c621f4875933f55b5b6cbfafb7d"
+  }
+}

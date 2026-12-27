@@ -211,7 +211,7 @@ function exportWorkbook(name,rows,tab='题库',issues=null){
    const help=XLSX.utils.aoa_to_sheet([['题型','填写方法'],...questionKinds.map((x,i)=>[x,typeHelp[i]]),
     ['长度','题目最多 2000 个字符，每个选项最多 500 个，解析最多 3000 个。多选和排序按单个选项计算。'],
     ['配图','在 XLSX 的 H 列插入一张本地图片。也可填文件名（如 地图.png），导入后点「批量配图」。'],
-    ['数学','以文本输入 \\frac{1}{2}、\\sqrt{9}、x^2 或 H_2O，复杂公式可截图。'],
+    ['数学','以文本输入 \\frac{1}{2}、\\sqrt{9}、x^n、F_x 或 H_2O。多个字母用 F_{net}，也可用 Excel 上下标格式。'],
     ['整题截图','题图自带 A 到 D 选项时，可留空题目。G 列选整题截图，H 列插入图片或填文件名。']]);
    help['!cols']=[{wch:18},{wch:98}];XLSX.utils.book_append_sheet(wb,help,'填写说明');
   }
@@ -379,6 +379,7 @@ function editor(){
    if(!workbook)return importTable(result,current,file.name);
    const sheet=result.sheets[0];if(!sheet)throw Error('第一张工作表为空或已隐藏，请将题库放到第一张表');
    if(prepImportKind(sheet.rows)==='c')throw Error('这是学生名单，请从「班级管理」导入。');
+   applyMathRuns(sheet);
    // Stage all embedded images before publishing any of the imported rows.
    // Make a fresh name if two workbooks both refer to image1.png.
    const pictures=new Map();let bytes=0;
@@ -522,7 +523,7 @@ function courseRoster(raw){
 }
 // A lesson carries gameplay rules. The arena and animation preference belong to this device.
 function courseRules(r){
- const rules={...defaultRules,effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
+ const rules={...defaultRules,...duelPreferences(r,true),effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
  const choices={
   finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
   draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],

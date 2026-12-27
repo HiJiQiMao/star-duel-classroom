@@ -33,7 +33,7 @@ act.surprise=v=>{
  choose(i,candidates[Math.floor(Math.random()*candidates.length)].id,'random');
 };
 function teamMarkup(t,i){
- if(mode==='solo'&&i===1)return `<section class="camp c${i} soloBoss" data-side="${i}"><div class="teamSign"><i>AI</i><b>星核守卫</b><span class="soloBossTag">自动作答</span></div><div class="onstage">${displayHero(i,sideData(i))}</div><div class="rosterBar soloBossBar"><span>${icon('bolt')}系统对手 · 会自动答题</span></div><button data-do="lock" data-v="${i}" class="lock" disabled>${icon('check')}已准备</button></section>`;
+ if(mode==='solo'&&i===1)return `<section class="camp c${i} soloBoss" data-side="${i}"><div class="teamSign"><i>AI</i><b>星核守卫</b><span class="soloBossTag">自动作答</span></div><div class="onstage">${displayHero(i,sideData(i))}</div><div class="rosterBar soloBossBar" data-rule="${lifeEnabled()?'血量归零结束':'最终比总分'}"><span>${icon('bolt')}系统对手 · 会自动答题</span></div><button data-do="lock" data-v="${i}" class="lock" disabled>${icon('check')}已准备</button></section>`;
  const tag=mode==='random'?'div':'button';
  return `<section class="camp c${i}" data-side="${i}"><${tag} class="teamSign" ${tag==='button'?`data-do="${mode==='relay'?'lineTeams':'lineSeat'}" data-v="${i}"`:''}><i>${i+1}P</i><b>${esc(matchLabel(i))}</b>${tag==='button'?icon('edit'):''}</${tag}><div class="onstage">${displayHero(i,t)}</div><div class="rosterBar">${barMarkup(i)}</div><button data-do="lock" data-v="${i}" class="lock" aria-pressed="false">${lockLabel(i)}</button></section>`;
 }
@@ -113,7 +113,7 @@ function whiteboardRow(row){
  return row('lowReach','白板操作高度','多人 PK 和消消乐并排站立时可调低按钮，方便小朋友够到。小窗口自动适配。',[[false,'标准'],[true,'低位']]);
 }
 function motionRow(row){
- const hint=options.motion==='lite'?'减少人物动作和特效，适合运行较慢的电脑。':'播放完整的人物动作和技能特效。';
+ const hint=options.motion==='lite'?'减少人物动作和特效，适合运行较慢的设备。':'播放完整的人物动作和技能特效。';
  return row('heroStyle','人物画风','记住本机选择，所有对局共用。',HERO_STYLES)+
   row('motion','动画特效',hint,[['full','完整'],['lite','轻量']]);
 }
@@ -125,10 +125,13 @@ function rulesForm(){
  if(mode==='pairs'){pairRules(row);bindGoal();return}
  const single=mode==='randomOne',peopleMode=single||useIndividuals()||['random','multi','solo'].includes(mode);
  const goalTitle=single?'单人题数':screen==='modes'?'题数上限':mode==='rush'?'抢答题数':peopleMode?'每人题数':'每队题数';
+ const rule=duelKey(screen==='modes'?'classic':mode),classic=rule==='duelFinish';
+ const hint=options[rule]==='hp'?lifeHint+'。清零即胜，否则比剩余血量。':options[rule]==='first'?'首位全对者立即获胜。无人全对时比总分。':'答完或到时比总分，同分平局。';
  panel(icon('gear')+'对局设置',[
   goalControl(goalTitle),
-  row('timer','整场时间',screen==='modes'||canRace(mode)?'全员答完或时间到时结算，同分并列。':'开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
-  screen==='modes'||canRace(mode)?row('finish','满分即胜','首位全对者立即获胜。无人全对时比总分。',[['score','关闭'],['first','开启']]):'',
+  row('timer','整场时间','开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
+  rule?row(rule,classic?'经典与随机双人':mode==='rush'?'抢答胜负':'单人对战胜负',hint,[['hp','血量对战'],['score','比总分'],...(classic?[['first','满分即胜']]:[])]):'',
+  screen==='modes'||mode==='multi'?row('finish','多人 PK','分批上场统一比总分。',[['score','比总分'],['first','满分即胜']]):'',
   screen==='modes'||mode==='multi'?whiteboardRow(row):'',
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode||mode==='relay'?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),

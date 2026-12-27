@@ -1,10 +1,10 @@
 'use strict';
 const {app,BrowserWindow,session,ipcMain}=require('electron');
 const path=require('node:path'), fs=require('node:fs');
-const title='星穹对决';
+const title='星穹对决 '+require('./package.json').version.split('.').slice(0,2).join('.')+' · 星装觉醒';
 const selfTest=process.argv.includes('--star-duel-check');
 const testing=!app.isPackaged&&process.env.STAR_TEST==='1';
-app.setName(title);
+app.setName('星穹对决');
 // The legacy Chromium runtime must not open a newer version's local profile.
 // Question banks and rosters are still portable in the same folder format.
 const win7Build=process.platform==='win32'&&process.versions.electron.startsWith('22.');

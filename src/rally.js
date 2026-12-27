@@ -139,6 +139,16 @@ const rally=(()=>{
   const key=lang()==='en'?i:custom&&hasLine(custom)?custom:phrases[i];
   request(key,end?8:beat?6:i===16?3:1,beat?0:55,beat?370:610);
  }
+ // The studio has its own English recordings. The global language,
+ // announcement and mute controls still apply in either game.
+ const studioCue={3:17,2:18,1:19,go:20,perfect:21,bravo:22,ready:23};
+ const studioZh={3:'三',2:'二',1:'一',go:'开战',perfect:'完美连击',bravo:'胜利',ready:'选取技能'};
+ function studio(key){
+  if(!S.hype||!active())return;
+  const beat=typeof key==='number'||key==='go',win=key==='bravo';
+  const clip=lang()==='en'?studioCue[key]:studioZh[key];
+  if(typeof clip==='number'||hasLine(clip))request(clip,win?8:beat?6:3,beat?0:42,beat?400:680);
+ }
  function countdown(){
   first=false;
   if(!S.hype||!active())return;
@@ -148,7 +158,7 @@ const rally=(()=>{
  function warmCheers(){
   if(!S.hype||!active())return;
   unlock();
-  if(ac)for(const id of [10,12])decode(lang()==='en'?id:phrases[id]);
+  if(ac)for(const key of Object.keys(studioCue))decode(lang()==='en'?studioCue[key]:studioZh[key]);
  }
  function streak(n){return n<1?0:n<=5?n:6+(n-6)%5}
  function report(i,n,cast=false,skill=''){
@@ -188,5 +198,5 @@ const rally=(()=>{
   }else say('劲爆模式已关',900);
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
- return {call,report,stop,apply,button,streak,cue,countdown,warmCheers,lang,cast:()=>call(16),speaking:()=>!!current};
+ return {call,report,stop,apply,button,streak,cue,countdown,warmCheers,studio,lang,cast:()=>call(16),speaking:()=>!!current};
 })();

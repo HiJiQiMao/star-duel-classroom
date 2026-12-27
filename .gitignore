@@ -15,6 +15,13 @@ Thumbs.db
 *.zip
 *.pem
 *.key
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.dpapi
 对战成绩-*.csv
 星穹衣橱-私人备份*.json
 星穹衣橱-学生档案（私人备份）*.json

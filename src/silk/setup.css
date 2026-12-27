@@ -9,10 +9,10 @@
 .silkSeat{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;justify-items:stretch;min-height:0;position:relative;width:100%;gap:1.6vh;align-self:stretch;border-radius:25px}
 .silkSeat .silkStand{padding:0 0 2.8vh}
 .silkVacant .silkStand>.ico{align-self:center;width:72%;height:auto;padding:17%;color:var(--side);border-radius:50%;border:2px dashed var(--edge);background:#fffaf2ca}
-.silkSeat .silkModel{max-width:var(--portrait);width:var(--portrait);flex:none;filter:drop-shadow(0 4px 4px #45283850);transform-origin:bottom center;transition:transform .24s}
+.silkSeat .silkModel{max-width:var(--portrait);width:var(--portrait);flex:none;filter:drop-shadow(0 4px 4px #45283850);transform-origin:bottom center}
 .silkSeat .silkStand:before{background:linear-gradient(150deg,#fffefb,var(--pale));height:8%}
 .silkSeat .silkStand:after{border-color:var(--edge);height:6%}
-.silkSeat:hover .silkModel{transform:scale(1.035)}
+@media(hover:hover){.silkSeat:hover .silkPlaque{border-color:var(--side);box-shadow:0 0 0 3px white,0 2px 16px var(--edge)}}
 .silkPage .silkSeat:hover:not(:disabled){box-shadow:none}
 .silkPlaque{justify-self:center;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:min(76%,9em);max-width:95%;padding:.3em .9em .37em;background:linear-gradient(145deg,#fffdf9,var(--pale));color:var(--side);border:1px solid var(--edge);box-shadow:0 0 0 3px #fffc,0 4px 10px #4f314735;border-radius:12px;overflow:hidden}
 .silkPlaque b,.silkPlaque small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.27em}

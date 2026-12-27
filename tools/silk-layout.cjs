@@ -4,11 +4,17 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),launchBrowser=require('./silk-browser.cjs');
-const [source='dist/index.html',output='dist/silk-layout',channel='chrome',groups='duel,trio,quartet,rush']=process.argv.slice(2);
+const [source='dist/index.html',output='dist/silk-layout',channel='chrome',groups='duel,trio,quartet,rush,solo,awaken']=process.argv.slice(2);
 fs.mkdirSync(output,{recursive:true});
 const url=pathToFileURL(path.resolve(source)).href;
 const key='starDuel.constellation.v1.local';
-const sizes=[[1920,1080],[1366,768],[1280,720],[1024,768],[1024,600],[960,540],[800,600],[844,390],[667,375],[1024,1366],[768,1024],[390,844],[375,667],[320,568]];
+// For the optional display-scaling sweep keep the physical display fixed.
+// Changing CSS width alone would miss the cost of the larger backing canvas.
+const scale=Number(process.env.SILK_DISPLAY_SCALE||1);
+assert.ok([1,1.25,1.5,1.75,2].includes(scale),'SILK_DISPLAY_SCALE must be 1, 1.25, 1.5, 1.75 or 2');
+const displays=[[1280,720],[1366,768],[1440,900],[1600,900],[1920,1080],[1920,1200],[2560,1440],[1536,2048],[2048,1536]];
+const sizes=scale===1?[[1920,1080],[1366,768],[1280,720],[1024,768],[1024,600],[960,540],[800,600],[844,390],[667,375],[1024,1366],[768,1024],[390,844],[375,667],[320,568]]:
+ displays.map(size=>size.map(v=>Math.round(v/scale)));
 const scenarios={
  short:['九的平方是多少？','81','18','90','729','9 × 9 = 81'],
  number:['小明与同学均匀分配图中的苹果，每人能分几个？','-32.50','','','','示例','数字填空','a.png'],
@@ -23,7 +29,13 @@ const scenarios={
 };
 const rows=[],errors=[];
 const control=(p,id,v)=>p.locator(`[data-do="${id}"]${v!=null?`[data-v="${v}"]`:''}`).first();
-const press=(p,id,v)=>control(p,id,v).evaluate(e=>e.click());
+const press=async(p,id,v)=>{
+ await control(p,id,v).evaluate(e=>e.click());
+ if(['silkStart','silkAgain'].includes(id)){
+  await control(p,'silkGo').evaluate(e=>e.click());
+  if(await p.locator('.silkDraft').count())for(const i of [0,1])await control(p,'silkSelectCard',i+':0').evaluate(e=>e.click());
+ }
+};
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
 async function inspect(p,kind,view){
  for(const [width,height] of sizes){
@@ -37,7 +49,7 @@ async function inspect(p,kind,view){
    const visible=n=>n.getClientRects().length&&getComputedStyle(n).visibility!=='hidden';
    // Every new question is mounted at the top. Undo any scrollIntoView
    // from checking the last button on the preceding viewport size.
-   for(const el of q('.silkQuestion,.silkAnswers,.mixKeys,.silkLanes,.silkShelf,.silkFittings,.silkWinners'))el.scrollTop=0;
+   for(const el of q('.silkQuestion,.silkAnswers,.mixKeys,.silkLanes,.silkShelf,.silkFittings,.silkWinners,.silkLoot'))el.scrollTop=0;
    const problems=new Set(),scroll=new Set();
    const check=(el)=>{
     const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
@@ -45,8 +57,21 @@ async function inspect(p,kind,view){
    };
    const label=n=>n.dataset.do||n.dataset.silkRule||n.id||n.className;
    const active=q('button:not(:disabled), input:not([type=hidden]), select').filter(visible);
+   for(const el of q('.silkDye,.silkShelf[data-category=dye] .silkRemove')){
+    const [w,h]=sizes(el);
+    if(w<12||Math.abs(w-h)>1)problems.add('distorted swatch '+w+'x'+h);
+   }
    const portraits=q('.silkModel').filter(visible).map(sizes);
    if(q('.silkModel').some(n=>!visible(n)||sizes(n).some(v=>v<50)))problems.add('portrait too small');
+   for(const loot of q('.silkLoot')){
+    const items=[...loot.children],box=loot.getBoundingClientRect();
+    if(loot.scrollWidth>loot.clientWidth+2||items.some(item=>item.scrollWidth>item.clientWidth+2))problems.add('cropped loot');
+    if(!check(items[0]))problems.add('hidden first prize');
+    if(items.length<=5&&innerWidth>=800&&innerHeight>=600&&items.at(-1).getBoundingClientRect().bottom>box.bottom+1)problems.add('hidden five-question prizes');
+    loot.scrollTop=loot.scrollHeight;
+    if(!check(items.at(-1)))problems.add('unreachable last prize');
+    loot.scrollTop=0;
+   }
    for(const n of q('.silkID')){
     const b=n.getBoundingClientRect(),parent=n.parentElement.getBoundingClientRect();
     if(!visible(n)||b.right>parent.right+1||b.left<parent.left-1||n.clientWidth<31)problems.add('hidden number');
@@ -111,8 +136,8 @@ async function inspect(p,kind,view){
  console.log(kind,view,'checked',sizes.length,'issues',found.length,[...new Set(found.flatMap(r=>r.problems))].join(' / '));
 }
 async function checkGame(b,kind){
- const n=({duel:2,trio:3,quartet:4,rush:2})[kind];assert.ok(n);
- const p=await launchBrowser.page(b,{offline:true,hasTouch:true,reducedMotion:'reduce',viewport:{width:1280,height:720}});
+ const n=({solo:1,duel:2,trio:3,quartet:4,rush:2,awaken:2})[kind];assert.ok(n);
+ const p=await launchBrowser.page(b,{offline:true,hasTouch:true,reducedMotion:'reduce',deviceScaleFactor:scale,viewport:{width:1280,height:720}});
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,120))});
  p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url().slice(0,120))});
  p.setDefaultTimeout(16000);
@@ -125,18 +150,23 @@ async function checkGame(b,kind){
    teams:[{name:'甲',hero:'nova00',members:[]},{name:'乙',hero:'nova03',members:[]}],silkRules:{kind,goal:1,timer:0,reward:'everyone',diy:60,order:true}}));
  },{key,list,kind});
  try{
-  await p.goto(url);await press(p,'enterGame');await press(p,'silkSetup');await press(p,'silkDraw');
+  await p.goto(url);
+  assert.ok(Math.abs(await p.evaluate(()=>devicePixelRatio)-scale)<.01,'Browser did not apply the requested display scale');
+  await press(p,'enterGame');await press(p,'silkSetup');await press(p,'silkDraw');
   await inspect(p,kind,'setup');
   if(kind==='duel'){
    for(const [action,name] of [['silkSettings','rules'],['silkChoose','roster']]){
     await press(p,action);await inspect(p,kind,name);await p.locator('#modal .dialogTop [data-do=close]').evaluate(e=>e.click());
    }
    await press(p,'silkMirror',0);await inspect(p,kind,'starter');await press(p,'silkCloseMirror');
-   await press(p,'silkTrialFromSetup');await inspect(p,kind,'trial');await press(p,'silkCloseMirror');
+   await press(p,'silkTrialFromSetup');await inspect(p,kind,'trial');
+   await press(p,'silkTab','dye');await press(p,'silkItem','dye:11');
+   assert.equal(await p.locator('.silkItems .silkDye').count(),23);
+   await inspect(p,kind,'dyes');await press(p,'silkCloseMirror');
   }
   await press(p,'silkStart');
   for(const name of Object.keys(scenarios)){
-   await p.locator('.silkLane').nth(n-1).waitFor();
+   await p.locator('.silkLane[data-phase=answer]').nth(n-1).waitFor({state:'attached'});
    assert.equal(await p.locator('.silkQuestion h2').first().textContent(),scenarios[name][0]);
    await inspect(p,kind,name);
    if(['sequence','dates','sentences','spell'].includes(name)){
@@ -149,6 +179,16 @@ async function checkGame(b,kind){
    if(name==='short'){
     await p.locator('.silkOption span').filter({hasText:/^81$/}).evaluateAll(nodes=>nodes.forEach(node=>node.click()));
     await p.locator('.silkFitting').first().waitFor();await inspect(p,kind,'fitting');await press(p,'silkSkip');await inspect(p,kind,'result');
+    // Repeat one real prize to test maximum text width at every breakpoint.
+    // The separate match suite plays through to an actual 50-question result.
+    if(kind==='solo')for(const count of [5,50]){
+     await p.locator('.silkLoot').evaluate((loot,count)=>{
+      const sample=loot.firstElementChild;
+      sample.lastChild.textContent='星际旅行者';
+      while(loot.children.length<count)loot.append(sample.cloneNode(true));
+     },count);
+     await inspect(p,kind,'loot-'+count);
+    }
    }else{
     await press(p,'silkPause');await press(p,'silkEnd');
    }
@@ -159,7 +199,7 @@ async function checkGame(b,kind){
 async function run(){
  const b=await launchBrowser(channel);
  try{for(const kind of groups.split(','))await checkGame(b,kind)}
- finally{fs.writeFileSync(path.join(output,'layout.json'),JSON.stringify({rows,errors},null,2));await b.close()}
+ finally{fs.writeFileSync(path.join(output,'layout.json'),JSON.stringify({scale,rows,errors},null,2));await b.close()}
  const failed=rows.filter(r=>r.problems.length);console.log('Screens',rows.length,'failed',failed.length,'errors',errors.length);
  assert.deepEqual(errors,[]);assert.equal(failed.length,0);
 }

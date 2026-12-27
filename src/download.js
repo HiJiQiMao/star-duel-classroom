@@ -4,7 +4,9 @@ const csvItem=v=>{
 };
 const safeName=str=>str.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,68);
 function download(name,buf,type){
- const a=document.createElement('a');a.download=safeName(name);a.href=URL.createObjectURL(new Blob(Array.isArray(buf)?buf:[buf],{type}));
+ const file=new Blob(Array.isArray(buf)?buf:[buf],{type});
+ if(typeof window!=='undefined'&&window.starDuelAndroid)return window.starDuelAndroid.save(name,file);
+ const a=document.createElement('a');a.download=safeName(name);a.href=URL.createObjectURL(file);
  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);
 }
 function csv(name,rows){

@@ -11,8 +11,23 @@ const silkSymbol=(shape='hanger')=>{
  const head=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.15"/><path d="M${x-5} ${y+9}q.5-5 5-5t5 5"/>`;
  const group=n=>n===2?head(10,12)+head(22,12):n===3?head(16,6)+head(9,18)+head(23,18):head(9,5)+head(23,5)+head(9,18)+head(23,18);
  const path={
+  camera:'<path d="M4 9h6l2-4h8l2 4h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z"/><circle cx="16" cy="17" r="6"/><path d="M25 13h1"/>',
+  lens:'<circle cx="14" cy="14" r="10"/><path d="m21 21 8 8M9 14h10m-5-5v10"/>',
+  gown:'<path d="M11 3h2l3 4 3-4h2l2 7-4 3c0 5 5 9 8 13-6 4-16 4-22 0 3-4 8-8 8-13l-4-3zM13 13h6"/>',
+  tiara:'<path d="M5 22 3 8l8 6 5-10 5 10 8-6-2 14ZM6 26h20"/>',
+  ribbon:'<path d="M14 14C1-2 0 18 6 19l8-2-5 10 5-3 2-7 3 7 5 3-6-10 8 2c6-1 5-21-8-5Z"/><circle cx="16" cy="15" r="2"/>',
+  skirt:'<path d="M10 6h12l1 5 5 14c-8 3-16 3-24 0l5-14ZM9 11h14m-10 1-2 14m8-14 2 14"/>',
+  gem:'<path d="M2 12l7-7h14l7 7-14 16zM2 12h28M9 12l7 16 7-16-7-7z"/>',
+  paw:'<ellipse cx="6" cy="14" rx="2.6" ry="3.4"/><ellipse cx="12" cy="8" rx="2.6" ry="3.7"/><ellipse cx="20" cy="8" rx="2.6" ry="3.7"/><ellipse cx="26" cy="14" rx="2.6" ry="3.4"/><path d="M16 14C11 14 6 22 8 25s6 0 8 0 6 3 8 0-3-11-8-11Z"/>',
+  drop:'<path d="M16 3C10 11 6 14 6 19a10 10 0 0 0 20 0c0-5-4-8-10-16Zm-5 17a5 5 0 0 0 5 5"/>',
+  closet:'<path d="M4 8h24v18H4zM6 8l6-5h8l6 5M16 8v18m-4-11v4m8-4v4"/>',
+  shoe:'<path d="M5 9c4 3 7 5 10 5l3-6 4 7 6 3v5H4zM4 20h24"/>',
+  person:head(16,9)+'<path d="M6 27c2-10 18-10 20 0Z"/>',
+  jacket:'<path d="m12 5-9 6 4 6 3-2v12h12V15l3 2 4-6-9-6-4 6zM16 11v16"/>',
   hanger:'<path d="M12 9a4 4 0 1 1 6 3.46L16 14v2L2 24v2h28v-2L16 16"/><path d="M5 6v7m-3.5-3.5h7M25 14v4m-2-2h4"/>',
   shine:'<path d="M15 3C16 12 19 15 28 16 19 17 16 20 15 29 14 20 11 17 2 16 11 15 14 12 15 3Z"/><path d="M25 2v8m-4-4h8"/>',
+  solo:head(16,12)+'<path d="M8 24h16M24 4v8m-4-4h8"/>',
+  awaken:'<path d="M11 3h17v24H11zM9 7 2 9l6 21 10-2M20 8l2 5 4 2-4 2-2 5-2-5-4-2 4-2z"/>',
   rush:'<path d="M19 2 6 18h9l-3 12 14-18h-9Z"/>',
   settings:'<path d="M4 9h10m6 0h8M4 23h5m6 0h13"/><circle cx="17" cy="9" r="3"/><circle cx="12" cy="23" r="3"/>',
   eye:'<path d="M2 16q14-21 28 0-14 21-28 0Z"/><circle cx="16" cy="16" r="4.5"/>',
@@ -38,12 +53,12 @@ function readTrial(){
  const looks=new Map();
  for(const l of Array.isArray(store?.looks)?store.looks:[])if(Number.isInteger(l?.person)&&PEOPLE[l.person])looks.set(l.person,cleanLook(l));
  const id=looks.has(store?.last)?store.last:defaultGuests[0];
- return {look:looks.get(id)||defaults(id),looks,scene:scenes.some(row=>row[0]===store?.scene)?store.scene:0};
+ return {look:looks.get(id)||putOn(defaults(0),'suit',40),looks,scene:scenes.some(row=>row[0]===store?.scene)?store.scene:1};
 }
 let fitting=null;
-function startTrial(){
+function startTrial(fromSetup=false){
  const state=readTrial();
- fitting={...state,record:null,trial:true,part:'roles',history:[],changes:new Map(),seat:-1};
+ fitting={...state,record:null,trial:true,fromSetup,part:'suit',history:[],changes:new Map(),seat:-1};
  drawRoomView();
 }
 function openMirror(i){
@@ -55,18 +70,21 @@ function openMirror(i){
 function drawRoomView(){
  const v=fitting;
  const starter=v.record&&!v.record.items.length&&castFor(v.record).length===2;
- const header=topLine(['CloseMirror',v.trial?'体验馆':'返回开局'],v.trial?'试衣间':esc(v.name)+'的衣橱');
+ const header=topLine(['CloseMirror',v.trial&&!v.fromSetup?'体验馆':'返回开局'],v.trial?'试衣间':esc(v.name)+'的衣橱');
  const caption=starter?'每 3 件不同单品解锁新角色':v.trial?'自由试穿 · 仅保存在本机':v.record?'只显示已拥有的单品':'本局试穿 · 不保存到学生衣橱';
  const actions=action('ShuffleLook',icon('swap')+'随机搭配','','silkSoft')+action('ResetLook','还原','','silkSoft')+action('UndoLook','撤回','','silkSoft');
+ const keys=action('Closer',silkSymbol('lens')+'<span>近看</span>','','silkSoft silkNear','aria-pressed="false" aria-label="近看造型"')+
+  action('Photo',silkSymbol('camera')+'<span>拍照</span>','','silkSoft silkTakePhoto','aria-label="拍照留念"')+
+  (v.trial?action('Album',icon('book')+'<span>相册</span>','','silkSoft','aria-label="本机相册"'):'');
  screenFrame('Room',`${header}<div class="silkStudio">
-  <section class="silkMirror"><div class="silkNameTag"></div><div class="silkStand">${avatar('mirror',v.look)}</div>
+  <section class="silkMirror"><div class="silkCameraTools">${keys}</div><div class="silkNameTag"></div><div class="silkStand">${avatar('mirror',v.look)}</div>
    ${starter?'':`<div class="silkLookBar">${actions}</div>`}</section>
   <section class="silkCase">
    <div class="silkCaseHead"><b>${starter?'选个角色':'我的搭配'}</b><small>${caption}</small></div>
    <nav class="silkTabs" aria-label="衣橱分类"></nav><div class="silkShelf"></div>
    <footer class="silkCaseFoot">${v.trial?action('Scenes',icon('layers')+'换背景','','silkSoft'):v.record&&!starter?action('Pin','保存定妆','','silkSoft'):''}
    ${action('SaveLook',icon('check')+(v.trial?'保存造型':'穿这套出战'),'','silkPrimary')}</footer>
-  </section></div>`,v.scene,starter?'silkStarter':'');
+  </section></div>`,v.scene,starter?'silkStarter':v.trial?'silkTrialRoom':'');
  drawShelf();
 }
 // The thumbnails are examples only. A preference is just one string and
@@ -87,10 +105,15 @@ function drawShelf(reuse=false,animated=false){
  sets=sets.filter(([k,,items])=>items.length>1||(k==='suit'&&l.school));
  const info=PEOPLE[person];
  if(!sets.some(([k])=>k===v.part))v.part='roles';
- const tabs=$('.silkTabs'),shelf=$('.silkShelf'),left=tabs.scrollLeft,top=shelf.scrollTop;
- const tab=(k,name)=>action('Tab',name,k,'',pressed(k===v.part));
+ const tabs=$('.silkTabs'),shelf=$('.silkShelf'),left=tabs.scrollLeft,rail=tabs.scrollTop,top=shelf.scrollTop;
+ const tabIcon={roles:'person',suit:'gown',skirt:'skirt',cape:'jacket',head:'tiara',wings:'garden',pet:'paw',gems:'gem',dye:'drop',hair:'ribbon',face:'eye',shirt:'jacket',bottom:'skirt',shoes:'shoe',stock:'shoe',footwear:'shoe'};
+ const tab=(k,name)=>action('Tab',silkSymbol(tabIcon[k]||'shine')+`<span>${name}</span>`,k,'',pressed(k===v.part));
  tabs.innerHTML=tab('roles','角色')+sets.map(([k,name])=>tab(k,name)).join('');
- tabs.scrollLeft=left;
+ // Keep all categories visible on the projector, including school uniforms.
+ tabs.classList.toggle('silkTwinRail',tabs.children.length>10);
+ tabs.scrollLeft=left;tabs.scrollTop=rail;
+ if(v.trial)$('.silkCaseHead b').textContent=v.part==='roles'?'角色 · 60':labelFor(v.part,l)+' · '+sets.find(row=>row[0]===v.part)[2].length;
+ shelf.dataset.category=v.part;
  $('.silkNameTag').innerHTML=`<strong>${esc(info.name)}</strong><span>${esc(info.role)}</span>`;
  const undo=$('[data-do=silkUndoLook]');if(undo)undo.disabled=!v.history.length;
  const pin=$('[data-do=silkPin]');
@@ -125,7 +148,7 @@ function drawShelf(reuse=false,animated=false){
  }
  if(canRestoreLook(l,v.record?.pinned[person]))shelf.insertAdjacentHTML('afterbegin',action('RestorePin',silkSymbol('shine')+'换回我的定妆','','silkSoft silkPin'));
  shelf.scrollTop=reuse?top:0;
- if(!reuse)tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ if(!reuse||!tabs.querySelector('[aria-pressed=true]')?.offsetParent)tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
  renderModel($('#silk-mirror'),l,animated);
 }
 function changeMirror(look,remember=true){
@@ -133,6 +156,12 @@ function changeMirror(look,remember=true){
  if(remember){v.history.push(v.look);if(v.history.length>30)v.history.shift()}
  v.changes.set(v.look.person,v.look);v.look=cleanLook(look,v.record);drawShelf(true,true);
 }
+act.silkCloser=(_,button)=>{
+ const mirror=$('.silkMirror');if(!fitting||!mirror)return;
+ const close=mirror.classList.toggle('silkCloseup');
+ button.setAttribute('aria-pressed',String(close));button.setAttribute('aria-label',close?'查看全身':'近看造型');button.querySelector('span').textContent=close?'全身':'近看';
+ renderModel($('#silk-mirror'),fitting.look);
+};
 act.silkTab=k=>{if(!fitting)return;fitting.part=k;drawShelf()};
 act.silkWish=value=>{
  const v=fitting;if(!v||v.trial||safeWish(value)!==value)return;

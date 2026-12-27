@@ -4,6 +4,7 @@
 *.png binary
 *.icns binary
 00-*-NOVA-*.html -diff linguist-generated=true
+使用手册.html -diff
 src/ring/voices/mandarin.json -diff linguist-generated=true
 index.html -diff linguist-generated=true
 src/rigs/*.webp binary

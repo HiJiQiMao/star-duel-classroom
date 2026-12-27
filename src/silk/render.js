@@ -12,6 +12,7 @@ function liningKey(canvas, l) {
     l.hair,
     l.skirt,
     l.dye,
+    !!bodyMask(l),
     (l.skirt && l.footwear) || 0,
     !!l.skirt && l.gems === 4,
   ].join(':');
@@ -27,6 +28,16 @@ function copySurface(ctx, src) {
 const canvasOf = (w = 1064, h = 1316) =>
   Object.assign(document.createElement('canvas'), { width: w, height: h });
 const basekey = (l) => (l.person === 0 && l.hair ? 'styled' + (l.hair - 1) : 'p' + l.suit);
+const bodyMask = (l) => wingFit[l.wings - 20] && nativeWingMasks[l.suit];
+function drawPortrait(ctx, body, left, mask) {
+  if (!mask) return ctx.drawImage(body, left, 0, 300, 450);
+  ctx.save();
+  ctx.translate(left, 0);
+  ctx.scale(300 / body.width, 450 / body.height);
+  ctx.clip(new Path2D(mask), 'evenodd');
+  ctx.drawImage(body, 0, 0);
+  ctx.restore();
+}
 const faceOffset = [
   [0, 0],
   [0, 0],
@@ -167,7 +178,13 @@ function holdStaff(ctx, person, item) {
   item('gems', 8, -30, 42, 128);
   ctx.restore();
 }
-async function paint(canvas, l, width = canvas.width) {
+// The small moving studio companion and the static photo share one anchor.
+function companionBox(l) {
+  const fit = petFit[l.pet - 20];
+  if (fit) return flightCompanion(l, fit);
+  return male(l) ? [285, 399, 74, 72] : [[1, 4].includes(l.pet) ? 260 : 254, 393, 90, 87];
+}
+async function paint(canvas, l, width = canvas.width, livePet = false) {
   l = { ...l };
   if (male(l) && [5, 8].includes(l.gems)) l.gems = 0;
   const token = {}, mounted = canvas.isConnected;
@@ -183,7 +200,7 @@ async function paint(canvas, l, width = canvas.width) {
     if (l[k]) {
       const it = selected(k, l);
       items[k] = it;
-      need.add(it.asset);
+      if (k !== 'pet' || !livePet) need.add(it.asset);
     }
   if (l.skirt) {
     need.add('bow');
@@ -243,7 +260,7 @@ async function paint(canvas, l, width = canvas.width) {
         }
       };
       clipBody();
-      ctx.drawImage(body, left, 0, 300, 450);
+      drawPortrait(ctx, body, left, bodyMask(l));
       ctx.restore();
       if (l.person === 16 && !l.dye && pastryColours[l.skirt]) pastryBodice(ctx, l.skirt);
       const shoe = items.foot.asset;
@@ -307,7 +324,7 @@ async function paint(canvas, l, width = canvas.width) {
         ctx.closePath();
       }
       ctx.clip();
-      ctx.drawImage(body, left, 0, 300, 450);
+      drawPortrait(ctx, body, left, bodyMask(l));
       ctx.restore();
       if (l.gems !== 4) {
         // The knot sits 7% to the right of the ribbon texture's centre.
@@ -332,7 +349,7 @@ async function paint(canvas, l, width = canvas.width) {
           }[l.skirt],
         );
       }
-    } else ctx.drawImage(body, left, 0, 300, 450);
+    } else drawPortrait(ctx, body, left, bodyMask(l));
     if (l.dye && !tailoring(l) && !male(l)) dyeClothes(ctx, l, s, neck, waist);
     if (key) {
       const surface = lining?.surface || canvasOf(canvas.width, canvas.height);
@@ -357,16 +374,20 @@ async function paint(canvas, l, width = canvas.width) {
       for (const dir of [-1, 1]) item('gems', 150 + dir * 126, waist - 13, 74, 138, 0, dir < 0);
     }
     if (l.cape) {
-      const y = neck + 6,
-        h = (l.cape % 2 ? 393 : 427) - y;
-      item('cape', 150, y + h / 2, 335, h);
+      const y = neck + 6, length = (l.cape % 2 ? 393 : 427) - y;
+      // Keep the shoulder pivot fixed. A flying companion needs room below
+      // the cape's outer scallop, especially beside the two extra-long coats.
+      const scale = petFit[l.pet - 20] ? (longTrains.has(l.suit) ? .76 : .87) : 1;
+      const h = length * scale;
+      item('cape', 150, y + h / 2, 335 * scale, h);
     }
     ctx.restore();
   }
   if (l.wings) {
     ctx.save();
     ctx.globalCompositeOperation = 'destination-over';
-    item('wings', 150, 153, 354, 250);
+    const [x, y, w, h] = wingBox(l);
+    item('wings', x, y, w, h);
     ctx.restore();
   }
   if (l.person === 0 && l.face) {
@@ -418,15 +439,33 @@ async function paint(canvas, l, width = canvas.width) {
     }
   }
   if (l.pet) {
-    const x = male(l) ? 285 : [1, 4].includes(l.pet) ? 260 : 254;
+    const [x, y, w, h, shadow, floor] = companionBox(l);
     ctx.save();
-    ctx.fillStyle = '#33214938';
-    ctx.beginPath();
-    ctx.ellipse(x, 434, 42, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (shadow == null) {
+      ctx.fillStyle = '#33214938';
+      ctx.beginPath();
+      ctx.ellipse(x, 434, 42, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.translate(x + shadow, floor);
+      ctx.scale(w * .4, 7);
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gradient.addColorStop(0, y < 350 ? '#40204422' : '#40204455');
+      gradient.addColorStop(1, '#40204400');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-1, -1, 2, 2);
+    }
     ctx.restore();
-    if (male(l)) item('pet', x, 399, 74, 72);
-    else item('pet', x, 393, 90, 87);
+    if (!livePet) {
+      ctx.save();
+      if (shadow != null) {
+        ctx.shadowColor = '#442354a8';
+        ctx.shadowBlur = 2.8 * s;
+        ctx.shadowOffsetY = 1.3 * s;
+      }
+      item('pet', x, y, w, h);
+      ctx.restore();
+    }
   }
   return true;
 }

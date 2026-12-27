@@ -16,7 +16,15 @@ const units=makeUnits();
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
-const defaultRules={finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
+// Keep a teacher's existing full-marks choice. Old portable lessons must also
+// replay their original points game, even on a device set up for HP battles.
+function duelPreferences(raw,legacyCourse=false){
+ const r=raw||{},fallback=legacyCourse?'score':'hp';
+ const pick=key=>['hp','score'].includes(r[key])?r[key]:fallback;
+ return {duelFinish:r.duelFinish==='first'||(r.duelFinish==null&&r.finish==='first')?'first':pick('duelFinish'),
+  rushFinish:pick('rushFinish'),soloFinish:pick('soloFinish')};
+}
+const defaultRules={...duelPreferences(),finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
@@ -25,7 +33,7 @@ const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?
 let profileAtOpen=null;
 function initData(){
  const full=bundle?.library;
- const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,...duelPreferences(bundle?.rules,!!bundle),effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   profileAtOpen=localStorage.getItem(storeKey);
   const s=JSON.parse(profileAtOpen);if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
@@ -41,9 +49,11 @@ function initData(){
     for(const [id,d] of Object.entries(s.unitChanges||{}))if(d?.embedded===true)s.unitChanges[id]=start.unitChanges[id];
     delete s.embeddedBanks;
    }
-   return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules}};
+   return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules,...duelPreferences(s.rules,!!bundle)}};
   }
  }catch{}
+ // First use only. A saved motion preference (including legacy effects) wins.
+ if(window.starDuelAndroid?.lightStart)start.motion='lite';
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;

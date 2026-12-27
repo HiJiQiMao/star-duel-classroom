@@ -127,7 +127,7 @@ async function preserveRoster(p){
   if(!await p.locator('#course').count())await click(p,'silkBank');
   await p.setInputFiles('#course',raw('换人数.json',JSON.stringify(note)));
   await click(p,'yes');await leave(p);await wait(p,'.silkMaterials');
-  assert.equal(await p.locator('.silkKinds [aria-pressed=true]').getAttribute('data-v'),kind);
+  assert.equal(await p.locator('.silkKinds [data-do=silkKind][aria-pressed=true]').getAttribute('data-v'),kind);
   assert.deepEqual((await p.locator('.silkPlaque b').allTextContents()).slice(0,2),['1P同学甲·01','2P同学甲·02']);
   if(kind==='quartet'){
    assert.equal(await p.locator('.silkVacant').count(),2);assert.equal(await button(p,'silkStart').count(),0);

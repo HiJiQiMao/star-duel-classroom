@@ -1,5 +1,5 @@
-// Two original scores. The first visit to each stage decodes its soundtrack once.
-const musicTracks=['@SKYWARD@','@IGNITE@'].map(id=>({id,buf:null,position:0,pending:false,error:false}));
+// Each world keeps its own pair of original scores. The first visit to each stage decodes its soundtrack once.
+const musicTracks=['@SKYWARD@','@IGNITE@','@WALTZ@','@SILKROUND@'].map(id=>({id,buf:null,position:0,pending:false,error:false}));
 const viewCombat=view=>view==='arena'||view==='dojo';
 let ac,effectBus,voiceBus,musicBus,track,source,channel,mediaTrack;
 let startTime=0,readingAloud=false,heardGesture=false;
@@ -64,7 +64,7 @@ function nativeMusic(next,active,level){
     next.player=null;mediaTrack=null;document.body.classList.remove('hasMusic');
     if(error?.name==='NotAllowedError'){heardGesture=false;return}
     next.error=true;
-    if(next===musicTracks[0]&&S.music&&(!viewCombat(screen)||musicTracks[1].error)){
+    if(S.music&&(next===musicTracks[0]&&(!viewCombat(screen)||musicTracks[1].error)||next===musicTracks[2]&&screen.startsWith('silk'))){
      S.music=false;paintAudioButtons();say('这台设备无法播放配乐，游戏可以继续');
     }
     syncMix();
@@ -79,8 +79,15 @@ function syncMix(){
  const rallySpeaking=!readingAloud&&rally.speaking();
  if(game?.bomb&&(!S.sound||hidden||readingAloud||game.state==='paused'))flowerAudio.stop();
  const active=heardGesture&&S.music&&!hidden&&game?.state!=='paused'&&!(screen==='silkPlay'&&silkHub.paused());
- const requested=musicTracks[viewCombat(screen)?1:0];
- const next=requested.error?musicTracks[0]:requested;
+ const wardrobe=screen.startsWith('silk');
+ const requested=musicTracks[wardrobe?(screen==='silkPlay'?3:2):viewCombat(screen)?1:0];
+ const next=requested.error?musicTracks[wardrobe?2:0]:requested;
+ // Keep the two tracks for this game across rounds. Discard the other
+ // pair once the crossfade has its own source reference.
+ for(let i=0;i<musicTracks.length;i++){
+  const song=musicTracks[i];
+  if((i>=2)!==wardrobe&&song.buf&&!(source&&song===track))song.buf=null;
+ }
  const backing=game?.bomb&&S.sound?.38:1;
  const level=musicLevel(screen,readingAloud||rallySpeaking)*backing;
  const native=!ac||next.native;
@@ -99,11 +106,12 @@ function syncMix(){
    next.native=true;
   }).finally(()=>{next.pending=false;syncMix()});
  }
- if(source&&(!active||native||(next.buf&&track!==next))){
+ if(source&&(!active||native||track!==next)){
   track.position=(track.position+Math.max(0,now-startTime))%track.buf.duration;
   const ending=source,tail=channel,fade=active?.19:.042;source=null;
   tail.gain.cancelScheduledValues(now);tail.gain.setTargetAtTime(0,now,fade*.23);
-  ending.onended=()=>{ending.disconnect();tail.disconnect()};
+  const previous=track;
+  ending.onended=()=>{ending.disconnect();tail.disconnect();if((musicTracks.indexOf(previous)>=2)!==screen.startsWith('silk')&&track!==previous)previous.buf=null};
   ending.stop(now+fade);
  }
  if(active&&!native&&next.buf&&!source){

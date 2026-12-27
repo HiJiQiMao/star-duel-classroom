@@ -58,7 +58,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
  act.classUse=what=>{
   const chosen=current();if(!chosen)return;
   const names=chosen.people;
-  if(what==='silk'){S.lastClass=chosen.id;save();cancel();return}
+  if(what==='silk'){S.lastClass=chosen.id;silkHub.roster(false);save();cancel();return}
   if(what==='solo'){
    const grid=$('#classStudents');
    const present=new Set(presentNames(chosen));

@@ -1,27 +1,28 @@
 // A single optional teacher panel, outside the play loop. Only the first
 // three current looks are painted, independently of the size of the class.
-act.silkArchive=()=>{
- if(!['silkSetup','silkResult'].includes(screen))return;
- let c=activeRoster(),beauty=false;
- const setup=setupReady();
+act.silkArchive=(tab,origin)=>{
+ const fromRanking=typeof origin==='function';
+ if(!fromRanking&&!['silkSetup','silkResult'].includes(screen))return;
+ let c=activeRoster(),beauty=fromRanking&&tab==='style';
+ const setup=!fromRanking&&setupReady();
  function display(){
   const book=c?readClass(c.id):null,rows=!c||book.blocked?[]:classBoard(c,book,beauty);
-  const classMenu=c?`<select id="silkBoardClass" aria-label="查看班级">${S.classes.map((item,index)=>`<option value="${index}" ${item===c?'selected':''}>${esc(item.label)} · ${item.people.length} 人</option>`).join('')}</select>`:'';
+  const classMenu=c?`<select id="silkBoardClass" aria-label="查看班级">${rosters().map((item,index)=>`<option value="${index}" ${item===c?'selected':''}>${esc(item.label)} · ${item.people.length} 人</option>`).join('')}</select>`:'';
   const tabs=action('Board','答题榜','answer','',pressed(!beauty))+action('Board','魅力榜','style','',pressed(beauty));
   const guide=beauty?'魅力值 = 不同单品数 × 5 ＋ 当前造型风格分。风格分最高 100，不影响答题胜负。':'本班累计成绩 · 每答对一题得 10 分。抢答未抢到不计作答次数，同分并列。';
   const winners=rows.slice(0,3).map((row,j)=>`<section class="tone${j}"><div class="silkStand">${avatar('rank-'+j,row.look,row.name)}</div><b>第 ${row.rank} 名　${esc(row.name)}</b><strong>${row.score} ${beauty?'魅力':'分'}</strong></section>`).join('');
   const headings=beauty?['名次','同学','魅力值','单品数','风格分']:['名次','同学','得分','答对 / 作答','正确率'];
   const table=rows.map(row=>`<tr><td>${row.rank}</td><th scope="row">${esc(row.name)}</th><td>${row.score}</td><td>${beauty?row.count:row.hits+' / '+row.attempts}</td><td>${beauty?row.style:row.rate}</td></tr>`).join('');
-  const empty=book?.blocked?'这份衣橱暂时无法读取，原始记录已保留。':!c?'先在开局页添加班级，或导入衣橱的私人备份。':'还没有成绩。用名单选人或随机选人，答完一局就会在这里显示。';
+  const empty=book?.blocked?'这份衣橱暂时无法读取，原始记录已保留。':!c?'先在开局页选择班级，或导入衣橱的私人备份。':`还没有成绩。用「${byNumber(c)?'学号选人':'点名选人'}」或「随机选人」答完一局就会在这里显示。`;
   const area=rows.length?`<div class="silkPodium">${winners}</div><div class="silkTopTable"><table><thead><tr>${headings.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${table}</tbody></table></div>`:`<p class="silkEmpty">${empty}</p>`;
   const backup=c&&!book.blocked?btn('silkBackup','私人备份','subtle'):'';
   const load=setup?btn('silkRestore','导入备份','subtle'):'';
   const send=rows.length?btn('silkAnon','匿名 CSV')+btn('silkNamesCSV','含姓名 CSV'):'';
-  panel(icon('trophy')+'班级衣橱',`<div class="silkRankBar">${classMenu}<div>${tabs}</div></div><p class="silkGuide">${guide}</p>${area}`+
+  panel(icon('trophy')+(fromRanking?'星穹衣橱 · '+(beauty?'魅力榜':'答题榜'):'班级衣橱'),`<div class="silkRankBar">${classMenu}<div>${tabs}</div></div><p class="silkGuide">${guide}</p>${area}`+
    (setup?'<input type="file" id="silkPrivateFile" accept=".json,application/json" hidden>':''),
-   backup+load+'<i class="fill"></i>'+send+btn('close','返回','primary'),{size:'wide silkBoardDialog',dispose:releaseMenu('Board','Anon','NamesCSV','Backup','Restore')});
+   backup+load+'<i class="fill"></i>'+send+btn('close',fromRanking?'返回总榜':'返回','primary'),{close:fromRanking?origin:dismiss,size:'wide silkBoardDialog',dispose:releaseMenu('Board','Anon','NamesCSV','Backup','Restore')});
   rows.slice(0,3).forEach((row,j)=>renderModel($('#silk-rank-'+j),row.look));
-  if(c)$('#silkBoardClass').onchange=e=>{c=S.classes[+e.target.value];display()};
+  if(c)$('#silkBoardClass').onchange=e=>{c=rosters()[+e.target.value];display()};
   act.silkBoard=type=>{beauty=type==='style';display()};
   const give=names=>csv('星穹衣橱-'+(beauty?'魅力榜':'答题榜')+(names?'-含姓名':'-匿名'),scoreRows(rows,beauty,names));
   act.silkAnon=()=>give(false);
@@ -50,7 +51,7 @@ act.silkArchive=()=>{
       }
       const created=restoreClassBook(chosen);
       if(!created){display();return say('本机空间不足或其他窗口有更改，未完成恢复。请保留原备份。',5200)}
-      anonymous();showSetup();say('已恢复「'+created.label+'」 · '+created.people.length+' 人');
+      desk.numbers=false;anonymous();showSetup();say('已恢复「'+created.label+'」 · '+created.people.length+' 人');
      },display);
    }catch(error){if(input.isConnected)say(error instanceof SyntaxError?'文件格式不正确，请使用衣橱私人备份。':error.message,5500)}
   };
@@ -59,7 +60,9 @@ act.silkArchive=()=>{
 };
 function restoreClassBook(data){
  if(!setupReady()||!pictureStore.isCurrent())return null;
- const old=S.classes,prior=S.lastClass,c=classForRestore(data,old),book=readClass(c.id);
+ // An exported number range becomes an ordinary class. Keep its display
+ // name distinct from the live range that remains in both pickers.
+ const old=S.classes,prior=S.lastClass,c=classForRestore(data,rosters()),book=readClass(c.id);
  if(book.blocked||book.raw!==null||old.some(row=>row.id===c.id))return null;
  if(!writeClass(book,data.students))return null;
  S.classes=[...old,c];S.lastClass=c.id;

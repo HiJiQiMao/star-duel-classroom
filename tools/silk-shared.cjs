@@ -75,6 +75,9 @@ async function run(){
     await q.locator('#modal.htmlReminder[open] .dialogFoot [data-do=close]').tap();await q.locator('.silkMaterials').waitFor();
     const imported=await q.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
     assert.equal(imported.classes.length,1);assert.deepEqual(imported.classes[0].people,names);
+    // These legacy lessons were created for points. A new device's HP
+    // defaults must not silently introduce a KO into an older exercise.
+    assert.deepEqual(['finish','duelFinish','rushFinish','soloFinish'].map(k=>imported.rules[k]),Array(4).fill('score'));
     assert.equal(imported.history.length,0);assert.ok(!imported.roll?.absent&&!imported.points?.matches);
     assert.equal(await q.evaluate(k=>Object.keys(localStorage).filter(id=>id.startsWith(k+'.silk.class.')).length,key),0);
     const bank=imported.decks.find(d=>d.id===imported.current);
@@ -82,7 +85,7 @@ async function run(){
     await click('silkDraw');await click('silkStart');await q.locator('.silkLane h2').nth(1).waitFor();
     const questions=await q.locator('.silkQuestion h2').allInnerTexts();
     assert.equal(questions.length,2);assert.ok(questions.every(s=>quiz.includes(s)));
-    console.log('OK',engine,'old',ext,'lesson opens in a new profile with original questions and roster, no scores or absences');
+    console.log('OK',engine,'old',ext,'lesson opens in a new profile with original questions, roster and points rules, no scores or absences');
    }finally{await context.close()}
   }
  }
@@ -149,7 +152,8 @@ async function run(){
   const second=await read(),r=second.history[0];
   assert.equal(r.mode,'silk');assert.equal(r.deckId,'compass');assert.equal(r.classLabel,'示例四班');
   assert.deepEqual(r.sides.map(s=>s.name),[names[1],names[0]]);assert.deepEqual(r.sides.map(s=>s.score),[10,0]);
-  assert.deepEqual(second.shortcut,first.shortcut);assert.deepEqual(second.rules,first.rules);
+  assert.deepEqual(second.shortcut,first.shortcut);
+  assert.deepEqual(second.rules,{duelFinish:'hp',rushFinish:'hp',soloFinish:'hp',...first.rules});
   assert.deepEqual(second.history[1],first.history[0]);assert.equal(second.points.matches,2);
   await tap('silkSetup');await tap('silkMirror',0);await tap('silkPin');await tap('silkSaveLook');
   const before=await book(id),records=new Map(JSON.parse(before).people);

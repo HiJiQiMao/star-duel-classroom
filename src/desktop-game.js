@@ -113,7 +113,7 @@ act.classroomList=where=>{
    <div id="classStudents" class="classGrid">${chosen.people.map((name,i)=>seats?btn('selectOne',esc(name),'sm',i):'<span>'+esc(name)+'</span>').join('')}</div>
    <p class="note" id="classHint">${seats?seatTools.hint:where==='hall'?'「选用本班」切换点名名单。固定队以保存的分组为准。':''}</p>`:
    '<div class="classEmpty">'+icon('people')+'<h3>还没有班级</h3><p>在教师工作台的「班级管理」中导入表格或粘贴姓名。</p></div>';
-  const range=numberRangeRow(where,show,chosen?'':groupButton);
+  const range=numberRangeRow(where,show,chosen?'':groupButton,cancel);
   panel(icon('people')+(groupButton?'班级管理':'选择班级'),status+(chosen?roster+range:range+roster),btn('close','返回','subtle')+manageLink('people')+
    '<i class="fill"></i>'+play.buttons(!!chosen),{size:'wide classPanel playClasses',close:cancel});
   if(!chosen)return;

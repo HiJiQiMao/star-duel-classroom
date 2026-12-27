@@ -20,7 +20,7 @@ function silkManifest(node){
  silkIndex={list,files};return files;
 }
 const stageFile=/^scene-([a-z0-9-]+)-([a-f0-9]{16})\.(webp|png)$/;
-const soundFile=/^(sound-(music-ignite|music-skyward|calls|mandarin|words)-[a-f0-9]{16}\.(?:bin|mp3))#(\d{1,8}):(\d{1,8})$/;
+const soundFile=/^(sound-(music-ignite|music-skyward|music-waltz|music-round|calls|mandarin|words)-[a-f0-9]{16}\.(?:bin|mp3))#(\d{1,8}):(\d{1,8})$/;
 const soundJobs=new Map(),retryFiles=new Set();
 async function readMedia(file,signal){
  // Limit each transfer independently. A slow-but-working classroom connection

@@ -103,8 +103,13 @@ async function reopen(browser){
  const q=await page(browser);await q.goto(pathToFileURL(file('private-copy')).href);
  await q.fill('#pin-current',testValue);await q.locator('[data-gate=submit]').click();await q.waitForSelector('.enterGame');
  checkPack(JSON.parse(await q.locator('#pack').textContent()),false);
- await tap(q,'enterGame');await q.waitForSelector('.silkSetup');assert.equal(await button(q,'silkChoose').count(),0);
- await tap(q,'silkStart');await q.locator('#silkLane0 .silkQuestion').filter({hasText:'新第一题'}).waitFor();
+ await tap(q,'enterGame');await q.waitForSelector('.silkSetup');assert.match(await button(q,'silkChoose').innerText(),/学号选人/);
+ await tap(q,'silkChoose');assert.equal(await q.locator('#silkClass option').count(),1);
+ // The closed native select in Firefox can have empty innerText. Verify
+ // the actual selected option as well as the one-option privacy boundary.
+ assert.match(await q.locator('#silkClass').evaluate(el=>el.selectedOptions[0]?.textContent),/^通用学号 \d+–\d+ · \d+ 人$/);
+ assert.doesNotMatch(await q.innerText('.silkPeople'),/同学甲|同学乙|课堂专用样本/);await close(q);
+ await tap(q,'silkStart');await q.locator('.silkShared .silkQuestion').filter({hasText:'新第一题'}).waitFor();
  await q.context().close();ok('Linked and startup-protected copies reopen offline with the right material. No personal records or default name export');
 }
 (async()=>{
