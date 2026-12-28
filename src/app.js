@@ -24,7 +24,10 @@ function duelPreferences(raw,legacyCourse=false){
  return {duelFinish:r.duelFinish==='first'||(r.duelFinish==null&&r.finish==='first')?'first':pick('duelFinish'),
   rushFinish:pick('rushFinish'),soloFinish:pick('soloFinish')};
 }
-const defaultRules={...duelPreferences(),finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
+function relayPreference(r,legacyCourse=false){
+ return ['hp','classic'].includes(r?.relayRule)?r.relayRule:legacyCourse?'classic':'hp';
+}
+const defaultRules={...duelPreferences(),relayRule:'hp',finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
@@ -33,7 +36,7 @@ const storeKey='starDuel.constellation.v1.'+(sourceID?'source.'+sourceID:bundle?
 let profileAtOpen=null;
 function initData(){
  const full=bundle?.library;
- const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,...duelPreferences(bundle?.rules,!!bundle),effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,...duelPreferences(bundle?.rules,!!bundle),relayRule:relayPreference(bundle?.rules,!!bundle),effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
  try{
   profileAtOpen=localStorage.getItem(storeKey);
   const s=JSON.parse(profileAtOpen);if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
@@ -49,7 +52,7 @@ function initData(){
     for(const [id,d] of Object.entries(s.unitChanges||{}))if(d?.embedded===true)s.unitChanges[id]=start.unitChanges[id];
     delete s.embeddedBanks;
    }
-   return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules,...duelPreferences(s.rules,!!bundle)}};
+   return {...start,...s,music:s.music??(s.sound!==false),rules:{...defaultRules,...s.rules,...duelPreferences(s.rules,!!bundle),relayRule:relayPreference(s.rules,!!bundle)}};
   }
  }catch{}
  // First use only. A saved motion preference (including legacy effects) wins.

@@ -52,7 +52,8 @@ function currentNumberGroup(g){
   }
   numberAttendance={set,range,roll,legacy,teams};
  }
- return numberAttendance.teams.get(g)||g;
+ const live=numberAttendance.teams.get(g);
+ return live&&live!==g?{...live,played:g.played}:g;
 }
 function presentGroup(g){
  if(g.classId==='')return currentNumberGroup(g);
@@ -193,6 +194,7 @@ function recordLeaderboard(report) {
       const flag = result(i), won = flag === 'win';
       addGroupPoint(honorKey(t.name,t.classId,report.tempSeries), 10 + (won ? 15 : 0) + (t.bounty || 0) * 5, flag);
       for (const r of active) {
+        if (report.objective.relayRule==='hp' && !r.answered) continue;
         addStudentPoint(honorKey(r.name,t.classId), 5 + (r.wins || 0) * 10 + (won ? 10 : 0) + (r.bounty || 0) * 5, flag);
       }
     });

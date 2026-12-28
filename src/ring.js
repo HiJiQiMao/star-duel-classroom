@@ -33,18 +33,29 @@ const ringStage=(()=>{
  }
  function playerCard(i,h,g){
   const face=`<span class="matchFace">${portrait(h)}</span>`;
-  if(g.finish!=='hp')return face+`<div class="questionRail"><span id="progress${i}">进度 0 / ${g.goal}</span><div><i id="force${i}"></i></div></div>`;
-  return face+`<div class="forceTrack" role="meter" aria-label="${sideLabel[i]}剩余血量" aria-valuemin="0" aria-valuemax="${g.hpMax}" aria-valuenow="${g.hpMax}" title="${lifeHint}。血量归零结束"><div><em></em><i id="force${i}"></i></div></div>`;
+  const relay=g.relay?.byHealth;
+  if(!relay&&g.finish!=='hp')return face+`<div class="questionRail"><span id="progress${i}">进度 0 / ${g.goal}</span><div><i id="force${i}"></i></div></div>`;
+  const maximum=relay?g.relay.totalHp:g.hpMax;
+  const hint=relay?'当前选手与候补的剩余血量之和':lifeHint+'。血量归零结束';
+  const scale=relay&&maximum<=20?` style="--step:${100/maximum}%"`:'';
+  return face+`<div class="forceTrack"${scale} role="meter" aria-label="${sideLabel[i]}剩余血量" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${maximum}" title="${hint}"><div><em></em><i id="force${i}"></i></div></div>`;
  }
  function syncScore(g,i,hit,ultimate){
   streaks[i]=g.sides[i]?.chain||0;
+  if(g.relay?.byHealth)return;
   const hp=g.finish==='hp',side=hp?1-i:i,el=$('#force'+side);if(!el)return;
   if(!hp){
    const n=g.sides[i].log.length;
    $('#progress'+i).textContent=`进度 ${n} / ${g.goal}`;
    el.style.transform=`scaleX(${clamp(n/g.goal)})`;return;
   }
-  const left=lifeLeft(g,side),ratio=left/g.hpMax,track=el.parentNode.parentNode;
+  const log=g.sides[i].log;
+  syncLife(side,lifeLeft(g,side),g.hpMax,hit?log[log.length-1].damage:0,ultimate);
+ }
+ function syncLife(side,left,maximum,damage=0,ultimate=false){
+  const el=$('#force'+side);
+  if(!el)return;
+  const ratio=left/maximum,track=el.parentNode.parentNode;
   if(track.getAttribute('aria-valuenow')===String(left))return;
   track.setAttribute('aria-valuenow',left);
   track.classList.toggle('danger',ratio>0&&ratio<=.28);
@@ -52,11 +63,13 @@ const ringStage=(()=>{
   track.style.setProperty('--fill',ratio);
   const value=$('#pts'+side),loss=$('#gain'+side);
   value.textContent=left;
-  for(const animation of loss.getAnimations?.()||[])animation.cancel();
-  if(!hit){loss.textContent='';return}
-  const log=g.sides[i].log;
-  loss.textContent='−'+log[log.length-1].damage;
-  loss.classList.toggle('super',ultimate);flash(loss);
+  // Only our damage flash needs restarting. Enumerating animations here
+  // forces a layout between the answer and the rest of the scoreboard.
+  loss.damageFlash?.cancel();
+  if(!damage){loss.textContent='';return}
+  loss.textContent='−'+damage;
+  loss.classList.toggle('super',ultimate);
+  loss.damageFlash=flash(loss);
  }
  function enter(s,wake){
   streaks[0]=streaks[1]=0;
@@ -91,11 +104,46 @@ const ringStage=(()=>{
   s.loaded=event=>{if(!s.w||s.detached)return;if(event.target===s.sky)size(s);wake()};
   for(const img of [s.sky,...s.units.flatMap(a=>[a.sheet,a.combo])])if(img&&!img.complete)img.addEventListener('load',s.loaded,{once:true});
   s.gpu=cinema.hardwareFor(s);s.root.dataset.engine=s.gpu?'three':'canvas';
+  if(!s.demo&&!s.boss&&game?.relay?.byHealth)warmRelayBench(s,game);
+ }
+ // Prepare at most one reserve per side. Let the existing bounded rig cache
+ // and mesh worker do the work while the teacher introduces the round.
+ function warmRelayBench(s,g){
+  if(!window.requestIdleCallback||lowFX()||typeof realCast==='undefined'||!realCast.enabled())return;
+  if(s.benchWork)window.cancelIdleCallback?.(s.benchWork);
+  const teams=g.relay.teams;
+  let i=0;
+  function prepare(slot){
+   s.benchWork=0;
+   if(s.detached||game!==g||document.hidden||g.state==='closing'||lowFX())return;
+   if(slot.timeRemaining()>5){
+    const t=teams[i],runner=t.runners[t.idx+1];
+    if(runner&&realCast.has(runner.hero)&&runner.hero!==t.runners[t.idx].hero){
+     realCast.load(s,{hero:heroOf(runner,i)});
+    }
+    i++;
+   }
+   if(i<teams.length)s.benchWork=window.requestIdleCallback(prepare);
+  }
+  s.benchWork=window.requestIdleCallback(prepare);
  }
  function replace(s,i,hero){
   // Keep the existing scene and GPU context. Drop work for the outgoing costume.
+  s.wasIdle=false;
+  const incoming=s.units[1-i].move;
+  if(incoming&&!s.demo&&!s.boss)incoming.substituted=true;
+  // Two runners can pick the same hero. Reuse its rig, but not the previous
+  // runner's hit or attack animation.
+  const current=s.units[i];
+  if(!s.demo&&!s.boss&&game?.relay?.byHealth&&current.hero.id===hero.id){
+   current.move=null;
+   current.hit=null;
+   current.flash=0;
+   warmRelayBench(s,game);
+   return;
+  }
   if(s.work)window.cancelIdleCallback?.(s.work);
-  s.work=0;s.wasIdle=false;
+  s.work=0;
   const a=arcade.build(hero,i);
   s.units[i]=a;s.layers[i]=a.pos;loadFighter(s,a);
   // A substitution may turn a mirror match into a regular match and vice versa.
@@ -106,9 +154,11 @@ const ringStage=(()=>{
   }
   a.cache=paletteCache(a);if(!a.handDrawn)wardrobe.equip(a,s.wakeMaterial);
   if(!s.boss)warmUniforms(s);
+  if(!s.demo&&!s.boss&&game?.relay?.byHealth)warmRelayBench(s,game);
  }
  function leave(s){
   s.ash?.remove();
+  if(s.benchWork)window.cancelIdleCallback?.(s.benchWork);
   if(s.work)window.cancelIdleCallback?.(s.work);s.detached=true;
   for(const img of sheets)img?.removeEventListener('load',s.loaded);
   s.root.querySelectorAll('.streak').forEach(e=>e.remove());
@@ -169,7 +219,10 @@ const ringStage=(()=>{
     if(s.detached||document.hidden||screen!=='home'||lowFX()||modal.open)return;
     s.work=0;
     warm();
-    s.units=[0,1].map(i=>arcade.build(heroOf(sideData(i),i),i));
+    s.units=[0,1].map(i=>{
+     const first=mode==='relay'&&S.rules.relayRule==='hp'&&relayDraft?.[i].runners[0];
+     return arcade.build(heroOf(first||sideData(i),i),i);
+    });
     s.units[1].twin=s.units[0].hero.id===s.units[1].hero.id;
     for(const a of s.units){
      if(!a.hero.img&&typeof duelCast!=='undefined')duelCast.load(s,a);
@@ -630,7 +683,7 @@ const ringStage=(()=>{
    a.p=contactTime(m,clamp(p));
    if(p>=m.impact&&!m.hit){
     m.hit=true;const other=a===l?r:l;
-    if(!m.linked&&!other.move)other.hit={at:m.hold?m.at+m.life*(m.impact+m.hold):now,life:m.ult?413:294};
+    if(!m.linked&&!m.substituted&&!other.move)other.hit={at:m.hold?m.at+m.life*(m.impact+m.hold):now,life:m.ult?413:294};
     if(!m.linked||a===l)cinema.sound(2,a.hero.kit,a.index,!!m.linked);
    }
    if(m.ult){
@@ -713,5 +766,5 @@ const ringStage=(()=>{
   const pic=preload(0);
   if(pic.decode)pic.decode().catch(()=>{});
  }
- return {enter,size,leave,start,paint,syncScore,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
+ return {enter,size,leave,start,paint,syncScore,syncLife,playerCard,warm,warmDraft,cancelDraft,replace,prepareAssist};
 })();

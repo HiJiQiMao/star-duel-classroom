@@ -46,14 +46,16 @@ test('Android streams an exact multibyte payload across chunk boundaries and che
 });
 test('Android chooses lighter motion only for a new profile on constrained devices',()=>{
  const app=read('src/app.js');
- const init=app.slice(app.indexOf('function initData()'),app.indexOf('let S=initData()'));
+ const init=app.slice(app.indexOf('function duelPreferences('),app.indexOf('const defaultRules='))+
+   app.slice(app.indexOf('function initData()'),app.indexOf('let S=initData()'));
  function initial(memory,saved){
   const {ctx}=bridge({memory});
   return vm.runInNewContext('let profileAtOpen=null;\n'+init+'\ninitData()',{
-   ...ctx,defaultRules:{effects:true},duelPreferences:()=>({}),defaults:()=>({}),units:[{id:'demo'}],
+   ...ctx,defaultRules:{effects:true},defaults:()=>({}),units:[{id:'demo'}],
    bundle:null,storeKey:'demo',localStorage:{getItem:()=>saved?JSON.stringify({teams:[{},{}],decks:[],motion:saved}):null}
   });
  }
  assert.equal(initial(2).motion,'lite');assert.equal(initial(8).motion,undefined);
+ assert.equal(initial(2).rules.relayRule,'hp');
  assert.equal(initial(2,'full').motion,'full');assert.equal(initial(8,'lite').motion,'lite');
 });

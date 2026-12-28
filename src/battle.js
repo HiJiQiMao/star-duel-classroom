@@ -38,9 +38,9 @@ function begin(series){
  if(mode==='relay')initRelay(game);
  if(mode==='chaos')initChaos(game);
  if(usesSeats()){partyArena(game);play('start');tick();prepareBoards(game);return}
- const duel=S.rules.stageStyle==='ring',hp=game.finish==='hp';
+ const duel=S.rules.stageStyle==='ring',hp=game.finish==='hp'||game.relay?.byHealth;
  const rule=hp?'血量对战 · 清零即胜':duelKey(mode)||canRace(mode)?ruleName(game.perfectWin):'星穹擂台';
- const roster=game.sides.map(({i})=>`<div class="duelist c${i}">${duel?ringStage.playerCard(i,heroOf(sideData(i),i),game):``}<div class="power"><b><em class="sideTag">${mode==='solo'&&i===1?'AI':(i+1)+'P'}</em>${esc(matchLabel(i))}</b><div class="points"><strong id="pts${i}">${hp?game.hpMax:0}</strong><span>${hp?'血':'分'}</span></div><div class="gems" id="meter${i}"><i></i><i></i><i></i></div><small id="combo${i}">${hp?'答对扣对方 10 血':'答对 3 题放大招'}</small><span class="hitNumber" id="gain${i}"></span></div></div>`).join('');
+ const roster=game.sides.map(({i})=>`<div class="duelist c${i}">${duel?ringStage.playerCard(i,heroOf(sideData(i),i),game):``}<div class="power"><b><em class="sideTag">${mode==='solo'&&i===1?'AI':(i+1)+'P'}</em>${esc(matchLabel(i))}</b><div class="points"><strong id="pts${i}">${hp?game.relay?.totalHp??game.hpMax:0}</strong><span>${hp?'血':'分'}</span></div><div class="gems" id="meter${i}"><i></i><i></i><i></i></div><small id="combo${i}">${game.relay?.byHealth?'答对攻击 · 答错扣血':hp?'答对扣对方 10 血':'答对 3 题放大招'}</small><span class="hitNumber" id="gain${i}"></span></div></div>`).join('');
  setView('arena',`<div class="stage arena kinetic ${duel?'ringMatch':''} ${hp?'lifeMatch':''} arena-${mode}"><div class="skyline">${theatre.markup()}<div class="arenaBar">${mode==='relay'?missionMarkup(game):duel?`<div class="ringTitle">${mark}<b>${activeMode().name}</b><i>${rule}</i></div>`:mast()}<div class="tools">${rally.button()}${btn('pause',icon('pause')+'<span>暂停</span>','toolbar-btn helpbtn','','aria-label="暂停对局"')}${toolsBar(false)}</div></div><div class="fighters">${roster}</div>
  <div class="centerMeter">${duel?'<em>VS</em>':''}${clockMarkup(game)}<span>${activeMode().name}${game.perfectWin?' · 满分即胜':''}</span></div>${mode==='relay'?'':missionMarkup(game)}</div>
  <div class="quizArea">${game.sides.map(p=>`<section class="board c${p.i}" id="board${p.i}" aria-label="${sideLabel[p.i]}答题区"></section>`).join('')}</div>
@@ -52,7 +52,7 @@ function begin(series){
 // Measure the opening questions during the countdown, before the game clock
 // starts. Stateful modes (shared questions, chess, pairs, drafts) deal on demand.
 function prepareBoards(g){
- if(!window.requestIdleCallback||!['classic','solo','random','randomOne','multi','tug','raid'].includes(g.mode))return;
+ if(!window.requestIdleCallback||!['classic','solo','random','randomOne','multi','tug','raid','relay'].includes(g.mode))return;
  const current=()=>game===g&&g.state==='count'&&!document.hidden;
  requestAnimationFrame(()=>{
   if(!current())return;
@@ -154,17 +154,17 @@ function closeRound(reason){
  if(g.bomb&&reason==='时间到')bombBurst(g);
  if(g.boss&&reason==='时间到'){g.advanceAt=null;bossClock(g)}
  g.reason=reason;g.duration=g.boss?g.elapsed:Math.min(g.limit,Math.max(0,g.elapsed));g.state='closing';
- if(g.finish==='hp'){
+ if(g.finish==='hp'||g.relay?.byHealth){
   clearTimeout(soloTimer);soloTimer=0;
   $$('.board button').forEach(b=>b.disabled=true);
-  const remaining=objective(g).left;
+  const {left:remaining,max}=objective(g);
   remaining.forEach((v,i)=>{
    const label=$('#combo'+i),other=remaining[1-i];
    label.classList.remove('ready');
-   label.textContent=v===other?(v===g.hpMax?'无人命中':'血量相同'):v>other?'胜利':v?'本局结束':'血量归零';
+   label.textContent=v===other?(v===max?'无人命中':'血量相同'):v>other?'胜利':v?'本局结束':'血量归零';
    const waiting=$('#board'+i+' .complete small');if(waiting)waiting.textContent=label.textContent;
   });
-  if(reason==='血量清零'){
+  if(reason==='血量清零'||g.relay?.finish){
    highlights.clear();$('.arena').classList.add('knockout');
    $('.centerMeter em').textContent='KO';
   }
@@ -194,8 +194,9 @@ function showBatch(players,matching=false){
 function showQuestion(p){showBatch([p])}
 function populateQuestion(p){
  const {i,questions,log}=p,n=log.length,board=$(`#board${i}`),q=questions[n];
+ if(p.nextFighter)enterRelayFighter(p);
  if(!board)return;board.stationViewer?.close();board.classList.remove('success','miss','reading','chessSide','gomokuSide','lostRace','readingOpen','passage');
- if(!q){board.innerHTML=`<div class="complete">${icon(canRace(mode)?'check':'trophy')}<h2>${['random','multi','solo'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${game.finish==='hp'?'造成 '+p.dealt+' 伤害':p.score+' 分'}</p><small>${game.finish==='hp'?'等待对方 · 比剩余血量':canRace(mode)?'等待其他选手 · 按总分结算':'为其他选手加油吧'}</small></div>`;return}
+ if(!q){board.innerHTML=`<div class="complete">${icon(canRace(mode)?'check':'trophy')}<h2>${['random','multi','solo'].includes(mode)?'全部答完啦':'本队答完啦'}</h2><p>答对 ${p.hits} / ${n} 题 · ${game.finish==='hp'?'造成 '+p.dealt+' 伤害':p.score+' 分'}</p><small>${game.relay?.byHealth?'等待对方 · 比全队剩余血量':game.finish==='hp'?'等待对方 · 比剩余血量':canRace(mode)?'等待其他选手 · 按总分结算':'为其他选手加油吧'}</small></div>`;return}
  const shared=mode==='rush'&&q.pic;
  const passage=q.prompt.length>160;
  board.classList.toggle('passage',passage&&!shared&&!q.pic);
@@ -296,7 +297,7 @@ function scoreNodes(i){
 function scoreView(p,gain=0,ultimate=false,answered=true){
  const {score,meter,gems,combo,fighter,number}=p.nodes||(p.nodes=scoreNodes(p.i));
  const charge=p.hits%3,ready=charge===2;
- const hp=game.finish==='hp';
+ const hp=game.finish==='hp'||game.relay?.byHealth;
  if(!hp&&score.textContent!==String(p.score))score.textContent=p.score;
  if(!ultimate)meter.classList.remove('charged');
  gems.forEach((e,j)=>e.classList.toggle('full',j<charge));
@@ -311,7 +312,7 @@ function scoreView(p,gain=0,ultimate=false,answered=true){
  combo.textContent=(p.chain>1?`${p.chain} 连对 · `:'')+(ready?'再对 1 题放大招':`还差 ${3-charge} 题`);
  if((mode==='randomOne'||mode==='multi')&&game.goal<3)combo.textContent=`已答对 ${p.hits} 题`;
  if(mode==='pairs')combo.textContent=(p.chain>1?`${p.chain} 连消 · `:'')+(ready?'再消 1 对放大招':`还差 ${3-charge} 对`);
- if(hp)combo.textContent=p.log.length===game.goal?'已完成':ready?'下一击 · 大招 20':p.chain?'下一击 · 连对 15':'下一击 · 命中 10';
+ if(game.finish==='hp')combo.textContent=p.log.length===game.goal?'已完成':ready?'下一击 · 大招 20':p.chain?'下一击 · 连对 15':'下一击 · 命中 10';
  if(!usesSeats()&&S.rules.stageStyle==='ring')ringStage.syncScore(game,p.i,gain>0,ultimate);
  if(gain){if(answered)rally.report(p.i,p.chain,ultimate,ultimate?skillVoiceTitle(heroOf(sideData(p.i),p.i),4):'');
   if(!hp){number.textContent='+'+gain;number.classList.toggle('super',ultimate);flash(number);bump(score,1.4)}
@@ -356,7 +357,7 @@ function submitChoice(i,j,serial,value){
   if(!ultimate)play(i?'blue':'red');
  }
  else{play('wrong');if(!usesSeats(g.mode))theatre.flinch(i);else move($(`#fighter${i} .rig`),[{transform:'rotate(0)'},{transform:'rotate(-7deg) translateX(-7%)'},{transform:'rotate(3deg) translateX(4%)'},{transform:'none'}],385)}
- if(g.mode==='relay')resolveRelayHit(g,p,right,ultimate);
+ if(g.relay)relayAnswer(g,p,right,ultimate,st);
  if(g.mode==='chaos'&&typeof resolveChaosAnswer==='function')resolveChaosAnswer(g,p,right);
  // A special attack must never slow a racer down. Misses still leave time to read the correction.
  afterAnswer(g,p,right,(right?(ultimate&&!g.perfectWin?1390:820):1920)*S.rules.pace);
@@ -370,7 +371,7 @@ function rememberRoundAnswer(g,p){
  g.roundReview={
   side:p.i, scores:g.sides.map(s=>s.score),
   hits:p.hits, chain:p.chain, best:p.best, unclaimed:p.unclaimed,
-  relay:g.relay?.teams.map(t=>({idx:t.idx,hp:t.hp,streak:t.streak,bounty:t.bounty,
+  relay:g.relay?.teams.map((t,i)=>({until:g.sides[i].until,idx:t.idx,hp:t.hp,streak:t.streak,bounty:t.bounty,
    lastStand:t.lastStand,boostNext:t.boostNext,shield:t.shield,runner:{...t.runners[t.idx]}})),
   charge:g.chaos?.sides[p.i].chargeNext,choices:g.chaos?.sides[p.i].choices
  };
@@ -383,17 +384,26 @@ function undoRoundAnswer(g,p){
  if(!a||a.side!==p.i||roundLocked(g,p.i))return;
  clearRoundReview(g);p.log.pop();p.until=null;
  for(const key of ['hits','chain','best','unclaimed'])p[key]=a[key];
+ const redraw=[p];
  if(g.relay){
   g.relay.finish='';g.relay.winner=-1;
   g.relay.teams.forEach((t,i)=>{
-   const {runner,...fields}=a.relay[i];Object.assign(t,fields);
+   const {runner,until,...fields}=a.relay[i];
+   const changed=t.idx!==fields.idx,outgoing=t.runners[t.idx];
+   Object.assign(t,fields);
    t.runners[t.idx]=runner;t._hudSig=null;
+   if(!changed)return;
+   replaceRelayFighter(g,i,outgoing);
+   const side=g.sides[i];
+   if(side===p)return;
+   side.until=until>g.elapsed?until:null;
+   if(side.until===null)redraw.push(side);
   });
  }
  if(g.chaos)g.chaos.sides[p.i].chargeNext=a.charge;
  for(const s of g.sides){s.score=a.scores[s.i];scoreView(s)}
  theatre.restoreAttacks(p.i,p.hits-Math.floor(p.hits/3));
- showQuestion(p);
+ showBatch(redraw);
  if(g.chaos)restoreChaosChoices(g,p,a.choices);
  updateMission(g);pausePanel();
 }
@@ -419,7 +429,7 @@ function pausePanel(){
  const note=g.relay||g.chaos?'可撤回双方最近一次答题。使用技能、抽卡、求助或开宝箱后不能撤回。':g.perfectWin?'先拿满分立即获胜，否则比总分。可撤回，不能跳题。':(g.mode==='grid'||g.mode==='gomoku')?'撤回会移除最近一手。答对后请先落子。':g.mode==='rush'?'撤回和跳过按同一道题处理，没抢到的题不计为答错。':'撤回会还原分数和能量，跳题按未得分记录。';
  const tip=finish?'旗帜已到终点。可继续撤回，或按空格结算。':(g.finish==='hp'?lifeHint+'。撤回会恢复血量。'+(both?'双方一起撤回，没抢到不算错。':'')+'题尽或到时比剩余血量，同血平局。':note)+'按空格继续。';
  const actions=btn('quit',g.series?'退出整场':'退出')+(finish?'':btn('end',g.series?'结束本批':'提前结算'))+'<i class="fill"></i>'+btn('resume',finish?'确认结算':icon('play')+'继续游戏','primary');
- panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.seat??p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${g.finish==='hp'?`剩余 ${lifeLeft(g,p.i)} / ${g.hpMax} 血 · `:''}${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,g.relay||g.chaos?g.roundReview?.side===p.i&&!roundLocked(g,p.i):p.log.length,!finish&&!roundLocked(g,p.i)&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}${g.mode==='multi'?reachControl(g):''}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
+ panel(icon('pause')+'课堂暂停',`<div class="pauseCards ${g.mode==='multi'?'partyPause':''}">${g.sides.map(p=>`<section class="c${p.seat??p.i}"><strong>${esc(matchLabel(p.i))}</strong><p>${g.relay?.byHealth?`全队 ${relayHealth(g.relay,g.relay.teams[p.i])} / ${g.relay.totalHp} 血 · `:g.finish==='hp'?`剩余 ${lifeLeft(g,p.i)} / ${g.hpMax} 血 · `:''}${p.score} 分 · 已答 ${attempts(p)} / ${p.questions.length} 题</p>${both?'':controls(p.i,g.relay||g.chaos?g.roundReview?.side===p.i&&!roundLocked(g,p.i):p.log.length,!finish&&!roundLocked(g,p.i)&&p.log.length<p.questions.length&&p.until===null)}</section>`).join('')}</div>${common}${g.mode==='multi'?reachControl(g):''}<p class="note">${tip}</p>`,actions,{block:true,close:act.resume,size:g.mode==='multi'?'wide':''});
 }
 act.pause=paused;
 act.undo=v=>{
@@ -442,7 +452,7 @@ act.resume=()=>{
  if(g.mode==='solo')scheduleSoloAI(g,g.sides[1]);if(!g.bomb&&!g.chaos?.openingActive)play('go');tick();
 };
 function finishEarly(reason='老师结算'){game.duration=game.elapsed;game.reason=reason;settle()}
-act.end=()=>game.series?confirmBox('结束本批','<p>记录本批已得分数。还有其他批次时，下一批会进入选人页。</p>','结束本批',()=>finishEarly(),pausePanel):confirmBox('提前结算',game.finish==='hp'?'<p>按剩余血量结算，同血平局。无人答对时不排名、不计入总榜。</p>':game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':canRace(game.mode)?'<p>按当前总分结算，同分并列。全员零分时不排名，不计入总榜。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
+act.end=()=>game.series?confirmBox('结束本批','<p>记录本批已得分数。还有其他批次时，下一批会进入选人页。</p>','结束本批',()=>finishEarly(),pausePanel):confirmBox('提前结算',game.relay?.byHealth?'<p>按场上和候补的总剩余血量结算，同血平局。</p>':game.finish==='hp'?'<p>按剩余血量结算，同血平局。无人答对时不排名、不计入总榜。</p>':game.mode==='pairs'?'<p>按已消除的对数结算。多人进度相同时，配错少的选手排在前面。</p>':canRace(game.mode)?'<p>按当前总分结算，同分并列。全员零分时不排名，不计入总榜。</p>':'<p>按当前进度生成本场战报。</p>','确认结算',()=>finishEarly(),pausePanel);
 act.quit=()=>confirmBox(game.series?'退出整个分批赛':'退出对战',game.series?'<p>退出会放弃所有批次成绩。要保留分数，请先结束本批。</p>':'<p>本局未完成，退出后不会记录成绩。</p>','退出',home,pausePanel,'bad');
 window.addEventListener('keydown',e=>{
  if(document.getElementById('lockedGate'))return;

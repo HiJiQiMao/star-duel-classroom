@@ -16,37 +16,168 @@ function pickRelayRunners(group, count) {
   const played = new Set(group.played);
   const fresh = [], used = [];
   for (const name of group.members) (played.has(name) ? used : fresh).push(name);
-  return fresh.concat(used).slice(0, count || group.members.length);
+  return fresh.concat(used).slice(0, count ?? group.members.length);
 }
 
 // Only consume the places of players who actually fought, and only at settlement.
 function finishRelayRotation(group, active) {
-  const seen = new Set(group.played);
+  if (!active.length) return;
+  const present = new Set(presentGroup(group).members);
+  const seen = new Set(group.played.filter(name => present.has(name)));
   for (const runner of active) {
-    if (seen.size >= group.members.length) seen.clear();
+    if (!present.has(runner.name)) continue;
+    if (seen.size >= present.size) seen.clear();
     seen.add(runner.name);
   }
   group.played = Array.from(seen);
 }
+
+function relayLimit(groups) {
+  const setting = Number(S.rules.relaySize ?? 3);
+  const limit = [0,2,3,5].includes(setting) ? setting : 3;
+  return Math.min(limit || Infinity, ...groups.map(g => g.members.length));
+}
+
+// Selections belong to this lineup, never to the teacher's saved team heroes.
+// Rebuild by name so a rematch can rotate the runners without moving their picks.
+let relayDraft = null;
+const relayPicks = new Map();
+function personalRelay() {
+  return mode === 'relay' && S.rules.relayRule === 'hp';
+}
+function makeRelayDraft(groups) {
+  const limit = relayLimit(groups);
+  const draft = groups.map((group, i) => ({
+    selected: 0,
+    runners: pickRelayRunners(group, limit).map((name, index) => {
+      const key = JSON.stringify([group.classId, group.id, name]);
+      const saved = relayPicks.get(key);
+      const hero = saved ? heroOf({hero:saved}, i).id : index === 0 ? heroOf(S.teams[i],i).id : null;
+      return {key, name, hero};
+    })
+  }));
+  const used = new Set(draft.flatMap(side => side.runners.map(r => r.hero)));
+  for (let index = 0; index < limit; index++) {
+    for (const [i, side] of draft.entries()) {
+      const runner = side.runners[index];
+      if (runner.hero) continue;
+      runner.hero = (starters.find(h => !used.has(h.id)) || starters[(index * 2 + i) % starters.length]).id;
+      used.add(runner.hero);
+    }
+  }
+  if (distinctPick() && !separateRelayHeroes(draft, draftFirst)) {
+    // A previously free lineup can use the entire roster. Reserve the last
+    // hero for the opponent when entering turn-based selection or replaying.
+    const last = starters[starters.length - 1].id;
+    for (const runner of draft[draftFirst].runners) {
+      if (runner.hero === last) runner.hero = starters[0].id;
+    }
+    separateRelayHeroes(draft, draftFirst);
+  }
+  return draft;
+}
+
+function useRelayDraft(groups) {
+  relayDraft = makeRelayDraft(groups);
+  // Also remember automatic picks. Changing only the lead hero must not
+  // reshuffle untouched substitutes between the preview and the actual match.
+  for (const side of relayDraft) rememberRelayPicks(side);
+}
+function rememberRelayPicks(side) {
+  for (const runner of side.runners) relayPicks.set(runner.key, runner.hero);
+}
+
+// Each team locks its whole lineup in turn. A large team can reuse a hero.
+function separateRelayHeroes(draft, first) {
+  const reserved = new Set(draft[first].runners.map(r => r.hero));
+  const other = draft[1-first].runners;
+  const pool = starters.filter(h => !reserved.has(h.id));
+  if (!pool.length) return false;
+  const used = new Set(other.map(r => r.hero));
+  for (const runner of other) {
+    if (!reserved.has(runner.hero)) continue;
+    runner.hero = (pool.find(h => !used.has(h.id)) || pool[0]).id;
+    used.add(runner.hero);
+  }
+  return true;
+}
+
+function relaySelection(i) {
+  const side = relayDraft?.[i];
+  return side?.runners[side.selected] || S.teams[i];
+}
+
+function relayFighter(i) {
+  const t = game?.relay?.teams[i];
+  if (t) return t.runners[t.idx]?.hero ? t.runners[t.idx] : S.teams[i];
+  return S.rules.relayRule === 'hp' ? relaySelection(i) : S.teams[i];
+}
+
+function relayRuleButtons() {
+  const choices = [['hp','个人选将 · 比血量'],['classic','原玩法']];
+  return `<div class="draftOptions relayRules" aria-label="车轮战规则">${choices.map(([id,label]) =>
+    btn('relayRule', label, S.rules.relayRule === id ? 'selected' : '', id, `aria-pressed="${S.rules.relayRule === id}"`)
+  ).join('')}</div>`;
+}
+act.relayRule = value => {
+  if (mode !== 'relay' || !['hp','classic'].includes(value) || S.rules.relayRule === value) return;
+  S.rules.relayRule = value;
+  save();
+  home();
+};
+
+// Show a bounded number of seats even when a whole class is on the bench.
+function relaySeats(i) {
+  const {selected, runners} = relayDraft[i];
+  if (!runners.length) return '<div class="relaySeats">请选择有在场成员的队伍</div>';
+  const first = Math.floor(selected / 3) * 3;
+  const disabled = locked[i] || waitingPick(i);
+  const arrow = (index, label, dir) => `<button class="relayPage ${dir}" data-do="relaySeat" data-v="${i}:${index}" aria-label="${sideLabel[i]}${label}" ${disabled || index < 0 || index >= runners.length ? 'disabled' : ''}>${icon('right')}</button>`;
+  const cells = runners.slice(first, first + 3).map((runner, offset) => {
+    const index = first + offset, hero = heroOf(runner,i);
+    const order = index === 0 ? '首发' : `第 ${index + 1} 棒`;
+    const title = esc(`${order} · ${runner.name} · ${hero.name}`);
+    return `<button data-do="relaySeat" data-v="${i}:${index}" aria-pressed="${selected === index}" aria-label="${title}" title="${title}" ${disabled ? 'disabled' : ''}>
+      <b>${esc(runner.name)}</b><small><span>${order} · </span>${esc(hero.name)}</small></button>`;
+  }).join('');
+  return `<div class="relaySeats" role="group" aria-label="${sideLabel[i]}点队员选英雄">${runners.length > 3 ? arrow(first - 1, '前一组队员', 'prev') : ''}${cells}${runners.length > 3 ? arrow(first + 3, '后一组队员', 'next') : ''}</div>`;
+}
+
+function refreshRelaySeat(i) {
+  const side = $(`.camp.c${i}`), runner = relaySelection(i);
+  clearCaster(i);
+  rosterPage[i] = heroOf(runner,i).group ?? rosterPage[i];
+  previewStamp[i] = -1000;
+  side.querySelector('.relaySeats').outerHTML = relaySeats(i);
+  side.querySelector('.onstage').innerHTML = displayHero(i,runner);
+  side.querySelector('.rosterBar').innerHTML = barMarkup(i);
+}
+act.relaySeat = value => {
+  const [i,index] = value.split(':').map(Number);
+  if (screen !== 'home' || !personalRelay() || locked[i] || waitingPick(i)) return;
+  if (!relayDraft[i].runners[index] || relayDraft[i].selected === index) return;
+  relayDraft[i].selected = index;
+  refreshRelaySeat(i);
+  playCue('page',i);
+};
 
 const RELAY_CHEST_FIRST_MS = 20000;
 const RELAY_CHEST_INTERVAL_MS = 30000;
 
 function initRelay(g) {
   ensureClassroomMeta();
-  const size = Number(S.rules.relaySize ?? 3);
-  const [g0,g1] = relayTeams();
-  const limit = Math.min(size || Infinity, g0.members.length, g1.members.length);
-  const r0 = pickRelayRunners(g0, limit);
-  const r1 = pickRelayRunners(g1, limit);
+  const groups = relayTeams();
+  const limit = relayLimit(groups);
+  const byHealth = S.rules.relayRule === 'hp';
+  if (byHealth) useRelayDraft(groups);
   const maxHp = limit > 5 ? 1 : 3;
 
   g.relay = {
-    maxHp,
+    maxHp, byHealth, totalHp: maxHp * limit,
     fastMode: maxHp === 1,
     finish: '',
     winner: -1,
-    teams: [g0, g1].map((grp, side) => ({
+    teams: groups.map((grp, side) => ({
       id: grp.id,
       name: grp.name, classId: grp.classId,
       idx: 0,
@@ -59,7 +190,8 @@ function initRelay(g) {
       lastStand: false,
       boostNext: false,
       shield: 0,
-      runners: (side === 0 ? r0 : r1).map(name => ({ name, played: false, retired: false, out: false, wins: 0, bounty: 0 }))
+      runners: (byHealth ? relayDraft[side].runners : pickRelayRunners(grp, limit).map(name => ({name})))
+        .map(({name,hero}) => ({ name, hero, played: false, answered: false, retired: false, out: false, wins: 0, bounty: 0 }))
     }))
   };
 }
@@ -80,6 +212,11 @@ function relayAliveCount(t) {
   return Math.max(0, t.runners.length - t.idx - (cur?.out || cur?.retired ? 1 : 0));
 }
 
+function relayHealth(r, t) {
+  const alive = relayAliveCount(t);
+  return alive ? t.hp + (alive - 1) * r.maxHp : 0;
+}
+
 function relayObjective(g) {
   if (!g.relay) return {};
   const r = g.relay;
@@ -88,11 +225,14 @@ function relayObjective(g) {
     finish: r.finish || '',
     winner: r.winner,
     leftAlive,
+    relayRule: r.byHealth ? 'hp' : 'classic',
+    left: r.teams.map(t => relayHealth(r, t)),
+    max: r.totalHp,
     relaySummary: {
       teams: r.teams.map(t => ({
         id: t.id, name: t.name, classId: t.classId,
         bounty: t.bounty,
-        runners: t.runners.map(x => ({ name: x.name, played: !!x.played, wins: x.wins, bounty: x.bounty }))
+        runners: t.runners.map(x => ({ name: x.name, hero: x.hero, played: !!x.played, answered: x.answered, wins: x.wins, bounty: x.bounty }))
       }))
     }
   };
@@ -104,7 +244,7 @@ function relayMissionMarkup(g) {
   return `<div class="relayHud">
     <div class="relaySide c0" id="relaySide0"></div>
     <div class="relayCenter">
-      <span class="relayRuleTip">${r.fastMode ? '极速接力' : '车轮战'}</span>
+      <span class="relayRuleTip">${r.byHealth ? '全队血量' : r.fastMode ? '极速接力' : '车轮战'}</span>
     </div>
     <div class="relaySide c1" id="relaySide1"></div>
   </div>`;
@@ -175,13 +315,85 @@ function updateRelayMission(g) {
       const streak = t.streak >= 2 ? `<em class="relayStreak">${t.streak} 连胜</em>` : '';
       const stand = t.lastStand ? `<em class="relayStand">背水一战</em>` : '';
       const boost = (t.shield ? '<em class="relayBoost">护盾×'+t.shield+'</em>' : '') + (t.boostNext ? '<em class="relayBoost">双倍</em>' : '');
-      el.innerHTML = `<span class="relayRunner"><b>${esc(cur?.name || t.name)}</b>${streak}${stand}${boost}</span><span class="relayHp" aria-label="剩余 ${t.hp} 点生命">${hearts}</span><small>${alive} / ${t.runners.length} 人</small>`;
+      const name = esc(cur?.name || t.name);
+      el.innerHTML = `<span class="relayRunner"><b title="${name}">${name}</b>${streak}${stand}${boost}</span><span class="relayHp" aria-label="剩余 ${t.hp} 点生命">${hearts}</span><small>${alive} / ${t.runners.length} 人</small>`;
+      if (r.byHealth) {
+        ringStage.syncLife(side, relayHealth(r,t), r.totalHp, t.loss, t.ultimate);
+        t.loss = 0;
+      }
     }
-    const turnEl = $('#board' + side + ' .turn');
-    if (turnEl && cur?.name && turnEl.textContent !== cur.name) turnEl.textContent = cur.name;
   });
   syncRelayBoardTools(g);
   return {finish:r.finish, winner:r.winner};
+}
+
+function enterRelayFighter(p) {
+  theatre.replace(p.i, p.nextFighter);
+  p.nextFighter = null;
+  theatre.restoreAttacks(p.i, p.hits - Math.floor(p.hits / 3));
+  theatre.ready(p.i, p.hits % 3 === 2);
+}
+
+function replaceRelayFighter(g, i, outgoing, finishMove = false) {
+  const t = g.relay.teams[i], runner = t.runners[t.idx];
+  if (!runner.hero) return;
+  const p = g.sides[i];
+  p.nextFighter = heroOf(runner,i);
+  if (runner.hero !== outgoing.hero) {
+    $(`.duelist.c${i} .matchFace`).innerHTML = portrait(p.nextFighter);
+  }
+  // The outgoing attacker can finish a three-win move during answer feedback.
+  // Revealing the next question also completes the swap after a pause.
+  if (!finishMove) enterRelayFighter(p);
+}
+
+// Retire the old board immediately. Even a second finger landing in the
+// same touch batch must wait for the new runner's own, freshly stamped input.
+function relayHandoff(g, answered) {
+  g.relay.teams.forEach((team,i) => {
+    const before = g.roundReview.relay[i];
+    if (team.idx === before.idx) return;
+    const p = g.sides[i];
+    replaceRelayFighter(g, i, before.runner, p === answered && !lowFX());
+    p.stamp++;
+    p.picks = [];
+    p.tilePage = 0;
+    p.pad = null;
+    if (String(i) === speakingSide) stopVoice();
+    // Submitted answers keep their original player's name through feedback.
+    if (p === answered || !p.questions[p.log.length]) return;
+    const readyAt = g.elapsed + 320;
+    if (p.until != null) {
+      p.until = Math.max(p.until, readyAt);
+      return;
+    }
+    const board = $('#board' + i);
+    board.stationViewer?.close();
+    if (board.classList.contains('reading')) board.scrollTop = 0;
+    board.classList.remove('reading','readingOpen','passage','hasArt','isMixed');
+    board.innerHTML = `<div class="complete" role="status"><h2>${esc(team.runners[team.idx].name)} 接棒</h2></div>`;
+    p.until = readyAt;
+  });
+}
+
+function relayAnswer(g, p, right, ultimate, status) {
+  const r = g.relay;
+  const target = r.teams[right ? 1 - p.i : p.i];
+  const before = relayHealth(r, target);
+  resolveRelayHit(g, p, right, ultimate);
+  if (r.byHealth) {
+    // Limit damage to this runner's remaining HP. Overkill never spills
+    // onto a substitute and a blocked hit contributes no damage.
+    const damage = before - relayHealth(r, target);
+    const actor = g.roundReview.relay[p.i].runner;
+    Object.assign(p.log[p.log.length - 1], {damage, heroName:heroOf(actor, p.i).name});
+    target.loss = damage;
+    target.ultimate = ultimate;
+    if (!right) status.textContent = '答错 · 己方 −1';
+    else if (!damage) status.textContent = '护盾抵挡';
+    else status.textContent = (ultimate ? '大招' : '命中') + ` · 对方 −${damage}`;
+  }
+  relayHandoff(g, p);
 }
 
 function resolveRelayHit(g, p, right, ultimate) {
@@ -192,6 +404,7 @@ function resolveRelayHit(g, p, right, ultimate) {
   const atkRunner = atk.runners[atk.idx];
   const defRunner = def.runners[def.idx];
   atkRunner.played = defRunner.played = true;
+  atkRunner.answered = true;
 
   if (right) {
     const dmg = (ultimate || atk.boostNext || atk.lastStand) ? 2 : 1;
@@ -331,7 +544,7 @@ function relayConfigBarMarkup() {
   const groups=S.groups.map(presentGroup);
   const opts = curId => groups.map(g => `<option value="${esc(g.id)}" ${g.id === curId ? 'selected' : ''}>${esc(g.name)} (${g.members.length}人)</option>`).join('');
   const sz = Number(S.rules.relaySize ?? 3);
-  const actual = Math.min(sz || Infinity,g0.members.length,g1.members.length);
+  const actual = relayLimit([g0,g1]);
   const helpOn = S.rules.relayHelp !== false;
   const chestOn = S.rules.relayChest !== false;
   return `<div class="relaySetupBar">
@@ -343,7 +556,7 @@ function relayConfigBarMarkup() {
     </div>
     <div class="relaySizePills">
       <span>每队上限</span>
-      ${[[3,'3 人'],[5,'5 人'],[0,'不限']].map(([v,txt])=>btn('setRelaySize',txt,'sm',v,`aria-pressed="${sz===v}"`)).join('')}
+      ${[[2,'2 人'],[3,'3 人'],[5,'5 人'],[0,'不限']].map(([v,txt])=>btn('setRelaySize',txt,'sm',v,`aria-pressed="${sz===v}"`)).join('')}
       <strong>上场 ${actual} 人</strong>
     </div>
     <div class="relayToggles">
@@ -359,6 +572,11 @@ function relayConfigBarMarkup() {
 function refreshRelaySetup(){
   const bar=$('.relaySetupBar');
   if(mode!=='relay'||!bar)return home();
+  if (personalRelay()) {
+    const next = makeRelayDraft(relayTeams());
+    if (next.some(({runners},i) => runners.length !== relayDraft[i].runners.length ||
+      runners.some((runner,j) => runner.key !== relayDraft[i].runners[j].key))) return home();
+  }
   bar.outerHTML=relayConfigBarMarkup();
   bindRelaySetupBar();
   for(const i of [0,1]){
@@ -398,5 +616,5 @@ act.switchTeamMode = v => {
   playCue('switch', v === 'relay' ? 1 : v === 'boss' ? 2 : 0);
   home();
 };
-act.setRelaySize = v => { if(![0,3,5].includes(+v)||S.rules.relaySize===+v)return; S.rules.relaySize = +v; save(); refreshRelaySetup(); };
+act.setRelaySize = v => { if(![0,2,3,5].includes(+v)||S.rules.relaySize===+v)return; S.rules.relaySize = +v; save(); refreshRelaySetup(); };
 act.toggleRelayOpt = v => { if(!['relayHelp','relayChest'].includes(v))return; S.rules[v] = S.rules[v]===false; save(); refreshRelaySetup(); };

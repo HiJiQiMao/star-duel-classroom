@@ -523,12 +523,12 @@ function courseRoster(raw){
 }
 // A lesson carries gameplay rules. The arena and animation preference belong to this device.
 function courseRules(r){
- const rules={...defaultRules,...duelPreferences(r,true),effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
+ const rules={...defaultRules,...duelPreferences(r,true),relayRule:relayPreference(r,true),effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
  const choices={
   finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
   draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],
   illustrated:[true,false],turns:[true,false],bossLevel:[0,1,2],
-  relaySize:[0,3,5],relayHelp:[true,false],relayChest:[true,false]
+  relaySize:[0,2,3,5],relayHelp:[true,false],relayChest:[true,false]
  };
  for(const [key,values] of Object.entries(choices))if(values.includes(r[key]))rules[key]=r[key];
  for(const key of ['goal','singleGoal','bossGoal','bombGoal'])if(validGoal(r[key]))rules[key]=r[key];

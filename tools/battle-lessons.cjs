@@ -5,11 +5,11 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {pathToFileURL}=require('node:url'),launch=require('./silk-browser.cjs');
 const [file='index.html',out='dist/battle-lessons',engine='chrome']=process.argv.slice(2);
 const address=pathToFileURL(path.resolve(file)).href,errors=[];
-const finishKeys=['finish','duelFinish','rushFinish','soloFinish'];
+const finishKeys=['finish','duelFinish','rushFinish','soloFinish','relayRule'];
 const variants=[
- {finish:'first',duelFinish:'score',rushFinish:'hp',soloFinish:'score',kind:'trio',reward:'everyone',diy:17},
- {finish:'score',duelFinish:'hp',rushFinish:'score',soloFinish:'hp',kind:'awaken',reward:'winner',diy:60},
- {finish:'score',duelFinish:'first',rushFinish:'score',soloFinish:'score',kind:'solo',reward:'everyone',diy:10}
+ {finish:'first',duelFinish:'score',rushFinish:'hp',soloFinish:'score',relayRule:'hp',kind:'trio',reward:'everyone',diy:17},
+ {finish:'score',duelFinish:'hp',rushFinish:'score',soloFinish:'hp',relayRule:'classic',kind:'awaken',reward:'winner',diy:60},
+ {finish:'score',duelFinish:'first',rushFinish:'score',soloFinish:'score',relayRule:'hp',kind:'solo',reward:'everyone',diy:10}
 ];
 async function run(){
  fs.mkdirSync(out,{recursive:true});const work=fs.mkdtempSync(path.resolve(out,'run-'));
@@ -27,7 +27,7 @@ async function run(){
   await p.goto(url,{timeout:60000});await tap('enterGame');
  }
  async function settings(config,write){
-  for(const [mode,keys] of [['hall',['finish','duelFinish']],['rush',['rushFinish']],['solo',['soloFinish']]]){
+  for(const [mode,keys] of [['hall',['finish','duelFinish','relayRule']],['rush',['rushFinish']],['solo',['soloFinish']]]){
    if(mode!=='hall')await tap('mode',mode);
    await tap('rules');
    if(write&&mode==='hall')await p.fill('#customGoal','4');

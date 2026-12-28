@@ -69,7 +69,7 @@
 .silkSettingsBody .silkNumber input{width:5.4em;min-width:0;padding:.4em .5em}
 .silkExtras{justify-content:space-between;padding-top:.85em;border-top:1px solid #ffffff36}
 .silkExtras label{display:flex;align-items:center;gap:.48em;min-height:44px;padding-inline:.25em;cursor:pointer}
-.silkExtras input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;cursor:pointer;accent-color:#a52d5a}
+.silkExtras input[type=checkbox]{flex:none;width:26px;height:26px;margin:0;cursor:pointer;accent-color:#a52d5a}
 .silkPeopleTools,.silkOrder{display:flex;align-items:center;gap:.65em;flex-wrap:wrap;margin-bottom:1em}
 .silkPeopleTools select,.silkPeopleTools input{flex:1;min-width:130px;max-width:100%}
 .silkOrder button{color:var(--side);background:var(--pale);border:1px solid var(--edge)}

@@ -65,6 +65,28 @@ test('Relay help respects the deadline even if the browser has delayed the clock
   act.relayHelp('0');
   assert.equal(g.reason,'时间到');assert.equal(g.relay.teams[0].helpLeft,1);
 });
+test('HP relay credit and rotation distinguish answering, defending and waiting on the bench',()=>{
+  const a=setup(),g={};
+  a.initRelay(g);
+  g.relay.byHealth=true;
+  const [red,blue]=g.relay.teams;
+  Object.assign(red.runners[0],{played:true,answered:true,wins:1});
+  Object.assign(blue.runners[0],{played:true,out:true});
+  blue.idx=1;
+  const report={mode:'relay',id:'hp-relay',sides:[side('红组',40),side('蓝组',0)],objective:a.relayObjective(g)};
+  a.prepareStandings(report);
+  a.recordLeaderboard(report);
+  assert.deepEqual(json(report.objective.left),[6,3]);
+  assert.deepEqual(json(a.S.groups.map(t=>t.played)),[['甲','乙'],['丙']]);
+  assert.deepEqual(Object.keys(a.S.points.students),['乙']);
+  assert.equal(a.S.points.students.乙.score,25);
+  assert.equal(a.S.points.groups.红组.wins,1);
+  assert.equal(a.S.points.groups.蓝组.losses,1);
+  a.recordLeaderboard(json(report));
+  assert.equal(a.S.points.matches,1);
+  a.initRelay(g);
+  assert.deepEqual(json(g.relay.teams.map(t=>t.runners[0].name)),['甲','丁']);
+});
 
 test('All-wrong rounds under both score settings leave leaderboard points and streaks alone',()=>{
   const a=setup();

@@ -102,10 +102,11 @@ dialog.actorChooser{width:min(96vw,170vh,1680px);background:linear-gradient(135d
 
 /* Ultimate focus is a camera cue on the live layer only. The landscape stays
    rasterised and the static sky never receives a transform. */
-:is(.dojoStage,.skyline).ultimateFocus{--focus-x:50%;isolation:isolate}
-:is(.dojoStage,.skyline).focus0{--focus-x:27%}
-:is(.dojoStage,.skyline).focus1{--focus-x:73%}
-:is(.dojoStage,.skyline).ultimateFocus:after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 34% 78% at var(--focus-x) 57%,transparent 0 36%,#0507161c 63%,#030516b8 100%);animation:theatreFocusVignette 1.18s ease-out both}
-:is(.dojoStage,.skyline).ultimateFocus #dojoLive{transition:transform .22s cubic-bezier(.18,.78,.25,1),filter .22s ease;transform:scale(1.055);transform-origin:var(--focus-x) 58%;filter:saturate(1.12) brightness(1.08)}
+:is(.dojoStage,.skyline).ultimateFocus{isolation:isolate}
+/* Keep the camera variable off the scoreboard and other stage descendants. */
+:is(.dojoStage,.skyline).focus0 #dojoLive,:is(.dojoStage,.skyline).focus0:after{--focus-x:27%}
+:is(.dojoStage,.skyline).focus1 #dojoLive,:is(.dojoStage,.skyline).focus1:after{--focus-x:73%}
+:is(.dojoStage,.skyline).ultimateFocus:after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 34% 78% at var(--focus-x,50%) 57%,transparent 0 36%,#0507161c 63%,#030516b8 100%);animation:theatreFocusVignette 1.18s ease-out both}
+:is(.dojoStage,.skyline).ultimateFocus #dojoLive{transition:transform .22s cubic-bezier(.18,.78,.25,1),filter .22s ease;transform:scale(1.055);transform-origin:var(--focus-x,50%) 58%;filter:saturate(1.12) brightness(1.08)}
 :is(.dojoStage,.skyline).ultimateFocus #dojoSky{filter:brightness(.72) saturate(.82)}
 @keyframes theatreFocusVignette{0%{opacity:0}14%{opacity:1}76%{opacity:.96}100%{opacity:0}}

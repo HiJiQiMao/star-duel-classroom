@@ -51,6 +51,7 @@ function decorateResult(r,winner){
   const awarded=el.querySelector('.cardStats');
   const heroName=card.querySelector('b')?.textContent||'';
   awarded.insertAdjacentHTML('afterbegin',`<div class="match-honor">${icon(winner===i?'trophy':'star')}<span>${honor||((i+1)+'P　'+esc(heroName))}</span></div>`);
-  awarded.insertAdjacentHTML('beforeend',`<div class="match-stat"><span><strong>${p.inactive?'–':p.hits+'<small> / '+n+'</small>'}</strong>答对题数</span><span><strong>${p.best}</strong>最高连对</span><span><strong>${r.finish==='hp'?p.score:Math.floor(p.hits/3)}</strong>${r.finish==='hp'?'答题分数':'释放大招'}</span></div>`);
+  const hp=r.finish==='hp'||r.objective?.relayRule==='hp';
+  awarded.insertAdjacentHTML('beforeend',`<div class="match-stat"><span><strong>${p.inactive?'–':p.hits+'<small> / '+n+'</small>'}</strong>答对题数</span><span><strong>${p.best}</strong>最高连对</span><span><strong>${hp?p.score:Math.floor(p.hits/3)}</strong>${hp?'答题分数':'释放大招'}</span></div>`);
  });
 }

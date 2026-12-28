@@ -58,7 +58,7 @@ button.hypeButton[aria-pressed=true]{background:linear-gradient(115deg,#ac2420,#
 .c1 .questionRail>div{transform:scaleX(-1)}
 body.lite .forceTrack :is(i,em),body.lite .questionRail i{transition:none}
 @media(max-width:620px){.arena.ringMatch.lifeMatch .points strong{font-size:clamp(12px,3.85cqw,20px)}.arena.ringMatch.lifeMatch .points{font-size:10px;gap:.18em}}
-.forceTrack>div:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(103deg,transparent 0 calc(10% - 2px),#1d092c5e calc(10% - 2px) 10%)}
+.forceTrack>div:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(103deg,transparent 0 calc(var(--step,10%) - 2px),#1d092c5e calc(var(--step,10%) - 2px) var(--step,10%))}
 .arena.ringMatch .power .gems{grid-column:1;grid-row:3;width:100%;margin:0;gap:.23em}
 .arena.ringMatch .gems i{height:clamp(6px,2.9cqh,22px);border:1px solid #fff9;box-shadow:0 1px 4px #180822}
 .arena.ringMatch .power small{grid-column:2/4;grid-row:3;justify-self:start;font-size:clamp(11px,min(1.1cqw,4.45cqh),32px);color:#ffedc3;padding:0 .68em;text-shadow:0 1px 3px #14071a,0 1px 6px #170516;background:linear-gradient(90deg,#18091ba1,#2a0a1555);border-radius:.3em;white-space:nowrap}

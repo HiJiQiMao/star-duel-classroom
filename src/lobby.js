@@ -9,9 +9,14 @@ function displayHero(i,t){
  <div class="legend"><span class="heroTitle ${h.img?'user':''}">${esc(h.name)}</span><button class="skillChip" style="--kit:${k.light};--deep:${k.color}" data-do="trySkill" data-v="${i}" title="点击预览大招"><i>${icon(k.ico)}</i>${k.name}${icon('play')}</button></div></div>`;
 }
 function waitingPick(i){return distinctPick()&&i!==draftFirst&&!locked[draftFirst]}
-function taken(i,id){return distinctPick()&&locked[1-i]&&heroOf(S.teams[1-i],1-i).id===id}
+function taken(i,id){
+ if(!distinctPick()||!locked[1-i])return false;
+ if(personalRelay())return relayDraft[1-i].runners.some(r=>r.hero===id);
+ return heroOf(S.teams[1-i],1-i).id===id;
+}
+function draftPlayer(i){return personalRelay()?relaySelection(i):S.teams[i]}
 function barMarkup(i){
- const selected=heroOf(S.teams[i],i),page=rosterPage[i],disabled=locked[i]||waitingPick(i)?'disabled':'';
+ const selected=heroOf(draftPlayer(i),i),page=rosterPage[i],disabled=locked[i]||waitingPick(i)?'disabled':'';
  const arrow=dir=>`<button data-do="realm" data-v="${i}:${dir}" aria-label="${sideLabel[i]}${dir<0?'上一组':'下一组'}英雄" ${disabled}>${icon('right')}</button>`;
  const cells=realmHeroes[page].map(h=>{
   const unavailable=taken(i,h.id),on=h===selected;
@@ -29,22 +34,24 @@ act.realm=v=>{
 };
 act.surprise=v=>{
  const i=+v;if(screen!=='home'||locked[i]||waitingPick(i))return;
- const candidates=starters.filter(h=>h.id!==S.teams[i].hero&&!taken(i,h.id));
+ const candidates=starters.filter(h=>h.id!==draftPlayer(i).hero&&!taken(i,h.id));
+ if(!candidates.length)return say('已选中当前可用的英雄');
  choose(i,candidates[Math.floor(Math.random()*candidates.length)].id,'random');
 };
 function teamMarkup(t,i){
  if(mode==='solo'&&i===1)return `<section class="camp c${i} soloBoss" data-side="${i}"><div class="teamSign"><i>AI</i><b>星核守卫</b><span class="soloBossTag">自动作答</span></div><div class="onstage">${displayHero(i,sideData(i))}</div><div class="rosterBar soloBossBar" data-rule="${lifeEnabled()?'血量归零结束':'最终比总分'}"><span>${icon('bolt')}系统对手 · 会自动答题</span></div><button data-do="lock" data-v="${i}" class="lock" disabled>${icon('check')}已准备</button></section>`;
  const tag=mode==='random'?'div':'button';
- return `<section class="camp c${i}" data-side="${i}"><${tag} class="teamSign" ${tag==='button'?`data-do="${mode==='relay'?'lineTeams':'lineSeat'}" data-v="${i}"`:''}><i>${i+1}P</i><b>${esc(matchLabel(i))}</b>${tag==='button'?icon('edit'):''}</${tag}><div class="onstage">${displayHero(i,t)}</div><div class="rosterBar">${barMarkup(i)}</div><button data-do="lock" data-v="${i}" class="lock" aria-pressed="false">${lockLabel(i)}</button></section>`;
+ return `<section class="camp c${i}" data-side="${i}"><${tag} class="teamSign" ${tag==='button'?`data-do="${mode==='relay'?'lineTeams':'lineSeat'}" data-v="${i}"`:''}><i>${i+1}P</i><b>${esc(matchLabel(i))}</b>${tag==='button'?icon('edit'):''}</${tag}>${personalRelay()?relaySeats(i):''}<div class="onstage">${displayHero(i,draftPlayer(i))}</div><div class="rosterBar">${barMarkup(i)}</div><button data-do="lock" data-v="${i}" class="lock" aria-pressed="false">${lockLabel(i)}</button></section>`;
 }
-function lockLabel(i){return waitingPick(i)?`${icon('clock')}等${sideLabel[draftFirst]}先选`:locked[i]?`${icon('check')}已锁定 <small>点击取消</small>`:`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>锁定英雄`}
+function lockLabel(i){return waitingPick(i)?`${icon('clock')}等${sideLabel[draftFirst]}先选`:locked[i]?`${icon('check')}已锁定 <small>点击取消</small>`:`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></svg>锁定${personalRelay()?'阵容':'英雄'}`}
 function home(){
  stopGame();if(mode==='bomb')return bombLobby();if(mode==='boss')return bossLobby();if(mode==='randomOne'&&!pair)return drawRoom();if(usesSeats())return partyLobby();stopRolling();previewStamp=[-1000,-1000];locked=mode==='solo'?[false,true]:[false,false];if(mode==='random'&&!pair)return drawRoom();
- rosterPage=S.teams.map((t,i)=>heroOf(t,i).group??0);
+ if(personalRelay())useRelayDraft(relayTeams());
+ rosterPage=S.teams.map((t,i)=>heroOf(draftPlayer(i),i).group??0);
  cinema.warm();
  const m=activeMode();
- setView('home',`<div class="stage lobby draft${mode==='relay'||supportsLineup(mode)||mode==='solo'?' relayDraft':''}"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
- <div class="draftBar"><b>${icon(m.icon)}${m.name}</b><span>${modeHint()}</span>${teamModeSwitcherMarkup()}${funModeSwitcherMarkup()}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'||mode==='gomoku'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
+ setView('home',`<div class="stage lobby draft${personalRelay()?' personalRelay':''}${mode==='relay'||supportsLineup(mode)||mode==='solo'?' relayDraft':''}"><header class="topbar">${mode==='random'?backBtn('rollBack','返回抽人'):backBtn()}${ornament('选择英雄')}${toolsBar()}</header>
+ <div class="draftBar${mode==='relay'?' relayBar':''}">${mode==='relay'?relayRuleButtons():`<b>${icon(m.icon)}${m.name}</b>`}<span>${modeHint()}</span>${teamModeSwitcherMarkup()}${funModeSwitcherMarkup()}<div class="draftOptions">${mode==='solo'?'<span class="soloPickLabel">单人自由选将</span>':['自由选将','轮流选将'].map((name,i)=>btn('pickStyle',name,+distinctPick()===i?'selected':'',i,`aria-pressed="${+distinctPick()===i}"`)).join('')}${distinctPick()||mode==='grid'||mode==='gomoku'?btn('switchFirst',icon('swap')+sideLabel[draftFirst]+'先手','firstSide'):''}</div></div>
  ${relayConfigBarMarkup()}${lineupBar()}
  <div class="lineUp">${S.teams.map(teamMarkup).join('')}<div class="cross" aria-hidden="true"><i></i><b>VS</b></div></div>${dock()}</div>`);
  bindRelaySetupBar();
@@ -58,9 +65,14 @@ act.switchFirst=()=>{draftFirst=1-draftFirst;playCue('switch',draftFirst);home()
 function choose(i,id,cue='hero'){
  if(usesSeats())return partyChoose(i,id);
  if(screen!=='home'||locked[i]||waitingPick(i))return;
+ if(personalRelay()&&!relayDraft[i].runners.length)return say('请选择有在场成员的队伍');
  if(taken(i,id))return say('这位英雄已被对方锁定，请换一位');
- const t=S.teams[i];if(t.hero===id)return preview(i);
- const oldPage=rosterPage[i];clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];saveSelection();previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
+ const t=draftPlayer(i);if(t.hero===id)return preview(i);
+ const oldPage=rosterPage[i];clearCaster(i);t.hero=id;rosterPage[i]=heroOf(t,i).group??rosterPage[i];
+ if(personalRelay())relayPicks.set(t.key,id);
+ else saveSelection();
+ previewStamp[i]=-1000;const parent=$(`.camp.c${i}`);
+ if(personalRelay())parent.querySelector('.relaySeats').outerHTML=relaySeats(i);
  parent.querySelector('.onstage').innerHTML=displayHero(i,t);
  const changedPage=oldPage!==rosterPage[i];
  if(changedPage)parent.querySelector('.rosterBar').innerHTML=barMarkup(i);
@@ -82,21 +94,34 @@ act.pick=v=>{const [s,id]=v.split(':');choose(+s,id)};
 function syncPick(i,redraw=true){
  const p=$(`.camp.c${i}`),b=p.querySelector('.lock');
  p.classList.toggle('locked',locked[i]);p.classList.toggle('waiting',waitingPick(i));b.disabled=waitingPick(i);b.setAttribute('aria-pressed',locked[i]);b.innerHTML=lockLabel(i);
+ if(personalRelay()&&redraw)p.querySelector('.relaySeats').outerHTML=relaySeats(i);
  if(redraw)p.querySelector('.rosterBar').innerHTML=barMarkup(i);
 }
 act.lock=v=>{
- const i=+v;if(screen!=='home'||mode==='solo'&&i===1||waitingPick(i)||taken(i,heroOf(S.teams[i],i).id))return;
+ const i=+v;if(screen!=='home'||mode==='solo'&&i===1||waitingPick(i)||taken(i,heroOf(draftPlayer(i),i).id))return;
+ if(personalRelay()){
+  if(!relayDraft[i].runners.length)return say('有队伍没有在场成员，请换队或更新分组');
+  if(distinctPick()&&i===draftFirst&&!locked[i]){
+   if(!separateRelayHeroes(relayDraft,i))return say('请给对方留一位英雄，或切换自由选将');
+   rememberRelayPicks(relayDraft[1-i]);
+  }
+ }
  locked[i]=!locked[i];
  // The last lock replaces this whole view synchronously. Avoid rendering and
  // measuring another portrait rail and a glow that would never reach the screen.
  if(locked.every(Boolean)&&deck().id)return begin();
  syncPick(i,false);
+ if(personalRelay())$(`.camp.c${i} .relaySeats`).outerHTML=relaySeats(i);
  // Locking changes availability only. Reuse the decoded portraits and focus.
  for(const button of $$('.camp.c'+i+' .rosterBar button'))button.disabled=locked[i]||button.classList.contains('taken');
- if(locked[i]){heroSeal($(`.camp.c${i}`));playCue('lock');sparkAt($(`.camp.c${i} .rig`),i,heroOf(S.teams[i],i).kit)}else playCue('release');
+ if(locked[i]){heroSeal($(`.camp.c${i}`));playCue('lock');sparkAt($(`.camp.c${i} .rig`),i,heroOf(draftPlayer(i),i).kit)}else playCue('release');
  if(locked.every(Boolean))return begin();
  if(distinctPick()){
   const other=1-i;
+  if(personalRelay()){
+   if(!locked[i])locked[other]=false;
+   syncPick(other,false);refreshRelaySeat(other);return;
+  }
   if(taken(other,heroOf(S.teams[other],other).id))choose(other,realmHeroes[rosterPage[other]].find(h=>!taken(other,h.id)).id,null);
   syncPick(other);
  }
@@ -132,6 +157,7 @@ function rulesForm(){
   row('timer','整场时间','开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   rule?row(rule,classic?'经典与随机双人':mode==='rush'?'抢答胜负':'单人对战胜负',hint,[['hp','血量对战'],['score','比总分'],...(classic?[['first','满分即胜']]:[])]):'',
   screen==='modes'||mode==='multi'?row('finish','多人 PK','分批上场统一比总分。',[['score','比总分'],['first','满分即胜']]):'',
+  screen==='modes'||mode==='relay'?row('relayRule','团队车轮战',options.relayRule==='hp'?'每人选择英雄。全队血量清零即负，题尽或到时比全队剩余血量，同血平局。':'每队共用英雄。先比剩余人数，人数相同再比得分。',[['hp','个人选将 · 比血量'],['classic','原玩法']]):'',
   screen==='modes'||mode==='multi'?whiteboardRow(row):'',
   row('pace','答案停留','调慢可留出讲解时间。',[[.75,'快速'],[1,'标准'],[2,'慢速']]),
   peopleMode||mode==='relay'?'':row('turns','队员轮换','按照名单顺序轮换答题，随机 PK 由抽中的同学作答。',[[false,'自由答题'],[true,'一人一题']]),

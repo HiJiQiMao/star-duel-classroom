@@ -16,7 +16,7 @@ function lifeStrike(g,p,right){
  return {power,damage:Math.min(power,g.hpMax-p.dealt)};
 }
 const SOLO_BOSS='nova23';
-const sideData=i=>mode==='bomb'?{name:matchLabel(i),hero:'nova04',classId:game?.bomb?.classId}:mode==='boss'?bossSide(i):usesSeats()?playingSeat(game?.sides?.[i]?.seat??i):mode==='solo'?(i===1?{...S.teams[1],name:'星核守卫',hero:SOLO_BOSS}:S.teams[0]):S.teams[i];
+const sideData=i=>mode==='relay'?relayFighter(i):mode==='bomb'?{name:matchLabel(i),hero:'nova04',classId:game?.bomb?.classId}:mode==='boss'?bossSide(i):usesSeats()?playingSeat(game?.sides?.[i]?.seat??i):mode==='solo'?(i===1?{...S.teams[1],name:'星核守卫',hero:SOLO_BOSS}:S.teams[0]):S.teams[i];
 function refreshSetup(){if(screen==='silkSetup')silkHub.refresh();else if(screen==='voyage')voyage.refresh();else if(screen==='modes')hall();else if(screen==='draw')drawRoom();else home()}
 let soloName='',soloClass=null;
 function matchLabel(i){if(game?.voyage)return game.voyage.names[i]||'全班';if(mode==='bomb')return game?.bomb?.label||'全班';if(mode==='boss')return bossSide(i).name;if(mode==='relay')return relayTeamName(i);if(mode==='solo')return i?'星核守卫':soloName||'1 号选手';if(supportsLineup(mode))return contestLabel(mode,i);if(mode==='randomOne')return pair?.[0]||'答题同学';const seat=game?.sides?.[i]?.seat??i;return usesSeats()?(playingSeat(seat)?.name||`${seat+1} 号选手`):mode==='solo'&&i===1?'星核守卫':mode==='random'&&pair?pair[i]:S.teams[i].name}
@@ -102,7 +102,7 @@ function reuseHallPosters(){
  hallPostersReady=true;
 }
 function hall(){
- stopGame();stopRolling();soloName='';soloClass=null;duelPlayers=null;matchTeams=null;mode='classic';pair=null;locked=[false,false];
+ stopGame();stopRolling();relayDraft=null;relayPicks.clear();soloName='';soloClass=null;duelPlayers=null;matchTeams=null;mode='classic';pair=null;locked=[false,false];
  installArtwork(Object.values(hallArt).flat());
  reuseHallPosters();
  if(!hostedScenes){
@@ -161,7 +161,7 @@ function modeHint(){
  if(mode==='solo')return '你 vs 星核守卫 · 答对三题放大招 · 结算比总分';
  if(canRace(mode))return scoreHint(perfectWinEnabled());
  if(mode==='tug')return `领先 ${pullLimit(questionCount())} 格就赢 · 普通技能拉一格，大招拉两格`;
- if(mode==='relay')return Math.min(Number(S.rules.relaySize??3)||Infinity,...relayTeams().map(g=>g.members.length))>5?'每人 1 血 · 三连胜轮休':'每人 3 血 · 胜者留场回血';
+ if(mode==='relay')return personalRelay()?'点队员选英雄 · '+(relayLimit(relayTeams())>5?'每人 1 血':'每人 3 血'):'共用英雄 · 先比人数再比分';
  if(mode==='grid')return `轮流答题，答对落子，三格连线即胜 · ${sideLabel[draftFirst]}先答`;
  if(mode==='gomoku')return `轮流答题，9×9 五子连珠即胜（大招连落 2 子） · ${sideLabel[draftFirst]}先答`;
  if(mode==='chaos'){const cfg=getChaosCfg();return (cfg.opening?'开局选卡':'定时选卡')+(cfg.intervalSec?` · 每 ${cfg.intervalSec} 秒补给`:' · 仅限一次')}

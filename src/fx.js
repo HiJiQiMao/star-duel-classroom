@@ -116,7 +116,15 @@ function move(el,frames,ms,easing='ease-out'){
  if(el?.animate&&!lowFX())return el.animate(frames,{duration:ms,easing});
 }
 function bump(el,n){move(el,[{transform:`scale(${n})`},{transform:'scale(.93)',offset:.68},{transform:'none'}],330)}
-function flash(el){if(lowFX()){el.style.opacity=1;setTimeout(()=>el.style.opacity='',580);return}move(el,[{opacity:0,transform:'translateY(30%) scale(.5)'},{opacity:1,transform:'scale(1.2)',offset:.2},{opacity:1,transform:'translateY(-45%)',offset:.67},{opacity:0,transform:'translateY(-92%)'}],920)}
+function flash(el){
+ if(lowFX()){
+  clearTimeout(el.flashTimer);
+  el.style.opacity=1;
+  el.flashTimer=setTimeout(()=>el.style.opacity='',580);
+  return;
+ }
+ return move(el,[{opacity:0,transform:'translateY(30%) scale(.5)'},{opacity:1,transform:'scale(1.2)',offset:.2},{opacity:1,transform:'translateY(-45%)',offset:.67},{opacity:0,transform:'translateY(-92%)'}],920);
+}
 function xy(el){const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height*.54,r:Math.min(r.width,r.height)}}
 function startFX(){
  if(!fxFrame){// Cap the drawing surface on 4K classroom displays without reducing text resolution.

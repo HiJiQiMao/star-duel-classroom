@@ -706,6 +706,41 @@ test('Relay knockouts and a surviving runner advantage still count without point
   assert.equal(api.outcome(r),o.winner===0?0:1);
  }
 });
+test('Relay result, ranks and CSV follow the saved rule even when the higher score loses',()=>{
+ const sides=['红队','蓝队'].map((name,i)=>({
+  name,score:i?40:50,hits:i?3:4,best:3,
+  log:[{player:name+'首发',chosen:'甲',answer:'甲',right:true,heroName:'甲将',damage:1,gain:10},
+       {player:name+'替补',chosen:'乙',answer:'甲',right:false,heroName:'乙将',damage:1,gain:0}]
+ }));
+ for(const [rule,left,expected] of [['hp',[1,2],1],['hp',[2,2],-1],['hp',[1,0],0],['classic',[1,2],0],[undefined,undefined,0]]){
+  const objective={relayRule:rule,left,max:6,leftAlive:[1,1],winner:-1};
+  const r={mode:'relay',finish:'score',reason:'时间到',objective,sides};
+  api.prepareStandings(r);
+  assert.equal(api.outcome(r),expected);
+  const rows=Array.from(api.reportRows(r));
+  assert.deepEqual(json(api.rankings(r).map(s=>s.rank)),expected<0?[1,1]:[1,2]);
+  for(const i of [0,1]){
+   assert.equal(rows[i+1][rows[0].indexOf('名次')],expected<0||i===expected?1:2);
+   assert.equal(rows[i+1].length,rows[0].length);
+   assert.equal(rows[i+1][rows[0].indexOf('剩余血量')],left?.[i]??'');
+  }
+  if(rule==='hp'){
+   assert.match(api.resultDetail(r),/全队剩余血量/);
+   assert.deepEqual(json(rows[5].slice(-3)),['甲将',1,0]);
+   assert.deepEqual(json(rows[6].slice(-3)),['乙将',0,1]);
+  }else assert.match(api.resultDetail(r),/先比人数/);
+ }
+});
+test('HP relays count wrong answers, ignore skips and do not rank an empty round',()=>{
+ for(const [a,b,expected] of [[0,0,'本局无人作答'],[1,1,'平局'],[2,1,'蓝队胜利'],[0,1,'红队胜利']]){
+  const sides=[a,b].map((n,i)=>({name:i?'蓝队':'红队',score:0,hits:0,
+   log:[{chosen:''},...Array.from({length:n},()=>({chosen:'乙',right:false}))]}));
+  const r={mode:'relay',finish:'score',objective:{relayRule:'hp',left:[6-a,6-b],leftAlive:[2,2]},sides};
+  api.prepareStandings(r);
+  assert.equal(api.resultTitle(r),expected);
+  if(!a&&!b)assert.deepEqual(json(api.rankings(r).map(row=>row.rank)),[null,null]);
+ }
+});
 test('Previously saved races preserve the original winner and competition ranks',()=>{
  const sides=[[3,40],[4,10],[3,40],[2,20]].map(([n,score])=>({score,log:Array.from({length:n},()=>({}))}));
  const r={mode:'multi',goal:4,sides,first:1,finish:'first'};
@@ -1126,10 +1161,13 @@ test('Missing idle scheduling still allows full 3D, while an unavailable GPU kee
  assert.ok(!fallback.calls.includes('prepare'));
 });
 
-test('Relay lessons preserve all runners, five-player teams and disabled help or chests',()=>{
- for(const relaySize of [0,3,5])for(const relayHelp of [false,true])for(const relayChest of [false,true]){
-  const rules=api.courseRules({relaySize,relayHelp,relayChest});
-  assert.deepEqual([rules.relaySize,rules.relayHelp,rules.relayChest],[relaySize,relayHelp,relayChest]);
+test('Relay lessons preserve both rules and team sizes, old lessons still use shared heroes',()=>{
+ assert.equal(api.defaultRules.relayRule,'hp');
+ assert.equal(api.courseRules({}).relayRule,'classic');
+ assert.equal(api.courseRules({relayRule:'unknown'}).relayRule,'classic');
+ for(const relayRule of ['hp','classic'])for(const relaySize of [0,2,3,5])for(const relayHelp of [false,true])for(const relayChest of [false,true]){
+  const rules=api.courseRules({relayRule,relaySize,relayHelp,relayChest});
+  assert.deepEqual([rules.relayRule,rules.relaySize,rules.relayHelp,rules.relayChest],[relayRule,relaySize,relayHelp,relayChest]);
  }
  const invalid=api.courseRules({relaySize:4,relayHelp:'false',relayChest:0});
  assert.deepEqual([invalid.relaySize,invalid.relayHelp,invalid.relayChest],[3,true,true]);

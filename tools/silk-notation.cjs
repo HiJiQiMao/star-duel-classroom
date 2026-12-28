@@ -25,6 +25,12 @@ for inline in [False,True]:
 `;
 execFileSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['-X','utf8','-c',fixture,out],{windowsHide:true});
 async function exercise(browser,inline){
+ // On macOS End can scroll the page without moving a textarea's caret.
+ async function append(field,text){
+  await field.focus();
+  await field.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
+  await field.pressSequentially(text);
+ }
  const p=await launch.page(browser,{viewport:{width:1280,height:720},offline:true,reducedMotion:'reduce',acceptDownloads:true});
  const issues=[];p.setDefaultTimeout(14500);p.on('pageerror',e=>issues.push(e.stack.slice(0,260)));
  p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url().slice(0,90))});p.on('console',m=>{if(m.type()==='error')issues.push(m.text().slice(0,132))});
@@ -48,7 +54,7 @@ async function exercise(browser,inline){
   assert.equal(await p.evaluate(()=>!!window.workers),!inline);
   assert.match(await p.inputValue('#raw'),/F_\{y\}.*a_\{n\}/);await save('公式练习');
   await act('silkBank');await p.locator('#vList sub').first().waitFor();assert.equal(await p.locator('#vList sup').first().innerText(),'abc');
-  await act('editQuestion',0);const f=p.locator('#qField0');await f.focus();await f.press('End');await p.keyboard.insertText(' + Fnet');
+  await act('editQuestion',0);const f=p.locator('#qField0');await append(f,' + Fnet');
   await f.evaluate(el=>el.setSelectionRange(el.value.length-3,el.value.length));await p.locator('[data-math]').filter({hasText:'下标'}).click();
   assert.match(await f.inputValue(),/F_\{net\}$/);assert.equal(await p.locator('#mathPreview sub').last().innerText(),'net');
   await p.locator('[data-math]').filter({hasText:'上标'}).click();await p.keyboard.insertText('k');assert.match(await f.inputValue(),/\^\{k\}$/);
@@ -57,7 +63,7 @@ async function exercise(browser,inline){
   const text=fs.readFileSync(await csv.path(),'utf8');assert.match(text,/F_\{net\}\^\{k\}/);await csv.delete();
   await act('useDeck');await upload({name:'再次导入.csv',mimeType:'text/csv',buffer:Buffer.from(text)});await save('重读公式');
   await act('silkPrepare');await p.locator('#prepHost #sheet .question sub').first().waitFor();
-  await prep('edit');const note=p.locator('#prepHost #q5');await note.focus();await note.press('End');await p.keyboard.insertText(' + v');
+  await prep('edit');const note=p.locator('#prepHost #q5');await append(note,' + v');
   await p.locator('#prepHost [data-script="_"]').click();await p.keyboard.insertText('t');assert.match(await note.inputValue(),/v_\{t\}$/);
   assert.equal(await p.locator('#prepHost #scriptPreview sub').last().innerText(),'t');await prep('commit');await prep('try');await prep('reveal');
   await p.locator('#prepHost .present sub').filter({hasText:'net'}).first().waitFor();await prep('back');await prep('game');

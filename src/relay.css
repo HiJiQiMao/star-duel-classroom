@@ -15,6 +15,55 @@
 .relayToggles [aria-pressed=true]:before{background:#61e8c9;box-shadow:0 0 .4em #34d9af91}
 .relayToggles .btn.sm[data-do=manageGroups]{color:#2b1d15;background:linear-gradient(#ffeab9,#efbb72)}
 .stage.draft.relayDraft .draftBar{margin-bottom:1vh}
+.stage.draft .draftBar.relayBar{width:96%;gap:1vw}
+.relayRules .btn,.relaySeats button{white-space:nowrap}
+.relaySeats{display:flex;align-items:stretch;justify-content:center;gap:.35em;width:var(--field,96%);font-size:clamp(12px,min(1.14vw,1.84vh),24px);color:#ffdeb0}
+.relaySeats button{flex:1;min-width:0;padding:.32em .2em;background:#0c1930e8;color:#c8d9f5;border:1px solid #a0bfea54;border-radius:.43em;cursor:pointer;line-height:1.25}
+.relaySeats button b,.relaySeats button small{display:block;overflow:hidden;text-overflow:ellipsis}
+.relaySeats button small{font-size:.81em;margin-top:.18em}
+.relaySeats button[aria-pressed=true]{background:linear-gradient(#654634,#392734);color:#ffe0a3;border-color:#ffcd80;box-shadow:inset 0 0 .65em #ffbc5326}
+.relaySeats button:not(:disabled):is(:hover,:focus-visible){border-color:#fff3c2;color:white}
+.relaySeats .relayPage{flex:0 0 1.7em;padding:0}
+.relaySeats .relayPage.prev svg{transform:rotate(180deg)}
+.relaySeats .relayPage:disabled{opacity:.42}
+.stage.draft.personalRelay .camp{gap:.8vh}
+.stage.draft.personalRelay .onstage{min-height:0}
+.stage.draft.personalRelay .camp .heroArea{min-height:0}
+.stage.draft.personalRelay .camp .stand{min-height:0}
+@media(max-width:1280px){
+ .stage.draft .draftBar.relayBar>span{display:none}
+}
+@media(max-width:820px),(max-height:560px){
+ .stage.draft .draftBar.relayBar{width:99%;column-gap:.5vw;row-gap:.3em;flex-wrap:wrap}
+ .stage.draft .draftBar.relayBar .btn{padding-inline:.6em}
+ .relaySeats{font-size:11px;gap:.2em}
+ .relaySeats .relayPage{flex-basis:1.4em}
+}
+@media(max-width:680px){
+ .relaySeats small span{display:none}
+ .relaySeats button small{font-size:10px}
+}
+@media(max-width:640px) and (orientation:portrait){
+ .stage.draft.personalRelay .topbar{height:7vh;min-height:38px}
+ .stage.draft.personalRelay .dock{height:7vh;min-height:46px;margin-top:1vh}
+ .stage.draft.personalRelay .camp{gap:.6vh}
+ .stage.draft.personalRelay .cross{display:none}
+ .stage.draft.personalRelay .camp .legend{margin-top:.45vh;min-height:0}
+ .stage.draft.personalRelay .heroTitle{display:none}
+ .stage.draft .draftBar.relayBar .btn{padding-inline:.36em}
+ .personalRelay .relaySetupBar select{height:2.7em;min-height:0}
+ .personalRelay .relaySetupBar{column-gap:.6em}
+ .personalRelay .relaySeats{width:97%}
+ .personalRelay .relaySeats button{padding-inline:0}
+}
+@media(max-width:640px) and (orientation:portrait) and (max-height:690px){
+ .stage.draft.personalRelay .draftBar{font-size:11px;row-gap:.15em;padding-block:.1em}
+ .stage.draft.personalRelay .relaySetupBar{padding:.22em;gap:.24em}
+ .stage.draft.personalRelay .relaySetupBar .btn.sm{padding-inline:.4em}
+ .stage.draft.personalRelay .camp .rosterBar{height:22vh;padding-block:.35vh;gap:.3vh}
+ .stage.draft.personalRelay .realmNav button,.stage.draft.personalRelay .rosterTools button{height:2em}
+ .stage.draft.personalRelay .teamSign{min-height:2em;font-size:12px}
+}
 .relayHud{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.85em;padding-right:1vw;font-size:clamp(12px,min(1.13vw,4.3cqh),28px)}
 .relaySide,.relayRunner{gap:.58em;min-width:0;white-space:nowrap}
 .relaySide.c1{flex-direction:row-reverse}
@@ -64,8 +113,15 @@
  .relaySetupBar select{max-width:25vw}
  .relaySetupBar .relayMatch{width:100%;justify-content:center;gap:.75em}
  .relaySetupBar .btn.sm{padding:0 .5em}
- .relayHud .relayRunner{display:none}
+ .relayHud .relayRunner{font-size:10px}
+ .relaySide .relayHp{gap:1px}
+ .relaySide .relayHp i{width:6px}
  .relayBoardBtn{padding:.3em .45em}
+}
+@media(max-width:420px){
+ .arena-relay .arenaBar .hypeButton span{display:none}
+ .arena.ringMatch.arena-relay .arenaBar button{padding-inline:.3em}
+ .relayHud .relaySide{gap:.2em}
 }
 /* Shared roster controls, outside the animated hero area. */
 .lineBar,.lineTabs,.lineSeats,.lineSource,.lineSeat{display:flex;align-items:center;gap:.65em}

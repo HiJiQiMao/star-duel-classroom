@@ -64,6 +64,7 @@
 .silkPlay .mixBar output,.silkPlay .orderCount{background:#fffdef;color:#4b2637;border-color:#c6a488;font-size:1.22em;line-height:1.3;max-height:3.1em}
 .silkPlay .orderCount{font-size:.85em}
 .silkPlay .mixBar .mixKey{padding:.38em .75em;min-height:clamp(44px,5.65vh,74px);font-size:1.15em;white-space:nowrap}
+.silkPlay .digits .mixBar .mixKey{min-width:28px}
 .silkPlay .sequenceInput .mixKeys{grid-auto-rows:minmax(42px,1fr);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:2px}
 .silkPlay .sequenceInput .mixKey{font-size:1.08em}
 .silkPlay .spellTiles .mixChoice span{font-size:1.28em;text-align:center}

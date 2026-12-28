@@ -178,7 +178,7 @@ function teamPicker(quick=false){
  const use=()=>useLineup(id,null,quick);
  panel(icon('people')+'选择固定队',`<div class="spread"><b>${esc(who||'已保存分组')}</b>${btn('lineManage','管理分组','sm')}${btn('lineTemp','临时组队','sm')}</div>
   <div class="lineSeats">${side(0)+side(1)}</div><div id="lineMembers"></div>
-  <p class="note">${relay?'团队计入团队榜，实际上场的学生另计个人表现分。':'仅计入团队榜。「一人一题」会在战报记录答题人。'}切换班级或调整队员请点「管理分组」。</p>`,
+  <p class="note">${relay?`团队计入团队榜，实际${S.rules.relayRule==='hp'?'答题':'上场'}的学生另计个人表现分。`:'仅计入团队榜。「一人一题」会在战报记录答题人。'}切换班级或调整队员请点「管理分组」。</p>`,
   (relay?'':btn('lineLegacy','用原两队阵容','subtle'))+'<i class="fill"></i>'+btn('lineRandom','随机两队')+btn('close','取消')+btn('lineConfirm','确认队伍','primary'),
   {size:'wide lineupWindow',close:quick?renderLaunch:dismiss});
  function refresh(){
@@ -262,7 +262,7 @@ function tempPicker(quick,back=quick?renderLaunch:dismiss,slot=0){
   const rankSwitch=$('#tmpRank');
   rankSwitch.onchange=()=>{
    ranked=rankSwitch.checked;
-   $('#tmpRankNote').textContent=ranked?(id==='relay'?'独立计队分，上场学生另计个人分':'只计团队榜，与固定队分开'):'练习局只留战报';
+   $('#tmpRankNote').textContent=ranked?(id==='relay'?`独立计队分，${S.rules.relayRule==='hp'?'答题':'上场'}学生另计个人分`:'只计团队榜，与固定队分开'):'练习局只留战报';
   };
   rankSwitch.onchange();
   const owners=new Map();
@@ -324,8 +324,11 @@ function tempPicker(quick,back=quick?renderLaunch:dismiss,slot=0){
    if(new Set(members.flat().map(norm)).size!==members.flat().length)return say('姓名重复，请加学号区分');
    if(cls&&members.flat().some(n=>!poolSet.has(n)))return say('请移除已缺席或离班的同学');
    const draft=sides.map(i=>({id:'temp'+i,classId:cls?.id,name:names[i],members:members[i].slice(),played:[],ranked}));
-   if(prev?.[0].series&&draft.every((t,i)=>t.classId===prev[i].classId&&t.name===prev[i].name&&
-    JSON.stringify([...t.members].sort())===JSON.stringify([...prev[i].members].sort())))draft[0].series=prev[0].series;
+   if(prev&&draft.every((t,i)=>t.classId===prev[i].classId&&t.name===prev[i].name&&
+    JSON.stringify([...t.members].sort())===JSON.stringify([...prev[i].members].sort()))){
+    if(prev[0].series)draft[0].series=prev[0].series;
+    for(const i of sides)draft[i].played=prev[i].played?.slice()||[];
+   }
    useLineup(id,null,quick,draft);
   };
   update();

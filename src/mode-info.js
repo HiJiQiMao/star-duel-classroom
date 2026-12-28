@@ -32,7 +32,7 @@ const raidChapters=[
  {hero:'nova17',title:'终局 · 苍龙觉醒',rule:'全班共同蓄能，答错不清空。蓄满自动发动合击，额外造成 10 点伤害。'}
 ];
 const expeditionMode={id:'boss',name:'全班远征',icon:'people',rule:'「远征地图 2.0」含五关，通关解锁下一关，分班记星。可随时回到经典沧泷。没导入班级时默认用 1 至 40 号，点「设置学号」可改范围、排除缺席学号。也可选择班级姓名抽签或老师口头点名。全班思考 8 秒后，自动翻开一张星牌，约 2 秒揭晓姓名或学号，优先抽未上场的同学。老师可提前点牌或直接指定学号、姓名。提交前可换人，提交后才算上场。答对攻击，连续答对 3 题释放大招，5 题召唤队友合击。答错时首领反击，连对中断。沧泷剩一半血量时变身，剩 10% 时答对即可发动终极合击。在本局题数内击败沧泷，全班一起获胜。'};
-const relayMode={id:'relay',name:'团队车轮战',tag:'分班 · 分组',icon:'flame',short:'分组接力，残血守擂与连胜',rule:'在「管理分组」可自定义 2 至 200 组，每组至少一人，每局选两组对决。双方人数按较小组对齐，未上场者下局优先。小组局每棒 3 血（答对扣 1 血，大招扣 2 血，胜者留场回 1 血）；超过 5 人的大班局自动切为 1 血极速接力。支持开启摇人求助与随机星穹宝箱。'};
+const relayMode={id:'relay',name:'团队车轮战',tag:'分班 · 分组',icon:'flame',short:'个人选将，接棒守擂',rule:'两队按较小队人数对齐，未上场者下局优先。点队员名字分别选英雄，锁定阵容后开战。每人 3 血，答对扣对手 1 血，大招或背水一战扣 2 血，答错自扣 1 血。击倒对手留场回 1 血，出局后下一位带自己的英雄接棒。每队超过 5 人时每人 1 血，三连胜有候补就轮休。每队共用题数，清空对方全队血量即胜。双方答完、到时或提前结算，比场上和候补的总血量，同血平局。「原玩法」共用英雄，先比剩余人数，再比得分。'};
 const gomokuMode={id:'gomoku',name:'五子棋',tag:'9×9 棋盘',icon:'gem',short:'答对落子，五子连珠获胜',rule:'双方轮流答题，答对在 9×9 棋盘落 1 子，每答对 3 题放大招可连落 2 子。横、竖或斜向连成五子立即获胜，时间到比棋子数。'};
 const chaosMode={id:'chaos',name:'觉醒乱斗',tag:'自选异能 · 可配置',icon:'bolt',short:'自由选技能，定时补给',rule:'双方独立选取技能，能干扰对手、保护自己或加分。老师可设置技能池、开局选卡与补给间隔。至少有一方答对过题，才按含技能加成的总分判胜。'};
 const bombMode={id:'bomb',name:'击鼓传花',icon:'drum',rule:'可按姓名、学号或小组传花。拿到花的人答题，答对就把花传给下一位，答错继续答，错题排到最后。鼓停前全班答对指定题数就过关。反馈和选人时停表，最后 10 秒鼓点加快。鼓停时老师可揭晓趣味惩罚或跳过。本局不计入总榜。'};
@@ -44,7 +44,16 @@ const canRace=id=>['classic','random','multi'].includes(id);
 const ruleName=perfect=>perfect?'满分即胜':'比总分';
 const scoreHint=perfect=>perfect?'先拿满分立即获胜，否则比总分':'全员答完或时间到，比总分';
 // Older races ranked submission count ahead of points. Keep their saved results intact.
-const reportRuleName=r=>r.finish==='hp'?'血量对战':r.finish==='first'?'先答完获胜':r.perfectWin?'比总分 · 满分即胜':'比总分';
+const reportRuleName=r=>r.mode==='relay'?(r.objective?.relayRule==='hp'?'全队剩余血量':'先比剩余人数，再比得分'):r.finish==='hp'?'血量对战':r.finish==='first'?'先答完获胜':r.perfectWin?'比总分 · 满分即胜':'比总分';
+// Keep the decision in the report, including after a teacher switches rules.
+function relayWinner(r){
+ const o=r.objective||{};
+ if(o.winner!=null&&o.winner>=0)return o.winner;
+ if(o.relayRule==='hp')return o.left[0]===o.left[1]?-1:o.left[0]>o.left[1]?0:1;
+ if(o.leftAlive&&o.leftAlive[0]!==o.leftAlive[1])return o.leftAlive[0]>o.leftAlive[1]?0:1;
+ const [a,b]=r.sides;
+ return a.score===b.score?-1:a.score>b.score?0:1;
+}
 // Decide once at settlement. Older saved matches keep the rules they used.
 function unrankedReason(r){
  const o=r.objective||{};
@@ -52,6 +61,7 @@ function unrankedReason(r){
  if(r.mode==='grid'||r.mode==='gomoku')return o.count?.some(n=>n>0)?'':'本局无人落子';
  if(r.mode==='chaos')return r.sides.some(s=>s.hits>0)?'':'本局无人答对';
  if(r.mode==='relay'){
+  if(o.relayRule==='hp')return relayWinner(r)>=0||r.sides.some(participated)?'':'本局无人作答';
   // Knockouts and remaining runners can decide a relay even at zero points.
   if((o.winner!=null&&o.winner>=0)||o.leftAlive?.[0]!==o.leftAlive?.[1])return '';
  }else if(!canRace(r.mode)&&!['rush','tug','solo','silk'].includes(r.mode))return '';
@@ -79,11 +89,13 @@ function attempts(p){
 }
 function rankings(r){
  const pairs=r.mode==='pairs',legacyRace=r.finish==='first';
+ const relay=r.mode==='relay'?relayWinner(r):null;
  const rows=r.sides.map((s,i)=>{
   const count=attempts(s);
   return {i,done:pairs?s.hits:count,errors:count-s.hits,score:s.score,first:legacyRace&&r.first===i};
  });
  function compare(a,b){
+  if(relay!==null)return Number(b.i===relay)-Number(a.i===relay);
   if(r.sides[a.i].inactive||r.sides[b.i].inactive)return Number(!!r.sides[a.i].inactive)-Number(!!r.sides[b.i].inactive);
   if(r.finish==='hp')return r.objective.left[b.i]-r.objective.left[a.i];
   if(pairs)return b.done-a.done||a.errors-b.errors;
@@ -112,10 +124,7 @@ function outcome(r){
   const ranks=rankings(r);return ranks[0].rank===ranks[1].rank?-1:ranks[0].i;
  }
  if(r.mode==='raid'||r.mode==='boss')return o.left===0?'all':'none';
- if(r.mode==='relay'){
-  if(o.winner!=null&&o.winner>=0)return o.winner;
-  if(Array.isArray(o.leftAlive)&&o.leftAlive[0]!==o.leftAlive[1])return o.leftAlive[0]>o.leftAlive[1]?0:1;
- }
+ if(r.mode==='relay')return relayWinner(r);
  if((r.mode==='grid'||r.mode==='gomoku')&&o.line)return o.cells[o.line[0]];
  const points=(r.mode==='grid'||r.mode==='gomoku')?o.count:r.sides.map(x=>x.score);
  return points[0]===points[1]?-1:points[0]>points[1]?0:1;
