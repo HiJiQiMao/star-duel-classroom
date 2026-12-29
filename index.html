@@ -2630,6 +2630,8 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .sequenceInput .mixChoice.marked kbd{background:#dbfff0;color:#0b463c}
 .sequenceInput .mixBar{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;isolation:isolate}
 .sequenceInput .mixBar.withGroup{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sequenceInput .fillHint{align-self:center;text-align:center;font-weight:700;font-size:clamp(12px,1.85vmin,20px);line-height:1.2;color:#adf3dc;text-wrap:balance}
+.silkPlay .sequenceInput .fillHint{color:#773156}
 .sequenceInput .mixBar .mixKey{padding:.25em .18em;min-height:2em;font-size:clamp(13px,2vmin,22px);white-space:nowrap}
 .sequenceInput .mixBar output{grid-column:1/-1;display:block;min-height:2em;max-height:calc(4.8em + 2px);line-height:1.4;padding:.28em .55em;font-size:clamp(14px,2.28vmin,26px);touch-action:pan-y;white-space:normal;overflow-wrap:anywhere}
 .sequenceInput .orderStatus{display:flex;align-items:stretch;gap:6px;min-width:0;grid-column:1/-1}
@@ -9902,15 +9904,80 @@ function workbookPictures(paths,progress,signal,addPhoto){
 
 // Optional G/H columns. Old six-column banks stay unchanged.
 const splitAnswer=a=>a.split(/[、|｜]/).map(clean);
-const isSequence=kind=>kind==='排序题'||kind==='单词拼写';
-const answerParts=(kind,answer)=>kind==='单词拼写'?[...answer]:splitAnswer(answer);
-const sequenceText=(kind,parts)=>parts.join(kind==='单词拼写'?'':'、');
-// Equal labels still represent separate tiles. Never start with a solved prefix.
+const validNumber=s=>typeof s==='string'&&s.length<=14&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s);
+const isDigitKind=(kind,answer)=>kind==='数字填空'||kind==='填空题'&&validNumber(answer);
+const isSequence=(kind,answer)=>kind==='排序题'||kind==='单词拼写'||kind==='填空题'&&!validNumber(answer);
+const characterTiles=kind=>kind==='单词拼写'||kind==='填空题';
+const answerParts=(kind,answer)=>characterTiles(kind)?[...answer]:splitAnswer(answer);
+const sequenceText=(kind,parts)=>parts.join(characterTiles(kind)?'':'、');
+// Use the written precision, never the correctness of a prefix, to decide when to submit.
+function fillNumberReady(answer,value){
+ if(!validNumber(value)||value.endsWith('.'))return false;
+ if(answer.startsWith('-')&&!value.startsWith('-'))return false;
+ const places=answer.split('.')[1]?.length||0;
+ if(places)return (value.split('.')[1]?.length||0)>=places;
+ return value.replace(/\D/g,'').length>=answer.replace(/\D/g,'').length;
+}
+function numberHint(q){
+ if(q.kind!=='填空题')return '输入数字';
+ const places=q.answer.split('.')[1]?.length||0;
+ return places?'小数 '+places+' 位自动提交':'满 '+q.answer.replace(/\D/g,'').length+' 位自动提交';
+}
+// Prefer common sound/shape confusions. The fallback is local and stable across
+// preview, play and retries. Only tile positions are shuffled, never the saved row.
+const fillNeighbors=new Map();
+for(const group of [
+ '纷分芬粉份扮','足走是促捉','鞋斜协写谢','子字仔籽了','排牌拍派徘','练炼连莲链',
+ '辣拉蜡赖腊','椒交郊骄浇','充冲虫重种','表标彪飘票','演眼掩沿言','芋玉遇雨羽',
+ '头投豆斗由','靠考告烤稿','近进尽斤金','故顾固古姑','意义易亿艺','明名鸣命朋',
+ '月用目日曰','青清请晴情睛精','日目白田旧','在再载栽才','已己巳以乙','做作坐座左',
+ '的地得他她','里理礼李力','城成诚程乘','师诗狮失时','生声升胜省','峰锋风蜂丰',
+ '花华画化话','高告稿搞膏','看着春首香','大太犬天夫','木本未末禾','人入八个久',
+ '水永冰泉小','学雪觉校穴','江讲将奖浆','光广黄晃亮','山出仙闪善','霜双相雪湘',
+ 'aeiouy','bdpqg','mnwhu','iltfj','cszvx','rknmh'
+])for(const ch of group)if(!fillNeighbors.has(ch))fillNeighbors.set(ch,group);
+const fillTileCache=new Map();
+function fillTiles(answer,extras=[]){
+ const custom=extras.length?extras.filter(Boolean):[];
+ if(!custom.length){
+  const hit=fillTileCache.get(answer);
+  if(hit)return hit.slice();
+ }
+ const letters=[...answer];
+ if(custom.length||!letters.length||letters.length>=16)return letters.concat(custom);
+ const latin=/^[a-zA-Z]/.test(answer);
+ let pool=latin?'abcdefghijklmnopqrstuvwxyz':'风花雪月山水日光春秋天地飞云雨星河树木小鸟红绿白青东西南北';
+ if(latin&&answer===answer.toUpperCase())pool=pool.toUpperCase();
+ let offset=0,maxNear=0;
+ const near=new Array(letters.length),used=new Set();
+ for(let i=0;i<letters.length;i++){
+  const v=letters[i],low=v.toLowerCase();
+  offset+=v.codePointAt(0);
+  used.add(low);
+  const group=fillNeighbors.get(low)||'';
+  const mapped=v===v.toUpperCase()?group.toUpperCase():group;
+  near[i]=mapped;if(mapped.length>maxNear)maxNear=mapped.length;
+ }
+ offset%=pool.length;
+ const target=Math.min(16,letters.length+3+(letters.length%2===0?1:0));
+ function add(v){
+  if(!v||letters.length>=target)return;
+  const low=v.toLowerCase();
+  if(used.has(low))return;
+  used.add(low);letters.push(v);
+ }
+ for(let i=0;letters.length<target&&i<maxNear;i++)for(const group of near)add(group[i]);
+ for(let i=0;i<pool.length&&letters.length<target;i++)add(pool[(offset+i)%pool.length]);
+ if(fillTileCache.size>=512)fillTileCache.clear();
+ fillTileCache.set(answer,letters.slice());
+ return letters;
+}
+// Equal labels represent separate tiles. A single correct tile may occupy any position.
 function shuffledOptions(kind,answer,items){
  const result=shuffle(items);
- if(isSequence(kind)){
+ if(isSequence(kind,answer)){
   const parts=answerParts(kind,answer);
-  if(parts.every((v,i)=>result[i]===v)){
+  if(parts.length>1&&parts.every((v,i)=>result[i]===v)){
    const other=result.findIndex(v=>v!==result[0]);
    if(other>0)[result[0],result[other]]=[result[other],result[0]];
   }
@@ -9924,24 +9991,23 @@ function spareTiles(kind,answer,options){
  }
  return left;
 }
-const validNumber=s=>s.length<=14&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s);
 function mixedQuestion([prompt,answer,b,c,d,note,kind,pic],tag){
  const base={prompt,answer,note,kind,tag,pic};
  if(kind==='整题截图')return {...base,options:['A','B','C','D']};
  if(kind==='判断题')return {...base,options:['对','错']};
- if(kind==='数字填空')return {...base,options:[]};
- const parts=answerParts(kind,answer);
- const options=shuffledOptions(kind,answer,parts.concat([b,c,d].filter(Boolean)));
+ if(isDigitKind(kind,answer))return {...base,options:[]};
+ const parts=kind==='填空题'?fillTiles(answer,[b,c,d]):answerParts(kind,answer).concat([b,c,d].filter(Boolean));
+ const options=shuffledOptions(kind,answer,parts);
  return {...base,options};
 }
-const compound=q=>q.kind==='数字填空'||q.kind==='多选题'||isSequence(q.kind);
+const compound=q=>q.kind==='多选题'||isDigitKind(q.kind,q.answer)||isSequence(q.kind,q.answer);
 // Keep each picked option intact until grading. A single distractor can itself
 // contain a separator, e.g. the button “2、3” alongside buttons “2” and “3”.
 function chosenText(value){
  return Array.isArray(value)?value.map(x=>/[、|｜]/.test(x)?'「'+x+'」':x).join('、'):value;
 }
 function isRight(q,value){
- if(q.kind==='数字填空')return validNumber(value)&&Number(value)===Number(q.answer);
+ if(isDigitKind(q.kind,q.answer))return validNumber(value)&&Number(value)===Number(q.answer);
  if(q.kind==='多选题'){
   const picked=Array.isArray(value)?value:splitAnswer(value),expected=splitAnswer(q.answer);
   return picked.length===expected.length&&expected.every(x=>picked.includes(x));
@@ -9951,6 +10017,7 @@ function isRight(q,value){
 }
 // Only generate the markup below. No evaluation or HTML from imported cells.
 const mathCache=new Map();
+const mathCmdRe=/[a-zA-Z]+/y,mathDigitsRe=/\d+/y,mathLetterRe=/[a-zA-Zα-ωΑ-Ω](?![\wα-ωΑ-Ω]|\.[a-zA-Z])/y;
 const mathSymbols=new Map([['times','×'],['div','÷'],['pi','π'],['pm','±'],['le','≤'],['ge','≥'],['ne','≠'],['cdot','·'],
  ['leq','≤'],['geq','≥'],['neq','≠'],['approx','≈'],['infty','∞'],['angle','∠'],['triangle','△'],['circ','°'],['alpha','α'],['beta','β'],['theta','θ'],['Delta','Δ']]);
 function typeset(value){
@@ -9970,7 +10037,8 @@ function typeset(value){
   while(i<s.length&&(!depth||s[i]!=='}')){
    const c=s[i++];
    if(c==='\\'){
-    const cmd=s.slice(i).match(/^[a-zA-Z]+/)?.[0]||'';i+=cmd.length;
+    mathCmdRe.lastIndex=i;
+    const cmd=mathCmdRe.exec(s)?.[0]||'';i+=cmd.length;
     if(cmd==='frac'||cmd==='dfrac'||cmd==='tfrac')html+='<span class="mFrac"><b>'+arg(depth)+'</b><b>'+arg(depth)+'</b></span>';
     else if(cmd==='sqrt')html+='<span class="mRoot">√<b>'+arg(depth)+'</b></span>';
     else html+=mathSymbols.get(cmd)||esc(c+cmd);
@@ -9978,9 +10046,13 @@ function typeset(value){
     const tag=c==='^'?'sup':'sub';
     // A bare letter is a script after a mathematical base, not part of a
     // filename or an identifier such as first_name, x_y_z or A_B.png.
-    let atom=s.slice(i).match(/^\d+/)?.[0];
+    mathDigitsRe.lastIndex=i;
+    let atom=mathDigitsRe.exec(s)?.[0];
     if(!atom&&/[a-zA-Zα-ωΑ-Ω0-9)}\]]/.test(s[i-2]||'')&&
-       !/[\w.]/.test(s[i-3]||'')&&/^[a-zA-Zα-ωΑ-Ω](?![\wα-ωΑ-Ω]|\.[a-zA-Z])/.test(s.slice(i)))atom=s[i];
+       !/[\w.]/.test(s[i-3]||'')){
+     mathLetterRe.lastIndex=i;
+     if(mathLetterRe.test(s))atom=s[i];
+    }
     if(atom)i+=atom.length;
     else if(s[i]==='{')atom=arg(depth);
     else{html+=c;continue}
@@ -9990,7 +10062,7 @@ function typeset(value){
   return html;
  }
  let result;try{result=parse(0)}catch{return esc(s)}
- if(mathCache.size>=256)mathCache.clear();
+ if(mathCache.size>=1024)mathCache.clear();
  mathCache.set(s,result);return result;
 }
 function pictureSlot(name){
@@ -10066,12 +10138,12 @@ function reportArt(q,r){
 }
 function sequenceDisplay(kind,picks,choices,total){
  const values=picks.map(i=>choices[i]);
- if(kind==='单词拼写')return values.join(' ')+(values.length?'  ':'')+Array(total-values.length).fill('＿').join(' ');
+ if(characterTiles(kind))return values.join(' ')+(values.length?'  ':'')+Array(total-values.length).fill('＿').join(' ');
  return values.length?values.join(' → '):'按顺序点选';
 }
 function orderCount(selected,total){return `已选 ${selected}/${total}`}
 function sequenceMarkup(kind,picks,choices,total){
- const spell=kind==='单词拼写';
+ const spell=characterTiles(kind);
  const value=`<output aria-live="polite" aria-label="${spell?'拼写进度':'已选顺序'}">${typeset(sequenceDisplay(kind,picks,choices,total))}</output>`;
  return spell?value:`<div class="orderStatus">${value}<small class="orderCount">${orderCount(picks.length,total)}</small></div>`;
 }
@@ -10082,22 +10154,25 @@ function updateSequence(out,kind,picks,choices,total){
  followSequence(out);
 }
 function inputPanel(q,p,practiceMode=false){
- const number=q.kind==='数字填空',ordered=isSequence(q.kind),disabled=!practiceMode&&mode==='solo'&&p.i===1;
+ const number=isDigitKind(q.kind,q.answer),ordered=isSequence(q.kind,q.answer),disabled=!practiceMode&&mode==='solo'&&p.i===1;
  const hints=practiceMode||mode==='multi'||mode==='silk'&&p.i>1||disabled?'ABCD':keys[p.i];
  const key=(label,v,style='')=>`<button class="mixKey ${style}" data-do="${practiceMode?'practiceInput':'mixInput'}" data-v="${p.i}:${v}:${p.stamp}" ${disabled?'disabled':''}>${label}</button>`;
  if(ordered){
-  const spell=q.kind==='单词拼写',target=answerParts(q.kind,q.answer).length;
+  const spell=characterTiles(q.kind),target=answerParts(q.kind,q.answer).length;
   const keyboard=!practiceMode&&!disabled&&!!keys[p.i]&&(!usesSeats(mode)||mode==='randomOne');
   const compact=q.options.every(v=>v.length<=9),columns=compact?Math.min(4,Math.ceil(q.options.length/2)):2;
   const tiles=q.options.map((v,j)=>key(`<kbd data-hint="${keyboard?hints[j%4]:''}">${keyboard&&j<4?hints[j]:''}</kbd><span>${typeset(v)}</span>`,j,'mixChoice')).join('');
   const group=keyboard&&q.options.length>4?key((p.i?'U':'Q')+' 换键','group','keyGroup'):'';
+  const controls=q.kind==='填空题'&&target===1?'<output>点选一个答案</output>':
+   sequenceMarkup(q.kind,[],q.options,target)+group+key('撤回','undo')+key('清空','clear')+
+   (q.kind==='填空题'?'<small class="fillHint">填满自动提交</small>':key('提交','ok','mixOK'));
   return `<div class="mixInput sequenceInput ${compact?'shortTiles':''} ${spell?'spellTiles':''}" style="--tile-cols:${Math.max(2,columns)}"><div class="mixKeys">${tiles}</div>
-   <div class="mixBar${group?' withGroup':''}">${sequenceMarkup(q.kind,[],q.options,target)}
-   ${group}${key('撤回','undo')}${key('清空','clear')}${key('提交','ok','mixOK')}</div></div>`;
+   <div class="mixBar${group?' withGroup':''}">${controls}</div></div>`;
  }
  const body=number?['1','2','3','4','5','6','7','8','9','-','0','.'].map(x=>key(x,x)).join(''):
   q.options.map((x,j)=>key('<kbd data-hint="'+hints[j]+'">'+hints[j]+'</kbd><span>'+typeset(x)+'</span>',j,'mixChoice')).join('');
- return `<div class="mixInput ${number?'digits':''}"><div class="mixKeys">${body}</div><div class="mixBar"><output>${number?'输入数字':'可选多项'}</output>${number?key('手写','pen','penToggle'):''}${key(number?'⌫':'重选','clear')}${key('提交','ok','mixOK')}</div></div>`;
+ const hint=number?numberHint(q):'可选多项';
+ return `<div class="mixInput ${number?'digits':''}"><div class="mixKeys">${body}</div><div class="mixBar"><output>${hint}</output>${number?key('手写','pen','penToggle'):''}${key(number?'⌫':'重选','clear')}${key('提交','ok','mixOK')}</div></div>`;
 }
 // Selection and scoring stay synchronous. Read all progress heights together
 // before the next paint, skipping outputs replaced by a submit or a new round.
@@ -10113,11 +10188,14 @@ function followSequence(out){
  sequenceScroll.add(out);
 }
 function pickInput(q,p,key,root){
- const number=q.kind==='数字填空',ordered=isSequence(q.kind);
+ const number=isDigitKind(q.kind,q.answer),ordered=isSequence(q.kind,q.answer),auto=q.kind==='填空题';
  const total=ordered&&q.answer?answerParts(q.kind,q.answer).length:q.options?.length;
  const a=p.picks;
  if(key==='pen'){togglePad(root,p);return}
- if(key==='write'){if(number&&p.pad)p.pad.commit();return}
+ if(key==='write'){
+  if(number&&p.pad?.commit()&&auto&&fillNumberReady(q.answer,a.join('')))return a.join('');
+  return;
+ }
  if(p.pad?.writing){
   if(key==='clear'){p.pad.clear();return}
   if(key==='ok'&&!p.pad.commit())return;
@@ -10141,18 +10219,22 @@ function pickInput(q,p,key,root){
   if(pos>=0)a.splice(pos,1);
   else if(ordered&&a.length===total)return say('已选满，请撤回或提交');
   else a.push(+key);
+  if(auto&&a.length===total)return sequenceText(q.kind,a.map(j=>q.options[j]));
  }
+ if(auto&&number&&(/^\d$/.test(key)||key==='-')&&fillNumberReady(q.answer,a.join('')))return a.join('');
  const out=root.querySelector('output');
  const choices=root.querySelectorAll('.mixChoice');
- if(number)out.textContent=a.join('')||'输入数字';
+ if(number)out.textContent=a.join('')||numberHint(q);
  else if(ordered)updateSequence(out,q.kind,a,q.options,total);
  else out.textContent=a.map(i=>choices[i].firstElementChild.dataset.hint).join(' + ')||'可选多项';
  choices.forEach((b,j)=>{
-  const index=a.indexOf(j),badge=b.firstElementChild;
-  b.classList.toggle('marked',index>=0);
-  b.setAttribute('aria-pressed',String(index>=0));
+  const index=a.indexOf(j),marked=index>=0,badge=b.firstElementChild;
+  if(b.classList.contains?.('marked')!==marked){
+   b.classList.toggle('marked',marked);
+   b.setAttribute('aria-pressed',String(marked));
+  }
   const inGroup=!ordered||Math.floor(j/4)===(p.tilePage||0);
-  const label=ordered&&index>=0?String(index+1):inGroup?badge.dataset.hint:'';
+  const label=ordered&&marked?String(index+1):inGroup?badge.dataset.hint:'';
   if(badge.textContent!==label)badge.textContent=label;
  });
  if(key==='group')choices[p.tilePage*4]?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -10275,10 +10357,10 @@ function togglePad(root,p){
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=canvas.onmouseup=canvas.onmouseleave=e=>{if(id===penId(e))id=null};
 }
 
-const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图','单词拼写'];
+const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图','单词拼写','填空题'];
 function typeName(raw,fail){
  if(!raw)return '';
- const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空题':'数字填空','填空':'数字填空','多选':'多选题','排序':'排序题','拼写':'单词拼写','拼写题':'单词拼写','单词拼写题':'单词拼写','截图题':'整题截图'})[raw]||raw;
+ const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空':'填空题','多选':'多选题','排序':'排序题','拼写':'单词拼写','拼写题':'单词拼写','单词拼写题':'单词拼写','截图题':'整题截图'})[raw]||raw;
  if(!questionKinds.includes(name))fail('的题型不认识，请按混合模板填写');
  return name==='单选题'?'':name;
 }
@@ -10379,7 +10461,7 @@ async function importPicture(file){
  finally{img.removeAttribute('src')}
 }
 const pictureAccept='image/jpeg,image/png,image/webp';
-const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。'];
+const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。','直接填汉字、英文单词（各 1 至 16 个字）或数字。自动配选项，填满自动判分。'];
 function kindOptions(kind=''){
  return questionKinds.map((x,i)=>`<option ${kind===x?'selected':''} value="${i?x:''}">${x}</option>`).join('');
 }
@@ -10457,7 +10539,7 @@ function wireCreator(raw,images,onChange,setLoading){
   if(!row[0]||!row[1])return say('请先填写题目和正确答案');
   try{
    const records=raw.value.trim()?parseText(raw.value):[];
-   if(questionHeader(records.find(r=>r.some(clean)))==='indexed'){
+   if(questionHeader(records.find(r=>r.some(clean)))){
     const converted=prepareRows(records,true,true).list;records.splice(0,records.length,...converted);
    }
    const checked=prepareRows([row],false,true).list[0];
@@ -10601,6 +10683,10 @@ const mixedExamples=[
 const sequenceExamples=mixedExamples.slice(5);
 const sequenceTip='A 列填「医生」，B 列填 doctor，G 列选「单词拼写」。排序题按正确顺序填，例如 3、5、5、9、12、18。C 至 E 列可留空，或每格填一个干扰项。';
 act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
+act.fillTemplate=()=>exportWorkbook('星穹对决-三列填空题示例',[
+ ['题目','正确答案','题型'],['fēn fēn','纷纷','填空题'],['画蛇添（ ）','足','填空题'],
+ ['12＋8','20','填空题'],['苹果的英文','apple','填空题']
+]);
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
 const questionLimits={prompt:2000,option:500,note:3000};
@@ -10610,6 +10696,7 @@ function questionHeader(row=[]){
  if(/^(?:题号|序号|编号)$/.test(norm(row[0])))row=row.slice(1);
  if(!/^(题目|问题|题干|试题|题目内容|题干内容|单词|英文|question|word|prompt)$/.test(norm(row[0])))return '';
  const second=norm(row[1]);
+ if(/^(?:(?:正确|参考|标准)?答案|answer)$/.test(second)&&/^(?:题型|题目类型|type)$/.test(norm(row[2]))&&!row.slice(3).some(clean))return 'compact';
  if(/^(?:选项\s*)?a(?:\s*选项)?$/.test(second)&&/^(?:选项\s*)?b(?:\s*选项)?$/.test(norm(row[2]))&&
     /^(?:(?:正确|参考|标准)?答案|正确选项|(?:correct )?answer|key)(?:\s*\(.*\))?$/.test(norm(row[5])))return 'indexed';
  return /答案|释义|^中文$|^含义$|^answer$|^meaning$/.test(second)?'standard':'';
@@ -10657,6 +10744,11 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   try{
   const badCell=row.findIndex(excelProblem);
   if(badCell>=0)fail(' · '+String.fromCharCode(65+offset+badCell)+' 列公式报错或未计算，请在 Excel 中重新计算并保存，或粘贴为值');
+  // Only a named third column can displace the traditional first distractor.
+  if(header==='compact'){
+   if(row.slice(3).some(Boolean))fail('超出三列表头，请只填题目、正确答案和题型，或改用混合模板');
+   row=[row[0],row[1],'','','','',row[2]||'',''];
+  }
   let [q,a,b,c,d,note,kind='',pic='']=row;
   if(oldKeys){
    kind=pic='';
@@ -10689,12 +10781,23 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    a=a.normalize('NFKC').toUpperCase();if(!/^[A-D]$/.test(a))fail('的截图答案请填 A 至 D');
    b=c=d='';
   }
+  if(kind==='填空题'){
+   a=a.normalize('NFKC').replace('−','-');
+   if(/^\p{Script=Han}(?:\s*[、|]\s*\p{Script=Han})+$/u.test(a))a=splitAnswer(a).join('');
+   if(!validNumber(a)&&!/^\p{Script=Han}{1,16}$/u.test(a)&&!/^[a-zA-Z]{1,16}$/.test(a))
+    fail('的填空题答案请填 1 至 16 个汉字、一个英文单词（最多 16 个字母）或数字（含负号和小数点最多 14 位）');
+  }
   if(kind==='数字填空'){
    a=a.normalize('NFKC').replace('−','-');
    if(!validNumber(a))fail('的填空答案应为最多 14 位的数字，可含负号和小数点');
   }
   let parts;
-  if(kind==='多选题'||isSequence(kind)){
+  if(kind==='填空题'&&!validNumber(a)){
+   const tile=/^[a-zA-Z]/.test(a)?/^[a-zA-Z]$/:/^\p{Script=Han}$/u;
+   if([b,c,d].some(x=>x&&!tile.test(x)))fail('的填空题无需填写干扰项，选填时每格填一个同类汉字或字母');
+   parts=answerParts(kind,a);
+   if(parts.length+[b,c,d].filter(Boolean).length>16)fail('的填空题含干扰项最多 16 个字或字母');
+  }else if(kind==='多选题'||isSequence(kind,a)){
    if(kind==='单词拼写'){
     a=a.normalize('NFKC');
     if(!/^[a-zA-Z]{2,16}$/.test(a))fail('的单词拼写请直接填写 2 至 16 个英文字母，例如 doctor。短语请用排序题');
@@ -10711,7 +10814,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    if(kind==='排序题'&&[b,c,d].some(x=>x&&/[、|｜]/.test(x)))fail('的排序干扰项每格只能填一项');
    a=kind==='单词拼写'?a:parts.join('、');
   }
-  if(kind==='数字填空'&&(b||c||d))fail('的数字填空请留空干扰项');
+  if(isDigitKind(kind,a)&&(b||c||d))fail('的数字填空请留空干扰项');
   const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
   if(seen.has(promptKey)){
    if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
@@ -10792,8 +10895,8 @@ function editor(){
  }
  panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}">
  ${mode==='pairs'?'':rowCreator()}
- <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
- <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断和单词拼写题，至少需要两种不同的正确答案。':'G 列留空为单选题。XLSX 可直接把图片插入 H 列，或填文件名后点「批量配图」。这里读取第一张表，合并多张表请用备课室。'}</p>
+ <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('fillTemplate','三列填空模板','sm subtle')+btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
+ <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断、填空和单词拼写题，至少需要两种不同的正确答案。':'填空可只用三列，表头写「题目、正确答案、题型」，题型填「填空题」，答案直接填纷纷、足、20 或 apple。混合模板仍用 G 列选题型，留空为单选，H 列可插图。合并多张表请用备课室。'}</p>
  ${mode==='pairs'?'':`<div class="sequenceSample">${btn('sequenceSample','填入拼写和排序示例','sm subtle')}<span>${sequenceTip}</span></div>`}
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
@@ -10893,8 +10996,9 @@ function editor(){
  act.sequenceSample=()=>{
   if(loading)return;
   try{
-   const rows=raw.value.trim()?parseText(raw.value):[];
+   let rows=raw.value.trim()?parseText(raw.value):[];
    const first=rows.find(r=>r.some(clean));
+   if(questionHeader(first)==='compact')rows=prepareRows(rows,true,true).list;
    if(questionHeader(first)==='indexed')return say('当前为 A 至 D 选项表，请在新题库中使用拼写和排序示例');
    const seen=new Set(rows.map(r=>norm(r[0]))),add=sequenceExamples.filter(r=>!seen.has(norm(r[0])));
    if(!add.length)return say('示例已在题库中');
@@ -11309,7 +11413,7 @@ function displayRows(top=0){
   const options=[b,c,d].filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
   return `<tr>
  <td>${i+1}</td><td>${typeset(w)}${viewed.list[i][6]||viewed.list[i][7]?`<small>${esc(viewed.list[i][6]||"单选题")}　${esc(viewed.list[i][7])}</small>`:""}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||(isSequence(viewed.list[i][6])?'<em>无</em>':'<em>自动生成</em>')}</td>
+ <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||((viewed.list[i][6]==='排序题'||viewed.list[i][6]==='单词拼写'||isDigitKind(viewed.list[i][6],m))?'<em>无</em>':'<em>自动生成</em>')}</td>
  <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
@@ -11387,7 +11491,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
  ${field(0,'题目',null,'输入题干，最多 2000 个字符',3)}
  ${field(1,'正确答案',null,'每个选项最多 500 个字符',2)+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
- <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}排序和拼写可选填干扰项，每格一项。数字填空和截图题请留空。</p>
+ <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}填空题可直接写完整答案，无需干扰项。排序和拼写可选填干扰项，每格一项。数字填空和截图题请留空。</p>
  ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),null,'选填，最多 500 个字符',2)).join('')}
  ${field(5,'解析',null,'选填，最多 3000 个字符',3)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});
@@ -12317,7 +12421,7 @@ function populateQuestion(p){
  const turn=player(i,n),serial=++p.stamp;
  const member=turn&&supportsLineup(mode)&&!useIndividuals()?sideMember(i,n):null,hints=mode==='multi'?['A','B','C','D']:keys[i];
  const position=game.bomb?`第 ${n+1} 次作答`:`第 ${n+1} <small>/ ${questions.length} 题</small>`;
- const topic=passage||isSequence(q.kind)||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+serial,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
+ const topic=passage||isSequence(q.kind,q.answer)||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+serial,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
  board.innerHTML=`<div class="qTop"><div>${topic}<strong>${position}</strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span>${mode==='relay'&&typeof relayBoardToolsMarkup==='function'?relayBoardToolsMarkup(i):''}${mode==='chaos'&&typeof chaosBoardToolsMarkup==='function'?chaosBoardToolsMarkup(i):''}<div class="status" aria-live="polite"></div></div>
  ${game.bomb?`<div class="track bombTrack" aria-hidden="true"><i style="transform:scaleX(${p.hits/game.goal})"></i></div>`:questionProgress(questions.length,log)}
  <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
@@ -12356,9 +12460,11 @@ act.jumpAnswer=(_,button)=>{
 function soloCompoundAnswer(q,hit){
  if(q.kind==='多选题')return hit?splitAnswer(q.answer):[q.options[0]];
  if(hit)return q.answer;
- if(q.kind==='数字填空')return Number(q.answer)===0?'1':'0';
+ if(isDigitKind(q.kind,q.answer))return Number(q.answer)===0?'1':'0';
+ if(q.kind==='填空题'&&[...q.answer].length===1)return q.options.find(v=>v!==q.answer);
  // The shuffled prefix is a complete, playable attempt, including repeated tiles.
- return sequenceText(q.kind,q.options.slice(0,answerParts(q.kind,q.answer).length));
+ const miss=sequenceText(q.kind,q.options.slice(0,answerParts(q.kind,q.answer).length));
+ return isRight(q,miss)?'':miss;
 }
 function scheduleSoloAI(g,p){
  if(!g||g.mode!=='solo'||p?.i!==1||g.state!=='play'||p.until!==null||!p.questions[p.log.length])return;
@@ -12588,11 +12694,11 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='KeyQ'||e.code==='KeyU'){
   const i=e.code==='KeyQ'?0:1,p=game.sides[i],q=p?.questions[p.log.length];
-  if(q&&isSequence(q.kind)&&q.options.length>4){e.preventDefault();act.mixInput(`${i}:group:${p.stamp}`)}
+  if(q&&isSequence(q.kind,q.answer)&&q.options.length>4){e.preventDefault();act.mixInput(`${i}:group:${p.stamp}`)}
   return;
  }
  const k=shortcuts.indexOf(e.code);if(k<0||(k>=4&&(game.mode==='solo'||game.sides.length<2)))return;e.preventDefault();const i=k>>2,p=game.sides[i],q=p.questions[p.log.length];
- if(q&&(q.kind==='多选题'||isSequence(q.kind)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
+ if(q&&(q.kind==='多选题'||isSequence(q.kind,q.answer)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
  act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
 });
 document.addEventListener('visibilitychange',()=>{
@@ -18192,17 +18298,17 @@ const voyageFlags=(()=>{
  }
  const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
  function choices(q){
-  const ordered=isSequence(q.kind),multi=q.kind==='多选题';
+  const ordered=isSequence(q.kind,q.answer),multi=q.kind==='多选题';
   const cells=q.options.map((text,i)=>{
    const label=ordered?String(i+1):letters[i]||String(i+1);
    return `<div class="vOption"><kbd>${label}</kbd><span>${typeset(text)}</span></div>`;
   });
-  const hint=ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':q.kind==='数字填空'?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
-  const className=q.kind==='单词拼写'?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
+  const hint=q.kind==='填空题'&&ordered?'从下列候选中写出完整答案':ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':isDigitKind(q.kind,q.answer)?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
+  const className=ordered&&characterTiles(q.kind)?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
   return `<div class="vTaskHint">${icon('edit')} ${hint}</div>${q.kind==='整题截图'?'':`<div class="vOptions${className}">${cells.join('')}</div>`}`;
  }
  function answerText(q){
-  if(q.kind==='数字填空'||q.kind==='整题截图'||q.kind==='单词拼写')return q.answer;
+  if(isDigitKind(q.kind,q.answer)||q.kind==='整题截图'||characterTiles(q.kind))return q.answer;
   if(q.kind==='排序题'){
    // Equal tiles are interchangeable; show values rather than a misleading
    // unique key when a repeated label has multiple valid index sequences.
@@ -19424,7 +19530,7 @@ function pairPool(d){
   if(pic){stats.pictures++;return}
   // A spelling clue can be matched with the complete word. Never turn the
   // letter tiles or distractors into cards, or change the source row.
-  if(kind&&kind!=='判断题'&&kind!=='单词拼写')return;
+  if(kind&&kind!=='判断题'&&!characterTiles(kind))return;
   const key=norm(prompt),answerKey=norm(answer);
   if(!key||!answerKey)return;
   stats.eligible++;
@@ -19440,7 +19546,7 @@ function pairIssue(d){
  if(pairPool(d).length>=2)return '';
  const {pictures,eligible,unique}=indexOfDeck(d).pairStats;
  if(pictures===d.list.length)return '全是配图题，请改用无图题';
- if(!eligible)return '请用无图单选、判断或单词拼写题';
+ if(!eligible)return '请用无图单选、判断、填空或单词拼写题';
  if(eligible===1)return '只有 1 道可配对题，至少要 2 道';
  if(unique===1)return '题目内容重复，请补充不同的题目';
  return '正确答案只有 1 种，至少要 2 种';
@@ -19486,7 +19592,7 @@ function pairRules(row){
   goalControl('每人目标'),
   row('timer','整场时间','不限时从零计时。先消完立即获胜，超时比消除数，相同则配错少的赢。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   whiteboardRow(row),motionRow(row)
- ].join('')+'<p class="note">使用无图单选、判断和单词拼写题。每道题配一个完整答案，至少要有两种不同的正确答案。选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
+ ].join('')+'<p class="note">使用无图单选、判断、填空和单词拼写题。每道题配一个完整答案，至少要有两种不同的正确答案。选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
  settingsFooter(),{keep:true,size:'settingsDialog',tools:passwordButton()});
 }
 function dealPairs(p){
@@ -20051,7 +20157,7 @@ function teachingList(r){
   if(!row){
    const answers=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
    row={pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
-     options:isSequence(q.kind)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
+     options:isSequence(q.kind,q.answer)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
   row.count+=r.mode==='flags'?q.groupCount-q.groupHits:1;
@@ -20077,11 +20183,16 @@ function openLecture(r,back){
   n=next;shown=false;present();
  };
  act.saveMistakes=()=>{
+  const bank=r.deckId&&deckById(r.deckId);
   const data=[mixedColumns,...rows.map(({prompt,answer,options,note,kind,pic})=>{
-   const wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind)?[]:options;
+   let wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind,answer)?[]:options;
+   if(kind==='填空题'){
+    const src=bank?.list.find(item=>item[0]===prompt&&item[1]===answer&&(item[6]||'')===kind&&(item[7]||'')===(pic||''));
+    wrong=src?src.slice(2,5).filter(Boolean):[];
+   }
    return [prompt,answer,wrong[0]||'',wrong[1]||'',wrong[2]||'',note,kind||'',pic||''];
   })];
-  return saveQuestionTable('星穹对决-课堂错题',data,r.deckId&&deckById(r.deckId)?.images);
+  return saveQuestionTable('星穹对决-课堂错题',data,bank?.images);
  };
  present();
 }
@@ -32496,11 +32607,13 @@ function list(focus=true){
 let trialOptions=null;
 function options(r){
  const [,a='',b,c,d,,k]=r;
- if(k==='判断题')return ['对','错'];if(k==='整题截图')return [...letters];if(k==='数字填空')return [];
- const ans=k==='多选题'||isSequence(k)?answerParts(k,a):[a],opts=[...ans,b,c,d].filter(Boolean);
- if(isSequence(k)&&a){
-  if(trial){
-   if(trialOptions?.row!==r)trialOptions={row:r,values:shuffledOptions(k,a,opts)};
+ if(k==='判断题')return ['对','错'];if(k==='整题截图')return [...letters];if(isDigitKind(k,a))return [];
+ const seq=isSequence(k,a),shuffleTiles=seq&&(trial||k==='填空题');
+ if(shuffleTiles&&trialOptions?.row===r)return trialOptions.values;
+ const opts=k==='填空题'&&a?fillTiles(a,[b,c,d]):[...(k==='多选题'||seq?answerParts(k,a):[a]),b,c,d].filter(Boolean);
+ if(seq&&a){
+  if(shuffleTiles){
+   trialOptions={row:r,values:shuffledOptions(k,a,opts)};
    return trialOptions.values;
   }
   const different=opts.findIndex(v=>v!==opts[0]);
@@ -32512,7 +32625,8 @@ function options(r){
  return opts
 }
 function body(r,show,inClass=false){
- const [q,a,b,c,d,why,k,pic]=r,src=picSrc(r),err=issues[active.at],order=isSequence(k),multi=k==='多选题',digit=k==='数字填空',snap=k==='整题截图',choices=options(r),tag=inClass?'button':'div';
+ const [q,a='',b,c,d,why,k,pic]=r,src=picSrc(r),err=issues[active.at],order=isSequence(k,a),multi=k==='多选题',digit=isDigitKind(k,a),snap=k==='整题截图',choices=options(r),tag=inClass?'button':'div';
+ const fill=k==='填空题';
  const answers=multi?splitAnswer(a):[a];
  let problem='',result='',correct=false;
  if(err&&!inClass){
@@ -32520,7 +32634,7 @@ function body(r,show,inClass=false){
  if(err==='格式')try{prepareRows([r],false,true)}catch(e){msg=esc(e.message.replace(/^第 1 行的?/,'→ '))}
  if(err==='缺答案'){
  const set=k==='判断题'?['对','错']:k==='整题截图'?[...letters]:null;
- const form=set?`<div class="row">${set.map(x=>`<button class="btn" data-correct="${x}">${x}</button>`).join('')}</div>`:`<div class="parts"><input class="field" aria-label="补充正确答案" id="fast" placeholder="${k==='单词拼写'?'直接填英文单词，例如 doctor':multi||order?'多个答案用顿号隔开':digit?'输入数字':'填写正确答案'}">${btn('fast',only&&visible.length>1?'保存并继续':'保存答案','btn primary')}</div>`;
+ const form=set?`<div class="row">${set.map(x=>`<button class="btn" data-correct="${x}">${x}</button>`).join('')}</div>`:`<div class="parts"><input class="field" aria-label="补充正确答案" id="fast" placeholder="${fill?'填写汉字、数字或英文单词':k==='单词拼写'?'直接填英文单词，例如 doctor':multi||order?'多个答案用顿号隔开':digit?'输入数字':'填写正确答案'}">${btn('fast',only&&visible.length>1?'保存并继续':'保存答案','btn primary')}</div>`;
  problem=`<div class="quickfix"><div class="row"><strong>补充正确答案</strong><small>${set?'点选后自动保存':'按回车保存'}</small></div>${form}<p id="fastErr"></p></div>`;
  }else problem=err==='缺图'?`<div class="issue pic">${ic('art')}<b>${msg}</b><small>把图片拖到这里，或按 Ctrl + V 粘贴</small>${btn('image','选择图片')}</div>`:`<div class="issue row">${msg}${btn('edit',err==='缺答案'?'补答案':'去修改')}</div>`
  }
@@ -32531,12 +32645,12 @@ function body(r,show,inClass=false){
  result=`<em>${correct?'答对了！':order||digit?'再想想。':'再想想，正确答案是 '+typeset(a)+'。'}</em> `
  }
  return `<h3 class="question">${typeset(q||'尚未填写题目')}</h3>${src?`<button class="art" data-a="zoom" aria-label="放大题图"><img alt="${esc(pic)}" decoding="async"><span class="zoomCue">${ic('expand')}</span></button>`:''}${problem}
- ${digit?`<div class="choices"><input type="text" class="field" inputmode="decimal" id="number" value="${esc(inClass?typing:'')}" placeholder="填写数字" ${inClass&&!checked?'':'disabled'}>${show?'正确答案　'+typeset(a):''}</div>`:`<div class="choices ${k==='单词拼写'?'spellChoices':''}">${choices.map((o,i)=>{
+ ${digit?`<div class="choices"><input type="text" class="field" inputmode="decimal" ${inClass?'id="number"':''} value="${esc(inClass?typing:'')}" placeholder="填写数字" ${inClass&&!checked?'':'disabled'}>${show?'正确答案　'+typeset(a):''}</div>`:`<div class="choices ${fill||k==='单词拼写'?'spellChoices':''}">${choices.map((o,i)=>{
  const picked=inClass&&!revealed&&picks.includes(i),right=show&&(order?picked&&correct:answers.includes(o));
  return `<${tag} class="choice ${right?'right':picked?(checked?'wrong':'picked'):''}" ${inClass?'data-pick="'+i+'"':''}><b>${order&&picked?picks.indexOf(i)+1:order?'':letters[i]}</b><span>${snap?'选项 '+o:typeset(o)}</span>${right?ic('correct'):''}</${tag}>`
  }).join('')}</div>`}
- ${inClass&&!checked&&(order||multi||digit)?`<div class="row inline">${order?sequenceMarkup(k,picks,choices,answerParts(k,a).length):`<span>${digit?'输入数字后提交':'选择全部正确项'}</span>`}${order?btn('undoPick','撤回')+btn('clearPick','清空'):''}${btn('answer','提交答案','btn primary')}</div>`:''}
- ${show&&(result||why||order)?`<div class="explain">${ic('bulb')}<strong>${k==='单词拼写'?'正确拼写':order?'正确顺序':'答案解析'}</strong><p>${result}${order?typeset(a)+'　':''}${typeset(why)}</p></div>`:''}`
+ ${inClass&&!checked&&(order||multi||digit)?`<div class="row inline">${order?sequenceMarkup(k,picks,choices,answerParts(k,a).length):`<span>${digit?fill?'填满自动判分':'输入数字后提交':'选择全部正确项'}</span>`}${order?btn('undoPick','撤回')+btn('clearPick','清空'):''}${fill&&order?'<small>选满自动判分</small>':btn('answer','提交答案','btn primary')}</div>`:''}
+ ${show&&(result||why||order)?`<div class="explain">${ic('bulb')}<strong>${fill&&order?'正确答案':k==='单词拼写'?'正确拼写':order?'正确顺序':'答案解析'}</strong><p>${result}${order?typeset(a)+'　':''}${typeset(why)}</p></div>`:''}`
 }
 function question(){
  if(trial)return showTrial();
@@ -32653,8 +32767,12 @@ function edit(mode){
  preview.innerHTML=typeset(target.value)
 }
 function answerFields(){
- const k=$('#kind').value,yes=k==='判断题',snap=k==='整题截图',opts=yes?['对','错']:snap?[...letters]:null,keys=k==='多选题'||k==='排序题';
- $('#answers').innerHTML=`<label>${k==='排序题'?'正确顺序':'正确答案'} ${isSequence(k)?'<small>'+typeHelp[questionKinds.indexOf(k)]+'</small>':keys?'<small>用顿号分隔，例如 1、2、3</small>':''}${opts?`<select id="q1" class="field"><option value="">请选择</option>${opts.map(v=>`<option ${v===edits[1]?'selected':''}>${v}</option>`).join('')}</select>`:`<input id="q1" class="field" value="${esc(edits[1])}" placeholder="${k==='数字填空'?'填写数字':'输入正确答案'}">`}</label>${k==='单选题'||k==='多选题'||isSequence(k)?`<label>干扰项 <small>${isSequence(k)?'选填，每格一项，含正确项共不超过 16 项':k==='单选题'?'留空时，游戏会从同题库其他单选题中取答案':'至少一项，和正确项合计不超过四项'}</small></label><div class="row">${[2,3,4].map(i=>`<input aria-label="干扰项${i-1}" placeholder="干扰项 ${i-1}" class="field" id="q${i}" value="${esc(edits[i])}">`).join('')}</div>`:''}`
+ const k=$('#kind').value,fill=k==='填空题',seq=isSequence(k,edits[1]||''),opts=k==='判断题'?['对','错']:k==='整题截图'?[...letters]:null;
+ const help=fill||seq?typeHelp[questionKinds.indexOf(k)]:k==='多选题'?'用顿号分隔，例如 1、2、3':'';
+ const wrong=fill?(edits.slice(2,5).some(Boolean)?'可全部留空，自动生成干扰项':''):seq?'选填，每格一项，含正确项共不超过 16 项':k==='单选题'?'留空时，游戏会从同题库其他单选题中取答案':k==='多选题'?'至少一项，和正确项合计不超过四项':'';
+ $('#answers').innerHTML=`<label>${k==='排序题'?'正确顺序':'正确答案'} ${help?'<small>'+help+'</small>':''}
+ ${opts?`<select id="q1" class="field"><option value="">请选择</option>${opts.map(v=>`<option ${v===edits[1]?'selected':''}>${v}</option>`).join('')}</select>`:`<input id="q1" class="field" value="${esc(edits[1])}" placeholder="${fill?'例如 纷纷、足、20 或 apple':k==='数字填空'?'填写数字':'输入正确答案'}">`}</label>
+ ${wrong?`<label>干扰项 <small>${wrong}</small></label><div class="row">${[2,3,4].map(i=>`<input aria-label="干扰项${i-1}" placeholder="干扰项 ${i-1}" class="field" id="q${i}" value="${esc(edits[i])}">`).join('')}</div>`:''}`
 }
 function quickFix(value){
  const r=[...row()];r[1]=clean(value);
@@ -32706,29 +32824,35 @@ function showTrial(){
  $('#stage').innerHTML=`<div class="present"><div class="bar"><button class="btn" data-a="back">${ic('left')}返回备课</button><div class="cut">${esc(active.name)}</div><span class="pill">试讲预览</span></div><section class="paper"><div class="sheetBody"><div class="parts"><b>第 ${active.at+1} 题</b><span class="pill">${esc(row()[6]||'单选题')}</span></div>${body(row(),checked,true)}</div>
  <footer><div class="row">${btn('reveal',checked?'重新作答':'公布答案')}<small>${omitted?'已跳过 '+omitted+' 道待处理题':''}</small></div><div class="row"><button class="btn" data-a="prev" ${n<1?'disabled':''}>上一题</button><span>${n+1} / ${trialSet.length}</span>${n<trialSet.length-1?btn('next','下一题','btn primary'):btn('back','结束试讲','btn primary')}</div></footer></section></div>`;
  if($('#stage .art img'))$('#stage .art img').src=picSrc(row());
- if($('#number'))$('#number').oninput=e=>typing=e.target.value
+ const field=$('#stage #number');
+ if(field&&!checked)field.oninput=e=>{
+  typing=field.value.normalize('NFKC').replace('−','-');
+  if(!e.isComposing&&row()[6]==='填空题'&&fillNumberReady(row()[1],typing.trim()))answer();
+ };
 }
 function back(){trial=false;$('#stage').hidden=true;$('#stage').innerHTML='';clearFilters();render()}
 function answer(){
- const k=row()[6];if(k==='数字填空'?!validNumber(typing.trim()):isSequence(k)?picks.length!==answerParts(k,row()[1]).length:!picks.length)return say('请先完成作答');
+ const [,a,,,,,k]=row();if(isDigitKind(k,a)?!validNumber(typing.trim()):isSequence(k,a)?picks.length!==answerParts(k,a).length:!picks.length)return say('请先完成作答');
  checked=true;showTrial()
 }
 // Preserve the current picture, scroll position and shuffled tile order on each tap.
 function updateTrialPicks(){
- const k=row()[6],seq=isSequence(k);
+ const [,a,,,,,k]=row(),seq=isSequence(k,a);
  $$('#stage [data-pick]').forEach((el,i)=>{
   const pos=picks.indexOf(i);el.classList.toggle('picked',pos>=0);
   if(seq)el.querySelector('b').textContent=pos>=0?pos+1:'';
  });
- if(seq)updateSequence($('#stage .inline output'),k,picks,options(row()),answerParts(k,row()[1]).length);
+ if(seq)updateSequence($('#stage .inline output'),k,picks,options(row()),answerParts(k,a).length);
 }
 function pick(i){
  if(checked)return;
- const k=row()[6];
- if(k==='多选题'||isSequence(k)){
+ const [,a,,,,,k]=row(),seq=isSequence(k,a);
+ if(k==='多选题'||seq){
+  const total=seq?answerParts(k,a).length:0;
   if(picks.includes(i))picks=picks.filter(j=>j!==i);
-  else if(isSequence(k)&&picks.length>=answerParts(k,row()[1]).length)return say('已选满，请撤回或提交');
+  else if(seq&&picks.length>=total)return say('已选满，请撤回或提交');
   else picks.push(i);
+  if(k==='填空题'&&picks.length===total)return answer();
   return updateTrialPicks();
  }
  else{picks=[i];checked=true}
@@ -32942,9 +33066,9 @@ let intent='',pending=[],pendingFiles=[],autoName='',importController=null,impor
 function openImport(mode){
  intent=mode;pendingFiles=[];const extra=mode==='append';
  popup(extra?'追加到当前题库':'导入题库',`<button data-a="browse" class="zone" id="zone">${ic('up')}<b>${'拖入文件，或点这里选择'}</b><small>${'可多选 Excel、CSV、TXT 和题图，或打开已导出的 HTML 课件'}</small></button>
- <div class="row"><span class="muted">${'也可以从 Excel 整段粘贴'}</span>${btn('sequenceSample','填入拼写和排序示例','quiet')}${btn('template','下载模板','quiet','down')}</div>
- <small>${sequenceTip}</small>
- <textarea rows="4" class="field" id="raw" placeholder="${'一行一道题，题目和答案用制表符或英文逗号分隔&#10;一周有几天？,7,5,6,8'}"></textarea>
+ <div class="row"><span class="muted">可以从 Excel 整段粘贴</span>${btn('sequenceSample','填入拼写和排序示例','quiet')}${btn('fillTemplate','三列填空模板','quiet','down')}${btn('template','下载模板','quiet','down')}</div>
+ <small>填空题可直接导入「题目、正确答案、题型」三列，保留表头，答案无需拆字。${sequenceTip}</small>
+ <textarea rows="4" class="field" id="raw" placeholder="每行一道题，用制表符或英文逗号分隔&#10;题目,正确答案,题型&#10;fēn fēn,纷纷,填空题&#10;12＋8,20,填空题"></textarea>
  ${extra?'<small>将追加到「'+esc(active.name)+'」，保留原有题目。</small>':`<input id="customName" aria-label="名称" class="field" placeholder="${'题库名'}（默认使用文件名）" maxlength="${30}">`}
  <small>XLSX 的 H 列可直接插入图片，也可以填文件名后一起选图。只导入图片时每张图生成一道截图题。单独存图请到「图片管理」。</small>`,'导入并检查',accept,true);
  $('#files').accept='.xlsx,.xls,.csv,.tsv,.txt,.png,.webp,.jpg,.jpeg,.html,.htm'
@@ -33126,6 +33250,7 @@ function action(a){
   raw.value=asText(sequenceExamples);resetIssue();if($('#customName')&&!$('#customName').value)$('#customName').value='拼写与排序练习';break
  }
  case 'template':template();break;
+ case 'fillTemplate':act.fillTemplate();break;
  case 'edit':case 'copy':dismiss();edit(a);break;
  case 'more':more();break;
  case 'load':case 'earlier':{
@@ -36769,14 +36894,14 @@ function silkKeydown(e){
  if(at<0&&!enter&&!group&&!digit)return;
  const i=g.sides.length===1?0:at<0?Number(code.startsWith('Numpad')||code==='Delete'||code==='KeyU'):at>>2,p=g.sides[i],q=p.questions[p.index];
  if(!q||p.phase!=='answer')return;
- if(q.kind==='数字填空'){
+ if(isDigitKind(q.kind,q.answer)){
   if(!digit&&!enter)return;
   e.preventDefault();
   if(!p.pad?.writing||digit==='clear'||enter)act.silkKey(`${i}:${enter?'ok':digit}:${p.stamp}`);
   return;
  }
  if(digit)return;
- if((enter&&!compound(q))||(group&&(!isSequence(q.kind)||q.options.length<=4)))return;
+ if((enter&&!compound(q))||(group&&(!isSequence(q.kind,q.answer)||q.options.length<=4)))return;
  e.preventDefault();
  if(compound(q))act.silkKey(`${i}:${enter?'ok':group?'group':p.tilePage*4+at%4}:${p.stamp}`);
  else act.silkAnswer(`${i}:${at%4}:${p.stamp}`);
@@ -36875,7 +37000,7 @@ function paintQuestion(g,p){
   try{const source=g.bank.images?.[q.pic];if(source)img.src=source;else img.alt='题图暂时无法读取'}catch{img.alt='题图暂时无法读取'}
  }
  if(q.kind==='多选题')area.querySelectorAll('kbd').forEach((b,j)=>{b.dataset.hint=b.textContent=String.fromCharCode(65+j)});
- if(g.sides.length>2&&isSequence(q.kind)){
+ if(g.sides.length>2&&isSequence(q.kind,q.answer)){
   area.querySelector('.keyGroup')?.remove();area.querySelector('.mixBar')?.classList.remove('withGroup');
   for(const badge of area.querySelectorAll('kbd')){badge.dataset.hint='';badge.textContent=''}
  }
@@ -37446,9 +37571,10 @@ document.addEventListener('mousedown',e=>{
  pressOrigin=button&&instant.has(button.dataset.do)&&document.readyState!=='loading'?{button,mouse:true}:null;
  if(pressOrigin)held.set('mouse',{b:button,x:e.clientX,y:e.clientY});else held.delete('mouse');
 },true);
+function isPointerClick(e){return e.detail>0||(typeof e.pointerType==='string'&&e.pointerType!=='')||!!e.sourceCapabilities?.firesTouchEvents}
 document.addEventListener('click',e=>{
  const origin=pressOrigin;
- if(!origin||!e.detail)return;
+ if(!origin||!isPointerClick(e))return;
  pressOrigin=null;
  if(origin.button!==getButton(e)){e.preventDefault();e.stopImmediatePropagation()}
 },true);
@@ -37476,7 +37602,7 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('click',e=>{
  const b=getButton(e);if(!b)return;const a=b.dataset.do;
- if(instant.has(a)&&e.detail>0&&window.PointerEvent)return;
+ if(instant.has(a)&&isPointerClick(e)&&window.PointerEvent)return;
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });

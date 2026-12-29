@@ -40,14 +40,14 @@ function silkKeydown(e){
  if(at<0&&!enter&&!group&&!digit)return;
  const i=g.sides.length===1?0:at<0?Number(code.startsWith('Numpad')||code==='Delete'||code==='KeyU'):at>>2,p=g.sides[i],q=p.questions[p.index];
  if(!q||p.phase!=='answer')return;
- if(q.kind==='数字填空'){
+ if(isDigitKind(q.kind,q.answer)){
   if(!digit&&!enter)return;
   e.preventDefault();
   if(!p.pad?.writing||digit==='clear'||enter)act.silkKey(`${i}:${enter?'ok':digit}:${p.stamp}`);
   return;
  }
  if(digit)return;
- if((enter&&!compound(q))||(group&&(!isSequence(q.kind)||q.options.length<=4)))return;
+ if((enter&&!compound(q))||(group&&(!isSequence(q.kind,q.answer)||q.options.length<=4)))return;
  e.preventDefault();
  if(compound(q))act.silkKey(`${i}:${enter?'ok':group?'group':p.tilePage*4+at%4}:${p.stamp}`);
  else act.silkAnswer(`${i}:${at%4}:${p.stamp}`);
@@ -146,7 +146,7 @@ function paintQuestion(g,p){
   try{const source=g.bank.images?.[q.pic];if(source)img.src=source;else img.alt='题图暂时无法读取'}catch{img.alt='题图暂时无法读取'}
  }
  if(q.kind==='多选题')area.querySelectorAll('kbd').forEach((b,j)=>{b.dataset.hint=b.textContent=String.fromCharCode(65+j)});
- if(g.sides.length>2&&isSequence(q.kind)){
+ if(g.sides.length>2&&isSequence(q.kind,q.answer)){
   area.querySelector('.keyGroup')?.remove();area.querySelector('.mixBar')?.classList.remove('withGroup');
   for(const badge of area.querySelectorAll('kbd')){badge.dataset.hint='';badge.textContent=''}
  }

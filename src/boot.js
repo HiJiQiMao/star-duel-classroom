@@ -53,9 +53,10 @@ document.addEventListener('mousedown',e=>{
  pressOrigin=button&&instant.has(button.dataset.do)&&document.readyState!=='loading'?{button,mouse:true}:null;
  if(pressOrigin)held.set('mouse',{b:button,x:e.clientX,y:e.clientY});else held.delete('mouse');
 },true);
+function isPointerClick(e){return e.detail>0||(typeof e.pointerType==='string'&&e.pointerType!=='')||!!e.sourceCapabilities?.firesTouchEvents}
 document.addEventListener('click',e=>{
  const origin=pressOrigin;
- if(!origin||!e.detail)return;
+ if(!origin||!isPointerClick(e))return;
  pressOrigin=null;
  if(origin.button!==getButton(e)){e.preventDefault();e.stopImmediatePropagation()}
 },true);
@@ -83,7 +84,7 @@ document.addEventListener('pointerdown',e=>{
 });
 document.addEventListener('click',e=>{
  const b=getButton(e);if(!b)return;const a=b.dataset.do;
- if(instant.has(a)&&e.detail>0&&window.PointerEvent)return;
+ if(instant.has(a)&&isPointerClick(e)&&window.PointerEvent)return;
  if(!instant.has(a)&&!['sound','music','enterGame','coverCast','voice','resume','again','retry','mode','hype','pickStyle','switchFirst','rollSize','rollType','partySize','pairSize','partyStart','preset','choosePractice','previewCast','repeatCast'].includes(a))play('tap');
  act[a]?.(b.dataset.v,b,e);
 });

@@ -199,6 +199,8 @@ dialog.zoomArt{width:96vw;max-width:96vw;max-height:98vh}
 .sequenceInput .mixChoice.marked kbd{background:#dbfff0;color:#0b463c}
 .sequenceInput .mixBar{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;isolation:isolate}
 .sequenceInput .mixBar.withGroup{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sequenceInput .fillHint{align-self:center;text-align:center;font-weight:700;font-size:clamp(12px,1.85vmin,20px);line-height:1.2;color:#adf3dc;text-wrap:balance}
+.silkPlay .sequenceInput .fillHint{color:#773156}
 .sequenceInput .mixBar .mixKey{padding:.25em .18em;min-height:2em;font-size:clamp(13px,2vmin,22px);white-space:nowrap}
 .sequenceInput .mixBar output{grid-column:1/-1;display:block;min-height:2em;max-height:calc(4.8em + 2px);line-height:1.4;padding:.28em .55em;font-size:clamp(14px,2.28vmin,26px);touch-action:pan-y;white-space:normal;overflow-wrap:anywhere}
 .sequenceInput .orderStatus{display:flex;align-items:stretch;gap:6px;min-width:0;grid-column:1/-1}

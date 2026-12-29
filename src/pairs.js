@@ -26,7 +26,7 @@ function pairPool(d){
   if(pic){stats.pictures++;return}
   // A spelling clue can be matched with the complete word. Never turn the
   // letter tiles or distractors into cards, or change the source row.
-  if(kind&&kind!=='判断题'&&kind!=='单词拼写')return;
+  if(kind&&kind!=='判断题'&&!characterTiles(kind))return;
   const key=norm(prompt),answerKey=norm(answer);
   if(!key||!answerKey)return;
   stats.eligible++;
@@ -42,7 +42,7 @@ function pairIssue(d){
  if(pairPool(d).length>=2)return '';
  const {pictures,eligible,unique}=indexOfDeck(d).pairStats;
  if(pictures===d.list.length)return '全是配图题，请改用无图题';
- if(!eligible)return '请用无图单选、判断或单词拼写题';
+ if(!eligible)return '请用无图单选、判断、填空或单词拼写题';
  if(eligible===1)return '只有 1 道可配对题，至少要 2 道';
  if(unique===1)return '题目内容重复，请补充不同的题目';
  return '正确答案只有 1 种，至少要 2 种';
@@ -88,7 +88,7 @@ function pairRules(row){
   goalControl('每人目标'),
   row('timer','整场时间','不限时从零计时。先消完立即获胜，超时比消除数，相同则配错少的赢。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   whiteboardRow(row),motionRow(row)
- ].join('')+'<p class="note">使用无图单选、判断和单词拼写题。每道题配一个完整答案，至少要有两种不同的正确答案。选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
+ ].join('')+'<p class="note">使用无图单选、判断、填空和单词拼写题。每道题配一个完整答案，至少要有两种不同的正确答案。选错可重试。每消除 3 对释放一次大招。目标、时间和特效设置与其他模式共用。</p>',
  settingsFooter(),{keep:true,size:'settingsDialog',tools:passwordButton()});
 }
 function dealPairs(p){

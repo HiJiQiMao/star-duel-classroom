@@ -208,7 +208,7 @@ function populateQuestion(p){
  const turn=player(i,n),serial=++p.stamp;
  const member=turn&&supportsLineup(mode)&&!useIndividuals()?sideMember(i,n):null,hints=mode==='multi'?['A','B','C','D']:keys[i];
  const position=game.bomb?`第 ${n+1} 次作答`:`第 ${n+1} <small>/ ${questions.length} 题</small>`;
- const topic=passage||isSequence(q.kind)||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+serial,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
+ const topic=passage||isSequence(q.kind,q.answer)||q.options.some(v=>v.length>60)?btn('readPassage','展开答题','readPassage',i+':'+serial,'aria-expanded="false"'):'<b class="topic">'+esc(q.kind||q.tag)+'</b>';
  board.innerHTML=`<div class="qTop"><div>${topic}<strong>${position}</strong></div><span class="turn">${turn&&member&&mode!=='random'?faces[member.face]+' ':''}${esc(turn||matchLabel(i))}</span>${mode==='relay'&&typeof relayBoardToolsMarkup==='function'?relayBoardToolsMarkup(i):''}${mode==='chaos'&&typeof chaosBoardToolsMarkup==='function'?chaosBoardToolsMarkup(i):''}<div class="status" aria-live="polite"></div></div>
  ${game.bomb?`<div class="track bombTrack" aria-hidden="true"><i style="transform:scaleX(${p.hits/game.goal})"></i></div>`:questionProgress(questions.length,log)}
  <div class="question">${shared?'':pictureSlot(q.pic)}<div class="questionText">${typeset(q.prompt)}</div>${q.english?ib('voice','sound','朗读单词',i,'read'):''}</div>
@@ -247,9 +247,11 @@ act.jumpAnswer=(_,button)=>{
 function soloCompoundAnswer(q,hit){
  if(q.kind==='多选题')return hit?splitAnswer(q.answer):[q.options[0]];
  if(hit)return q.answer;
- if(q.kind==='数字填空')return Number(q.answer)===0?'1':'0';
+ if(isDigitKind(q.kind,q.answer))return Number(q.answer)===0?'1':'0';
+ if(q.kind==='填空题'&&[...q.answer].length===1)return q.options.find(v=>v!==q.answer);
  // The shuffled prefix is a complete, playable attempt, including repeated tiles.
- return sequenceText(q.kind,q.options.slice(0,answerParts(q.kind,q.answer).length));
+ const miss=sequenceText(q.kind,q.options.slice(0,answerParts(q.kind,q.answer).length));
+ return isRight(q,miss)?'':miss;
 }
 function scheduleSoloAI(g,p){
  if(!g||g.mode!=='solo'||p?.i!==1||g.state!=='play'||p.until!==null||!p.questions[p.log.length])return;
@@ -479,11 +481,11 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='KeyQ'||e.code==='KeyU'){
   const i=e.code==='KeyQ'?0:1,p=game.sides[i],q=p?.questions[p.log.length];
-  if(q&&isSequence(q.kind)&&q.options.length>4){e.preventDefault();act.mixInput(`${i}:group:${p.stamp}`)}
+  if(q&&isSequence(q.kind,q.answer)&&q.options.length>4){e.preventDefault();act.mixInput(`${i}:group:${p.stamp}`)}
   return;
  }
  const k=shortcuts.indexOf(e.code);if(k<0||(k>=4&&(game.mode==='solo'||game.sides.length<2)))return;e.preventDefault();const i=k>>2,p=game.sides[i],q=p.questions[p.log.length];
- if(q&&(q.kind==='多选题'||isSequence(q.kind)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
+ if(q&&(q.kind==='多选题'||isSequence(q.kind,q.answer)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
  act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
 });
 document.addEventListener('visibilitychange',()=>{

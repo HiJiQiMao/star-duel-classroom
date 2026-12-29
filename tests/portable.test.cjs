@@ -14,6 +14,16 @@ function directory(t){
  });
  return dir;
 }
+test('Smart fill answers survive restart and copying the portable classroom folder',t=>{
+ const folder=directory(t),copy=directory(t),store=openBanks(folder),data=state();
+ data.decks[0].list=['纷纷','足','20','apple','-0.5'].map((answer,i)=>['题'+i,answer,'','','','','填空题','']);
+ store.load();assert.equal(store.save(JSON.stringify(data)).status,'ok');
+ for(const name of fs.readdirSync(folder))fs.copyFileSync(path.join(folder,name),path.join(copy,name));
+ for(const dir of [folder,copy])assert.deepEqual(JSON.parse(openBanks(dir).load().data).decks[0].list,data.decks[0].list);
+ for(const answer of ['abc123','字'.repeat(17),'--2','<br>']){
+  data.decks[0].list[0][1]=answer;assert.equal(store.save(JSON.stringify(data)).status,'invalid');
+ }
+});
 test('Long material, choices and explanations survive a folder restart',t=>{
  const folder=directory(t),store=openBanks(folder),data=state();
  data.decks[0].list[0]=['材料'.repeat(1000),'甲'.repeat(500),'乙'.repeat(500),'','','析'.repeat(3000)];

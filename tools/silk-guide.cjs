@@ -64,6 +64,14 @@ async function run(){
    if(id==='silk'){assert.ok(n>=26);await screenshot('teacher')}
   }
   console.log('OK',pages.length,'chapters,',photos,'pictures, internal links, offline navigation');
+  await go('ai');await p.locator('#tasks [data-task=new]').tap();await p.selectOption('#type',{label:'填空题'});
+  const fillPrompt=await p.locator('#prompt').textContent(),sample=fillPrompt.slice(fillPrompt.indexOf('题目\t正确答案\t题型'));
+  assert.equal(sample.split('\n').length,5);assert.match(sample,/fēn fēn\t纷纷\t填空题/);
+  const tidy=p.locator('#ai details').filter({has:p.locator('#input')});
+  if(!await p.locator('#input').isVisible())await tidy.locator('summary').first().tap();
+  await p.fill('#input',sample);assert.match(await p.locator('#checked').textContent(),/已整理 4 道题/);
+  assert.equal((await p.locator('#out').textContent()).split('\n').slice(1).every(r=>r.split('\t')[6]==='填空题'),true);
+  console.log('OK three-column fill prompt and answer checker');
   for(const [word,id] of [['抖音号','author'],['豆包','commands'],['下载指令','aiGet'],['导入题库指令','aiImport'],['联系作者','contactAuthor'],['赞赏作者','supportAuthor'],['二创','creation'],['iPad','mobilePlay'],['HTML 查看器','mobilePlay'],['备用方案','mobilePlay'],['快速迁移','aiMove'],['修复题库','aiFix'],['换装','silk'],['私人备份','silkSave'],['试衣间','silk'],['接回原衣橱','silkSave'],['机翼战机','silk'],
    ['没有名单','silkStart'],['缺席设置','silkStart'],['学号建班','silkStart'],['个人答题','silkSoloPlay'],['再抽一人','silkSoloPlay'],['换装觉醒','silkAwake'],['合影','silkTrial'],
    ['上拉展开','silkPlay'],['移花接木','skill'],['字母下标','mathNotation'],['云隼机翼','silkTrial'],

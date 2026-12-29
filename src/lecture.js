@@ -9,7 +9,7 @@ function teachingList(r){
   if(!row){
    const answers=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
    row={pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
-     options:isSequence(q.kind)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
+     options:isSequence(q.kind,q.answer)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
   row.count+=r.mode==='flags'?q.groupCount-q.groupHits:1;
@@ -35,11 +35,16 @@ function openLecture(r,back){
   n=next;shown=false;present();
  };
  act.saveMistakes=()=>{
+  const bank=r.deckId&&deckById(r.deckId);
   const data=[mixedColumns,...rows.map(({prompt,answer,options,note,kind,pic})=>{
-   const wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind)?[]:options;
+   let wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind,answer)?[]:options;
+   if(kind==='填空题'){
+    const src=bank?.list.find(item=>item[0]===prompt&&item[1]===answer&&(item[6]||'')===kind&&(item[7]||'')===(pic||''));
+    wrong=src?src.slice(2,5).filter(Boolean):[];
+   }
    return [prompt,answer,wrong[0]||'',wrong[1]||'',wrong[2]||'',note,kind||'',pic||''];
   })];
-  return saveQuestionTable('星穹对决-课堂错题',data,r.deckId&&deckById(r.deckId)?.images);
+  return saveQuestionTable('星穹对决-课堂错题',data,bank?.images);
  };
  present();
 }

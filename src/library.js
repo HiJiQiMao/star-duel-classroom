@@ -48,6 +48,10 @@ const mixedExamples=[
 const sequenceExamples=mixedExamples.slice(5);
 const sequenceTip='A 列填「医生」，B 列填 doctor，G 列选「单词拼写」。排序题按正确顺序填，例如 3、5、5、9、12、18。C 至 E 列可留空，或每格填一个干扰项。';
 act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
+act.fillTemplate=()=>exportWorkbook('星穹对决-三列填空题示例',[
+ ['题目','正确答案','题型'],['fēn fēn','纷纷','填空题'],['画蛇添（ ）','足','填空题'],
+ ['12＋8','20','填空题'],['苹果的英文','apple','填空题']
+]);
 const examples=[['一年有几个月？','12','10','11','13','一年有十二个月。'],['哪个是水果？','苹果','黄瓜','白菜','生菜',''],['正方形有四条边。','对','错','','','正方形有四条相等的边。'],['5 × 3 = ?','15','8','2','12','']];
 let viewed,search='',pageNo=0,editDeck;
 const questionLimits={prompt:2000,option:500,note:3000};
@@ -57,6 +61,7 @@ function questionHeader(row=[]){
  if(/^(?:题号|序号|编号)$/.test(norm(row[0])))row=row.slice(1);
  if(!/^(题目|问题|题干|试题|题目内容|题干内容|单词|英文|question|word|prompt)$/.test(norm(row[0])))return '';
  const second=norm(row[1]);
+ if(/^(?:(?:正确|参考|标准)?答案|answer)$/.test(second)&&/^(?:题型|题目类型|type)$/.test(norm(row[2]))&&!row.slice(3).some(clean))return 'compact';
  if(/^(?:选项\s*)?a(?:\s*选项)?$/.test(second)&&/^(?:选项\s*)?b(?:\s*选项)?$/.test(norm(row[2]))&&
     /^(?:(?:正确|参考|标准)?答案|正确选项|(?:correct )?answer|key)(?:\s*\(.*\))?$/.test(norm(row[5])))return 'indexed';
  return /答案|释义|^中文$|^含义$|^answer$|^meaning$/.test(second)?'standard':'';
@@ -104,6 +109,11 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   try{
   const badCell=row.findIndex(excelProblem);
   if(badCell>=0)fail(' · '+String.fromCharCode(65+offset+badCell)+' 列公式报错或未计算，请在 Excel 中重新计算并保存，或粘贴为值');
+  // Only a named third column can displace the traditional first distractor.
+  if(header==='compact'){
+   if(row.slice(3).some(Boolean))fail('超出三列表头，请只填题目、正确答案和题型，或改用混合模板');
+   row=[row[0],row[1],'','','','',row[2]||'',''];
+  }
   let [q,a,b,c,d,note,kind='',pic='']=row;
   if(oldKeys){
    kind=pic='';
@@ -136,12 +146,23 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    a=a.normalize('NFKC').toUpperCase();if(!/^[A-D]$/.test(a))fail('的截图答案请填 A 至 D');
    b=c=d='';
   }
+  if(kind==='填空题'){
+   a=a.normalize('NFKC').replace('−','-');
+   if(/^\p{Script=Han}(?:\s*[、|]\s*\p{Script=Han})+$/u.test(a))a=splitAnswer(a).join('');
+   if(!validNumber(a)&&!/^\p{Script=Han}{1,16}$/u.test(a)&&!/^[a-zA-Z]{1,16}$/.test(a))
+    fail('的填空题答案请填 1 至 16 个汉字、一个英文单词（最多 16 个字母）或数字（含负号和小数点最多 14 位）');
+  }
   if(kind==='数字填空'){
    a=a.normalize('NFKC').replace('−','-');
    if(!validNumber(a))fail('的填空答案应为最多 14 位的数字，可含负号和小数点');
   }
   let parts;
-  if(kind==='多选题'||isSequence(kind)){
+  if(kind==='填空题'&&!validNumber(a)){
+   const tile=/^[a-zA-Z]/.test(a)?/^[a-zA-Z]$/:/^\p{Script=Han}$/u;
+   if([b,c,d].some(x=>x&&!tile.test(x)))fail('的填空题无需填写干扰项，选填时每格填一个同类汉字或字母');
+   parts=answerParts(kind,a);
+   if(parts.length+[b,c,d].filter(Boolean).length>16)fail('的填空题含干扰项最多 16 个字或字母');
+  }else if(kind==='多选题'||isSequence(kind,a)){
    if(kind==='单词拼写'){
     a=a.normalize('NFKC');
     if(!/^[a-zA-Z]{2,16}$/.test(a))fail('的单词拼写请直接填写 2 至 16 个英文字母，例如 doctor。短语请用排序题');
@@ -158,7 +179,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    if(kind==='排序题'&&[b,c,d].some(x=>x&&/[、|｜]/.test(x)))fail('的排序干扰项每格只能填一项');
    a=kind==='单词拼写'?a:parts.join('、');
   }
-  if(kind==='数字填空'&&(b||c||d))fail('的数字填空请留空干扰项');
+  if(isDigitKind(kind,a)&&(b||c||d))fail('的数字填空请留空干扰项');
   const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
   if(seen.has(promptKey)){
    if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
@@ -239,8 +260,8 @@ function editor(){
  }
  panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}">
  ${mode==='pairs'?'':rowCreator()}
- <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
- <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断和单词拼写题，至少需要两种不同的正确答案。':'G 列留空为单选题。XLSX 可直接把图片插入 H 列，或填文件名后点「批量配图」。这里读取第一张表，合并多张表请用备课室。'}</p>
+ <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('fillTemplate','三列填空模板','sm subtle')+btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
+ <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断、填空和单词拼写题，至少需要两种不同的正确答案。':'填空可只用三列，表头写「题目、正确答案、题型」，题型填「填空题」，答案直接填纷纷、足、20 或 apple。混合模板仍用 G 列选题型，留空为单选，H 列可插图。合并多张表请用备课室。'}</p>
  ${mode==='pairs'?'':`<div class="sequenceSample">${btn('sequenceSample','填入拼写和排序示例','sm subtle')}<span>${sequenceTip}</span></div>`}
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
@@ -340,8 +361,9 @@ function editor(){
  act.sequenceSample=()=>{
   if(loading)return;
   try{
-   const rows=raw.value.trim()?parseText(raw.value):[];
+   let rows=raw.value.trim()?parseText(raw.value):[];
    const first=rows.find(r=>r.some(clean));
+   if(questionHeader(first)==='compact')rows=prepareRows(rows,true,true).list;
    if(questionHeader(first)==='indexed')return say('当前为 A 至 D 选项表，请在新题库中使用拼写和排序示例');
    const seen=new Set(rows.map(r=>norm(r[0]))),add=sequenceExamples.filter(r=>!seen.has(norm(r[0])));
    if(!add.length)return say('示例已在题库中');

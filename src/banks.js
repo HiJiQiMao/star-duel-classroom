@@ -166,7 +166,7 @@ function displayRows(top=0){
   const options=[b,c,d].filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
   return `<tr>
  <td>${i+1}</td><td>${typeset(w)}${viewed.list[i][6]||viewed.list[i][7]?`<small>${esc(viewed.list[i][6]||"单选题")}　${esc(viewed.list[i][7])}</small>`:""}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||(isSequence(viewed.list[i][6])?'<em>无</em>':'<em>自动生成</em>')}</td>
+ <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||((viewed.list[i][6]==='排序题'||viewed.list[i][6]==='单词拼写'||isDigitKind(viewed.list[i][6],m))?'<em>无</em>':'<em>自动生成</em>')}</td>
  <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
@@ -244,7 +244,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
  `<p class="questionOrigin">${esc(viewed.name)}</p>${richToolbar(kind??original[6])}<div class="questionFields">
  ${field(0,'题目',null,'输入题干，最多 2000 个字符',3)}
  ${field(1,'正确答案',null,'每个选项最多 500 个字符',2)+ (viewed.subjects?field(6,'学科',12,'例如 语文'):'')}
- <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}排序和拼写可选填干扰项，每格一项。数字填空和截图题请留空。</p>
+ <p class="optionNote">${mode==='pairs'?'消消乐只使用题目和正确答案。':''}填空题可直接写完整答案，无需干扰项。排序和拼写可选填干扰项，每格一项。数字填空和截图题请留空。</p>
  ${[2,3,4].map(j=>field(j,'干扰项 '+(j-1),null,'选填，最多 500 个字符',2)).join('')}
  ${field(5,'解析',null,'选填，最多 3000 个字符',3)}</div><p class="note problem" id="rowError" role="alert"></p>`,
  btn('close','取消')+btn('saveQuestion',adding?'保存题目':'保存修改','primary'),{size:'questionForm',close:back,block:true});

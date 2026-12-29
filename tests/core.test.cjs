@@ -210,6 +210,8 @@ test('The versioned teacher guide offers the same templates and examples as the 
  assert.ok(start>=0&&end>start);
  const checker=vm.runInNewContext(guide.slice(start,end)+'\n({parseText,prepareRows})');
  assert.deepEqual(json(checker.prepareRows(checker.parseText(sample)).list),expected);
+ const fills='题目,正确答案,题型\nfēn fēn,纷纷,填空题\n画蛇添（ ）,足,填空题\n12＋8,20,填空题\n苹果的英文,apple,填空题';
+ assert.deepEqual(json(checker.prepareRows(checker.parseText(fills)).list),json(prepareRows(parseText(fills)).list));
  for(const parser of [api,checker]){
   const photoRow=['','B','','','','','整题截图','周长.png'];
   assert.equal(parser.prepareRows([photoRow],false,true).list[0][0],'看图作答');
@@ -1545,6 +1547,65 @@ test('Ultimates leave the arena visible and both extended move sets are offline'
 test('Three voiced beats and the final cue fit inside the original unscored countdown',()=>{
  assert.equal(api.introLength,3000);assert.equal(api.introLength-3*api.beatLength,420);
  for(let n=1;n<=150;n++)assert.ok(api.rally.streak(n)<=10);
+});
+
+test('A named type column accepts whole answers without reinterpreting older third-column distractors',()=>{
+ const header=['题目','正确答案','题型'];
+ const rows=[['fēn fēn','纷纷'],['画蛇添（ ）','足'],['12＋8',20],['苹果的英文','apple']].map(r=>[...r,'填空题']);
+ const {list}=prepareRows([header,...rows]);
+ assert.deepEqual(json(list),rows.map(([q,a])=>[q,String(a),'','','','','填空题','']));
+ assert.deepEqual(prepareRows(parseText(asText(list))).list,list);
+ assert.deepEqual(prepareRows([api.mixedColumns,...list]).list,list);
+ assert.deepEqual(prepareRows([['序号',...header],...rows.map((r,i)=>[i+1,...r])]).list,list);
+ assert.deepEqual(prepareRows(parseText([header,...rows].map(r=>r.join(',')).join('\n'))).list,list);
+ for(const input of [rows,[['题目','正确答案','干扰项1'],...rows]]){
+  const original=prepareRows(input).list;
+  assert.equal(original[0][2],'填空题');assert.equal(original[0][6],undefined);
+ }
+ const review={issues:[]};
+ const good=prepareRows([header,['组词','纷、纷','填空题'],['数字','－０.５','填空题'],['混合','a1','填空题'],
+  ['不认识','词','填空提'],['多列','词','填空题','说明'],['过长','文'.repeat(17),'填空题'],['错误数字','1.2.3','填空题']],true,true,review);
+ assert.deepEqual(json(good.list.map(r=>r[1])),['纷纷','-0.5']);
+ assert.deepEqual(review.issues.map(e=>e.line),[4,5,6,7,8]);
+ assert.throws(()=>prepareRows([['词','纷纷','','','','','数字填空']],false,true),/数字/);
+ assert.throws(()=>prepareRows([['词','纷纷','纷','','','','填空题']],false,true),/重复/);
+ assert.throws(()=>prepareRows([['词','apple','拼','','','','填空题']],false,true),/同类/);
+});
+test('Smart fills generate playable tiles for one and repeated characters and grade on the final pick',()=>{
+ const answers=['纷纷','足','20','apple','A','𠮷野','中华人民共和国','abcdefghijklmnop','-0.5','0','12.30'];
+ const {list}=prepareRows(answers.map((a,i)=>['第'+i+'题',a,'','','','','填空题']));
+ const [left,right]=drawQuestions({list},list.length,'rush');
+ assert.deepEqual(left,right);assert.notEqual(left[0].options,right[0].options);
+ assert.equal(api.pairPool({list}).length,list.length);
+ const root={querySelector:()=>({isConnected:false,nextElementSibling:{}}),querySelectorAll:()=>[]};
+ for(const q of left){
+  const {answer,options}=q,player={picks:[]},digits=!options.length;
+  assert.equal(digits,/^-?\d/.test(answer));
+  const expected=[...answer],available=[...options];
+  if(!digits)assert.ok(options.length<=16&&options.length>=Math.min(16,expected.length+1));
+  for(const [i,ch] of expected.entries()){
+   const index=available.indexOf(ch);
+   if(!digits){assert.ok(index>=0);available[index]=null}
+   const value=api.pickInput(q,player,digits?ch:String(index),root);
+   assert.equal(value,i===expected.length-1?answer:undefined,answer+' at '+i);
+  }
+  assert.ok(api.isRight(q,answer));assert.equal(api.isRight(q,api.soloCompoundAnswer(q,false)),false);
+  const wrong=available.filter(Boolean);
+  assert.ok(wrong.every(v=>!answer.toLowerCase().includes(v.toLowerCase())));
+  assert.equal(new Set(wrong).size,wrong.length);
+ }
+ const n=left.find(q=>q.answer==='20'),p={picks:[]};
+ assert.equal(api.pickInput(n,p,'2',root),undefined);
+ assert.equal(api.pickInput(n,p,'1',root),'21');assert.equal(api.isRight(n,'21'),false);
+ assert.ok(api.isRight(n,'20.0'));
+ const neg=left.find(q=>q.answer==='-0.5'),np={picks:[]};
+ assert.equal(api.pickInput(neg,np,'0',root),undefined);
+ assert.equal(api.pickInput(neg,np,'.',root),undefined);
+ assert.equal(api.pickInput(neg,np,'5',root),undefined);
+ assert.equal(api.pickInput(neg,np,'-',root),'-0.5');
+ assert.equal(api.isRight({kind:'填空题',answer:'a'.repeat(16),options:Array(16).fill('a')},api.soloCompoundAnswer({kind:'填空题',answer:'a'.repeat(16),options:Array(16).fill('a')},false)),false);
+ assert.equal(api.pickInput({...n,kind:'数字填空'},{picks:['2']},'0',root),undefined);
+ for(const kind of ['单词拼写','排序题'])assert.equal(api.pickInput({kind,answer:kind==='排序题'?'a、b':'ab',options:['a','b']},{picks:[0]},'1',root),undefined);
 });
 
 test('Mixed banks round trip all question kinds, shuffle fairly and grade without leaking the key',()=>{

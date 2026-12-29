@@ -20,17 +20,17 @@ const voyageFlags=(()=>{
  }
  const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
  function choices(q){
-  const ordered=isSequence(q.kind),multi=q.kind==='多选题';
+  const ordered=isSequence(q.kind,q.answer),multi=q.kind==='多选题';
   const cells=q.options.map((text,i)=>{
    const label=ordered?String(i+1):letters[i]||String(i+1);
    return `<div class="vOption"><kbd>${label}</kbd><span>${typeset(text)}</span></div>`;
   });
-  const hint=ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':q.kind==='数字填空'?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
-  const className=q.kind==='单词拼写'?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
+  const hint=q.kind==='填空题'&&ordered?'从下列候选中写出完整答案':ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':isDigitKind(q.kind,q.answer)?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
+  const className=ordered&&characterTiles(q.kind)?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
   return `<div class="vTaskHint">${icon('edit')} ${hint}</div>${q.kind==='整题截图'?'':`<div class="vOptions${className}">${cells.join('')}</div>`}`;
  }
  function answerText(q){
-  if(q.kind==='数字填空'||q.kind==='整题截图'||q.kind==='单词拼写')return q.answer;
+  if(isDigitKind(q.kind,q.answer)||q.kind==='整题截图'||characterTiles(q.kind))return q.answer;
   if(q.kind==='排序题'){
    // Equal tiles are interchangeable; show values rather than a misleading
    // unique key when a repeated label has multiple valid index sequences.
