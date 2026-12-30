@@ -87,6 +87,60 @@
   escape(viewer||document.body);
   return true;
  }
+ // WebView may defer a localStorage disk write for several seconds. Keep one
+ // short-lived, transactional copy of a confirmed grouping change. Replaying
+ // it requires a matching roster stamp and verified class membership.
+ let database,previous,readRoster,cleanup;
+ const prior=[];
+ function groupStore(){
+  return database.transaction('pending','readwrite').objectStore('pending');
+ }
+ function clearLater(){
+  clearTimeout(cleanup);
+  cleanup=setTimeout(()=>{
+   try{groupStore().delete('groups');prior.length=0}catch{}
+  },15000);
+ }
+ function rememberGroups(){
+  if(!database||!readRoster)return;
+  try{
+   const next=readRoster();
+   if(next.stamp===previous)return;
+   prior.push(previous);if(prior.length>16)prior.shift();
+   previous=next.stamp;
+   if(!next.roster.classes.some(c=>c.fixedGroups)){groupStore().delete('groups');return}
+   groupStore().put({prior,stamp:next.stamp,roster:next.roster},'groups');
+   clearLater();
+  }catch{} // localStorage remains authoritative if IndexedDB is unavailable.
+ }
+ function watchGroups(read){
+  if(!window.indexedDB)return Promise.resolve();
+  return new Promise(resolve=>{
+   let done=false;
+   const finish=value=>{if(!done){done=true;clearTimeout(timer);resolve(value)}};
+   const timer=setTimeout(()=>finish(),1200);
+   try{
+    const request=window.indexedDB.open('starDuel.android.groups',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('pending');
+    request.onblocked=request.onerror=()=>finish();
+    request.onsuccess=()=>{
+     if(done){request.result.close();return}
+     database=request.result;database.onversionchange=()=>{database.close();database=null};
+     try{
+      const saved=database.transaction('pending').objectStore('pending').get('groups');
+      saved.onerror=()=>finish();
+      saved.onsuccess=()=>{
+       if(done)return;
+       readRoster=read;previous=read().stamp;
+       const entry=saved.result;
+       if(entry)clearLater();
+       finish(entry&&entry.stamp!==previous&&entry.prior?.includes(previous)?entry.roster:undefined);
+      };
+     }catch{finish()}
+    };
+   }catch{finish()}
+  });
+ }
  const saveLesson=(name,json)=>save(name,new Blob([json],{type:'application/json'}),true);
- Object.defineProperty(window,'starDuelAndroid',{value:Object.freeze({save,saveLesson,back,lightStart})});
+ Object.defineProperty(window,'starDuelAndroid',{value:Object.freeze({save,saveLesson,back,lightStart,watchGroups,rememberGroups})});
 })();

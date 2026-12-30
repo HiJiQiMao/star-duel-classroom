@@ -79,10 +79,87 @@ act.retryBanks=()=>{
  if(!portableBanks.status().warning)say('题库已写入游戏文件夹');
 };
 // Roster files are separate, so a teacher can carry questions without any student names.
+function classGroupMap(s){
+ const byClass=new Map();
+ for(const set of [s.groups,...(Array.isArray(s.groupSets)?s.groupSets:[])]){
+  const id=set?.[0]?.classId;
+  if(id&&Array.isArray(set)&&!byClass.has(id))byClass.set(id,set);
+ }
+ return byClass;
+}
+// Export only the saved class teams. A roster can shrink before the teacher
+// next opens the group editor. Never carry a deleted pupil or a custom team.
 function rosterFields(s){
- const classes=(s.classes||[]).map(({id,label,people})=>({id,label,people}));
+ const saved=classGroupMap(s);
+ const classes=(s.classes||[]).map(({id,label,people})=>{
+  const c={id,label,people},set=saved.get(id);
+  if(set){
+   const available=new Set(people),groups=[];
+   for(const g of set){
+    if(g?.classId!==id||!Array.isArray(g.members))continue;
+    const members=g.members.filter(n=>available.delete(n));
+    if(members.length)groups.push({name:g.name,members});
+   }
+   if(groups.length>=2)c.fixedGroups=groups;
+  }
+  return c;
+ });
  return {classes,lastClass:classes.some(c=>c.id===s.lastClass)?s.lastClass:classes[0]?.id||''};
 }
+// An imported course gets new class IDs. Rebind by the enclosing class,
+// not by its display label, a group name or a student's name alone.
+function activateClassGroups(state,sets,selected,replace=false){
+ const ids=new Set(sets.map(set=>set[0].classId));
+ const keep=[state.groups,...(Array.isArray(state.groupSets)?state.groupSets:[])].filter(set=>Array.isArray(set)&&set.length&&
+  !ids.has(set[0]?.classId)&&(!replace||!set[0]?.classId));
+ const first=sets.find(set=>set[0].classId===selected)||sets[0];
+ if(first){
+  state.groups=first;
+  state.groupSets=sets.filter(set=>set!==first).concat(keep);
+  state.useGroups=true;
+ }else if(replace){
+  state.groups=keep.shift();state.groupSets=keep;state.useGroups=false;
+ }
+}
+function rosterGroupSet(id,groups,previous){
+ return groups.map(({name,members},i)=>{
+  const old=previous?.find(g=>g?.name===name);
+  const same=Array.isArray(old?.members)&&old.members.length===members.length&&old.members.every((n,k)=>n===members[k]);
+  return {id:'g'+(i+1),classId:id,name,members:members.slice(),played:same&&Array.isArray(old.played)?old.played.filter(n=>members.includes(n)):[]};
+ });
+}
+function installRoster(state,roster,diskId){
+ const local=diskId&&state.portableProgress?.id===diskId?classGroupMap(state):new Map();
+ const sets=[];
+ let migrated=false;
+ state.classes=roster.classes.map(c=>{
+  let {id,label,people,fixedGroups}=c;
+  const prior=local.get(id);
+  // A 7.0.0 folder did not store groups. Recover only on the original PC
+  // with the same folder identity and matching, ordered class roster.
+  if(!fixedGroups&&prior&&!state.portableProgress?.fixed){
+   const record=state.portableProgress.records?.[id];
+   const exact=(!record||record.count===people.length&&record.stamp===rosterStamp(people))&&
+    prior.every(g=>g?.classId===id&&Array.isArray(g.members));
+   if(exact){
+    try{
+     const fields=prior.map(({name,members})=>({name,members}));
+     fixedGroups=checkedFixedGroups(fields,people);migrated=true;
+    }catch{} // A stale or malformed local draft cannot overwrite the folder.
+   }
+  }
+  if(fixedGroups)sets.push(rosterGroupSet(id,fixedGroups,prior));
+  return c.fixedGroups?{id,label,people}:c;
+ });
+ state.lastClass=roster.lastClass;
+ const previous=state.groups?.[0]?.classId,wasFixed=state.useGroups;
+ activateClassGroups(state,sets,state.lastClass,true);
+ if(local.has(previous)&&state.groups?.[0]?.classId===previous&&wasFixed===false)state.useGroups=false;
+ return migrated;
+}
+// Only hydrate the embedded roster on first use. Later openings must keep
+// changes saved under this lesson's local profile.
+if(bundle?.roster&&S.classes===bundle.roster.classes)installRoster(S,bundle.roster);
 // Share the existing BOSS stamp. One marker covers the ordered class, not individual names.
 function rosterStamp(people){
  let stamp=2166136261;
@@ -125,7 +202,7 @@ function classProfile(s,id,host){
   records[c.id]={count:c.people.length,stamp:rosterStamp(c.people),round:p.round,used:ids(p.used),absent:ids(splitNames(p.absent)),playing,single:!!p.single};
  }
  return {...s,classes:host.classes,lastClass:host.lastClass,roll:s.roll?.classId?host.roll:s.roll,
-  portableProgress:{id,records}};
+  portableProgress:{id,records,fixed:true}};
 }
 function openPortableClasses(bridge,state){
  if(!bridge)return null;
@@ -133,7 +210,7 @@ function openPortableClasses(bridge,state){
  try{disk=bridge.load()}catch{disk={status:'unavailable'}}
  const host={classes:state.classes||[],lastClass:state.lastClass,roll:state.roll};
  const localDraft='starDuel.pendingClasses.'+disk.id;
- let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false,unsaved=false;
+ let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false,unsaved=false,migrated=false;
  if(!disk.token)warning='随身班级文件无法读取，原文件已保留。当前仅使用本机名单。';
  if(active){
   let incoming=JSON.parse(disk.data);
@@ -143,19 +220,22 @@ function openPortableClasses(bridge,state){
     incoming=cached.roster;draft=unsaved=true;warning='已恢复暂存的名单，请重试保存，确认成功后再复制。';
    }
   }catch{}
-  Object.assign(state,rosterFields(incoming));previous=state.classes;selected=state.lastClass;
+  migrated=installRoster(state,incoming,disk.id);previous=state.classes;selected=state.lastClass;
   const notice=restoreClassProgress(state,disk.id);
   if(notice&&!warning&&!portableBanks?.status().warning)queueMicrotask(()=>say(notice,6500));
  }
+ const activeGroups=()=>state.groups?.[0]?.classId?state.groups:null;
+ let previousGroups=activeGroups(),previousSets=state.groupSets;
  function profile(s){
   return active?classProfile(s,disk.id,host):s;
  }
  function write(force=false){
-  if(previous!==state.classes)unsaved=true;
-  if(!disk.token||(!force&&previous===state.classes&&selected===state.lastClass))return;
+  const changed=previousGroups!==activeGroups()||previousSets!==state.groupSets;
+  if(previous!==state.classes||changed)unsaved=true;
+  if(!disk.token||(!force&&!changed&&previous===state.classes&&selected===state.lastClass))return;
   const roster=rosterFields(state);let res;
   try{res=bridge.save(JSON.stringify(roster))}catch{res={status:'unavailable'}}
-  previous=state.classes;selected=state.lastClass;
+  previous=state.classes;selected=state.lastClass;previousGroups=activeGroups();previousSets=state.groupSets;
   if(res.status==='ok'){
    if(draft)try{localStorage.removeItem(localDraft)}catch{}
    disk=res;active=true;draft=unsaved=false;warning='';return true;
@@ -168,7 +248,7 @@ function openPortableClasses(bridge,state){
   queueMicrotask(()=>say(warning+' 请勿直接复制。',6500));
  }
  // Seed even an empty roster so a copied folder cannot silently pick up a classroom PC's names.
- if(disk.status==='new')write(true);
+ if(disk.status==='new'||migrated)write(true);
  return {profile,write,status:()=>({active,warning,ready:!!disk.token,unsaved})};
 }
 const portableClasses=openPortableClasses(!bundle&&window.starDuelClasses,S);

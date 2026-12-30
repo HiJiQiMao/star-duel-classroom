@@ -118,8 +118,32 @@ requestAnimationFrame(()=>{
  else setTimeout(prepareMixer,40);
 });
 syncMotion();starlight();rally.apply();
+async function restoreMobileGroups(){
+ const backup=await window.starDuelAndroid.watchGroups(()=>{
+  const roster=rosterFields(S),text=JSON.stringify(roster.classes);
+  return {roster,stamp:text.length+'-'+rosterStamp([text])};
+ });
+ if(!backup||!pictureStore.isCurrent())return;
+ const sets=[],added=[],local=classGroupMap(S);
+ for(const {id,label,people,fixedGroups} of backup.classes){
+  if(!fixedGroups)continue;
+  const c=S.classes.find(item=>item.id===id);
+  if(c&&(c.label!==label||JSON.stringify(c.people)!==JSON.stringify(people)))continue;
+  if(!c&&S.classes.some(item=>norm(item.label)===norm(label)))continue;
+  const fields=checkedFixedGroups(fixedGroups,people);
+  if(!c)added.push({id,label,people});
+  sets.push(rosterGroupSet(id,fields,local.get(id)));
+ }
+ if(!sets.length)return;
+ if(added.length)S.classes=S.classes.concat(added);
+ activateClassGroups(S,sets,backup.lastClass);
+ S.lastClass=S.groups[0].classId;
+ const ok=save(true);
+ setTimeout(()=>say(ok?'已恢复上次退出前保存的班级分组。':'分组已找回，请立即导出含班级名单的课件。',5000),120);
+}
 function enterClassroom(){
  if(sourceData)sourceData.start().finally(()=>{cover();sourceData.announce()});
+ else if(!bundle&&window.starDuelAndroid?.watchGroups)restoreMobileGroups().catch(()=>{}).finally(cover);
  else if(startupGate.resumed){
   const saved=desktopArena&&window.starDuelPages.section?.();
   if(saved?.from!=='silk')return hall();

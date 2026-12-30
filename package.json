@@ -1,8 +1,8 @@
 {
   "name": "star-duel-classroom",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "private": true,
-  "description": "星穹对决 7.0 · 星装觉醒 | 同屏多人课堂答题游戏",
+  "description": "星穹对决 7.0.1 · 星装觉醒 | 同屏多人课堂答题游戏",
   "scripts": {
     "dev": "node scripts/preview.cjs",
     "build": "node scripts/build.cjs",

@@ -1,7 +1,7 @@
 // The browser can update a chosen file only after a teacher grants access.
 // The handle is deliberately kept in memory for this tab, never in an export.
 const webSave={handle:null,startMode:undefined,revision:0,written:0,writing:false,failed:false,localFull:false};
-function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass]}
+function classroomRefs(){return [S.decks,S.unitChanges,S.current,S.classes,S.lastClass,S.groups?.[0]?.classId?S.groups:null,S.groupSets]}
 // A linked file keeps the entry point chosen at authorization, even after
 // returning to the hall. Only compare the public settings, never the players
 // or the object identity of a freshly saved but unchanged rules form.
@@ -39,7 +39,8 @@ function offerHTMLSave(summary,back,localOK){
  const includeNames=count>0;
  const auto=canLinkHTML()?'<label class="saveFollow"><input type="checkbox" id="followHTML">本次打开期间，自动保存到所选 HTML</label>':'';
  const name='星穹对决-随身课堂'+(includeNames?'-含名单':'')+'.html';
- const banks=decks().length,scope=banks+' 份题库'+(includeNames?' · '+groups.length+' 个班 · '+count+' 名学生':'');
+ const grouped=includeNames&&classGroupMap(S).size?rosterFields(S).classes.filter(c=>c.fixedGroups).length:0;
+ const banks=decks().length,scope=banks+' 份题库'+(includeNames?' · '+groups.length+' 个班 · '+count+' 名学生':'')+(grouped?' · '+grouped+' 个班含分组':'');
  const contents=includeNames?(banks?'题库和班级名单':'班级名单'):'题库';
  const copyHint='换电脑上课时，请复制<strong>新下载的 HTML 文件</strong>。<br>双击就能使用当前'+contents+'，无需重新导入。';
  const linkHint='要更新原文件，请在下一步选中它并确认覆盖。<br>换电脑时，复制<strong>保存后的文件</strong>，双击打开即可使用。';
@@ -135,6 +136,8 @@ function trackHTMLChanges(localOK=true){
  const refs=webClassroomRefs();
  if(refs.every((x,i)=>x===lastWebRefs[i]))return false;
  if(!localOK&&!webSave.handle)return false;
+ if(localOK&&window.starDuelAndroid?.rememberGroups&&refs.slice(3).some((v,i)=>v!==lastWebRefs[i+3]))
+  window.starDuelAndroid.rememberGroups();
  lastWebRefs=refs;webSave.revision++;
  if(!webSave.handle)return false;
  writeLinkedHTML();

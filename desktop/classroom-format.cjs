@@ -51,6 +51,20 @@ function classroomFormat(){
   }
   return {decks,unitChanges,current:value.current};
  }
+ // This function is also embedded in the offline game. A grouping belongs to
+ // one roster. Never import a team from another class, scores or draw history.
+ function checkedFixedGroups(raw,people){
+  if(raw===undefined)return undefined;
+  if(!Array.isArray(raw)||raw.length<2||raw.length>200)throw Error('groups');
+  const available=new Set(people),labels=new Set();
+  return raw.map(g=>{
+   if(!g||typeof g.name!=='string'||!g.name.trim()||g.name!==g.name.trim()||g.name.length>10||
+      /[\r\n\t]/.test(g.name)||labels.has(g.name)||!Array.isArray(g.members)||!g.members.length||
+      g.members.some(n=>!available.delete(n)))throw Error('groups');
+   labels.add(g.name);
+   return {name:g.name,members:g.members.slice()};
+  });
+ }
  function classesOnly(value){
   if(!value||!Array.isArray(value.classes))throw Error('classes');
   const ids=new Set(),labels=new Set();
@@ -59,10 +73,11 @@ function classroomFormat(){
      ||!Array.isArray(c.people)||c.people.length<1||c.people.length>200
      ||!c.people.every(n=>text(n,12)&&n.trim()&&!/[\r\n\t,，、;；]/.test(n))||new Set(c.people).size!==c.people.length)throw Error('class');
    ids.add(c.id);labels.add(c.label);
-   return {id:c.id,label:c.label,people:c.people};
+   const groups=checkedFixedGroups(c.fixedGroups,c.people);
+   return {id:c.id,label:c.label,people:c.people,...(groups?{fixedGroups:groups}:{})};
   });
   return {classes,lastClass:ids.has(value.lastClass)?value.lastClass:classes[0]?.id||''};
  }
- return {limit,idOK,banksOnly,classesOnly};
+ return {limit,idOK,banksOnly,classesOnly,checkedFixedGroups};
 }
 module.exports=classroomFormat;

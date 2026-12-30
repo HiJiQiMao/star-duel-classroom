@@ -92,6 +92,10 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   S.roll={...defaultRoll(),...chosen.progress,type:'names',names:names.join('\n'),classId:chosen.id,classTitle:chosen.label,single};
   try{rollStatus(S.roll)}catch{S.roll=old;return say('本班可参加人数不足，请先在单人点名中调整排除名单')}
   rememberNumbers(old);
+  if(what==='select'){
+   const groups=storedGroups(chosen.id);
+   if(groups&&groups!==S.groups)activateClassGroups(S,[groups],chosen.id);
+  }
   S.lastClass=chosen.id;pair=null;pairCounted=false;save();dispose();dismiss();
   if(what==='select'){hall();return say('已切换到「'+chosen.label+'」')}
   if(quick){renderLaunch();say(chosen.label+' · 已用于点名')}else drawRoom();

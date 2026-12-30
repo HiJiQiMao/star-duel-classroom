@@ -39,7 +39,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
 const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard','silk-gate'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
-const gameTitle=`星穹对决 ${version.split('.').slice(0,2).join('.')} · 星装觉醒`;
+const gameTitle=`星穹对决 ${version} · 星装觉醒`;
 const preview=process.argv.includes('--preview');
 const site=process.argv.includes('--site');
 if(site&&(preview||process.argv.includes('--source')))throw Error('Build the hosted site separately');
@@ -113,7 +113,8 @@ const folderCode=sourceEdition?[
  require('../desktop/classroom-format.cjs').toString(),
  r('source-files.js'),r('source.js')
 ].join('\n'):'';
-const renderModule=name=>r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
+const rosterFormat=require('../desktop/classroom-format.cjs')().checkedFixedGroups.toString().replace(/\r\n/g,'\n');
+const renderModule=name=>(name==='portable'?rosterFormat+'\n':'')+r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
  if(!Object.hasOwn(resources,id))throw Error('Unknown resource '+id+' in '+name);
  used.add(id);return resources[id];
 });

@@ -27,7 +27,7 @@ act.silkArchive=(tab,origin)=>{
   const give=names=>csv('星穹衣橱-'+(beauty?'魅力榜':'答题榜')+(names?'-含姓名':'-匿名'),scoreRows(rows,beauty,names));
   act.silkAnon=()=>give(false);
   act.silkNamesCSV=()=>confirmBox('导出含姓名榜单',`<p>文件包含「${esc(c.label)}」学生姓名和成绩，请妥善保管。</p>`,'导出含姓名 CSV',()=>{give(true);display()},display);
-  act.silkBackup=()=>confirmBox('下载私人备份',`<p>包含「${esc(c.label)}」的名单、缺席状态、单品、定妆和衣橱累计成绩。请单独保管，勿公开分发。题库与逐题战报请另行导出。</p>`,'下载备份',()=>{
+  act.silkBackup=()=>confirmBox('下载私人备份',`<p>包含「${esc(c.label)}」的名单、已保存的班级分组、缺席状态、单品、定妆和衣橱累计成绩。请单独保管，勿公开分发。题库与逐题战报请另行导出。</p>`,'下载备份',()=>{
    const fresh=readClass(c.id);
    if(fresh.blocked||fresh.raw!==book.raw){display();return say('衣橱刚刚有变化，请检查后重新备份')}
    download('星穹衣橱-私人备份.json',JSON.stringify(privateClass(c,fresh)),'application/json');display();
@@ -43,7 +43,7 @@ act.silkArchive=(tab,origin)=>{
     const info=data.legacy?'旧版将带入已拥有的角色、单品、定妆、当前搭配和累计答题记录。原版相册、礼盒和巡演印章仍留在原文件。':'';
     const optional=data.legacy&&original.roster.some((row,i)=>legacyNumber(row)&&data.people[i]===clean(row.name));
     const numbers=optional?'<label class="agree"><input type="checkbox" id="silkLegacyNumbers">名单上显示所有学号，方便按学号选人</label><p class="note">默认只给重名同学加学号。请按本班习惯选择。</p>':'';
-    confirmBox('导入为新班级',`<p>「${esc(data.label)}」共 ${data.people.length} 人，包含 ${data.students.size} 份衣橱记录。已有班级不变。${info}</p>${numbers}`,
+    confirmBox('导入为新班级',`<p>「${esc(data.label)}」共 ${data.people.length} 人，包含 ${data.students.size} 份衣橱记录。${data.fixedGroups?'同时恢复 '+data.fixedGroups.length+' 个固定小组。':''}已有班级不变。${info}</p>${numbers}`,
      '导入新班级',()=>{
       let chosen=data;
       if($('#silkLegacyNumbers')?.checked){
@@ -65,9 +65,11 @@ function restoreClassBook(data){
  const old=S.classes,prior=S.lastClass,c=classForRestore(data,rosters()),book=readClass(c.id);
  if(book.blocked||book.raw!==null||old.some(row=>row.id===c.id))return null;
  if(!writeClass(book,data.students))return null;
+ const previous={groups:S.groups,groupSets:S.groupSets,useGroups:S.useGroups};
  S.classes=[...old,c];S.lastClass=c.id;
+ if(data.fixedGroups)activateClassGroups(S,[rosterGroupSet(c.id,data.fixedGroups)],c.id);
  if(save(true))return c;
- S.classes=old;S.lastClass=prior;
+ S.classes=old;S.lastClass=prior;Object.assign(S,previous);
  try{
   const key=lockerKey(c.id);if(localStorage.getItem(key)===book.raw)localStorage.removeItem(key);
   // A portable roster may have succeeded before local history failed.

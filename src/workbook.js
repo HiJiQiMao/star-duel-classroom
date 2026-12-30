@@ -83,6 +83,11 @@ function worksheetRows(api,content,roster=false){
  if(bounds.e.r>5000||ws['!fullref']&&api.utils.decode_range(ws['!fullref']).e.r>5000)
   throw Error('单次导入最多 5000 行，请分批导入');
  const formats=roster?null:[],rows=sheetValues(api,ws,{r:bounds.e.r,c:roster?Math.min(bounds.e.c,31):8},formats,!roster&&inlineRuns(book,0));
+ // Preserve real vertical merges for the chosen group column only. A blank
+ // cell without an Excel merge must never inherit the previous pupil's group.
+ if(roster&&ws['!merges']?.length)rows.groupMerges=ws['!merges'].filter(({s,e})=>
+  s.c===e.c&&s.c<32&&s.r>=0&&e.r>s.r&&s.r<rows.length
+ ).map(({s,e})=>[s.c,s.r,Math.min(e.r,rows.length-1)]);
  if(formats)applyMathRuns({rows,formats});
  return rows;
 }

@@ -166,7 +166,7 @@ test('Full release version is consistent across game, launchers and included gui
  const version=require('../package.json').version;
  assert.match(version,/^\d+\.\d+\.\d+$/);
  assert.equal(require('../desktop/package.json').version,version);
- const title='星穹对决 '+version.split('.').slice(0,2).join('.')+' · 星装觉醒';
+ const title='星穹对决 '+version+' · 星装觉醒';
  assert.ok(html.startsWith('<!DOCTYPE html>') && html.slice(0,1800).includes('<title>'+title+'</title>'));
  assert.ok(source.includes('<strong>NOVA '+version+'</strong>'));
  for(const file of ['desktop/Launcher.cs','scripts/source-launcher.cs']){
@@ -412,6 +412,9 @@ test('Desktop materials include an importable class and three-player lesson with
  const roster=api.rosterPreview(rows,api.detectRoster(rows));
  assert.equal(roster.issues.length,0);assert.equal(roster.people.length,6);
  assert.equal(new Set(roster.people).size,6);
+ assert.deepEqual(json(roster.fixedGroups),[
+  {name:'晨星组',members:['顾言·01','陈墨']},{name:'月光组',members:['许知夏','林云']},{name:'银河组',members:['叶青','顾言·06']}
+ ]);
  const data=JSON.parse(read('三人竞速-桌面课件.json'));
  assert.equal(data.roster,undefined);assert.equal(data.library,undefined);
  assert.ok(data.teams.every(t=>t.members.every(m=>!m.name)));
@@ -1513,6 +1516,24 @@ test('Each streak maps to one local call and never indexes the results cue',()=>
  }
 });
 
+test('Preassigned groups follow row order, including duplicate names with different numbers',()=>{
+ for(const header of ['小组','组别','队名','分组','小组（选填）','所属小组','Group','Team']){
+  const data=[['三年级'],['姓名',header,'学号'],['林','蓝','03'],['林','红','01'],['何','蓝','02'],['何','蓝','02']];
+  const cols=api.detectRoster(data),r=api.rosterPreview(data,cols);
+  assert.equal(cols.group,1);assert.equal(r.duplicates,1);assert.deepEqual(json(r.issues),[]);
+  assert.deepEqual(json(r.fixedGroups),[{name:'蓝',members:['林·03','何']},{name:'红',members:['林·01']}]);
+  assert.equal(api.rosterPreview(data,{...cols,group:-1}).fixedGroups,undefined);
+ }
+});
+test('Empty group columns are optional. Conflicting or incomplete assignments point to the source row',()=>{
+ const scan=names=>{const rows=[['姓名','小组'],...names];return api.rosterPreview(rows,api.detectRoster(rows))};
+ assert.equal(scan([['甲',''],['乙','']]).fixedGroups,undefined);
+ assert.match(scan([['甲','蓝'],['乙','']]).issues[0],/第 3 行缺少小组/);
+ assert.match(scan([['甲','蓝'],['乙','红'],['甲','红']]).issues[0],/第 4 行.*不同组/);
+ assert.match(scan([['甲','蓝'],['乙','红'.repeat(11)]]).issues[0],/第 3 行.*小组名称/);
+ assert.match(scan([['甲','蓝'],['乙','蓝']]).issues[0],/至少需要 2/);
+ assert.equal(scan(Array.from({length:200},(_,i)=>['同学'+i,String(i)])).fixedGroups.length,200);
+});
 test('Student columns can follow title rows, unrelated columns and leading zero IDs',()=>{
  const data=[['四年级'],[],['班级','电话','其他','','','','学号（选填）','学生姓名'],['甲','123','','','','','005','清风'],['甲','456','','','','','001','清风'],[],['一','','','','','','3','嘉禾'],['一','','','','','','3','嘉禾']];
  const cols=api.detectRoster(data),group=api.rosterPreview(data,cols);

@@ -33,8 +33,9 @@ function openSourceData(id){
  function apply(key,next){
   if(key==='banks')Object.assign(S,next);
   else{
-   Object.assign(S,next);notice+=restoreClassProgress(S,id);
+   const migrated=installRoster(S,next,id);notice+=restoreClassProgress(S,id);
    pair=null;pairCounted=false;rollForm=undefined;
+   return migrated;
   }
  }
  function status(){
@@ -96,7 +97,9 @@ function openSourceData(id){
   if(disk.backup&&!writes.banks)writes.banks=disk.banks;
   if(Object.keys(writes).length)await files.save(writes);
   notice=disk.backup?'题库主文件异常，已修复。请核对题目。':'';
-  for(const key of keys)if(incoming[key])apply(key,incoming[key]);
+  for(const key of keys)if(incoming[key]&&apply(key,incoming[key])){
+   dirty.roster=true;await files.save({roster:value('roster')});
+  }
   ready=true;pending=null;warning='';dirty={};refs=classroomRefs();misses=0;
   persistDraft();return true;
  }
@@ -135,7 +138,7 @@ function openSourceData(id){
  function track(){
   const next=classroomRefs();
   if(next.slice(0,3).some((v,i)=>v!==refs[i]))dirty.banks=true;
-  if(next[3]!==refs[3]||next[4]!==refs[4])dirty.roster=true;
+  if(next.slice(3).some((v,i)=>v!==refs[i+3]))dirty.roster=true;
   refs=next;
   if(!changed())return false;
   if(!ready){queueMicrotask(()=>say(status(),7000));return false}

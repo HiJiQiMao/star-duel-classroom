@@ -1,7 +1,7 @@
 'use strict';
 const {app,BrowserWindow,session,ipcMain}=require('electron');
 const path=require('node:path'), fs=require('node:fs');
-const title='星穹对决 '+require('./package.json').version.split('.').slice(0,2).join('.')+' · 星装觉醒';
+const title='星穹对决 '+require('./package.json').version+' · 星装觉醒';
 const selfTest=process.argv.includes('--star-duel-check');
 const testing=!app.isPackaged&&process.env.STAR_TEST==='1';
 app.setName('星穹对决');

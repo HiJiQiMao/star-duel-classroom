@@ -552,13 +552,13 @@ act.lbApplyMove=()=>{
 function newGroup(index,classId){
   return {id:'g'+index,classId,name:index+'组',members:[],played:[]};
 }
-function distributeIntoNGroups(names,count,classId,retain=false){
+function distributeIntoNGroups(names,count,classId,retain=false,random=true){
   const issue=groupCountIssue(count,names.length);
   if(issue){say(issue);return false}
   if(new Set(names).size!==names.length){say('名单有重名，请加上学号区分');return false}
   const next=Array.from({length:count},(_,i)=>retain&&groupDraft[i]?
     {...groupDraft[i],members:[],played:[]}:newGroup(i+1,classId));
-  shuffle(names).forEach((name,idx)=>next[idx%count].members.push(name));
+  (random?shuffle(names):names).forEach((name,idx)=>next[idx%count].members.push(name));
   groupDraft=next;
   return true;
 }
@@ -601,9 +601,9 @@ function loadGroupClass(info,count,explicit=false){
   }
   if(!info?.people.length){say('该班级暂无学生名单');return false}
   if(info.people.length<2){say('本班只有 1 人，至少需要 2 人才能分组');return false}
-  if(!distributeIntoNGroups(info.people,explicit?count:Math.min(count,info.people.length),info.id))return false;
+  if(!distributeIntoNGroups(info.people,explicit?count:Math.min(count,info.people.length),info.id,false,false))return false;
   renderGroupsModal();
-  say(`已按「${info.name}」平均分成 ${groupDraft.length} 组`);
+  say(`「${info.name}」还没有固定分组，当前按名单顺序预览 ${groupDraft.length} 组，保存后生效`,4500);
   return true;
 }
 function openClassGroups(cls,back=''){
@@ -728,5 +728,11 @@ act.lbSaveGroups = () => {
     if(mode==='relay')refreshRelaySetup();
     else if(typeof refreshLineup==='function')refreshLineup();
   }
-  say('分组已保存');
+  if(!cls)return say('自定义分组已保存在本机');
+  if(typeof portableClasses!=='undefined'&&portableClasses){
+    const issue=portableClasses.status().warning;
+    return say(issue||'分组已保存到随身班级，换电脑请复制整个游戏文件夹',issue?7000:4000);
+  }
+  if(typeof sourceData!=='undefined'&&sourceData)return say(sourceData.status(),4000);
+  say(typeof webSave!=='undefined'&&webSave.handle?'分组已保存，正在更新所选 HTML':'分组已保存。换电脑请导出课件并勾选「包含班级名单和固定分组」',4800);
 };

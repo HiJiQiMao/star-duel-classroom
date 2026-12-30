@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),fs=require('node:fs'),vm=require('node:vm');
 const {openBanks}=require('../desktop/portable.cjs');
-const script=fs.readFileSync(path.join(__dirname,'../src/portable.js'),'utf8');
+const script=require('../desktop/classroom-format.cjs')().checkedFixedGroups.toString()+'\n'+fs.readFileSync(path.join(__dirname,'../src/portable.js'),'utf8');
 const deck=(id='abc')=>({id,name:'自建'+id,tag:'自选',list:[['第一题','甲','乙'],['第二题','乙','甲']]});
 const state=()=>({decks:[deck()],current:'abc',unitChanges:{math:null},classes:['仅本机'],teams:['仅本机'],history:['仅本机']});
 function directory(t){
@@ -122,6 +122,49 @@ test('Class files exclude draw progress, scores, images and extra fields; delete
  assert.equal(service.save(JSON.stringify({classes:[]})).status,'ok');
  assert.equal(fs.readdirSync(dir).length,1);
  assert.equal(JSON.parse(openClasses(dir).load().data).classes.length,0);
+});
+const fixed=[{name:'星光',members:['丙','甲']},{name:'晨风',members:['乙']}];
+const groupedClass=id=>({id,label:id+'班',people:['甲','乙','丙']});
+const groupSet=(classId,groups=fixed)=>groups.map((g,i)=>({...g,id:'g'+(i+1),classId,played:[g.members[0]]}));
+test('Two classes with the same names keep independent group and member order across folders',t=>{
+ const a=directory(t),b=directory(t),s={classes:[groupedClass('aa'),groupedClass('bb')],lastClass:'bb'};
+ const store=attachClasses(a,s);
+ s.groups=groupSet('bb',[...fixed].reverse());s.groupSets=[groupSet('aa'),groupSet('',[{name:'临时',members:['旁听']}])];
+ assert.equal(store.write(),true,'a grouping-only save must reach disk');
+ s.groups[0].played.push('甲');assert.equal(store.write(),undefined,'a team turn must not rewrite the folder');
+ const name='随身班级.json',text=fs.readFileSync(path.join(a,name),'utf8');
+ assert.doesNotMatch(text,/played|旁听|临时|classId|progress/);
+ fs.copyFileSync(path.join(a,name),path.join(b,name));
+ const other={classes:[]};attachClasses(b,other);
+ assert.deepEqual(structuredClone(other.groups),groupSet('bb',[...fixed].reverse()).map(g=>({...g,played:[]})));
+ assert.deepEqual(structuredClone(other.groupSets[0]),groupSet('aa').map(g=>({...g,played:[]})));
+ assert.equal(other.useGroups,true);
+ s.classes=[{...s.classes[0],people:['甲','乙']}];store.write();
+ const pruned=JSON.parse(fs.readFileSync(path.join(a,name),'utf8'));
+ assert.deepEqual(pruned.classes[0].fixedGroups,[{name:'星光',members:['甲']},fixed[1]]);
+ assert.equal(pruned.classes.length,1);
+});
+test('Old folders upgrade only from their original local profile, never another class or a stale roster',t=>{
+ for(const kind of ['matching','foreign','changed','upgraded','missing']){
+  const a=directory(t),service=openClasses(a);service.load();
+  const result=service.save(JSON.stringify({classes:[groupedClass('aa')],lastClass:'aa'}));
+  const state={classes:[],groups:groupSet('aa'),portableProgress:{id:kind==='foreign'?'not-this-folder':result.id,
+   records:kind==='changed'?{aa:{count:3,stamp:7}}:{},fixed:kind==='upgraded'}};
+  if(kind==='missing')state.groups[0].members=['移出的同学'];
+  attachClasses(a,state);
+  const file=JSON.parse(openClasses(a).load().data);
+  assert.deepEqual(file.classes[0].fixedGroups,kind==='matching'?fixed:undefined,kind);
+ }
+});
+test('Invalid team imports never replace a valid portable roster',t=>{
+ const a=directory(t),store=openClasses(a);store.load();
+ const write=fixedGroups=>store.save(JSON.stringify({classes:[{...groupedClass('aa'),fixedGroups}]})).status;
+ assert.equal(write(fixed),'ok');
+ for(const invalid of [[],[fixed[0]],null,[fixed[0],{name:'晨风',members:['丙']}],[fixed[0],{name:'晨风',members:['丁']}],
+  [fixed[0],{name:'晨风',members:[]}],[fixed[0],{name:'星光',members:['乙']}]]){
+  assert.equal(write(invalid),'invalid');
+  assert.deepEqual(JSON.parse(openClasses(a).load().data).classes[0].fixedGroups,fixed);
+ }
 });
 test('Saved classes travel by default and a copied roster stays separate from the classroom PC',t=>{
  const dir=directory(t),original={...state(),classes:[{id:'first',label:'一班',people:['甲','乙']}]};
@@ -245,6 +288,15 @@ function browserSave(S,createWritable,screen='hall',bundle=null){
   window,S,act:{},bundle,screen,Blob,esc:String,uid:()=> 'example',coverPair:()=>[],courseText:JSON.stringify,courseHTML:text=>[text],$$:()=>[],say(){}
  });
 }
+test('A linked HTML includes a group-only edit once and strips local rotation and scores',async()=>{
+ const S={...state(),classes:[groupedClass('a')]},written=[];
+ const web=browserSave(S,async()=>({async write(b){written.push(JSON.parse(await b.text()))},async close(){}}));
+ await web.linkHTML(()=>{});S.groups=groupSet('a');assert.equal(web.trackHTMLChanges(),true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(written.length,2);assert.equal(written[0].roster.classes[0].fixedGroups,undefined);
+ assert.deepEqual(written[1].roster.classes[0].fixedGroups,fixed);
+ S.groups[0].played=[];assert.equal(web.trackHTMLChanges(),false);
+});
 test('Linked HTML keeps the chosen entry and tracks only public wardrobe rule changes',async()=>{
  for(const [start,bundle,expected] of [['silkSetup',null,'silk'],['hall',{startMode:'silk'},'silk'],['hall',null,undefined]]){
   const S={...state(),classes:[],silkRules:{kind:'rush',goal:4,students:['个人记录']}},saved=[];

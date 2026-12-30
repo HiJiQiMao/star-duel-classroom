@@ -6,6 +6,14 @@
 #numberDisplay .agree,#rosterOutfitInfo .agree{display:flex;align-items:center;line-height:1.4;gap:.6em;min-height:44px;cursor:pointer;margin-top:.5em;color:#e4eeff}
 #rosterOutfitInfo .note{color:#ffe0a7;overflow-wrap:anywhere}
 .rosterForm{display:grid;grid-template-columns:2fr 1.5fr 1.5fr 1.05fr;gap:.75em}
+@media(min-width:901px){.rosterForm.withGroups{grid-template-columns:1.6fr 1.25fr 1.25fr 1.45fr 1fr}}
+@media(max-width:900px){.rosterForm.withGroups{grid-template-columns:repeat(2,minmax(0,1fr))}.rosterForm.withGroups label:first-child{grid-column:1/-1}}
+.classPanel .groupPreview:not([hidden]){display:grid;gap:.48em;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));max-height:32vh;overflow:auto}
+.classPanel .groupPreview>div{display:grid;align-content:start;gap:.28em;padding:.65em .8em;line-height:1.55;border-radius:.65em;border:1px solid #87a6f64a;background:#2339646b;overflow-wrap:anywhere}
+.classPanel .groupPreview b{color:#87f3dc}
+.classPanel #groupUpdate:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.45em;flex-wrap:wrap;padding:.65em 0;font-size:.93em;color:#cdf6ff}
+.classPanel #groupUpdate .btn{border-color:#58cbba;background:#124d57;color:white}
+.classPanel #classPreview[hidden],.classPanel .groupPreview[hidden]{display:none}
 .rosterForm label{min-width:0;color:#cce4ff;font-weight:700}
 .rosterForm label>*{display:block;margin-top:.48em;max-width:100%;width:100%;min-width:0}
 .classGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2em,1fr));gap:.45em;overflow:auto;max-height:39vh;padding:.36em .28em .48em 0}

@@ -125,8 +125,10 @@ function browserProfile(){
 function save(requireProfile=false){
  clearTimeout(selectionSave);selectionSave=0;
  portableBanks?.write();
- const rosterSaved=portableClasses?.write();
- const queued=sourceData?.track();
+ // Strict edits (especially team changes) can roll back on profile failure.
+ // Do not publish the draft to the portable folder before that point.
+ const rosterSaved=!requireProfile&&portableClasses?.write();
+ const queued=!requireProfile&&sourceData?.track();
  const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():browserProfile();
  try{
   const local=portableClasses?portableClasses.profile(profile):profile;
@@ -150,6 +152,7 @@ function save(requireProfile=false){
   });
   return !!(rosterSaved||queued);
  }
+ if(requireProfile){portableClasses?.write();sourceData?.track()}
  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
  return true;
 }

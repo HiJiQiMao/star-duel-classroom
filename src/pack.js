@@ -25,6 +25,7 @@ function packDialog(back){
  const selected=viewed,all=decks(),assigned=party.slice(0,seatCount()).map(p=>p.hero);
  const custom=selectedHeroes(assigned);
  const groups=S.classes||[],count=groups.reduce((n,c)=>n+c.people.length,0);
+ const grouped=rosterFields(S).classes.filter(c=>c.fixedGroups).length;
  const include=(id,text)=>'<label class="agree"><input type="checkbox" id="'+id+'">'+text+'</label>';
  const body='<div class="exportForm">'+
   '<label>导出范围<select id="exportScope"><option value="all">全部题库（'+all.length+' 份，含自建 '+S.decks.length+' 份）</option>'+
@@ -32,8 +33,8 @@ function packDialog(back){
   '<label>文件格式<select id="exportKind"><option value="html">HTML · 双击打开，离线使用</option><option value="json">JSON · 在游戏中导入</option></select></label>'+
   '<div class="exportOptions"><b>附加选项</b>'+
   (canLinkHTML()?include('linkHTML','本次使用期间，自动将全部题库和班级名单写入所选网页'):'')+
-  (groups.length?include('withClasses','包含班级名单（'+groups.length+' 个班，'+count+' 人）'):'<p class="note">尚未保存班级名单。</p>')+
-  include('withRoster','包含两队队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
+  (groups.length?include('withClasses','包含班级名单和固定分组（'+groups.length+' 个班，'+count+' 人，'+grouped+' 个班已分组）'):'<p class="note">尚未保存班级名单。</p>')+
+  include('withRoster','另含原两队阵容的队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
   '</div><p class="note" id="shareNote" role="status"></p></div>';
  let preparing=null;
  panel(icon('download')+'导出课件',body,btn('close','取消')+btn('exportGame',icon('download')+'导出课件','primary'),{close:back,size:'exportDialog',dispose:()=>{preparing?.abort();delete act.exportGame}});
@@ -50,7 +51,7 @@ function packDialog(back){
    }
    if(auto.checked){
     $('#shareNote').classList.add('sensitive');
-    $('#shareNote').textContent='题库、名单和衣橱玩法设置会自动更新。重新打开后需再次授权。含学生姓名，请勿公开分享。个人衣橱和战报只留本机。';
+    $('#shareNote').textContent='题库、名单、固定分组和衣橱玩法设置会自动更新。重新打开后需再次授权。含学生姓名，请勿公开分享。个人衣橱和战报只留本机。';
     return;
    }
   }

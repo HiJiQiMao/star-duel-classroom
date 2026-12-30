@@ -538,7 +538,12 @@ function courseRoster(raw){
   labels.add(norm(label));
   const preview=rosterPreview(c.people.map(n=>[n]),{head:-1,name:0,num:-1});
   if(preview.issues.length||preview.people.length!==c.people.length)throw Error();
-  return {id:uid(),label,people:preview.people};
+  const next={id:uid(),label,people:preview.people};
+  if(c.fixedGroups!==undefined){
+   try{next.fixedGroups=checkedFixedGroups(c.fixedGroups,next.people)}
+   catch{throw Object.assign(Error('课件的分组有重复、空组或名单外成员，请在原电脑核对分组后重新导出。'),{lesson:true})}
+  }
+  return next;
  });
  const last=raw.classes.findIndex(c=>c.id===raw.lastClass);
  return {classes,lastClass:(classes[last]||classes[0])?.id};
@@ -569,9 +574,11 @@ async function loadCourse(e,drop){
   // A shared lesson never contains a student's wardrobe. Existing IDs must
   // remain usable when a teacher imports someone else's lesson for its bank.
   const optional=roster&&S.classes.length>0;
+  const grouped=roster?.classes.filter(c=>c.fixedGroups).length||0;
+  const groupNote=grouped?`其中 ${grouped} 个班带有固定分组。`:'这份课件没有保存班级分组。';
   const names=optional?`<label class="saveFollow"><input id="courseReplaceClasses" type="checkbox">用课件的 ${roster.classes.length} 个班替换本机 ${S.classes.length} 个班</label>
-   <p class="note">默认保留本机名单。替换会重置抽签进度，新班级不会继承原有衣橱，请先做好私人备份。</p>`:
-   roster?`将导入课件中的 ${roster.classes.length} 个班级。`:'班级名单保留。';
+   <p class="note">${groupNote}默认保留本机名单和分组。替换会重置抽签进度，新班级不会继承原有衣橱，请先做好私人备份。</p>`:
+   roster?`将导入课件中的 ${roster.classes.length} 个班级。${groupNote}`:'班级名单和固定分组保留。';
   const rules=courseRules(r);
   const custom=(materialsOnly?[]:data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=materialsOnly?null:data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
@@ -587,13 +594,13 @@ async function loadCourse(e,drop){
    if(!materialsOnly){
     for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
     storeGallery();party.splice(0,party.length,...seats);S.partyHeroes=seats.map(t=>t.hero);
-    S.teams=teams;S.useGroups=false;
+    S.teams=teams;if(takeClasses||!S.groups?.[0]?.classId)S.useGroups=false;
     if(Array.isArray(data.coverArt)&&data.coverArt.length===2&&data.coverArt.every(id=>starterById.has(id)))S.coverArt=data.coverArt;
     S.rules=rules;
     if(data.silkRules)S.silkRules=silkPreferences(data.silkRules);
    }
    Object.assign(S,incoming);
-   if(takeClasses){Object.assign(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
+   if(takeClasses){installRoster(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
    if(screen!=='prep')syncMotion();const saved=save();
    if(screen==='prep'||screen==='silkSetup')refreshSetup();
    else if(data.startMode==='silk'&&deck().id)act.silkSetup();

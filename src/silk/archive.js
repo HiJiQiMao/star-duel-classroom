@@ -31,7 +31,8 @@ function scoreRows(rows,beauty,privateNames){
 }
 function privateClass(c,book){
  const present=new Set(presentNames(c));
- return {format:privateFormat,label:c.label,roster:c.people.map(name=>({name,away:!present.has(name),record:book.students.get(name)}))};
+ const groups=typeof rosterFields==='function'&&c.id?rosterFields(S).classes.find(row=>row.id===c.id)?.fixedGroups:null;
+ return {format:privateFormat,label:c.label,...(groups?{fixedGroups:groups}:{}),roster:c.people.map(name=>({name,away:!present.has(name),record:book.students.get(name)}))};
 }
 function invalidPrivate(){throw Error('档案内容不完整或无法识别，未导入。请使用衣橱的私人备份。')}
 function previousRecord(raw){
@@ -97,7 +98,11 @@ function parsePrivate(data,showNumbers=false){
   if(!legacy&&(!validRecord(rec)||!Object.hasOwn(rec,'hits')||!Object.hasOwn(rec,'attempts')))invalidPrivate();
   students.set(name,legacy?previousRecord(rec):cleanRecord(rec));
  }
- return {label:clean(data.label)||'恢复的班级',people,absent,students,legacy};
+ let fixedGroups;
+ if(!legacy&&data.fixedGroups!==undefined){
+  try{fixedGroups=checkedFixedGroups(data.fixedGroups,people)}catch{invalidPrivate()}
+ }
+ return {label:clean(data.label)||'恢复的班级',people,absent,students,legacy,fixedGroups};
 }
 function classForRestore(data,classes){
  // Use the same maximum length as the roster editor and the portable file.

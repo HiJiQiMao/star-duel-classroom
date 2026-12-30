@@ -1,10 +1,17 @@
-# 星穹对决 7.0 · 星装觉醒
+# 星穹对决 7.0.1 · 星装觉醒
 
 答题有力量，换装有星光。
 
-[打开在线游戏](https://hijiqimao.github.io/star-duel-classroom/)　·　[下载 7.0](https://github.com/HiJiQiMao/star-duel-classroom/releases/tag/v7.0.0)　·　[使用手册](https://hijiqimao.github.io/star-duel-classroom/guide.html)　·　[豆包 / 其他 AI 快捷指令](https://hijiqimao.github.io/star-duel-classroom/guide.html#commands)　·　[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)
+[打开在线游戏](https://hijiqimao.github.io/star-duel-classroom/)　·　[下载 7.0.1](https://github.com/HiJiQiMao/star-duel-classroom/releases/tag/v7.0.1)　·　[使用手册](https://hijiqimao.github.io/star-duel-classroom/guide.html)　·　[豆包 / 其他 AI 快捷指令](https://hijiqimao.github.io/star-duel-classroom/guide.html#commands)　·　[作者与支持](https://hijiqimao.github.io/star-duel-classroom/guide.html#author)
 
 答题换装请点「进入游戏 → 星穹衣橱 → 开始答题」。自由尝试请点封面「体验馆」，选择「试衣间」或「演武场」。英雄对战和衣橱共用本机的班级、题库和备课室。
+
+## 7.0.1 · 分组跟着班级走
+
+1. 在「班级管理」导入或粘贴带表头的名单。每人一行，「姓名」必填，「学号」「小组」选填。已有分组请逐行填组名，至少两组，先核对预览再保存。重名请填不同学号。
+2. 已建班时先选中目标班级，导入相同显示名的分组表，点「只更新本班分组」。也可在原机点「导出分组表」单独备份。随机重分只在老师主动选择后进行，修改后请点「保存分组」。
+3. 换电脑前，先在原机用 7.0.1 核对分组。桌面版保存成功后退出，复制整个解压目录。网页版导出课件勾选「包含班级名单和固定分组」，带走新 HTML 或在新版导入 JSON。新机已有名单时默认保留，替换前先备份。个人衣橱请另做私人备份。
+4. 旧版随身文件里可能只有姓名。请先备份旧目录，在原机将旧「课堂数据」复制到全新解压的 7.0.1 相同位置，核对分组后再迁移。仍缺组时请导入原分组表。名单、含名单课件和备份请勿公开。
 
 ## 英雄对战 · 答对出招，先清空对手血条获胜
 
