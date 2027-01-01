@@ -147,16 +147,19 @@ function review(only,page=0,student=-1){
  const retry=(target<0?wrong:studentErrors).length?btn('retry',target>=0?'个人重练':soloPractice(r)?'错题重练':'全班重练','primary',target):'';
  const overview=byStudent?studentReview(r,student):r.mode==='flags'?flagReviewSummary(r):usesSeats(r.mode)&&r.sides.length>1?smallRanking(r):'';
  panel(icon('book')+'逐题回顾',`<div class="spread"><b>${modeInfo(r.mode).name} · ${esc(resultTitle(r))} · ${resultDetail(r)}</b><div class="row">${btn('review','全部','sm '+(!only?'primary':''),student)}${btn('wrongOnly','错题 '+studentErrors.length,'sm '+(only?'primary':''),student)}</div></div>
- ${overview}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i%12}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${q.cell==null?'':` · 落子 ${q.cell+1}`}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}${answerReview(r,q)}${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+retry,{size:'wide',close:()=>{if((screen==='result'||screen==='silkResult')){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
+ ${overview}${chemReviewBar(r,studentErrors,student)}${pageNav}<div class="reviewList">${list.map(q=>`<section class="reviewItem c${q.i%12}"><small>${esc(q.team)} ${q.team===q.player?'':esc(q.player)} · 第 ${q.n+1} ${r.mode==='pairs'?'次配对':'题'} · ${esc(q.tag)}${r.mode==='boss'&&q.action?` · ${esc(q.heroName)} ${esc(expeditionAction(q))}`:''}${moveCells(q)?` · 落子 ${esc(moveCells(q))}`:''}</small><b>${typeset(q.prompt)}</b>${reportArt(q,r)}${answerReview(r,q)}${q.chemErrors?.length?'<p class="chemFieldHint">请核对 · '+esc(chemistry.diagnose(q.chemErrors))+'</p>':''}${q.note?`<p class="note">${typeset(q.note)}</p>`:''}</section>`).join('')||'<div class="empty">没有可显示的题目</div>'}</div>`,btn('close','返回')+lectureButton(r)+btn('exportCSV',icon('download')+'成绩表')+retry,{size:'wide',close:()=>{if((screen==='result'||screen==='silkResult')){dismiss();act.lecture=()=>openLecture(r,dismiss)}else act.history()}});
  if(byStudent)$('#reviewStudent').onchange=e=>review(only,0,Number(e.target.value));
 }
 act.wrongOnly=v=>review(true,0,v==null||v===''?-1:Number(v));
+function moveCells(q){
+ return q.cells?.length?q.cells.map(j=>j+1).join('、'):q.cell==null?'':q.cell+1;
+}
 // Export directly from the original logs. Avoid cloning answers, hero data and
 // options into a second full-sized table. CSV always includes all pages.
 function* reportRows(r){
  const pairs=r.mode==='pairs',single=r.mode==='randomOne',race=canRace(r.mode);
  const relay=r.mode==='relay',personal=r.objective?.relayRule==='hp';
- const hp=r.finish==='hp',order=race||pairs||hp||relay?rankings(r):[],ranks=[];
+ const hp=r.finish==='hp',order=race||pairs||hp||relay||r.mode==='silk'||r.mode==='rush'?rankings(r):[],ranks=[];
  for(const row of order)ranks[row.i]=row.rank;
  const title=resultTitle(r),detail=resultDetail(r),date=new Date(r.date).toLocaleString('zh-CN');
  if(r.mode==='duo'||r.mode==='flags'){yield* journeyRows(r,date,title);return}
@@ -209,7 +212,7 @@ function* reportRows(r){
  for(const side of r.sides){
   for(let n=0;n<side.log.length;n++){
    const q=side.log[n];if(q.missed)continue;
-   const row=[q.player,n+1,q.tag,q.prompt,q.chosen||'跳过',q.answer,q.gain,q.note,q.cell==null?'':q.cell+1];
+   const row=[q.player,n+1,q.tag,q.prompt,q.chosen||'跳过',q.answer,q.gain,q.note,moveCells(q)];
    if(hp)row.push(q.right?lifeMove(q):q.chosen?'答错':'跳过',q.damage||0);
    if(personal)row.push(q.heroName||'',q.right?q.damage:0,q.right?0:q.damage||0);
    yield single?row:[side.name,...row];
@@ -220,9 +223,29 @@ act.exportCSV=()=>{
  const r=lastReport;
  csv('对战成绩-'+safeName(r.name)+'-'+r.date,reportRows(r));
 };
+function chemReviewBar(r,refs,student){
+ const byType=new Map();
+ for(const {i,n} of refs){
+  const q=r.sides[i].log[n];
+  for(const code of q.chemErrors||[])if(Object.hasOwn(chemistry.reasons,code))byType.set(code,(byType.get(code)||0)+1);
+ }
+ return byType.size?' <div class="chemReview"><strong>化学专项重练</strong>'+[...byType].map(([k,n])=>btn('chemRetry',chemistry.reasons[k]+' · '+n,'sm',student+':'+k)).join('')+'</div>':'';
+}
+function practiceQuestions(list,r){
+ const usable=list.filter(q=>q.kind!=='整题截图'||reportPicture(q,r));
+ if(usable.length!==list.length)say('原题图已变更或暂时无法读取，已跳过 '+(list.length-usable.length)+' 道截图题。恢复原图后可重练。',5200);
+ return usable;
+}
+act.chemRetry=v=>{
+ const [who,code]=v.split(':'),student=+who,r=lastReport;
+ if(!Object.hasOwn(chemistry.reasons,code))return;
+ const list=practiceQuestions(reportIndex(r).wrong.filter(ref=>student<0||ref.i===student).map(({i,n})=>r.sides[i].log[n]).filter(q=>q.chemErrors?.includes(code)),r);
+ if(!list.length)return;
+ practice={list:shuffle(list),student,n:0,hits:0,chosen:-1,code};practiceCard();
+};
 act.retry=v=>{
  const r=lastReport,student=r.mode==='silk'&&v!==''&&Number.isInteger(+v)&&r.sides[+v]?+v:-1;
- const list=student<0?misses(r):r.sides[student].log.filter(q=>!q.missed&&!q.right);
+ const list=practiceQuestions(student<0?misses(r):r.sides[student].log.filter(q=>!q.missed&&!q.right),r);
  if(!list.length)return;
  practice={list:shuffle(list),student,n:0,hits:0,chosen:-1};practiceCard();
 };
@@ -231,14 +254,14 @@ function exitPractice(){
  if(student<0&&(screen==='result'||screen==='silkResult'))dismiss();else review(true,0,student);
 }
 function practiceCard(){
- const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+btn('retry','再练一遍','primary',p.student),{size:'small',close:exitPractice});return}
+ const p=practice,q=p.list[p.n];if(!q){play('win');panel(icon('trophy')+'重练完成',`<div class="practiceDone"><h2>本次答对 ${p.hits} / ${p.list.length} 题</h2><p class="note">重练不影响原来的对局成绩。</p></div>`,btn('close','返回')+(p.code?btn('chemRetry','再练一遍','primary',p.student+':'+p.code):btn('retry','再练一遍','primary',p.student)),{size:'small',close:exitPractice});return}
  // Shuffle only the current card. The answer shown after a tap keeps the same order.
  if(p.chosen<0){
-  p.options=q.kind==='整题截图'||q.kind==='判断题'?[...q.options]:shuffledOptions(q.kind,q.answer,q.options);
-  p.picks=[];p.pad=null;p.i=0;p.stamp=p.n;
+  p.options=q.chem||q.kind==='整题截图'||q.kind==='判断题'?[...q.options]:shuffledOptions(q.kind,q.answer,q.options);
+  p.picks=[];p.tilePage=0;p.pad=null;p.i=0;p.stamp=p.n;p.codes=null;
  }
  const done=p.chosen>=0;
- panel(icon('bolt')+`${p.student>=0?esc(lastReport.sides[p.student].name)+' · 个人重练':soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?`正确答案　<b>${typeset(q.answer)}</b>`:soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
+ panel(icon('bolt')+`${p.code?chemistry.reasons[p.code]+' · 专项重练':p.student>=0?esc(lastReport.sides[p.student].name)+' · 个人重练':soloPractice(lastReport)?'错题重练':'全班重练'}　${p.n+1} / ${p.list.length}`,`<div class="practice"><h2>${typeset(q.prompt)}</h2>${reportArt(q,lastReport)}${compound(q)?done?`<p>你的答案　${typeset(p.value)}</p>${q.chem?chemInput.feedback(q,p.codes):''}`:inputPanel({...q,options:p.options},p,true):`<div class="practiceGrid">${p.options.map((o,j)=>btn('choosePractice',`${q.kind==='整题截图'?'':`<kbd>${'ABCD'[j]}</kbd>`}${typeset(o)}`,'practiceOption '+(done?o===q.answer?'goodAnswer':p.chosen===j?'badAnswer':'':''),j,done?'disabled':'')).join('')}</div>`}<p>${done?q.chem?'':`正确答案　<b>${typeset(q.answer)}</b>`:p.student>=0||soloPractice(lastReport)?'选出正确答案':'全班一起选出正确答案'}</p>${done&&q.note?`<p class="note">${typeset(q.note)}</p>`:''}</div>`,btn('close','结束重练')+btn('nextPractice',p.n+1===p.list.length?'查看成绩':'下一题','primary','',done?'':'disabled'),{close:exitPractice,block:true});
 }
 act.practiceInput=v=>{
  const p=practice;if(!p||p.chosen!==-1)return;
@@ -247,6 +270,7 @@ act.practiceInput=v=>{
  const value=pickInput({...q,options:p.options},p,key,modal);
  if(value==null)return;
  p.value=chosenText(value);p.chosen=0;
+ if(q.chem)p.codes=chemistry.errors(q,value);
  if(isRight(q,value)){p.hits++;play('right')}else play('wrong');
  practiceCard();
 };

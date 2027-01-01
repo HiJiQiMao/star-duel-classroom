@@ -72,7 +72,7 @@ const rally=(()=>{
   try{
    if(entry.voice){
     const u=entry.tts=new SpeechSynthesisUtterance(entry.text);
-    u.voice=entry.voice;u.lang=entry.voice.lang;u.volume=.9;u.rate=1.08;
+    u.voice=entry.voice;u.lang=entry.voice.lang;u.volume=.9*(typeof starBridge!=='undefined'&&starBridge?starBridge.volume:1);u.rate=1.08;
     u.onend=()=>finish(entry);
     u.onerror=()=>speechFailed(entry);
     u.onstart=()=>{

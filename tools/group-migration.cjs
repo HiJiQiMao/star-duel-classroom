@@ -115,6 +115,34 @@ async function run(){
   await open();await click('classroomList');await el('#classFile').setInputFiles(tsv);
   await saveRoster();await inspect(reordered);
   console.log('PASS guide TSV round trip keeps custom group and member order');
+  // The class list is A,B,C while the last three saved groups are A,C,B.
+  // Deleting A should select B, even after updating B and undoing the deletion.
+  await open();await click('classroomList');
+  const tableFor=(id,prefix='')=>'姓名\t小组\n'+id+'甲\t'+prefix+id+'一组\n'+id+'乙\t'+prefix+id+'二组';
+  for(const id of 'ABC'){
+   await paste(tableFor(id));await el('#className').fill(id+'班');await saveRoster();
+  }
+  const regroup=async(id,prefix='')=>{
+   await el('#classChoice').selectOption('0');await paste(tableFor(id,prefix));
+   await click('updateGroups');await click('yes');await el('#classChoice').waitFor();
+  };
+  const removeCurrent=async()=>{
+   await click('classDeletes');await click('deleteClass');await click('yes');await el('#classChoice').waitFor();
+  };
+  await regroup('A');await removeCurrent();
+  const deleted=await state();
+  assert.equal(deleted.lastClass,deleted.classes[0].id);
+  assert.equal(deleted.groups[0].name,'B一组');
+  assert.deepEqual(deleted.groupSets.map(set=>set[0].name),['C一组']);
+  await regroup('B','新');await click('undoClasses');await el('#classChoice').waitFor();
+  const restored=await state();
+  assert.equal(restored.groups[0].name,'A一组');
+  assert.deepEqual(restored.groupSets.map(set=>set[0].name).sort(),['C一组','新B一组']);
+  await removeCurrent();await click('close');
+  await el('[data-do=mode][data-v=classic]').first().click();await click('luckyHub');
+  await el('#rwSrcSel').selectOption('group:0');
+  assert.deepEqual(await el('#rwTargetSel option').allTextContents(),['B甲']);
+  console.log('PASS deletion selects matching teams, undo preserves subsequent edits, draw uses the selected class');
   assert.deepEqual(errors,[]);console.log('PASS no network or runtime errors');
  }catch(e){
   if(p&&!p.isClosed())await shot('failure').catch(()=>{});

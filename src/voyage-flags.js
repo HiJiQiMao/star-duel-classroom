@@ -25,11 +25,12 @@ const voyageFlags=(()=>{
    const label=ordered?String(i+1):letters[i]||String(i+1);
    return `<div class="vOption"><kbd>${label}</kbd><span>${typeset(text)}</span></div>`;
   });
-  const hint=q.kind==='填空题'&&ordered?'从下列候选中写出完整答案':ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':isDigitKind(q.kind,q.answer)?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
-  const className=ordered&&characterTiles(q.kind)?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
+  const hint=q.chem?(q.chem.level==='basic'?'写下所有生成物':q.chem.level==='challenge'?'写出配平的化学方程式和反应条件':'写下全部生成物和反应条件'):q.kind==='填空题'&&ordered?'从下列候选中写出完整答案':ordered?(q.kind==='单词拼写'?'用下列字母拼出 '+answerParts(q.kind,q.answer).length+' 个字母的单词':'选出 '+answerParts(q.kind,q.answer).length+' 项，按顺序写下序号'):multi?'多选题 · 写下所有正确选项':isDigitKind(q.kind,q.answer)?'写下你的计算结果':q.kind==='整题截图'?'写下图片中的正确选项':'请写下选项字母';
+  const className=q.chem?' vOrdered':ordered&&characterTiles(q.kind)?' vLetters':ordered?' vOrdered':q.options.some(x=>x.length>28)?' vLongChoices':'';
   return `<div class="vTaskHint">${icon('edit')} ${hint}</div>${q.kind==='整题截图'?'':`<div class="vOptions${className}">${cells.join('')}</div>`}`;
  }
  function answerText(q){
+  if(q.chem)return q.answer;
   if(isDigitKind(q.kind,q.answer)||q.kind==='整题截图'||characterTiles(q.kind))return q.answer;
   if(q.kind==='排序题'){
    // Equal tiles are interchangeable; show values rather than a misleading
@@ -62,8 +63,8 @@ const voyageFlags=(()=>{
   key.innerHTML=`<strong>${icon('check')}正确答案</strong><div>${typeset(answerText(q))}</div>${q.note?`<p>${typeset(q.note)}</p>`:''}`;
   key.scrollTop=0;root.querySelector('.vQuestionSheet').scrollTop=0;
   root.querySelector('.vTaskHint').hidden=true;
-  if(!compound(q)||q.kind==='多选题'){
-   const expected=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
+  if(q.chem||!compound(q)||q.kind==='多选题'){
+   const expected=q.chem?q.chem.right.map(x=>q.chem.level==='basic'?x.label.replace(/[↑↓]$/,''):x.label):q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
    root.querySelectorAll('.vOption').forEach((el,i)=>el.classList.toggle('good',expected.includes(q.options[i])));
   }
  }

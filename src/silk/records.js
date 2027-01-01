@@ -29,6 +29,7 @@ act.silkArchive=(tab,origin)=>{
   act.silkNamesCSV=()=>confirmBox('导出含姓名榜单',`<p>文件包含「${esc(c.label)}」学生姓名和成绩，请妥善保管。</p>`,'导出含姓名 CSV',()=>{give(true);display()},display);
   act.silkBackup=()=>confirmBox('下载私人备份',`<p>包含「${esc(c.label)}」的名单、已保存的班级分组、缺席状态、单品、定妆和衣橱累计成绩。请单独保管，勿公开分发。题库与逐题战报请另行导出。</p>`,'下载备份',()=>{
    const fresh=readClass(c.id);
+   if(!pictureStore.isCurrent())return say('本机资料有更新，请重新打开游戏再备份');
    if(fresh.blocked||fresh.raw!==book.raw){display();return say('衣橱刚刚有变化，请检查后重新备份')}
    download('星穹衣橱-私人备份.json',JSON.stringify(privateClass(c,fresh)),'application/json');display();
   },display);

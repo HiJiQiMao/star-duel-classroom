@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const script=['mode-info.js','portable.js','websave.js'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8')).join('\n');
+const script=['mode-info.js','reward-settings.js','portable.js','websave.js'].map(file=>fs.readFileSync(path.join(__dirname,'../src',file),'utf8')).join('\n');
 
 function browser(options={}){
  const S={decks:[{id:'a',name:'测试题库'}],unitChanges:{},current:'a',classes:[],history:['private']};
@@ -96,4 +96,11 @@ test('A linked HTML stops repeat prompts until the teacher unlinks it',async()=>
  ui.offer();ui.toggle.checked=true;await ui.save();
  assert.deepEqual(saved.library.decks,ui.S.decks);assert.equal(ui.back,1);
  assert.equal(ui.offer(),false);ui.act.unlinkHTML();assert.equal(ui.offer(),true);
+});
+
+test('The post-import HTML carries only both prize lists and visibility, not previous draws',async()=>{
+ const ui=browser();ui.S.rewards={win:['<星星>','<星星>'],lose:['唱歌'],target:'private'};ui.S.rewardPublic=false;
+ ui.offer();await ui.save();
+ const {data}=ui.downloads[0];assert.deepEqual(data.rewards,{win:['<星星>','<星星>'],lose:['唱歌']});
+ assert.equal(data.rewardPublic,false);assert.doesNotMatch(JSON.stringify(data),/private/);
 });

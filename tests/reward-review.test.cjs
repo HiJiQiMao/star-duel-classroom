@@ -3,7 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name + '.js'), 'utf8');
-const code = ['mode-info', 'leaderboard', 'draw', 'boss-lobby', 'reward'].map(read).join('\n');
+const code = require('../desktop/classroom-format.cjs')().checkedRewards.toString()+'\n'+['reward-settings', 'mode-info', 'leaderboard', 'draw', 'boss-lobby', 'reward'].map(read).join('\n');
 const idle = () => {};
 
 function setup(lastReport = null) {
@@ -25,7 +25,7 @@ function setup(lastReport = null) {
   }
   const env = {
     $$:()=>[],
-    S, act, lastReport, modal, $, panel, screen:'modes',
+    S, act, lastReport, modal, $, panel, portableClasses:null,sourceData:null,webSave:{},screen:'modes',
     clean:v=>String(v??'').trim(), norm:v=>String(v??'').trim().normalize('NFKC').toLowerCase(), esc:v=>String(v).replaceAll('<','&lt;'),
     idxList:n=>Array.from({length:n},(_,i)=>i),
     btn:()=>'', ib:()=>'', icon:()=>'', say:idle, play:idle, victoryShower:idle, lowFX:()=>false,
@@ -353,4 +353,15 @@ test('Every saved entry can win, one-item wheels are valid, cancelling reset lea
   a.modal.close();
   assert.equal(a.S.rewards.win.length,30);
   assert.equal(a.S.rewards.lose[0],'<拍手>');
+});
+
+test('Save failure preserves both wheel lists, secret mode and the editor for a retry',()=>{
+ const a=setup();a.act.luckyHub();
+ const old=structuredClone(a.S.rewards);a.modal.full=true;
+ a.act.rewardVisibility('secret');assert.equal(a.S.rewardPublic,undefined);
+ a.act.editRewards();a.$('#rwWinText').value='新奖品\n新奖品';a.$('#rwLoseText').value='绕口令';
+ a.act.saveRewards();assert.deepEqual(structuredClone(a.S.rewards),old);
+ assert.equal(a.$('#rwWinText').value,'新奖品\n新奖品');
+ a.modal.full=false;a.act.saveRewards();
+ assert.deepEqual(structuredClone(a.S.rewards),{win:['新奖品','新奖品'],lose:['绕口令']});
 });

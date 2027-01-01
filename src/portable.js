@@ -112,13 +112,29 @@ function activateClassGroups(state,sets,selected,replace=false){
  const ids=new Set(sets.map(set=>set[0].classId));
  const keep=[state.groups,...(Array.isArray(state.groupSets)?state.groupSets:[])].filter(set=>Array.isArray(set)&&set.length&&
   !ids.has(set[0]?.classId)&&(!replace||!set[0]?.classId));
- const first=sets.find(set=>set[0].classId===selected)||sets[0];
+ const first=sets.find(set=>set[0].classId===selected)||(!replace||!selected?sets[0]:null);
  if(first){
   state.groups=first;
   state.groupSets=sets.filter(set=>set!==first).concat(keep);
   state.useGroups=true;
  }else if(replace){
-  state.groups=keep.shift();state.groupSets=keep;state.useGroups=false;
+  state.groups=keep.shift();state.groupSets=sets.concat(keep);state.useGroups=false;
+ }
+}
+// Selecting an ungrouped class must park the previous class's teams too.
+// Leave custom (non-class) teams available, but don't enable them on a switch.
+function selectRosterGroups(state,id){
+ const groups=classGroupMap(state).get(id);
+ if(groups){
+  if(groups!==state.groups)activateClassGroups(state,[groups],id);
+  return;
+ }
+ if(state.groups?.[0]?.classId){
+  const sets=[state.groups,...(state.groupSets||[])];
+  const custom=sets.find(set=>set?.length&&!set[0]?.classId);
+  state.groups=custom||DEFAULT_GROUPS();
+  state.groupSets=sets.filter(set=>set!==custom);
+  state.useGroups=false;
  }
 }
 function rosterGroupSet(id,groups,previous){
@@ -204,43 +220,79 @@ function classProfile(s,id,host){
  return {...s,classes:host.classes,lastClass:host.lastClass,roll:s.roll?.classId?host.roll:s.roll,
   portableProgress:{id,records,fixed:true}};
 }
+// Wheel settings share the small classroom file, even when there are no pupils.
+// Keep rosterFields itself strictly roster-only for anonymous exports and mobile backups.
+function classroomFields(state,includeRewards=true){
+ return {...rosterFields(state),...(includeRewards?rewardFields(state):{})};
+}
 function openPortableClasses(bridge,state){
  if(!bridge)return null;
  let disk;
  try{disk=bridge.load()}catch{disk={status:'unavailable'}}
  const host={classes:state.classes||[],lastClass:state.lastClass,roll:state.roll};
+ const localRewards={rewards:state.rewards,rewardPublic:state.rewardPublic};
+ let carryRewards=disk.status==='new'&&!state.portableProgress;
  const localDraft='starDuel.pendingClasses.'+disk.id;
  let active=!!disk.data,previous=state.classes,selected=state.lastClass,warning='',draft=false,unsaved=false,migrated=false;
- if(!disk.token)warning='随身班级文件无法读取，原文件已保留。当前仅使用本机名单。';
+ if(!disk.token)warning='随身班级文件无法读取，原文件已保留。当前仅使用本机名单和奖惩。';
  if(active){
   let incoming=JSON.parse(disk.data);
   try{
    const cached=JSON.parse(localStorage.getItem(localDraft));
    if(cached?.token===disk.token&&Array.isArray(cached.roster?.classes)){
-    incoming=cached.roster;draft=unsaved=true;warning='已恢复暂存的名单，请重试保存，确认成功后再复制。';
+    // Drafts written by an older build have no prize fields.
+    if(cached.roster.rewards)checkedRewards(cached.roster);
+    incoming={...incoming,...cached.roster};draft=unsaved=true;warning='已恢复暂存的课堂设置，请重试保存，确认成功后再复制。';
    }
   }catch{}
-  migrated=installRoster(state,incoming,disk.id);previous=state.classes;selected=state.lastClass;
+  // Upgrade a legacy folder only from its matching profile. A visiting USB
+  // folder must neither overwrite this PC's own pool nor collect it on a roster edit.
+  if(incoming.rewards){
+   Object.assign(state,rewardFields(incoming));carryRewards=true;
+  }else if(state.portableProgress?.id===disk.id&&!state.portableProgress.rewardChecked&&customRewards(state)){
+   carryRewards=migrated=true;
+  }
+  migrated=installRoster(state,incoming,disk.id)||migrated;previous=state.classes;selected=state.lastClass;
   const notice=restoreClassProgress(state,disk.id);
   if(notice&&!warning&&!portableBanks?.status().warning)queueMicrotask(()=>say(notice,6500));
  }
  const activeGroups=()=>state.groups?.[0]?.classId?state.groups:null;
  let previousGroups=activeGroups(),previousSets=state.groupSets;
+ let lastRewards=state.rewards,lastPublic=state.rewardPublic;
  function profile(s){
-  return active?classProfile(s,disk.id,host):s;
+  if(!active)return {...s,...localRewards};
+  const local=classProfile(s,disk.id,host);
+  local.portableProgress.rewardChecked=true;
+  return Object.assign(local,localRewards);
  }
- function write(force=false){
+ function write(force=false,strict=false){
+  const prizes=lastRewards!==state.rewards||lastPublic!==state.rewardPublic;
   const changed=previousGroups!==activeGroups()||previousSets!==state.groupSets;
   if(previous!==state.classes||changed)unsaved=true;
-  if(!disk.token||(!force&&!changed&&previous===state.classes&&selected===state.lastClass))return;
-  const roster=rosterFields(state);let res;
+  if(!disk.token){
+   if(prizes&&strict){
+    warning='随身班级文件无法读取，奖惩未保存。请复制清单后检查文件。';
+    return false;
+   }
+   if(prizes)unsaved=true;
+   return;
+  }
+  if(!force&&!changed&&!prizes&&previous===state.classes&&selected===state.lastClass)return;
+  const roster=classroomFields(state,carryRewards||prizes);let res;
   try{res=bridge.save(JSON.stringify(roster))}catch{res={status:'unavailable'}}
+  if(res.status!=='ok'&&strict&&prizes){
+   // The editor still owns the unsaved text. Never replay a rejected edit as a draft.
+   warning=res.status==='changed'?'其他窗口已更新随身班级，请复制奖惩内容后重新打开游戏。':'奖惩未写入随身班级，请检查文件夹写入权限后重试。';
+   return false;
+  }
   previous=state.classes;selected=state.lastClass;previousGroups=activeGroups();previousSets=state.groupSets;
+  lastRewards=state.rewards;lastPublic=state.rewardPublic;
+  if(prizes){carryRewards=true;unsaved=true}
   if(res.status==='ok'){
    if(draft)try{localStorage.removeItem(localDraft)}catch{}
    disk=res;active=true;draft=unsaved=false;warning='';return true;
   }
-  warning=res.status==='changed'?'名单已在其他窗口更改，请先导出课件并勾选班级名单。':'名单未写入游戏文件夹，请检查可用空间和写入权限。';
+  warning=res.status==='changed'?'随身班级已在其他窗口更改，请先导出含名单和奖惩的课件。':'名单和奖惩未写入游戏文件夹，请检查可用空间和写入权限。';
   if(res.status==='unavailable'&&disk.status!=='new'){
    try{localStorage.setItem(localDraft,JSON.stringify({token:disk.token,roster}));draft=true;warning+='修改已暂存本机。'}catch{}
   }

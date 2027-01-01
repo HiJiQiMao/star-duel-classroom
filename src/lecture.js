@@ -8,7 +8,7 @@ function teachingList(r){
   let row=groups.get(key);
   if(!row){
    const answers=q.kind==='多选题'?splitAnswer(q.answer):[q.answer];
-   row={pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
+   row={...(q.chem?{chem:q.chem}:{}),pic:q.pic,kind:q.kind,prompt:q.prompt,answer:q.answer,tag:q.tag,note:q.note||'',choices:new Set(),count:0,
      options:isSequence(q.kind,q.answer)?spareTiles(q.kind,q.answer,q.options||[]):(q.options||[]).filter(a=>!answers.includes(a)).slice(0,3)};
    groups.set(key,row);
   }
@@ -36,7 +36,15 @@ function openLecture(r,back){
  };
  act.saveMistakes=()=>{
   const bank=r.deckId&&deckById(r.deckId);
-  const data=[mixedColumns,...rows.map(({prompt,answer,options,note,kind,pic})=>{
+  const pictures=Object.create(null);
+  for(const row of rows){
+   if(!row.pic||Object.hasOwn(pictures,row.pic))continue;
+   const src=reportPicture(row,r,bank?.images);
+   if(!src)return say('错题原图已变更或暂时无法读取，请恢复原图后再导出。',6000);
+   pictures[row.pic]=src;
+  }
+  const data=[mixedColumns,...rows.map(({prompt,answer,options,note,kind,pic,chem})=>{
+   if(chem)return chemistry.original({chem,note,pic});
    let wrong=kind==='多选题'?options.filter(x=>!splitAnswer(answer).includes(x)):kind&&!isSequence(kind,answer)?[]:options;
    if(kind==='填空题'){
     const src=bank?.list.find(item=>item[0]===prompt&&item[1]===answer&&(item[6]||'')===kind&&(item[7]||'')===(pic||''));
@@ -44,7 +52,7 @@ function openLecture(r,back){
    }
    return [prompt,answer,wrong[0]||'',wrong[1]||'',wrong[2]||'',note,kind||'',pic||''];
   })];
-  return saveQuestionTable('星穹对决-课堂错题',data,bank?.images);
+  return saveQuestionTable('星穹对决-课堂错题',data,pictures);
  };
  present();
 }

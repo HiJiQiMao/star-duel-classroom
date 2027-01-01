@@ -10,11 +10,12 @@ const realms=['异星十人组','霓虹岭南','云阙'];
 const starters=@NOVA@;
 const starterById=new Map(starters.map(h=>[h.id,h]));
 const realmHeroes=realms.map((_,n)=>starters.filter(h=>h.group===n));
-const spellOf=h=>h.img?kits[h.kit]:{...kits[h.kit],color:h.color,light:h.light,name:h.spell,nameEn:h.spellEn};
+const spellOf=h=>h.bridgeSpell||(h.img?kits[h.kit]:{...kits[h.kit],color:h.color,light:h.light,name:h.spell,nameEn:h.spellEn});
 const moveEn=['Opening Strike','Signature Arc','Tactical Summon','Finishing Burst','Ultimate'];
 const englishMode=()=>typeof rally!=='undefined'&&rally.lang?.()==='en';
 // Visual labels stay in Chinese so the compact cards remain readable. English is reserved for the announcer.
 const skillTitle=(h,index=4)=>{
+ if(h.skillNames?.[index])return h.skillNames[index];
  const book=typeof repertoire!=='undefined'?repertoire?.[h.id]:null;
  const skill=book?.skills?.[index];
  return skill?.name||((index===4?h.spell:((h.name||'英雄')+' '+['突击','弧斩','召唤','爆发'][index]))||kits[h.kit]?.name||'技能');

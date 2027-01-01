@@ -24,7 +24,7 @@ function goalControl(title){
  </section>`;
 }
 function goalMessage(value,limit){
- const total=deck().list.length;
+ const total=(options.chemScope&&mode!=='pairs'?chemistry.filtered(deck(),options):deck()).list.length;
  if(value===null)return `请输入 ${goalMinimum(mode)} 至 ${maxGoal} 之间的整数。`;
  if(!total)return '请先添加或恢复题库。';
  const actual=Math.min(value,limit);
@@ -36,7 +36,10 @@ function goalMessage(value,limit){
   if(limit<2)return pairIssue(deck());
   return `有 ${limit} 个不同答案，${actual<value?'实际':''}每人消除 ${actual} 对。${actual*seatCount(options)>limit?'不同选手可能遇到相同的题。':''}`;
  }
- if(!limit)return `${partyCount(options)} 人至少需要 ${partyCount(options)} 道题，请换题库或减少人数。`;
+ if(!limit){
+  const seats=mode==='multi'?partyCount(options):2;
+  return `${seats} 人至少需要 ${seats} 道题，请${options.chemScope?'多选单元或':''}换题库。`;
+ }
  const label=mode==='randomOne'?'本次答':mode==='rush'?'抢答共':mode==='multi'?partyCount(options)+' 人各答':mode==='solo'?'你和星核守卫各答':'双方各答';
  const extra=mode==='randomOne'?'单人题数单独保存。':mode==='rush'?'双方共用同一套题。':mode==='grid'?'连线或棋盘满时提前结束。':mode==='tug'?'旗帜到达终点时提前结束。':'选手间的题目不重复。';
  return value>limit?`题库共 ${total} 题，实际按上限出题。${label} ${actual} 题。`:`${label} ${actual} 题。${extra}`;
@@ -44,7 +47,7 @@ function goalMessage(value,limit){
 function bindGoal(){
  const input=$('#customGoal'),hint=$('#goalHint'),minimum=goalMinimum(mode);
  const limit=capacity(deck(),options,mode);
- const fill=$('[data-do="maxGoal"]'),all=screen==='modes'?deck().list.length:limit;
+ const fill=$('[data-do="maxGoal"]'),all=screen==='modes'?(options.chemScope?chemistry.filtered(deck(),options):deck()).list.length:limit;
  fill.disabled=all<minimum;fill.dataset.v=String(Math.min(maxGoal,all));
  const sync=()=>{
   const value=parseGoal(input.value,mode);

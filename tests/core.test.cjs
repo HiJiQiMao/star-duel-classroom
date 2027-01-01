@@ -17,7 +17,11 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {optionKey,lifeLimit,lifeStrike,lifeLeft,lifeEnabled,duelPreferences,sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {chemistry,optionKey,questionKinds,canTradeTasks,tradeTasks,selectRosterGroups,installRoster,moveCells,resultPrizes,
+  skipForTest(p){
+   const view=scoreView;
+   try{scoreView=()=>{};appendSkip(p)}finally{scoreView=view}
+  },courseBanks,lifeLimit,lifeStrike,lifeLeft,lifeEnabled,duelPreferences,sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -158,7 +162,7 @@ test('Question pagination is bounded and keeps the current page, its neighbours 
  }
 });
 test('Library uses known subject icons for the built-ins and a generic one for user banks',()=>{
- assert.deepEqual(json(units.map(api.subjectIcon)),['layers','book','math','letter','flask','globe','temple','letter','letter','letter']);
+ assert.deepEqual(json(units.map(api.subjectIcon)),['layers','layers','book','math','letter','flask','globe','temple','letter','letter','letter']);
  assert.equal(api.subjectIcon({id:'new-bank'}),'folder');
 });
 
@@ -292,9 +296,9 @@ test('Music stays embedded and leaves room for answers and spoken words',()=>{
  assert.ok(api.musicLevel('arena',false)>api.musicLevel('arena',true));
  assert.ok(api.musicLevel('arena',true)>0);
 });
-test('394 distinct real questions, 220 in mixed play, 234 matching audio clips',()=>{
+test('458 distinct real questions, 220 in mixed play, 234 matching audio clips',()=>{
  const all=units.slice(1).flatMap(d=>d.list.map(r=>norm(r[0])));
- assert.equal(all.length,394);assert.equal(new Set(all).size,all.length);
+ assert.equal(all.length,458);assert.equal(new Set(all).size,all.length);
  assert.equal(units[0].list.length,220);assert.equal(new Set(units[0].subjects).size,6);
  assert.equal(clips.length,234);assert.equal(clipIndex.size,clips.length);
  for(const d of units){
@@ -308,15 +312,65 @@ test('All generated arithmetic answers are exact',()=>{
   assert.equal(Number(value),({'+':a+b,'−':a-b,'×':a*b,'÷':a/b})[op]);
  }
 });
-test('Every built-in round has disjoint prompts, paired subjects and a single right choice',()=>{
+function verifyQuestion(q){
+ let right,wrong;
+ if(q.chem){
+  right=api.chemistry.computer(q,true);wrong=api.chemistry.computer(q,false);
+  assert.ok(right.products.every(p=>q.options.includes(p)));
+  assert.ok(q.chem.menu.includes(right.condition));
+ }else if(q.kind==='多选题'){
+  right=q.answer.split('、').reverse();wrong=right.slice(1);
+  assert.ok(right.every(x=>q.options.includes(x)));assert.ok(q.options.length>right.length);
+ }else if(q.kind==='数字填空'||q.kind==='填空题'&&!q.options.length){
+  right=String(Number(q.answer));wrong=String(Number(q.answer)+1);assert.equal(q.options.length,0);
+ }else if(['排序题','单词拼写','填空题'].includes(q.kind)){
+  const pool=[...q.options],parts=q.kind==='排序题'?q.answer.split('、'):[...q.answer];
+  for(const part of parts){const i=pool.indexOf(part);assert.ok(i>=0,q.prompt);pool.splice(i,1)}
+  right=q.answer;wrong=right.slice(0,-1);
+ }else{
+  assert.ok(q.options.length>=2&&q.options.length<=4,q.prompt);assert.equal(new Set(q.options.map(norm)).size,q.options.length);
+  assert.equal(q.options.filter(o=>o===q.answer).length,1);
+  right=q.answer;wrong=q.options.find(x=>x!==right);
+ }
+ assert.equal(api.isRight(q,right),true,q.prompt);assert.equal(api.isRight(q,wrong),false,q.prompt);
+}
+test('Built-in example bank covers the nine editors, keeps all labels and pictures and makes every answer playable',()=>{
+ const d=units.find(d=>d.id==='quiz-samples');assert.equal(d.name,'多学科题型示例');
+ assert.equal(d.list.length,64);assert.equal(d.subjects.length,64);assert.equal(new Set(d.subjects).size,8);
+ for(const tag of new Set(d.subjects))assert.equal(d.subjects.filter(t=>t===tag).length,8);
+ assert.deepEqual([...new Set(d.list.slice(0,9).map(r=>r[6]||'单选题'))].sort(),[...api.questionKinds].sort());
+ assert.ok(d.list.every(r=>r[5]&&r[5].trim()));
+ const imgs=d.list.map(r=>r[7]).filter(Boolean);assert.equal(imgs.length,2);assert.deepEqual(Object.keys(d.images).sort(),[...imgs].sort());
+ for(const name of imgs)assert.ok(d.images[name].startsWith('data:image/png;base64,iVBOR'));
+ const copy=api.courseBanks({deck:json(d)}).decks[0];
+ for(const key of ['list','images','subjects'])assert.deepEqual(json(copy[key]),json(d[key]));
+ assert.deepEqual(json(prepareRows(parseText(asText(d.list))).list),json(d.list));
+ assert.deepEqual(json(api.matchingRows(d,'','排序题')),[...d.list].flatMap((r,i)=>r[6]==='排序题'?[i]:[]));
+ assert.deepEqual(json(api.matchingRows(d,'数学','排序题')),[16]);
+ assert.equal(api.matchingRows(d,'数学').length,8);assert.equal(api.matchingRows(d,'单选题').length,11);
+ for(const kind of api.questionKinds){const a=api.matchingRows(d,'',kind);assert.ok(a.length);assert.ok(a.every(i=>(d.list[i][6]||'单选题')===kind))}
+ const old=api.S.rules;
+ try{
+  for(const chemLevel of ['basic','standard','challenge'])for(const chemBoard of ['short','full']){
+   api.S.rules={...old,chemLevel,chemBoard};
+   for(const [mode,n] of [['classic',2],['rush',1],['randomOne',1],['multi',12],['boss',1],['bomb',1],['flags',1]]){
+    const goal=Math.floor(64/n),hands=drawQuestions(d,goal,mode,n);
+    assert.equal(hands.length,mode==='rush'?2:n);assert.ok(hands.every(h=>h.length===goal));
+    if(mode==='rush')assert.deepEqual(hands[0],hands[1]);
+    assert.equal(new Set(hands.flat().map(q=>q.prompt)).size,n*goal);
+    for(const q of hands.flat())verifyQuestion(q);
+   }
+  }
+ }finally{api.S.rules=old}
+});
+test('Every built-in round has disjoint prompts, paired subjects and playable answers',()=>{
  for(const d of units)for(const goal of [4,6,8,10,12,20,200]){
   const n=questionCount(d,{goal});assert.equal(n,Math.min(Math.floor(d.list.length/2),goal));
   const [a,b]=drawQuestions(d,n);assert.equal(a.length,n);assert.equal(b.length,n);
   assert.deepEqual(a.map(q=>q.tag),b.map(q=>q.tag));
   const seen=new Set();for(const q of [...a,...b]){
    assert.ok(!seen.has(norm(q.prompt)),q.prompt);seen.add(norm(q.prompt));
-   assert.ok(q.options.length>=2&&q.options.length<=4,q.prompt);assert.equal(new Set(q.options.map(norm)).size,q.options.length);
-   assert.equal(q.options.filter(o=>o===q.answer).length,1);
+   verifyQuestion(q);
   }
  }
 });
@@ -434,7 +488,7 @@ test('3–12 independent seats get the same number of disjoint questions',()=>{
   assert.equal(goal,Math.min(20,Math.floor(d.list.length/n)));
   const sides=drawQuestions(d,goal,'multi',n);assert.equal(sides.length,n);assert.ok(sides.every(s=>s.length===goal));
   assert.equal(new Set(sides.flat().map(q=>norm(q.prompt))).size,n*goal);
-  for(const q of sides.flat())assert.equal(q.options.filter(x=>x===q.answer).length,1);
+  for(const q of sides.flat())verifyQuestion(q);
  }
  assert.equal(questionCount({list:[1,2]},{goal:8,partySize:3},'multi'),0);
 });
@@ -1823,6 +1877,14 @@ test('Formula markup escapes input, supports nested roots and fractions, and fai
  assert.equal(api.prepareDigits()([[[10,10],[10,92]]]),'1');
 });
 
+test('Repeated handwriting confirmation ignores a second tap until there is a new stroke',()=>{
+ const q={kind:'数字填空',answer:'6'},p={picks:[]};
+ let commits=0;
+ p.pad={writing:true,commit(){commits++;this.writing=false;p.picks.push('6');return true}};
+ api.pickInput(q,p,'write');api.pickInput(q,p,'write');
+ assert.equal(commits,1);assert.equal(api.pickInput(q,p,'ok'),'6');
+});
+
 test('A screenshot can carry the whole question. Other question kinds and blank answers still require text',()=>{
  const first=['','A','','','','','整题截图','第一页.png'];
  const next=['','b','','','','','截图题','第二页.png'];
@@ -1840,6 +1902,42 @@ test('Single-letter scripts and braced labels work in answers and order tiles',(
  assert.ok(!api.typeset('F_{<i>}').includes('<i>'));
 });
 
+
+test('Password export keeps weighted secret prizes and escapes custom strings without adding draw history',()=>{
+ const {S}=api,previous={rewards:S.rewards,rewardPublic:S.rewardPublic};
+ try{
+  S.rewards={win:['</script> & 中奖','</script> & 中奖'],lose:['朗读'],drawn:['不随课件']};S.rewardPublic=false;
+  const text=api.protectedLesson(false);
+  assert.doesNotMatch(text,/<\/script>|不随课件/);
+  const data=JSON.parse(text);
+  assert.deepEqual(data.rewards,{win:S.rewards.win,lose:S.rewards.lose});
+  assert.equal(data.rewardPublic,false);assert.equal(data.roster,undefined);
+ }finally{Object.assign(S,previous)}
+});
+
+
+test('Rush mode marks a zero-attempt opponent inactive and silk CSV exports ranks',()=>{
+ const rushReport={mode:'rush',finish:'score',goal:3,seconds:10,date:Date.now(),name:'测试',reason:'答题结束',
+  sides:[
+   {name:'甲',score:10,hits:1,best:1,log:[{prompt:'1',answer:'a',chosen:'a',right:true,gain:10}]},
+   {name:'乙',score:0,hits:0,best:0,log:[{prompt:'1',answer:'a',chosen:'',right:false,gain:0,missed:true}]}
+  ]};
+ api.prepareStandings(rushReport);
+ assert.equal(rushReport.sides[0].inactive,undefined);
+ assert.equal(rushReport.sides[1].inactive,true);
+ const rushRows=[...api.reportRows(rushReport)];
+ assert.equal(rushRows[1][12],1);assert.equal(rushRows[2][12],'');
+ const silkReport={mode:'silk',goal:2,seconds:20,date:Date.now(),name:'衣橱',reason:'答题结束',
+  sides:[
+   {name:'甲',score:20,hits:2,best:2,shows:1,log:[{prompt:'1',answer:'a',chosen:'a',right:true,gain:10}]},
+   {name:'乙',score:10,hits:1,best:1,shows:0,log:[{prompt:'1',answer:'a',chosen:'a',right:true,gain:10}]}
+  ]};
+ const rows=[...api.reportRows(silkReport)];
+ assert.equal(rows[0][12],'名次');
+ assert.equal(rows[1][12],1);
+ assert.equal(rows[2][12],2);
+});
+
 test('Custom banks keep case across paste, Excel, append, edit, generated options and quiz lookup',()=>{
  const raw=[['CO','一氧化碳'],['Co','钴'],['US','美国'],['us','我们'],['apple','苹果'],['APPLE','苹果'],['2²','平方'],['22','二十二']];
  const sheet=XLSX.utils.book_new();
@@ -1855,7 +1953,7 @@ test('Custom banks keep case across paste, Excel, append, edit, generated option
  assert.equal(review.issues.length,0);assert.equal(append.skipped,2);assert.equal(append.list.length,6);
  const changed=api.changeQuestion({list:base},2,raw[1]);
  assert.equal(changed.list.length,3);
- assert.deepEqual(json(api.matchingRows(changed,'co')),[0,2]);
+ assert.deepEqual(json(api.matchingRows(changed,'co','')),[0,2]);
  const d={list:prepareRows([['大写','A'],['小写','a']]).list};
  for(const [q] of drawQuestions(d,1,'classic')){
   assert.deepEqual([...q.options].sort(),['A','a']);
@@ -1876,4 +1974,75 @@ test('Import only skips identical rows and flags conflicting choices and notes f
  assert.throws(()=>prepareRows([head,ambiguous],true,true),/选项序号/);
  assert.equal(prepareRows([head,[...ambiguous.slice(0,5),'选项C']],true,true).list[0][1],'A');
  assert.equal(prepareRows([[...head.slice(0,5),'正确选项'],letters],true,true).list[0][1],'A');
+});
+
+test('Indexed answer text distinguishes element case and exponents, while accepting full-width letters',()=>{
+ const header=['题目','A','B','C','D','正确答案'];
+ const rows=[['一氧化碳','Co','CO','O₂','Fe','ＣＯ'],['平方','22','2²','4','32','2²']];
+ const {list}=prepareRows([header,...rows]);
+ assert.deepEqual(json(list.map(r=>r[1])),['CO','2²']);
+ assert.throws(()=>prepareRows([header,['一氧化碳','Co','Ca','O₂','Fe','CO']],true,true),/选项原文/);
+ assert.throws(()=>prepareRows([header,['平方','22','23','31','32','2²']],true,true),/选项原文/);
+ for(const kind of ['填空题','数字填空']){
+  assert.throws(()=>prepareRows([['平方','2²','','','','',kind]],false,true),/填空/);
+  assert.equal(prepareRows([['负数','－４．５','','','','',kind]],false,true).list[0][1],'-4.5');
+ }
+ const d={list:prepareRows([['2²','CO'],['22','Co']]).list};
+ assert.equal(api.changeQuestion(d,0,['2²','4','5']).list[0][1],'4');
+ for(const [q] of drawQuestions(d,1,'classic'))assert.deepEqual([...q.options].sort(),['CO','Co']);
+});
+
+test('A teacher skip advances without a wrong answer, retry item or broken streak',()=>{
+ const p={i:0,name:'小明',questions:[{prompt:'题1'},{prompt:'题2'},{prompt:'题3'}],log:[],hits:0,chain:0,best:0,score:0};
+ const answer=n=>api.recordAnswer(p,{...p.questions[n],chosen:'A',right:true,gain:10});
+ answer(0);api.skipForTest(p);answer(2);
+ const r={mode:'randomOne',name:'课堂',sides:[p],date:1,goal:3,seconds:3};
+ assert.equal(p.log[1].missed,true);assert.equal(api.attempts(p),2);assert.equal(p.best,2);
+ assert.equal(api.misses(r).length,0);assert.equal(api.reportIndex(r).all.length,2);
+ assert.equal([...api.reportRows(r)].flat().includes('题2'),false);
+ p.log.length=1;api.getScores(p);assert.equal(api.attempts(p),1);
+});
+
+test('Stopping after one player moves excludes idle opponents from penalties and preserves a real miss',()=>{
+ for(const mode of ['tug','chaos','grid','gomoku']){
+  const row={mode,goal:2,finish:'score',sides:[
+   {name:'甲',score:10,hits:1,log:[{right:true,chosen:'A'}]},{name:'乙',score:0,hits:0,log:[]}
+  ],objective:{count:[1,0]}};
+  api.prepareStandings(row);
+  assert.equal(row.sides[1].inactive,true,mode);
+  assert.doesNotMatch(api.resultPrizes(row),/drawPenalty/);
+  row.sides[1]={name:'乙',score:0,hits:0,log:[{right:false,chosen:'B'}]};
+  api.prepareStandings(row);assert.match(api.resultPrizes(row),/drawPenalty/);
+ }
+ assert.equal(api.moveCells({cells:[0,12]}),'1、13');assert.equal(api.moveCells({cell:0}),1);
+});
+
+test('Selecting an ungrouped class parks other fixed groups, including after a folder reload',()=>{
+ const classes=['a','b','c'].map(id=>({id,label:id,people:['甲','乙'],
+  ...(id==='b'?{}:{fixedGroups:[{name:id+'一',members:['甲']},{name:id+'二',members:['乙']}]})}));
+ const s={};
+ api.installRoster(s,{classes,lastClass:'b'});
+ assert.equal(s.useGroups,false);assert.equal(s.groups?.[0]?.classId,undefined);
+ api.selectRosterGroups(s,'c');assert.equal(s.groups[0].name,'c一');
+ api.selectRosterGroups(s,'b');assert.equal(s.useGroups,false);assert.ok(!s.groups[0].classId);
+ api.selectRosterGroups(s,'a');assert.equal(s.groups[0].name,'a一');
+ api.selectRosterGroups(s,'c');assert.equal(s.groups[0].name,'c一');
+});
+
+test('换题 · 旧化学挑战同题干不同生成物，乱斗和衣橱都只换对应反应',()=>{
+ const question=equation=>api.chemistry.question([equation,''],'化学',{chemLevel:'challenge'});
+ const make=()=>{
+  const water=question('2H2+O2=2H2O'),lime=question('Ca(OH)2+CO2=CaCO3↓+H2O'),excess=question('Ca(OH)2+2CO2=Ca(HCO3)2');
+  // Historical tasks did not include the gas quantity cue.
+  lime.prompt=excess.prompt='Ca(OH)₂ + CO₂ ＝ ？';
+  return [water,excess,lime];
+ };
+ for(const position of [{log:[]},{index:0}]){
+  const a={...position,questions:make()},b={...position,questions:make().reverse()};
+  const ids=p=>p.questions.map(q=>q.chem.formula).sort(),expected=ids(a);
+  assert.ok(api.canTradeTasks(a,b));api.tradeTasks(a,b);
+  assert.deepEqual(ids(a),expected);assert.deepEqual(ids(b),expected);
+  assert.equal(a.questions[0].chem.formula,make()[2].chem.formula);
+  assert.equal(b.questions[0].chem.formula,make()[0].chem.formula);
+ }
 });

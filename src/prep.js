@@ -247,6 +247,12 @@ const $d=$('#dlg'),letters='ABCD';
 const say=(s,delay=3100)=>{clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,delay)};
 const row=()=>active.rows[active.at],num=n=>String(n+1).padStart(2,'0'),btn=(a,t,c='btn',i='')=>`<button class="${c}" data-a="${a}">${i?ic(i):''}${t}</button>`;
 const picSrc=r=>active.pics.get(r?.[7]);
+function prepQuestionKey(r){
+ if(r[6]==='化学方程式'){
+  try{return '化学方程式\t'+chemFormula.parse(r[0],r[1]).key+'\t'+norm(r[7])}catch{}
+ }
+ return questionKey(clean(r[0]))+'\t'+clean(r[7]);
+}
 function scan(b){
  const immutable=!dirty&&!b.problem&&b.original;
  if(immutable&&prepSession.checks.has(immutable))return prepSession.checks.get(immutable);
@@ -255,7 +261,7 @@ function scan(b){
   if(!clean(r[0]))return '缺题干';
   if(!clean(r[1]))return '缺答案';
   if((r[7]&&!b.pics.has(r[7]))||(r[6]==='整题截图'&&!r[7]))return '缺图';
-  const key=questionKey(clean(r[0]))+'\t'+clean(r[7]);if(seen.has(key))return '重复';seen.add(key);
+  const key=prepQuestionKey(r);if(seen.has(key))return '重复';seen.add(key);
   if(!checkedRows.has(r))try{prepareRows([r],false,true);checkedRows.add(r)}catch{return '格式'}
   return ''
  });
@@ -282,7 +288,20 @@ function list(focus=true){
  $('#batch').innerHTML=`<div class="railFoot">${batch?btn('select','全选','quiet')+btn('deleteMany','删除 ('+selected.size+')','danger')+btn('batch','取消','smallbtn'):btn('batch','批量管理','smallbtn','batch')+(undo?.bank===active?btn('undo','撤销删除','quiet'):btn('append','追加导入','smallbtn','up')+btn('add','加题','smallbtn','plus'))}</div>`;
  if(focus)$('#list .on')?.scrollIntoView({block:'nearest'});
 }
-let trialOptions=null;
+let trialOptions=null,chemTrial=null;
+function showChemistry(r,show,inClass,src){
+ if(chemTrial?.row!==r){
+  const q=chemistry.question(r,'化学',S.rules);
+  chemistry.arrange([[q]],{list:active.rows.filter((r,i)=>!issues[i])},S.rules);
+  chemTrial={row:r,q,seat:{i:0,stamp:1},codes:null};
+ }
+ const {q,seat,codes}=chemTrial;
+ const image=src?`<button class="art" data-a="zoom" aria-label="放大题图"><img alt="题图"></button>`:'';
+ return `<h3 class="question">${esc(q.prompt)}</h3>${image}<div class="chemPreview">
+  ${show?chemInput.feedback(q,inClass&&!revealed?codes:null,!inClass||revealed):chemInput.panel(q,seat,'prepChem',!inClass)}
+  ${show&&q.note?'<div class="explain"><strong>解析</strong><p>'+typeset(q.note)+'</p></div>':''}
+  </div>`;
+}
 function options(r){
  const [,a='',b,c,d,,k]=r;
  if(k==='判断题')return ['对','错'];if(k==='整题截图')return [...letters];if(isDigitKind(k,a))return [];
@@ -316,6 +335,7 @@ function body(r,show,inClass=false){
  problem=`<div class="quickfix"><div class="row"><strong>补充正确答案</strong><small>${set?'点选后自动保存':'按回车保存'}</small></div>${form}<p id="fastErr"></p></div>`;
  }else problem=err==='缺图'?`<div class="issue pic">${ic('art')}<b>${msg}</b><small>把图片拖到这里，或按 Ctrl + V 粘贴</small>${btn('image','选择图片')}</div>`:`<div class="issue row">${msg}${btn('edit',err==='缺答案'?'补答案':'去修改')}</div>`
  }
+ if(!err&&k==='化学方程式')return showChemistry(r,show,inClass,src);
  if(inClass&&checked&&!revealed){
  const selected=picks.map(i=>choices[i]);
  const answer=digit?typing.trim():multi?selected:sequenceText(k,selected);
@@ -339,7 +359,7 @@ function question(){
  if($('#sheet .art img'))$('#sheet .art img').src=picSrc(r);
  $('#reveal').onchange=e=>{reveal=e.target.checked;question()}
 }
-function go(i){trialOptions=null;active.at=i;checked=revealed=false;picks=[];typing='';if(!trial){
+function go(i){trialOptions=null;chemTrial=null;active.at=i;checked=revealed=false;picks=[];typing='';if(!trial){
  const item=$('#list [data-q="'+i+'"]');
  if(item){$('#list .on')?.classList.remove('on');item.classList.add('on');item.scrollIntoView({block:'nearest'})}else list();
  $('#desk').classList.remove('showRail')
@@ -446,6 +466,11 @@ function edit(mode){
 }
 function answerFields(){
  const k=$('#kind').value,fill=k==='填空题',seq=isSequence(k,edits[1]||''),opts=k==='判断题'?['对','错']:k==='整题截图'?[...letters]:null;
+ if(k==='化学方程式'){
+  $('#answers').innerHTML=`<small>上方题目写完整方程式，如 2H2O=2H2↑+O2↑。保留系数和气体、沉淀符号。</small>
+  <label>反应条件或催化剂<input id="q1" class="field" placeholder="无特殊条件可留空" value="${esc(edits[1]||'')}"></label>
+  <label>单元（选填）<input id="q2" class="field" placeholder="例如 自然界的水" value="${esc(edits[2]||'')}"></label>`;return
+ }
  const help=fill||seq?typeHelp[questionKinds.indexOf(k)]:k==='多选题'?'用顿号分隔，例如 1、2、3':'';
  const wrong=fill?(edits.slice(2,5).some(Boolean)?'可全部留空，自动生成干扰项':''):seq?'选填，每格一项，含正确项共不超过 16 项':k==='单选题'?'留空时，游戏会从同题库其他单选题中取答案':k==='多选题'?'至少一项，和正确项合计不超过四项':'';
  $('#answers').innerHTML=`<label>${k==='排序题'?'正确顺序':'正确答案'} ${help?'<small>'+help+'</small>':''}
@@ -462,7 +487,7 @@ function quickFix(value){
 function applyEdit(){
  const r=idxList(6).map(i=>clean($('#q'+i)?.value));
  r.push($('#kind').value,edits[7]||'');
- if(!r[0]||!r[1])return err('请填写题目和正确答案');
+ if(!r[0]||!r[1]&&r[6]!=='化学方程式')return err('请填写题目和正确答案');
  if((r[7]||r[6]==='整题截图')&&!draftPic)return err('请补充题图或移除配图标记');
  let checkedRow;
  try{checkedRow=prepareRows([r],false,true).list[0]}catch(e){return err(e.message.replace(/^第 1 行的?/,''))}
@@ -684,11 +709,15 @@ function showReview(){
     const group=report.mode==='flags',amount=group?q.groupCount-q.groupHits:1;
     attempts+=group?q.groupCount:1;if(q.right)continue;
     errors+=amount;
-    const k=reviewKey(q.prompt,q.answer,q.pic,q.kind),id=JSON.stringify([report.deckId,k]);
+    const k=reviewKey(q.chem?.formula||q.prompt,q.chem?.condition||q.answer,q.pic,q.kind);
+    const stamp=q.pic&&report.pictureStamps?report.pictureStamps[q.pic]||'unknown':'';
+    const id=JSON.stringify([report.deckId,k,stamp]);
     if(!groups.has(id)){
      const b=byId.get(report.deckId);
      if(b&&!lookup.has(b))lookup.set(b,new Map(b.rows.map((r,i)=>[reviewKey(r[0],r[1],r[7],r[6]),i])));
-     groups.set(id,{bank:b,at:lookup.get(b)?.get(k)??-1,q,count:0,choices:new Map()})
+     const at=lookup.get(b)?.get(k)??-1;
+     const unavailable=at>=0&&q.pic&&!reportPicture(q,report,b.pics);
+     groups.set(id,{bank:b,at:unavailable?-1:at,report,q,count:0,choices:new Map()})
     }
     const item=groups.get(id),chosen=q.chosen||'未作答';
     item.count+=amount;if(!group)item.choices.set(chosen,(item.choices.get(chosen)||0)+1)
@@ -724,12 +753,12 @@ function drawMisses(){
 $('#reviewFind').oninput=filterMisses;
 function repeatMisses(){
  const b=bank('错题复习 · '+new Date().toLocaleDateString('zh-CN'),[]),seen=new Set();
- for(const {bank:source,at} of matches){
+ for(const {bank:source,at,q,report} of matches){
   if(at<0||b.rows.length>=5000)continue;
-  const r=source.rows[at].slice(),src=r[7]&&source.pics.get(r[7]);
+  const r=source.rows[at].slice(),src=r[7]&&reportPicture(q,report,source.pics);
   if(r[7]&&!src||!clean(r[1]))continue;
   if(src){r[7]=uniqueName(b.pics,r[7],src);b.pics.set(r[7],src)}
-  const key=questionKey(clean(r[0]))+'\t'+clean(r[7]);
+  const key=prepQuestionKey(r);
   if(seen.has(key))continue;
   seen.add(key);b.rows.push(r)
  }
@@ -740,12 +769,12 @@ function repeatMisses(){
 }
 
 
-let intent='',pending=[],pendingFiles=[],autoName='',importController=null,importBytes=0;
+let mergedRows=new Map(),intent='',pending=[],pendingFiles=[],autoName='',importController=null,importBytes=0;
 function openImport(mode){
  intent=mode;pendingFiles=[];const extra=mode==='append';
  popup(extra?'追加到当前题库':'导入题库',`<button data-a="browse" class="zone" id="zone">${ic('up')}<b>${'拖入文件，或点这里选择'}</b><small>${'可多选 Excel、CSV、TXT 和题图，或打开已导出的 HTML 课件'}</small></button>
- <div class="row"><span class="muted">可以从 Excel 整段粘贴</span>${btn('sequenceSample','填入拼写和排序示例','quiet')}${btn('fillTemplate','三列填空模板','quiet','down')}${btn('template','下载模板','quiet','down')}</div>
- <small>填空题可直接导入「题目、正确答案、题型」三列，保留表头，答案无需拆字。${sequenceTip}</small>
+ <div class="row"><span class="muted">可以从 Excel 整段粘贴</span>${btn('sequenceSample','填入拼写和排序示例','quiet')}${btn('chemTemplate','化学方程式模板','quiet','down')}${btn('fillTemplate','三列填空模板','quiet','down')}${btn('template','下载模板','quiet','down')}</div>
+ <small>化学题用「化学方程式、反应条件」两列，可追加单元和解析。填空题可直接导入「题目、正确答案、题型」三列，保留表头，答案无需拆字。${sequenceTip}</small>
  <textarea rows="4" class="field" id="raw" placeholder="每行一道题，用制表符或英文逗号分隔&#10;题目,正确答案,题型&#10;fēn fēn,纷纷,填空题&#10;12＋8,20,填空题"></textarea>
  ${extra?'<small>将追加到「'+esc(active.name)+'」，保留原有题目。</small>':`<input id="customName" aria-label="名称" class="field" placeholder="${'题库名'}（默认使用文件名）" maxlength="${30}">`}
  <small>XLSX 的 H 列可直接插入图片，也可以填文件名后一起选图。只导入图片时每张图生成一道截图题。单独存图请到「图片管理」。</small>`,'导入并检查',accept,true);
@@ -766,9 +795,13 @@ function loadRows(rows,name,kind=prepImportKind(rows),detectHeader=true){
  if(!kind)return;
  if(!autoName)autoName=name;
  if(kind==='c')throw Error('这份表格像是班级名单，请从顶部的「班级管理」导入。');
- const existing=intent==='append'?active.rows.concat(pending):pending;
+ const old=intent==='append'?active.rows.length:0;
+ const existing=old?active.rows.map((r,i)=>mergedRows.get(i)||r).concat(pending):pending;
  const review={name,issues:[],existing};
  const {list,skipped}=prepareRows(rows,detectHeader,true,review);
+ for(const [i,r] of review.replacements||[]){
+  if(i<old)mergedRows.set(i,r);else pending[i-old]=r;
+ }
  for(const r of list)checkedRows.add(r);
  if(review.issues.length)rejectBatches.push(review);
  if(skipped)issue('已合并 '+skipped+' 道重复题');
@@ -778,7 +811,7 @@ async function accept(){
  if(working)return;
  const text=$('#raw').value,raw=text.trim()?text:'',name=clean($('#customName')?.value),files=[...pendingFiles],append=intent==='append';
  if(!raw&&!files.length)return err('请选择文件或粘贴内容');
- resetIssue();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];importBytes=0;
+ resetIssue();mergedRows=new Map();pending=[];warnings=[];autoName='';images=new Map();working=true;rejectBatches=[];importBytes=0;
  importController=new AbortController();const {signal}=importController;
  const submit=$('[data-a="commit"]'),old=submit.textContent;submit.disabled=true;submit.textContent='整理中…';
  const stamp=$('#raw');
@@ -844,7 +877,7 @@ async function accept(){
   if(bytes>48*1024*1024)throw Error('未配题图片太多，请先配题或移除不用的图片。');
   for(const [src,name] of extras)loose.set(src,name);
  }
- if(!pending.length&&!fixed.size){
+ if(!pending.length&&!fixed.size&&!mergedRows.size){
   if(unlinked){dismiss();action('gallery');return say('未找到同名题目，请选择图片配给题目。')}
   throw Error(rejectBatches[0]?.issues[0].message||'没有找到题目，请检查表格。')
  }
@@ -853,6 +886,7 @@ async function accept(){
  const looseByName=new Map();
  for(const [src,name] of loose){const key=norm(name);looseByName.set(key,looseByName.has(key)?null:src)}
  let first=b.rows.length;
+ for(const [i,r] of mergedRows){b.rows[i]=r;first=Math.min(first,i)}
  for(const [i,key] of fixed){b.rows[i]=b.rows[i].slice();b.rows[i][7]=key;first=Math.min(first,i)}
  for(const r of [...pending,...Array.from(fixed.keys()).map(i=>b.rows[i])]){
  let key=r[7];if(!key)continue;
@@ -870,7 +904,7 @@ async function accept(){
  say('导入 '+pending.length+' 题'+(used?'，已配图 '+used+' 题':'')+' · '+(missing?missing+' 道待处理':excluded?'':'格式检查通过')+
   (excluded?excluded+' 行未导入，可在底部下载检查':'')+(warnings.length?'　'+warnings.join(' '):''),3900)
  }catch(e){if(!signal.aborted){err(e.message);if($('#error'))rejectLinks($('#error'))}}
- finally{importController=null;pending=[];images.clear();working=false;submit.disabled=false;submit.textContent=old}
+ finally{importController=null;pending=[];images.clear();mergedRows.clear();working=false;submit.disabled=false;submit.textContent=old}
 }
 function template(){act.mixedTemplate()}
 function placeFiles(files){
@@ -929,6 +963,7 @@ function action(a){
  }
  case 'template':template();break;
  case 'fillTemplate':act.fillTemplate();break;
+ case 'chemTemplate':act.chemTemplate();break;
  case 'edit':case 'copy':dismiss();edit(a);break;
  case 'more':more();break;
  case 'load':case 'earlier':{
@@ -969,6 +1004,11 @@ root.addEventListener('click',e=>{
  const t=e.target.closest('button,[data-a]');if(!t||t.disabled)return;
  if(working){if(t.dataset.a==='close'&&$d.open)dismiss();return}
  const d=t.dataset;
+ if(d.chem!=null&&trial&&!checked&&chemTrial){
+  const value=chemInput.pick(chemTrial.q,chemTrial.seat,d.chem,$('#stage'));
+  if(value){chemTrial.codes=chemistry.errors(chemTrial.q,value);checked=true;showTrial()}
+  return;
+ }
  if(d.correct!=null)return quickFix(d.correct);if(d.a)return action(d.a);
  if(d.period!=null){reviewScope=d.period;return showReview()}
  if(d.locate!=null){const m=matches[+d.locate];if(m?.at>=0){m.bank.at=m.at;openBank(m.bank)}return}

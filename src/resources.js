@@ -44,7 +44,7 @@ function nativeSound(data,{loop=false,level=1,offset=0,start,end,fail}={}){
   begin();
  }
  try{
-  player=new Audio();player.loop=loop;player.volume=level;
+  player=new Audio();player.loop=loop;player.volume=level*(typeof starBridge!=='undefined'&&starBridge?starBridge.volume:1);
   player.onplaying=()=>{if(!stopped&&!paused)start?.()};
   player.onended=()=>{if(!stopped){stop();end?.()}};
   player.onerror=()=>failed(player.error);
@@ -54,7 +54,7 @@ function nativeSound(data,{loop=false,level=1,offset=0,start,end,fail}={}){
  return {stop,get position(){return player?.currentTime||0},mix(on,value){
   if(stopped)return;
   try{
-   player.volume=value;
+   player.volume=value*(typeof starBridge!=='undefined'&&starBridge?starBridge.volume:1);
    if(paused===!on)return;
    paused=!on;if(on)begin();else player.pause();
   }catch(error){failed(error)}

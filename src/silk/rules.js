@@ -1,7 +1,7 @@
 // A single clock drives the lesson, with a per-seat ready time. The rendering
 // layer only listens for transitions and never advances a round on its own.
 const prizeModes={auto:'自动换装',winner:'胜者搭配',everyone:'答对都能搭配'};
-const taskCount=(d,r)=>Math.min(d.list.length,r.goal);
+const taskCount=(d,r)=>Math.min((S.rules?.chemScope?chemistry.filtered(d,S.rules):d).list.length,r.goal);
 function quantity(d,r=desk.rules){return (r.kind==='rush'?'共 ':'每人 ')+taskCount(d,r)+' 题'}
 function timerLabel(n){return n?n+' 秒':'不限时'}
 // When a class of 23 plays in fours the last group needs one repeat. A
@@ -17,6 +17,7 @@ function markRoster(turns,names){
  for(const name of names)turns.set(name,(turns.get(name)||0)+1);
 }
 function drawSilk(d,r,offset=0){
+ if(S.rules?.chemScope)d=chemistry.filtered(d,S.rules);
  const n=silkKinds[r.kind].count,goal=taskCount(d,r),rush=r.kind==='rush';
  if(!goal)return [];
  const max=rush?goal:n*goal;
@@ -31,7 +32,7 @@ function drawSilk(d,r,offset=0){
   return bankQuestion(d,d.list[row],tag,tagged.get(tag)||d.list);
  }));
  if(rush)hands.push(hands[0].map(q=>({...q,options:[...q.options]})));
- return hands;
+ return hands.some(h=>h.some(q=>q.chem))?chemistry.arrange(hands,d,S.rules,rush):hands;
 }
 // One backdrop per screen, even with four different tastes. Mixed groups get
 // a shared open sky and each player keeps their own runway and combo effect.
@@ -65,7 +66,7 @@ function answered(p,value){
   if(['gift','garden','flight'].includes(p.power))p.power=null;
  }else if(p.power==='star'&&p.combo>0)p.power=null;
  else p.combo=0;
- p.log.push({...q,right,chosen:chosenText(value),gain,player:p.name});
+ p.log.push({...q,...(q.chem?chemistry.record(q,value):{}),right,chosen:chosenText(value),gain,player:p.name});
  p.feedback={right,card,extra,show};p.locked=true;return right;
 }
 function feedbackDuration(g,right){return right?1050:g.r.slow?4700:1400}

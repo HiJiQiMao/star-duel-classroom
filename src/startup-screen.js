@@ -116,7 +116,7 @@ async function startWithPassword(startGame){
    const options=control.options?.()||{names:saved?.roster?.classes?.length,teams:saved?.teams?.length,heroes:saved?.heroes?.length};
    const choice=(key,label)=>options[key]?'<label class="pinNames"><input type="checkbox" id="pin-'+key+'">'+label+'</label>':'';
    privacy=choice('names','随新文件保存班级名单')+choice('teams','保存两队队名、成员姓名和头像')+choice('heroes','保存已选自定义英雄图片和名称');
-   if(privacy)privacy+=note('只带走勾选的个人资料。含姓名或照片的文件请勿公开分享。');
+   privacy+=note('新网页会保留课件中的抽奖奖惩。含姓名或照片的文件请勿公开分享。');
   }
   const ahead=note('下一步会显示恢复码，请先避开投屏。');
   const credentials=field('new','新密码')+field('repeat','再次输入新密码');

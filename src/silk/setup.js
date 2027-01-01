@@ -19,7 +19,7 @@ const activeRoster=()=>desk?.numbers?numberRoster():S.classes?.find(c=>c.id===S.
 const currentKind=()=>silkKinds[desk.rules.kind];
 const sideName=(i,n)=>n===2?['左边','右边'][i]:(i+1)+' 号位';
 // The initial costumes echo the four lanes (rose, blue, green and violet).
-const defaultGuests=[0,48,14,42];
+const defaultGuests=[0,48,14,42].map((id,i)=>i===0&&workbenchCast?.pick!=null?workbenchCast.pick:inPool(id)?id:visibleCast(null)[i%visibleCast(null).length]);
 // The roster importer appends ·student number when names repeat. Reserve
 // room for that suffix in narrow lanes so two classmates stay distinguishable.
 function studentLabel(name,prefix=''){
@@ -69,7 +69,8 @@ function seatsNow(){
   const name=desk.names[i];
   if(!name)return {base:desk.guests[i],name:(i+1)+'P',classId:'',record:newRecord(),wish:desk.guestWishes[i]};
   const record=desk.book.students.get(name)||newRecord(),chosen=desk.selected.get(name);
-  const base=chosen?cleanLook(chosen,record):savedLook(record,record.last??starts[i%2]);
+  const preferred=workbenchCast?.pick??record.last??starts[i%2];
+  const base=chosen?cleanLook(chosen,record):savedLook(record,inPool(preferred)?preferred:visibleCast(record)[0]);
   return {name,base,classId:desk.roster.id,record,wish:record.wish};
  });
 }
@@ -304,11 +305,12 @@ act.silkSettings=()=>{
  panel(silkSymbol('settings')+'本局设置',`<div class="silkSettingsBody">
   ${number('goal',r.kind==='rush'?'题目总数':'每人题数',1,50,[3,5,8,10],'题')}
   ${number('timer','整局时长',0,3600,[60,90,120,0],'秒')}
+  ${chemistry.info(deck()).count?`<div class="silkSetting"><b>化学方程式</b><div>${Object.entries(chemistry.labels).map(([k,v])=>action('Chem',v,k,'',pressed(k===chemistry.ruleLevel(S.rules)))).join('')}</div></div>`:''}
   <div class="silkSetting"><b>答题结束</b><div>${options}</div></div><p id="silkRewardHint"></p>
   <div id="silkDiyTime">${number('diy','搭配时间',10,60,[10,20,30,60],'秒')}</div>
   <div class="silkExtras">${extra('order','按题库顺序')}${extra('slow','答错展示解析 4.7 秒')}${extra('low','白板低位')}</div>
   <p>题量不足时自动缩短到题库题数。整局时长设为 0 即不限时。</p></div>`,
-  btn('close','取消','subtle')+btn('silkApply','保存设置','primary'),{size:'silkSettingsDialog',dispose:releaseMenu('Preset','Reward','Apply')});
+  btn('close','取消','subtle')+btn('silkApply','保存设置','primary'),{size:'silkSettingsDialog',dispose:releaseMenu('Preset','Reward','Apply','Chem')});
  function sync(){
   $$('[data-do=silkPreset]').forEach(b=>{const [k,v]=b.dataset.v.split(':');b.setAttribute('aria-pressed',String($('#silk-'+k).value===v))});
   $$('[data-do=silkReward]').forEach(b=>b.setAttribute('aria-pressed',String(r.reward===b.dataset.v)));
@@ -317,6 +319,8 @@ act.silkSettings=()=>{
  }
  act.silkPreset=raw=>{const [k,value]=raw.split(':');$('#silk-'+k).value=value;sync()};
  act.silkReward=value=>{r.reward=value;sync()};
+ let level=chemistry.ruleLevel(S.rules);
+ act.silkChem=value=>{level=value;$$('[data-do=silkChem]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===value)))};
  for(const el of $$('.silkSettingsBody input[type=number]'))el.oninput=sync;
  act.silkApply=()=>{
   for(const k of ['goal','timer','diy']){
@@ -327,6 +331,7 @@ act.silkSettings=()=>{
   }
   for(const input of $$('[data-silk-rule]'))r[input.dataset.silkRule]=input.checked;
   if(r.order!==desk.rules.order)desk.offset=0;
+  S.rules.chemLevel=level;
   dismiss();updateSettings(r);flushSelection();
  };
  sync();

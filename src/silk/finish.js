@@ -134,6 +134,7 @@ function storeResult(g){
  const updates=played.map(s=>[s.name,afterMatch(s)]);
  if(!writeClass(desk.book,updates))return '衣橱有其他修改或空间不足，本局未保存，请导出成绩';
  desk.selected.clear();g.stored=true;
+ rememberReportPictures(r,g.bank);
  S.history.unshift(r);if(S.history.length>30)S.history.length=30;
  recordLeaderboard(r);
  if(!save(true))return '衣橱已保存，战报未写入，请导出本局成绩';

@@ -1,31 +1,3 @@
-const DEFAULT_REWARDS = () => ({
-  win: [
-    '星穹积分 +10 分',
-    '免写一次小作业 / 抄写券',
-    '老师小印章 / 贴纸兑换券',
-    '小零食 / 神秘小礼物',
-    '优先选座权一次',
-    '点一首课间音乐特权'
-  ],
-  lose: [
-    '起立为胜方鼓掌 5 秒',
-    '模仿本局英雄胜利动作 3 秒',
-    '大声朗读本课重点 1 遍',
-    '讲一个冷笑话或绕口令',
-    '比一个超帅的耶拍照',
-    '给同桌夸一句真心话'
-  ]
-});
-
-function ensureRewards() {
-  if (!S.rewards || typeof S.rewards !== 'object' || Array.isArray(S.rewards)) S.rewards = {};
-  for (const kind of ['win', 'lose']) {
-    const items = S.rewards[kind];
-    const valid = Array.isArray(items) && items.map(clean).filter(Boolean);
-    S.rewards[kind] = valid.length ? valid : DEFAULT_REWARDS()[kind];
-  }
-}
-
 const luckyState = {
   kind: 'win', sources: [], source: '', target: '',
   spinning: false, timer: null, angle: 0, history: []
@@ -268,6 +240,12 @@ function pickLuckyTarget(excludeCurrent) {
 }
 
 act.luckyPickRand = () => pickLuckyTarget(false);
+function rewardSaved(message){
+  if(portableClasses)return say('奖惩已写入随身班级，换电脑请复制整个游戏文件夹。',4200);
+  if(sourceData)return say(sourceData.status(),4000);
+  if(typeof webSave!=='undefined'&&(webSave.handle||webSave.failed))return say(htmlStatus(),4200);
+  say(message+'，换电脑请重新导出课件。',4100);
+}
 act.rewardVisibility = v => {
   if (luckyState.spinning || !['public','secret'].includes(v)) return;
   const next = v === 'public', previous = S.rewardPublic;
@@ -275,10 +253,10 @@ act.rewardVisibility = v => {
   S.rewardPublic = next;
   if (!save(true)) {
     S.rewardPublic = previous;
-    return say('奖品可见性未保存，请检查本机存储空间。');
+    return say(portableClasses?.status().warning||'奖品可见性未保存，请检查本机存储空间。',6000);
   }
   openLuckyDraw(luckyState.kind, true);
-  say(next ? '奖品清单已公开' : '奖品将在抽中后揭晓');
+  rewardSaved(next ? '奖品清单已公开' : '奖品将在抽中后揭晓');
 };
 act.luckyRandNext = () => {
   if(luckyState.spinning)return;
@@ -412,12 +390,14 @@ act.saveRewards = () => {
   const read = id => $(id).value.split(/\r?\n/).map(clean).filter(Boolean);
   const win = read('#rwWinText'), lose = read('#rwLoseText');
   if (!win.length || !lose.length) return say('奖励和惩罚请至少各保留一项');
+  try{checkedRewards({rewards:{win,lose}})}
+  catch{return say('奖励和惩罚各最多 1000 项，每项最多 2000 个字符。')}
   const previous = S.rewards;
   S.rewards = { win, lose };
   if (!save(true)) {
     S.rewards = previous;
-    return say('本次修改未保存，请检查本机存储空间。');
+    return say(portableClasses?.status().warning||'本次修改未保存，请检查本机存储空间。',6500);
   }
   if($('.rwEditor')?.dataset?.from==='bomb'){dismiss();bombLobby()}else openLuckyDraw(luckyState.kind);
-  say('奖励与惩罚已保存');
+  rewardSaved('奖励与惩罚已保存到本机');
 };

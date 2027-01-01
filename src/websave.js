@@ -10,7 +10,7 @@ function classroomEntry(){
 }
 function webClassroomRefs(){
  const refs=classroomRefs();
- if(webSave.handle)refs.push(JSON.stringify(silkPreferences(S.silkRules)));
+ if(webSave.handle)refs.push(JSON.stringify(silkPreferences(S.silkRules)),S.rewards,S.rewardPublic!==false);
  return refs;
 }
 function followClassroom(handle,entry){
@@ -25,7 +25,7 @@ function standaloneHTML(){
   &&!/Electron\//i.test(window.navigator?.userAgent||'');
 }
 function classroomHTML(media,startMode){
- const data={id:uid(),startMode,library:bankFields(S),roster:rosterFields(S),rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id)};
+ const data={id:uid(),startMode,...rewardFields(S),library:bankFields(S),roster:rosterFields(S),rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id)};
  return courseHTML(courseText(data),undefined,media);
 }
 function chooseHTMLFile(){
@@ -40,7 +40,7 @@ function offerHTMLSave(summary,back,localOK){
  const auto=canLinkHTML()?'<label class="saveFollow"><input type="checkbox" id="followHTML">本次打开期间，自动保存到所选 HTML</label>':'';
  const name='星穹对决-随身课堂'+(includeNames?'-含名单':'')+'.html';
  const grouped=includeNames&&classGroupMap(S).size?rosterFields(S).classes.filter(c=>c.fixedGroups).length:0;
- const banks=decks().length,scope=banks+' 份题库'+(includeNames?' · '+groups.length+' 个班 · '+count+' 名学生':'')+(grouped?' · '+grouped+' 个班含分组':'');
+ const banks=decks().length,scope=banks+' 份题库 · 抽奖奖惩'+(includeNames?' · '+groups.length+' 个班 · '+count+' 名学生':'')+(grouped?' · '+grouped+' 个班含分组':'');
  const contents=includeNames?(banks?'题库和班级名单':'班级名单'):'题库';
  const copyHint='换电脑上课时，请复制<strong>新下载的 HTML 文件</strong>。<br>双击就能使用当前'+contents+'，无需重新导入。';
  const linkHint='要更新原文件，请在下一步选中它并确认覆盖。<br>换电脑时，复制<strong>保存后的文件</strong>，双击打开即可使用。';
@@ -107,7 +107,7 @@ function htmlStatus(){
  if(sourceData)return sourceData.status();
  if(writingOriginals()&&!webSave.handle)return pictureSaveHint(false);
  if(webSave.failed)return '写入失败。请检查存储空间并重新导出，原网页未更新。';
- if(webSave.writing)return '正在保存题库和班级名单，请等到保存完成再关窗口。';
+ if(webSave.writing)return '正在保存题库、班级名单和抽奖奖惩，请等到保存完成再关窗口。';
  if(webSave.handle)return '课堂资料已写入「'+webSave.handle.name+'」。'+(webSave.localFull?'浏览器空间不足，下次请打开这份文件。':'换电脑时请复制这份文件。')+(S.classes?.length?'文件含学生姓名，请勿公开分享。':'');
  if(webSave.localFull)return typeof pictureSaveHint==='function'?pictureSaveHint(false):'浏览器空间不足，请导出课件。';
  return '修改已保存在本机';

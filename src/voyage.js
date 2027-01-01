@@ -100,7 +100,7 @@ const voyage=(()=>{
   const v=g.voyage,p=g.sides[i],q=p.questions[v.step];
   if(!q||serial!==p.stamp||timedOut(g))return;
   if(speakingSide===String(i))stopVoice();
-  const answer={right:isRight(q,value),chosen:chosenText(value)};
+  const answer={right:isRight(q,value),chosen:chosenText(value),...(q.chem?chemistry.record(q,value):{})};
   if(!rules.submit(g,i,answer))return;
   p.stamp++;
   if(g.phase==='answer'){play('select');voyageDuo.wait(g,i);return}
@@ -194,6 +194,7 @@ const voyage=(()=>{
   const report={id:g.id,name:g.name,deckId:g.deckId,date:Date.now(),mode:g.mode,goal:g.goal,
    seconds:Math.round(g.elapsed/100)/10,reason:early?'老师结算':'答题结束',objective:{...o,seconds:v.seconds},
    sides:g.sides.map((p,i)=>({name:v.together?v.names[i]:v.classLabel,hero:v.labels[i]||'',score:p.score,hits:p.hits,best:p.best,unclaimed:p.unclaimed,log:p.log}))};
+  rememberReportPictures(report);
   stopGame();S.history.unshift(report);S.history.length=Math.min(S.history.length,30);
   lastReport=report;voyageResults.show(report);save();
  }

@@ -1,6 +1,9 @@
 // A class record only contains validated item codes and small numeric looks.
 // Free play has a different storage key and never provides a competition look.
 const allParts=Object.keys(TABS),starts=[0,30];
+const workbenchCast=typeof starBridge!=='undefined'&&starBridge?starBridge.configureCast(PEOPLE):null;
+const inPool=id=>!workbenchCast||workbenchCast.visible(id);
+const visibleCast=record=>workbenchCast?workbenchCast.pool(castFor(record)):castFor(record);
 const appearanceNames={head:'星环',cape:'披风',gems:'星饰'};
 const labelFor=(k,l)=>male(l)&&appearanceNames[k]||TABS[k][0];
 const usable=(k,l)=>!(l.person!==0&&(['hair','face',...schoolTabs].includes(k)))&&(!male(l)||maleTabs().includes(k));
@@ -14,7 +17,7 @@ function nextRoles(earned,person,count=1){
  return routes[Number(male(person))].filter(id=>!earned.includes(id)).slice(0,count);
 }
 function nextRoleHint(roles,person,count){
- const next=nextRoles(roles,person)[0];
+ const next=nextRoles(roles,person,PEOPLE.length).find(inPool);
  return next==null?'角色已全部解锁':`再集 ${3-count%3} 件新单品解锁${PEOPLE[next].name}`;
 }
 function castFor(record){
@@ -26,6 +29,7 @@ function castFor(record){
  return roles;
 }
 function cleanLook(source,record=null,roles=record&&castFor(record)){
+ if(record&&workbenchCast)roles=[...new Set([...roles,...workbenchCast.pool(roles)])];
  const id=Number.isInteger(source?.person)&&PEOPLE[source.person]&&(!record||roles.includes(source.person))?source.person:0;
  const l=defaults(id);
  if(id!==source?.person)return l;
@@ -135,7 +139,7 @@ function cleanRecord(raw){
   r.inherited=[...new Set([...starts,...raw.inherited.filter(id=>Number.isInteger(id)&&PEOPLE[id])])];
   r.priorSets=Math.min(countValue(raw.priorSets),Math.floor(r.items.length/3));
  }
- const roles=castFor(r);
+ const roles=workbenchCast?[...new Set([...castFor(r),...visibleCast(r)])]:castFor(r);
  for(const key of ['looks','pinned'])for(const id of roles){
   if(raw[key]?.[id]?.person===id)r[key][id]=cleanLook(raw[key][id],r,roles);
  }
@@ -227,7 +231,7 @@ function wishWeight(wish,k,item,airborne){
 // available role in this same student's collection. No second prize or fee.
 function remainingPieces(p,owned){
  const pool=[],seen=new Set(owned),same=id=>male(p.base.person)===male(id);
- const roles=castFor(p.record).sort((a,b)=>Number(same(b))-Number(same(a)));
+ const roles=visibleCast(p.record).sort((a,b)=>Number(same(b))-Number(same(a)));
  for(const person of roles){
   const role={person};
   for(const k of allParts){

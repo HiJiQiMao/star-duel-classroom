@@ -54,7 +54,8 @@ function workbookPictures(paths,progress,signal,addPhoto){
   const path=relation(book,attr(sheets[index]));if(!path)return 0;
   const selected=new Map(),offset=pictureCol-7;
   function assign(row,col,pic){
-   if(col!==pictureCol||!rows[row]?.[offset+1]||!Number.isInteger(row)||row<0)return;
+   const r=rows[row],chem=r&&r[offset]&&/^(?:化学方程式|化学方程式题)$/.test(clean(r[offset+6]));
+   if(col!==pictureCol||!(r?.[offset+1]||chem)||!Number.isInteger(row)||row<0)return;
    if(row===0&&questionHeader(rows[row]))return;
    if(!pic||!/^xl\/media\//i.test(pic)||!imageName(pic.split('/').pop())||!paths.has(pic))
     throw Error(`第 ${row+1} 行图片无法读取。请在表格中插入 PNG、JPG 或 WebP 文件。`);

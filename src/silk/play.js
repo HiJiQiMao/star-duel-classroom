@@ -40,6 +40,10 @@ function silkKeydown(e){
  if(at<0&&!enter&&!group&&!digit)return;
  const i=g.sides.length===1?0:at<0?Number(code.startsWith('Numpad')||code==='Delete'||code==='KeyU'):at>>2,p=g.sides[i],q=p.questions[p.index];
  if(!q||p.phase!=='answer')return;
+ if(q.chem){
+  const key=chemInput.shortcut(q,p,code);
+  if(key){e.preventDefault();act.silkKey(`${i}:${key}:${p.stamp}`);return}
+ }
  if(isDigitKind(q.kind,q.answer)){
   if(!digit&&!enter)return;
   e.preventDefault();
@@ -118,14 +122,14 @@ function paintQuestion(g,p){
  }
  const q=p.questions[p.index],longPrompt=q.prompt.length>(g.sides.length>2?36:58),longOptions=q.options.some(v=>v.length>21);
  const long=longPrompt||longOptions||q.options.length>9;
- lane.classList.toggle('hasMix',compound(q));lane.classList.toggle('hasImage',!!q.pic);
+ lane.classList.toggle('hasChem',!!q.chem);lane.classList.toggle('hasMix',compound(q));lane.classList.toggle('hasImage',!!q.pic);
  lane.classList.toggle('hasReading',longPrompt);lane.classList.toggle('hasWideChoices',longOptions&&!compound(q));
  const sort=q.kind==='排序题',phrases=sort&&q.options.some(v=>v.length>4&&!/^[a-z0-9-]{1,7}$/i.test(v));
  lane.classList.toggle('hasPhrases',phrases);
  lane.classList.toggle('hasShortSort',sort&&!q.pic&&!longPrompt&&q.options.length>4&&
   (phrases?q.options.length<=6&&q.options.every(v=>v.length<=9):q.options.length<=8));
  const shot=q.kind==='整题截图';
- const number=questionLabel(q),buttons=compound(q)?inputPanel(q,p).replaceAll('data-do="mixInput"','data-do="silkKey"'):
+ const number=questionLabel(q),buttons=compound(q)?inputPanel(q,p,false,'silkKey').replaceAll('data-do="mixInput"','data-do="silkKey"'):
   `<div class="silkAnswers" data-size="${q.options.length}">${q.options.map((v,index)=>
    action('Answer',(shot?'':`<em>${'ABCD'[index]||index+1}</em>`)+`<span>${typeset(v)}</span>`,`${p.i}:${index}:${p.stamp}`,shot?'silkOption silkLetter':'silkOption')).join('')}</div>`;
  const voice=q.english?action('Speak',icon('sound'),p.i,'silkRead','aria-label="朗读单词"'):'';
@@ -211,10 +215,10 @@ function paintFeedback(g,p){
  }
  const q=p.questions[p.index],ok=feedback.right,miss=feedback.missed;
  const label=ok?(feedback.show?p.combo+' 连对 · '+showName(p)+'！':'答对了！'):miss?'对方先答对':'再想一想';
- const correct=`<div class="silkCorrection"><small>正确答案</small><strong>${typeset(q.answer)}</strong></div>`;
+ const correct=q.chem?ok?chemInput.equation(q.chem):chemInput.feedback(q,p.log[p.log.length-1]?.chemErrors):`<div class="silkCorrection"><small>正确答案</small><strong>${typeset(q.answer)}</strong></div>`;
  const note=!ok&&!miss&&g.r.slow&&q.note?`<p>${typeset(q.note)}</p>`:'';
  const teach=!ok&&!miss?action('Discuss',icon('book')+'讲解',`${p.i}:${p.stamp}`,'silkDiscuss','aria-label="暂停并讲解本题"'):'';
- area.innerHTML=`<div class="silkFeedback ${ok?'silkRight':'silkReview'}${feedback.extra?' silkDouble':''}" role="status"><h2>${label}${ok?' <em>+10</em>':teach}</h2>${ok||miss?'':correct}${note}
+ area.innerHTML=`<div class="silkFeedback ${ok?'silkRight':'silkReview'}${feedback.extra?' silkDouble':''}" role="status"><h2>${label}${ok?' <em>+10</em>':teach}</h2>${(ok&&!q.chem)||miss?'':correct}${note}
   ${ok&&feedback.card?rewardCaption(p,feedback.card):''}${feedback.extra?rewardCaption(p,feedback.extra):''}
  </div>`;
  if(ok){

@@ -54,6 +54,7 @@ const silkHub=(()=>{
 function createSilk(){
  const {people:PEOPLE,fit:FIT}=@SILKMODELS@;
  @SILKSOURCE@
+ if(typeof starBridge!=='undefined'&&starBridge)starBridge.unlock(inventoryKeys(),cleanRecord);
  return {setup:showSetup,roster:n=>{if(setupReady())desk.numbers=n},trial:startTrial,archive:act.silkArchive,release:releaseImages,leave:leaveSilk,key:silkKeydown,paused:()=>!!match?.paused,quantity,
   departure:section=>({section,from:'silk',id:desk?.roster?.id,names:desk?.names.slice()})};
 }

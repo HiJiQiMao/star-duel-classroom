@@ -3,7 +3,9 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const path=require('node:path'),os=require('node:os'),fs=require('node:fs'),vm=require('node:vm');
 const {openBanks}=require('../desktop/portable.cjs');
-const script=require('../desktop/classroom-format.cjs')().checkedFixedGroups.toString()+'\n'+fs.readFileSync(path.join(__dirname,'../src/portable.js'),'utf8');
+const {checkedFixedGroups,checkedRewards}=require('../desktop/classroom-format.cjs')();
+const script=[checkedFixedGroups,checkedRewards].join('\n')+'\n'+
+ ['reward-settings','portable'].map(name=>fs.readFileSync(path.join(__dirname,'../src/'+name+'.js'),'utf8')).join('\n');
 const deck=(id='abc')=>({id,name:'自建'+id,tag:'自选',list:[['第一题','甲','乙'],['第二题','乙','甲']]});
 const state=()=>({decks:[deck()],current:'abc',unitChanges:{math:null},classes:['仅本机'],teams:['仅本机'],history:['仅本机']});
 function directory(t){
@@ -383,4 +385,84 @@ test('Portable bank carries spelling and sixteen long repeated sort tiles',t=>{
  const svc=attach(openBanks(dir),s);assert.equal(svc.status().warning,'');
  const fresh=state();attach(openBanks(dir),fresh);
  assert.deepEqual(JSON.parse(JSON.stringify(fresh.decks[0])),d);
+});
+
+const wheel={rewards:{win:['书签','书签','星穹积分 +10 分'],lose:['猜谜','拍手']},rewardPublic:false};
+test('Prize lists survive a folder copy with no pupils, keep weights and exclude private session data',t=>{
+ const dir=directory(t),copy=directory(t),s={classes:[],history:['private']};
+ const folder=attachClasses(dir,s);
+ Object.assign(s,structuredClone(wheel));s.rewards.drawn=['private'];
+ assert.equal(folder.write(false,true),true);
+ s.roll={round:2,used:['private']};assert.equal(folder.write(),undefined);
+ const name='随身班级.json';
+ fs.copyFileSync(path.join(dir,name),path.join(copy,name));
+ assert.deepEqual(JSON.parse(openClasses(copy).load().data),{classes:[],lastClass:'',...wheel});
+ const local={win:['仅本机'],lose:['本机挑战']},other={classes:[],rewards:local,rewardPublic:true};
+ const visit=attachClasses(copy,other);
+ assert.deepEqual(structuredClone(other.rewards),wheel.rewards);
+ assert.equal(other.rewardPublic,false);
+ assert.deepEqual(visit.profile(other).rewards,local);
+ assert.equal(visit.profile(other).rewardPublic,true);
+ other.rewardPublic=true;assert.equal(visit.write(),true);
+ other.classes=[groupedClass('new')];visit.write();other.classes=[];visit.write();
+ const current=JSON.parse(openClasses(copy).load().data);
+ assert.deepEqual(current,{classes:[],lastClass:'',...wheel,rewardPublic:true});
+ assert.equal(JSON.parse(openClasses(dir).load().data).rewardPublic,false);
+});
+test('Only matching pre-upgrade profiles migrate automatically. Foreign rosters never acquire host prizes on an unrelated edit',t=>{
+ for(const kind of ['matching','foreign','checked']){
+  const dir=directory(t),file=openClasses(dir);file.load();
+  const {id}=file.save(JSON.stringify({classes:[groupedClass('abc')]}));
+  const local={classes:[],...structuredClone(wheel),portableProgress:{id:kind==='foreign'?'stranger':id,records:{},rewardChecked:kind==='checked'}};
+  const link=attachClasses(dir,local);
+  assert.deepEqual(local.rewards,wheel.rewards);
+  local.classes=[...local.classes,groupedClass('another')];link.write();
+  assert.deepEqual(JSON.parse(openClasses(dir).load().data).rewards,kind==='matching'?wheel.rewards:undefined);
+  local.rewards=structuredClone(wheel.rewards);
+  assert.equal(link.write(false,true),true);
+  assert.deepEqual(JSON.parse(openClasses(dir).load().data).rewards,wheel.rewards);
+ }
+});
+test('Malformed imported reward columns cannot replace an existing class or its prizes',t=>{
+ const dir=directory(t),store=openClasses(dir);store.load();
+ const data={classes:[groupedClass('one')],...wheel};assert.equal(store.save(JSON.stringify(data)).status,'ok');
+ for(const bad of [null,[],{}, {win:[],lose:['x']},{win:[' '],lose:['y']},{win:['x'],lose:[7]},
+  {win:['abc\nxyz'],lose:['z']},{win:['x'.repeat(2001)],lose:['y']},{win:Array(1001).fill('x'),lose:['y']}]){
+  assert.equal(store.save(JSON.stringify({...data,rewards:bad})).status,'invalid');
+ }
+ assert.equal(store.save(JSON.stringify({...data,rewardPublic:'false'})).status,'invalid');
+ assert.deepEqual(JSON.parse(openClasses(dir).load().data),{...data,lastClass:'one'});
+});
+test('Conflicting desktop edits report failure without overwriting another teacher or publishing rejected prizes',t=>{
+ const dir=directory(t),s={classes:[],...structuredClone(wheel)};
+ const a=attachClasses(dir,s),other={classes:[]},b=attachClasses(dir,other);
+ other.rewards={win:['其他老师'],lose:['读一遍']};assert.equal(b.write(false,true),true);
+ const previous=s.rewards;s.rewards={win:['冲突'],lose:['未保存']};
+ assert.equal(a.write(false,true),false);assert.match(a.status().warning,/其他窗口/);
+ s.rewards=previous;assert.equal(a.write(),undefined);
+ assert.deepEqual(JSON.parse(openClasses(dir).load().data).rewards,other.rewards);
+});
+test('A failed synchronous save keeps the old host profile and retries the exact prize edit',()=>{
+ let ready=false,actual;
+ const S={classes:[],...structuredClone(wheel)},bridge={load:()=>({status:'new',id:'demo',token:'new'}),
+  save:raw=>{if(!ready)return {status:'unavailable'};actual=JSON.parse(raw);return {status:'ok',id:'demo',token:'saved'}}};
+ const link=vm.runInNewContext(script+'\nportableClasses',{window:{starDuelClasses:bridge},bundle:null,S,act:{},queueMicrotask,say(){}});
+ S.rewards={win:['新奖品'],lose:['新挑战']};
+ assert.deepEqual(link.profile(S).rewards,wheel.rewards);
+ assert.equal(link.write(false,true),false);assert.match(link.status().warning,/未写入/);
+ ready=true;assert.equal(link.write(false,true),true);assert.deepEqual(actual.rewards,S.rewards);
+ assert.equal(link.status().warning,'');
+});
+
+test('Overlapping linked HTML changes retain the latest list and visibility and ignore draw history',async()=>{
+ const S={...state(),classes:[],...structuredClone(wheel)},saved=[];
+ let release;const hold=new Promise(resolve=>{release=resolve});
+ const web=browserSave(S,async()=>({async write(blob){saved.push(JSON.parse(await blob.text()));await hold},async close(){}}));
+ const first=web.linkHTML(()=>{});await new Promise(resolve=>setImmediate(resolve));
+ S.history=[{name:'中奖人'}];assert.equal(web.trackHTMLChanges(),false);
+ S.rewards={win:['书签','书签'],lose:['拍手']};assert.equal(web.trackHTMLChanges(),true);
+ S.rewardPublic=true;assert.equal(web.trackHTMLChanges(),true);
+ release();await first;
+ assert.equal(saved.length,2);assert.equal(saved[0].rewardPublic,false);assert.equal(saved[1].rewardPublic,true);
+ assert.deepEqual(saved[1].rewards,S.rewards);assert.doesNotMatch(JSON.stringify(saved),/中奖人/);
 });

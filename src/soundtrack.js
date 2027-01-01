@@ -34,7 +34,10 @@ function createMixer(){
  effects.gain.value=S.sound?.82:0;voice.gain.value=0;music.gain.value=0;
  const guard=audio.createDynamicsCompressor();
  guard.threshold.value=-11;guard.knee.value=10;guard.ratio.value=5;guard.attack.value=.003;guard.release.value=.14;
- effects.connect(guard);voice.connect(guard);music.connect(guard);guard.connect(audio.destination);
+ effects.connect(guard);voice.connect(guard);music.connect(guard);
+ if(typeof starBridge!=='undefined'&&starBridge){
+  const gain=audio.createGain();starBridge.connect(gain);guard.connect(gain);gain.connect(audio.destination);
+ }else guard.connect(audio.destination);
  ac=audio;effectBus=effects;voiceBus=voice;musicBus=music;ac.onstatechange=syncMix;
 }
 function unlock(){

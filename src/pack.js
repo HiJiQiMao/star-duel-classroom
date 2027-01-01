@@ -15,9 +15,17 @@ function selectedHeroes(assigned){
 // Never merge in the original lesson. Deleted students, photos and older decks must stay out.
 function protectedLesson(withNames,withTeams=false,withHeroes=false){
  const assigned=party.map(p=>p.hero);
- return courseText({id:uid(),startMode:bundle?.startMode,rewardPublic:S.rewardPublic!==false,rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),
+ return courseText({id:uid(),startMode:bundle?.startMode,...rewardFields(S),rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),
   ...lessonCast(assigned,withTeams,withHeroes?selectedHeroes(assigned):[]),
   library:bankFields(S),roster:withNames?rosterFields(S):undefined});
+}
+// A single deck gets a new identity. Only its own unit selection travels with it.
+function singleDeckRules(rules,sourceId,exportId){
+ const {chemScope,...copy}=rules;
+ if(chemScope?.id===sourceId&&Array.isArray(chemScope.units)){
+  copy.chemScope={id:exportId,units:[...chemScope.units]};
+ }
+ return copy;
 }
 function packDialog(back){
  stopVoice();
@@ -32,7 +40,8 @@ function packDialog(back){
   (selected.id?'<option value="one">仅当前题库 · '+esc(selected.name)+'（'+selected.list.length+' 题）</option>':'')+'</select></label>'+
   '<label>文件格式<select id="exportKind"><option value="html">HTML · 双击打开，离线使用</option><option value="json">JSON · 在游戏中导入</option></select></label>'+
   '<div class="exportOptions"><b>附加选项</b>'+
-  (canLinkHTML()?include('linkHTML','本次使用期间，自动将全部题库和班级名单写入所选网页'):'')+
+  (canLinkHTML()?include('linkHTML','本次打开期间，自动保存题库、班级名单和奖惩到所选网页'):'')+
+  (customRewards(S)?'<label class="agree"><input type="checkbox" checked id="withRewards">包含自定义奖惩清单和展示方式</label>':'')+
   (groups.length?include('withClasses','包含班级名单和固定分组（'+groups.length+' 个班，'+count+' 人，'+grouped+' 个班已分组）'):'<p class="note">尚未保存班级名单。</p>')+
   include('withRoster','另含原两队阵容的队名、成员姓名和头像')+(custom.length?include('withHeroes','包含已选的自定义英雄图片（'+custom.length+' 张）'):'')+
   '</div><p class="note" id="shareNote" role="status"></p></div>';
@@ -45,20 +54,20 @@ function packDialog(back){
    auto.disabled=$('#exportKind').value!=='html'||$('#exportScope').value!=='all';
    if(auto.disabled)auto.checked=false;
    for(const el of $$('.exportForm input:not(#linkHTML)')){
-    if(auto.checked){if(!el.disabled)el.dataset.previous=String(el.checked);el.checked=el.id==='withClasses'}
+    if(auto.checked){if(!el.disabled)el.dataset.previous=String(el.checked);el.checked=el.id==='withClasses'||el.id==='withRewards'}
     else if(el.disabled)el.checked=el.dataset.previous==='true';
     el.disabled=auto.checked;
    }
    if(auto.checked){
     $('#shareNote').classList.add('sensitive');
-    $('#shareNote').textContent='题库、名单、固定分组和衣橱玩法设置会自动更新。重新打开后需再次授权。含学生姓名，请勿公开分享。个人衣橱和战报只留本机。';
+    $('#shareNote').textContent='题库、名单、固定分组、抽奖奖惩和衣橱玩法设置会自动更新。重新打开后需再次授权。含学生姓名，请勿公开分享。个人衣橱和战报只留本机。';
     return;
    }
   }
-  const personal=['withClasses','withRoster','withHeroes'].some(checked);
+  const personal=['withRewards','withClasses','withRoster','withHeroes'].some(checked);
   const el=$('#shareNote');el.classList.toggle('sensitive',personal);
-  el.textContent=(personal?'文件将包含勾选的姓名或图片，请勿公开分享。':'默认不含班级名单、队员姓名和自定义图片。')+
-   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+(fromSilk?' 不含个人衣橱、战报和抽签进度。':' 不含战报和抽签进度。');
+  el.textContent=(personal?'文件将包含勾选的资料，分享前请核对奖惩、姓名和图片。':'默认不含班级名单、队员姓名和自定义图片。')+
+   ($('#exportKind').value==='html'?(document.body.dataset.startup?'新 HTML 仍使用当前启动密码。':'导出为一个完整网页。')+'后续修改请重新导出。':'在「题库 → 导入课件」中打开。')+' 不含个人衣橱、战报和抽签进度。';
  }
  $$('.exportForm input,.exportForm select').forEach(el=>el.onchange=summary);summary();
  act.exportGame=async(_,button)=>{
@@ -66,12 +75,14 @@ function packDialog(back){
   if(checked('linkHTML'))return linkHTML(back);
   const full=$('#exportScope').value==='all',asJSON=$('#exportKind').value==='json';
   const cast=lessonCast(assigned,checked('withRoster'),checked('withHeroes')?custom:[]);
-  const data={id:uid(),...(selected.id&&(fromSilk||usesSeats())?{startMode:fromSilk?'silk':mode}:{}),rewardPublic:S.rewardPublic!==false,rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),...cast};
+  const data={id:uid(),...(selected.id&&(fromSilk||usesSeats())?{startMode:fromSilk?'silk':mode}:{}),...rewardFields(S),rules:S.rules,silkRules:S.silkRules?silkPreferences(S.silkRules):undefined,coverArt:coverPair().map(h=>h.id),...cast};
+  if($('#withRewards')&&!checked('withRewards')){delete data.rewards;delete data.rewardPublic}
   if(checked('withClasses'))data.roster=rosterFields(S);
   if(!asJSON)data.scope=full?'all':'one';
   if(full)data.library={...bankFields(S),current:selected.id||S.current};
   else{
    const single={...(mode==='pairs'?pairedDeck(selected):selected),id:uid()};
+   data.rules=singleDeckRules(S.rules,selected.id,single.id);
    if(asJSON)data.deck=single;
    else data.library={decks:[single],current:single.id,unitChanges:Object.fromEntries(units.map(d=>[d.id,null]))};
   }

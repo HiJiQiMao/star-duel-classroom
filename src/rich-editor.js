@@ -1,7 +1,7 @@
-const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图','单词拼写','填空题'];
+const questionKinds=['单选题','判断题','数字填空','多选题','排序题','整题截图','单词拼写','填空题','化学方程式'];
 function typeName(raw,fail){
  if(!raw)return '';
- const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空':'填空题','多选':'多选题','排序':'排序题','拼写':'单词拼写','拼写题':'单词拼写','单词拼写题':'单词拼写','截图题':'整题截图'})[raw]||raw;
+ const name=({'单选':'单选题','选择题':'单选题','判断':'判断题','数字填空题':'数字填空','填空':'填空题','多选':'多选题','排序':'排序题','拼写':'单词拼写','拼写题':'单词拼写','单词拼写题':'单词拼写','截图题':'整题截图','化学方程式题':'化学方程式'})[raw]||raw;
  if(!questionKinds.includes(name))fail('的题型不认识，请按混合模板填写');
  return name==='单选题'?'':name;
 }
@@ -102,7 +102,7 @@ async function importPicture(file){
  finally{img.removeAttribute('src')}
 }
 const pictureAccept='image/jpeg,image/png,image/webp';
-const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。','直接填汉字、英文单词（各 1 至 16 个字）或数字。自动配选项，填满自动判分。'];
+const typeHelp=['留空干扰项时，从其他单选题取答案。','正确答案填「对」或「错」。','只填一个数字，支持负数、小数。','正确项用顿号分开，另填干扰项，共 3 至 4 项。','正确顺序用顿号分隔，如 3、5、5、9、12、18。允许重复，含可选干扰项共 2 至 16 项。','上传含题干和选项的截图，答案填 A、B、C 或 D。','题目填「医生」，答案直接填 doctor，自动拆分。C 至 E 列可各填一个干扰字母，共 2 至 16 个字母。','直接填汉字、英文单词（各 1 至 16 个字）或数字。自动配选项，填满自动判分。','A 列写完整方程式，如 2H2O=2H2↑+O2↑。B 列写条件或催化剂，无特殊条件留空。C 列可填单元，D、E 留空。'];
 function kindOptions(kind=''){
  return questionKinds.map((x,i)=>`<option ${kind===x?'selected':''} value="${i?x:''}">${x}</option>`).join('');
 }
@@ -128,15 +128,36 @@ function richToolbar(kind){
 function wireRich(fields,images,initial,saveButton){
  const picker=$('#qArt'),kind=$('#qKind'),remove=$('#dropArt'),img=$('.qLive img');
  let pic=initial||'',target=fields[0],working=false;
- function refresh(){
-  $('#kindHelp').textContent=typeHelp[kind.selectedIndex]+'　可粘贴截图';
+ const placeholders=fields.map(f=>f.placeholder),texts=fields.map(f=>f.closest('.qField')?.querySelector('span')?.innerHTML);
+ const examples=['完整方程式，如 Fe+CuSO4=FeSO4+Cu','反应条件，如通电（选填）','单元（选填）'];
+ const names=['完整方程式','反应条件或催化剂（选填）','单元（选填）'];
+ function preview(){
+  if(kind.value==='化学方程式'&&fields[0].value){
+   try{
+    const formula=chemFormula.parse(fields[0].value,fields[1].value);
+    $('#mathPreview').innerHTML=chemInput.equation(formula);return
+   }catch(e){$('#mathPreview').textContent=e.message;return}
+  }
   $('#mathPreview').innerHTML=typeset(target.value);
+ }
+ function refresh(){
+  const chemical=kind.value==='化学方程式';
+  fields.forEach((f,i)=>{
+   const label=f.closest('.qField'),caption=label?.querySelector('span');
+   (label||f).hidden=chemical&&(i===3||i===4);
+   f.placeholder=chemical&&i<3?examples[i]:placeholders[i];
+   if(caption&&i<3)caption.innerHTML=chemical?names[i]:texts[i];
+   if(!label)f.setAttribute('aria-label',f.placeholder);
+  });
+  const note=$('.questionFields .optionNote');if(note)note.hidden=chemical;
+  $('#kindHelp').textContent=typeHelp[kind.selectedIndex]+'　可粘贴截图';
+  preview();
   img.hidden=remove.hidden=!pic;
   if(pic)img.src=images[pic];else img.removeAttribute('src');
  }
  kind.onchange=refresh;
  for(const field of fields){
-  field.onfocus=field.oninput=()=>{target=field;$('#mathPreview').innerHTML=typeset(field.value)};
+  field.onfocus=field.oninput=()=>{target=field;preview()};
  }
  for(const tool of $$('[data-math]'))tool.onclick=()=>{
   insertMath(target,mathTools[+tool.dataset.math][1]);refresh();
@@ -175,9 +196,9 @@ function wireCreator(raw,images,onChange,setLoading){
  });
  add.onclick=()=>{
   if(raw.readOnly)return;
-  const row=fields.map(el=>clean(el.value));row.push(info.kind,info.pic);
+  const row=fields.map(el=>el.hidden?'':clean(el.value));row.push(info.kind,info.pic);
   if(!row[0]&&info.kind==='整题截图')row[0]='看图作答';
-  if(!row[0]||!row[1])return say('请先填写题目和正确答案');
+  if(!row[0]||!row[1]&&info.kind!=='化学方程式')return say('请先填写题目和正确答案');
   try{
    const records=raw.value.trim()?parseText(raw.value):[];
    if(questionHeader(records.find(r=>r.some(clean)))){

@@ -152,7 +152,9 @@ function enterClassroom(){
  }
  else cover();
 }
-if(S.pictureRevision)restorePictureStore(enterClassroom);
+if(typeof starBridge!=='undefined'&&starBridge){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',starBridge.start,{once:true});else starBridge.start();
+}else if(S.pictureRevision)restorePictureStore(enterClassroom);
 else if(document.readyState!=='loading')enterClassroom();
 else{
  let ready=false;

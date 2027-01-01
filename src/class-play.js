@@ -73,7 +73,7 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   }
   if(what==='seats'){
    if(picked.length!==take)return;
-   picked.forEach((i,j)=>{party[j].name=names[i];party[j].classId=chosen.id;if(!quick)redrawSeat(j)});
+   picked.forEach((i,j)=>{party[j].name=names[i];party[j].classId=chosen.id;if(typeof starBridge!=='undefined'&&starBridge)party[j].hero=starBridge.heroFor(names[i],starters[j%starters.length].id);if(!quick)redrawSeat(j)});
    S.lastClass=chosen.id;save();cancel();return say('已按选择顺序入座');
   }
   if(what==='teams'){
@@ -93,8 +93,8 @@ function bindClassPlay(where,classes,current,picked,cancel,dispose){
   try{rollStatus(S.roll)}catch{S.roll=old;return say('本班可参加人数不足，请先在单人点名中调整排除名单')}
   rememberNumbers(old);
   if(what==='select'){
-   const groups=storedGroups(chosen.id);
-   if(groups&&groups!==S.groups)activateClassGroups(S,[groups],chosen.id);
+   selectRosterGroups(S,chosen.id);
+   if(typeof duelPlayers!=='undefined'){duelPlayers=null;matchTeams=null}
   }
   S.lastClass=chosen.id;pair=null;pairCounted=false;save();dispose();dismiss();
   if(what==='select'){hall();return say('已切换到「'+chosen.label+'」')}

@@ -1,0 +1,149 @@
+/* The chemistry panel measures its own lane. A projected duel, a four-seat
+   race, a review card and a lesson can all have different aspect ratios. */
+.chemBoard .questionText,.chemInput,.chemFeedback{font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif}
+.arena .board.chemBoard:not(.reading) .question{padding-block:2px}
+.arena .board.chemBoard:not(.reading) .questionText{font-size:clamp(20px,3.95vmin,52px);line-height:1.18;letter-spacing:.018em}
+.board.chemBoard:not(.reading) .mixInput.chemInput{height:68%;padding:0}
+.stationGrid .partyLane .board.chemBoard:not(.reading) .mixInput.chemInput{height:72%;padding:0}
+.arena .board.chemBoard.reading .mixInput.chemInput{height:clamp(240px,39vh,450px);flex:none}
+.chemInput.mixInput,.arena .board.chemBoard.reading .chemInput.mixInput:not(.digits){
+ --chem-surface:linear-gradient(145deg,#304669,#1c3051);--chem-line:#7796c5a6;--chem-ink:#f6faff;--chem-soft:#c3d4ed;
+ --chem-hot:#ffd88d;--chem-glow:#f3b958;--chem-picked:#7dfcd3;--chem-active:linear-gradient(135deg,#11594f,#0f423e);
+ --chem-condition:linear-gradient(155deg,#4a3b35,#332b30);--chem-edge:#c6a06988;
+ container:chem / size;display:grid;grid-template-rows:16% minmax(0,1.78fr) minmax(0,1fr);gap:clamp(3px,.6vmin,9px);
+ width:100%;min-width:0;min-height:0;color:var(--chem-ink);text-align:center;isolation:isolate;box-sizing:border-box
+}
+.c0 .chemInput{--chem-surface:linear-gradient(150deg,#5d334a,#38223a);--chem-line:#ee99a880}
+.chemInput.mixInput[data-level=basic]{grid-template-rows:17% minmax(0,1fr) 23%}
+.chemInput.mixInput.isBalancing{grid-template-rows:17% minmax(0,.95fr) minmax(0,1.05fr)}
+.chemInput.mixInput[data-locked]{grid-template-rows:1fr}
+.chemInput .chemInfo,.chemInput .chemPages,.chemInput .chemTerm{display:flex;align-items:center;min-width:0;min-height:0;gap:1.1cqw}
+.chemInput .chemInfo{font-weight:650;font-size:clamp(12px,min(3.15cqw,9cqh),26px);line-height:1.1}
+.chemNextStep{display:none;color:var(--chem-hot);white-space:nowrap;font-size:.86em}
+@container chem (min-width:460px){
+ .chemInfo.hasPicks .chemNextStep{display:block}
+}
+.chemInfo>b,.chemInfo>output{margin:0;color:var(--chem-soft);font:inherit}
+.chemInfo>b{font-size:.9em;padding-right:.7em;border-right:1px solid var(--chem-line);white-space:nowrap;color:var(--chem-hot)}
+.chemInfo>output{overflow:auto;scrollbar-width:thin;max-height:100%;line-height:1.25;text-align:left;flex:1;overflow-wrap:anywhere}
+.chemInfo .chemPages{font-size:.92em;gap:.35em;height:100%}
+.chemInput .chemTiles,.chemInput .chemMenu,.chemInput .chemPad{min-width:0;min-height:0;display:grid;gap:clamp(3px,min(1.1cqw,2.2cqh),10px);grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+.chemInput .chemLower{display:grid;min-height:0;min-width:0;grid-template-columns:auto minmax(0,1fr);gap:1.2cqw;align-items:stretch}
+.chemInput .chemLower>small{align-self:center;white-space:nowrap;font-size:clamp(11px,min(2.75cqw,7.2cqh),22px);line-height:1.2;color:var(--chem-hot);font-weight:700}
+.chemInput .chemMenu{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chemInput .chemBasic{grid-template-columns:1fr}
+.chemInput .chemBasic .chemMenu{grid-template-columns:1fr;grid-template-rows:1fr}
+.chemInput .chemPad{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mixInput.chemInput button.mixKey,.silkPlay .mixInput.chemInput button.mixKey{
+ display:flex;align-items:center;justify-content:center;position:relative;min-width:0;min-height:0;cursor:pointer;
+ background:var(--chem-surface);border:1px solid var(--chem-line);color:var(--chem-ink);box-shadow:inset 0 1px 0 #ffffff0f;
+ padding:1px 2px;overflow-wrap:anywhere;line-height:1.1;border-radius:clamp(5px,min(1.6cqw,4.4cqh),14px);
+ font-family:inherit;font-size:clamp(12px,min(4.55cqw,12.4cqh),38px);font-weight:700;
+ letter-spacing:0;touch-action:manipulation;text-align:center;overflow:auto;scrollbar-width:thin
+}
+.mixInput.chemInput button.mixKey:active:not(:disabled){transform:scale(.96)}
+.mixInput.chemInput button.mixKey.chemLong{font-size:clamp(11px,min(3.55cqw,10cqh),32px)}
+.mixInput.chemInput button.mixKey.chemXL{font-size:clamp(10px,min(2.92cqw,9.3cqh),27px)}
+.mixInput.chemInput .chemInfo button.mixKey{font:inherit;flex:none;background:transparent;border-color:var(--chem-line);color:var(--chem-soft);height:100%;padding:0 .65em;line-height:1;box-shadow:none}
+.mixInput.chemInput .chemInfo button.chemPage{min-width:2em;font-size:1.13em;padding:0 .3em}
+.mixInput.chemInput .chemMenu button.mixKey,.mixInput.chemInput .chemPad button.chemSubmit{
+ font-size:clamp(12px,min(3.38cqw,9.6cqh),30px);background:var(--chem-condition);border-color:var(--chem-edge);color:var(--chem-hot)
+}
+.mixInput.chemInput .chemMenu button.chemNone{font-size:clamp(11px,min(3cqw,8.75cqh),28px)}
+.mixInput.chemInput .chemMenu button.chemLong{font-size:clamp(10px,min(2.9cqw,7.8cqh),23px)}
+.chemSwitch{flex:none;white-space:nowrap;font-size:.84em;font-weight:620;color:var(--chem-soft)}
+.chemInput .mixKey[data-shortcut]::before{content:attr(data-shortcut);position:absolute;left:3.7%;top:50%;transform:translateY(-50%);color:var(--chem-soft);font:700 clamp(10px,min(2.1cqw,5.6cqh),18px)/1.26 Arial;min-width:1.15em;padding:0 .08em;background:#07152e94;border:1px solid var(--chem-line);border-radius:.27em;pointer-events:none}
+.chemInput .chemCondition[data-shortcut]::before{color:var(--chem-hot);font-size:clamp(9px,min(1.92cqw,4.85cqh),16px)}
+.silkPlay .chemInput .mixKey[data-shortcut]::before{background:#fff9}
+@container chem (min-width:441px) and (min-height:157px){
+ .chemInput .chemMenu button.mixKey.chemCondition[data-shortcut]::before{position:static;transform:none;flex:none;line-height:1.16;margin-right:.35em}
+ .chemInput .chemMenu button.mixKey.chemCondition[data-shortcut]{padding-inline:.18em;overflow:hidden}
+}
+@container chem (min-aspect-ratio:2.35) and (min-width:490px) and (min-height:157px){
+ .chemInput .chemMenu button.mixKey.chemCondition[data-shortcut]{flex-direction:column;gap:.14em;line-height:1.08}
+ .chemInput .chemMenu button.mixKey.chemCondition[data-shortcut]::before{margin:0}
+}
+.chemInput .chemProduct:is(.chemLong,.chemXL)[data-shortcut]::before{top:.15em;left:.12em;transform:none;font-size:clamp(9px,1.63cqw,12px)}
+@container chem (max-width:440px){.chemSwitch{display:none}.chemInput .mixKey[data-shortcut]::before{top:1px;left:1px;transform:none;background:transparent;border:none;font-size:9px}}
+@container chem (max-width:320px) or (max-height:156px){.chemInput .mixKey[data-shortcut]::before{display:none}}
+.chemProduct>i{display:none;position:absolute;right:.32em;top:.1em;font-size:.62em;font-style:normal}
+.chemProduct.marked>i{display:block}
+.mixInput.chemInput button.mixKey.keyFocus{box-shadow:inset 0 0 0 1px var(--chem-hot)}
+.mixInput.chemInput button.mixKey.marked,.silkPlay .mixInput.chemInput button.mixKey.marked{
+ color:var(--chem-picked);background:var(--chem-active);border-color:var(--chem-picked);box-shadow:inset 0 0 0 1px var(--chem-picked)
+}
+.chemFormula{display:flex;flex-wrap:wrap;align-items:center;align-content:safe center;justify-content:center;gap:.35em;min-height:0;min-width:0;overflow-y:auto;font-size:clamp(12px,min(4cqw,11.5cqh),33px);font-weight:700}
+.chemInput .chemTerm{gap:.18em;max-width:100%;overflow-wrap:anywhere}
+.chemTerm>b{font-weight:500;color:var(--chem-soft)}
+.mixInput.chemInput .chemTerm button.chemNumber{min-width:1.78em;min-height:1.6em;font-size:.95em;padding:0 .25em}
+.chemInput .chemPad button.mixKey{font-size:clamp(13px,min(4cqw,10cqh),33px)}
+.silkFeedback>.chemEquation{font-size:clamp(14px,2.3vmin,28px)}
+.chemFeedback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45em;text-align:center;min-width:0;min-height:0;line-height:1.3;font-size:clamp(14px,2.45vmin,32px)}
+.chemInput .chemFeedback{justify-content:safe center;background:#0e3b3b80;border:1px solid #63e8bd77;border-radius:1em;padding:.3em;font-size:clamp(12px,min(3.3cqw,10cqh),28px);overflow:auto}
+.chemInput .chemFeedback>b{color:#77ffd2}
+.chemInput .chemFeedback.chemWrong{background:#491e3488;border-color:#f3989d80}
+.chemInput .chemFeedback.chemWrong>b{color:#ffd492}
+.chemEquation{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.2em .5em;font-size:1.32em;font-weight:700;letter-spacing:.015em;overflow-wrap:anywhere}
+.chemEqual{display:inline-grid;justify-items:center;align-self:baseline;position:relative;line-height:1;min-width:1.35em}
+.chemEqual small{position:static;font-size:.55em;line-height:1.15;max-width:14em;overflow-wrap:anywhere;color:inherit;grid-area:1/1}
+.chemEqual:has(small){display:inline-flex;flex-direction:column;align-items:center;align-self:center;transform:translateY(-.31em)}
+.chemEquation:has(.chemEqual small){align-items:center;padding-top:.25em}
+.practice .mixInput.chemInput,.chemPreview .mixInput.chemInput{height:clamp(245px,36vh,380px);margin:12px 0}
+.chemPreview .mixInput.chemInput,.silkPlay .mixInput.chemInput{
+ --chem-surface:linear-gradient(#fff,#f1f4fa);--chem-line:#a7b6cc;--chem-ink:#202e49;--chem-soft:#435370;--chem-active:linear-gradient(#e0fcf1,#bcf1df);
+ --chem-picked:#00664e;--chem-condition:linear-gradient(#fff8ea,#ffedc6);--chem-hot:#854609;--chem-edge:#c89756
+}
+.silkPlay .hasChem .chemInput{height:100%;margin:0}
+.chemPreview .chemInput .chemFeedback{color:#123249;background:#ddf5ec}
+.chemPreview .chemInput .chemFeedback b{color:#14644f}
+.chemPreview .chemInput .chemFeedback.chemWrong{background:#ffefd9}
+.chemPreview .chemInput .chemFeedback.chemWrong b{color:#92440d}
+@container chem (min-aspect-ratio: 2.35) and (min-width:490px){
+ .chemInput .chemLower{grid-template-columns:1fr;align-self:stretch;padding-top:1.2cqh}
+ .chemInput .chemLower>small{display:none}
+ .chemInput .chemMenu{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ .chemInput .chemMenu button.mixKey.chemCondition{font-size:clamp(12px,min(3.4cqw,12cqh),31px)}
+ .chemInput .chemMenu button.mixKey.chemNone{font-size:clamp(11px,min(2.8cqw,9.5cqh),25px)}
+ .chemInput .chemMenu button.mixKey.chemCondition.chemLong{font-size:clamp(11px,min(2.15cqw,7.8cqh),22px)}
+ .chemInput .chemMenu button.mixKey.chemCondition.chemNone[data-shortcut]{font-size:clamp(11px,min(2.66cqw,8.9cqh),23px)}
+}
+@container chem (max-aspect-ratio:2.34) or (max-width:489px){
+ .chemInput .chemTiles{grid-row:2/4;height:54%}
+ .chemInput .chemLower{grid-row:2/4;align-self:end;height:43%}
+ .chemInput .chemLower,.chemInput .chemTiles{grid-column:1}
+ .chemInfo.hasPicks .chemNextStep{display:none}
+ .chemInput[data-level=basic] .chemTiles{grid-row:2;height:auto}
+ .chemInput[data-level=basic] .chemLower{grid-row:3;height:100%}
+}
+@container chem (max-width:390px){
+ .chemInput .chemLower{grid-template-columns:1fr}
+ .chemInput .chemLower>small{display:none}
+ .chemInput .chemInfo>b{display:none}
+ .chemInput .chemInfo{font-size:clamp(11px,4cqw,15px)}
+ .chemInput .chemProduct>i{font-size:8px}
+ .chemInput .chemMenu button.mixKey.chemCondition{font-size:clamp(12px,4.4cqw,17px)}
+ .chemInput .chemMenu button.mixKey.chemNone{font-size:clamp(11px,3.6cqw,15px)}
+}
+@container chem (max-height:135px){
+ .chemInput .chemInfo{font-size:11px}
+ .chemInput .chemInfo>b,.chemInput .chemLower>small{display:none}
+ .chemInput .chemLower{grid-template-columns:1fr}
+ .chemInput .chemMenu button.mixKey.chemCondition{font-size:11px}
+}
+.quickFields [hidden],.questionFields [hidden]{display:none!important}
+@container chem (max-width:465px) and (min-height:340px){
+ .chemInput .chemTiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));height:62%}
+ .chemInput .chemLower{height:35%;grid-template-columns:1fr}
+ .chemInput .chemLower>small{display:none}
+ .chemInput .chemInfo{font-size:clamp(13px,4.6cqw,20px)}
+ .mixInput.chemInput button.mixKey.chemProduct{font-size:clamp(16px,min(7.15cqw,7.5cqh),32px)}
+ .mixInput.chemInput button.mixKey.chemLong{font-size:clamp(13px,5.65cqw,24px)}
+ .mixInput.chemInput button.mixKey.chemXL{font-size:clamp(12px,4.7cqw,22px)}
+ .chemInput .chemMenu button.mixKey.chemCondition{font-size:clamp(14px,5.5cqw,22px)}
+ .chemInput .chemMenu button.mixKey.chemNone{font-size:clamp(11px,3.95cqw,18px)}
+}
+.chemUnitList,.chemReview{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.chemReview{justify-content:flex-start;margin:9px 0;color:#ffda9d}
+.chemUnitList{max-height:10em;overflow:auto}
+.chemUnitList .btn.pick{overflow-wrap:anywhere;white-space:normal}
+.chemFieldHint{font-size:.88em;line-height:1.45;color:#ffdc9f}

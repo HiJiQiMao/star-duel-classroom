@@ -103,13 +103,15 @@ function mixedQuestion([prompt,answer,b,c,d,note,kind,pic],tag){
  const options=shuffledOptions(kind,answer,parts);
  return {...base,options};
 }
-const compound=q=>q.kind==='多选题'||isDigitKind(q.kind,q.answer)||isSequence(q.kind,q.answer);
+const compound=q=>!!q.chem||q.kind==='多选题'||isDigitKind(q.kind,q.answer)||isSequence(q.kind,q.answer);
 // Keep each picked option intact until grading. A single distractor can itself
 // contain a separator, e.g. the button “2、3” alongside buttons “2” and “3”.
 function chosenText(value){
+ if(value?.reaction)return value.text;
  return Array.isArray(value)?value.map(x=>/[、|｜]/.test(x)?'「'+x+'」':x).join('、'):value;
 }
 function isRight(q,value){
+ if(q.chem)return !chemistry.errors(q,value).length;
  if(isDigitKind(q.kind,q.answer))return validNumber(value)&&Number(value)===Number(q.answer);
  if(q.kind==='多选题'){
   const picked=Array.isArray(value)?value:splitAnswer(value),expected=splitAnswer(q.answer);
@@ -230,12 +232,50 @@ act.zoomProblem=(_,button)=>{
  panel('查看题图 · 已暂停','<img class="largeArt" alt="题图">',btn('resume','返回答题','primary'),{close:act.resume,size:'zoomArt',block:true});
  $('.largeArt').src=img.src;
 };
+// A filename can be reused when a teacher edits a deck. Remember a small
+// content stamp once per picture actually used, never its data URL in history.
+const reportArtCache=new WeakMap();
+function reportArtStamp(images,name,src){
+ let cache=reportArtCache.get(images);
+ if(!cache)reportArtCache.set(images,cache=new Map());
+ const old=cache.get(name);if(old?.src===src)return old.stamp;
+ let a=2166136261,b=5381;
+ for(let i=0;i<src.length;i++){
+  const c=src.charCodeAt(i);
+  a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;
+ }
+ const stamp=src.length+':'+(a>>>0)+':'+(b>>>0);
+ cache.set(name,{src,stamp});return stamp;
+}
+function rememberReportPictures(r,bank){
+ if(!r.deckId||r.pictureStamps)return;
+ for(const side of r.sides)for(const {pic} of side.log){
+  if(!pic)continue;
+  const stamps=r.pictureStamps??=Object.create(null);
+  if(Object.hasOwn(stamps,pic))continue;
+  stamps[pic]=null;
+  try{
+   bank??=deckById(r.deckId);
+   const images=bank?.images,src=images?.[pic];
+   if(src)stamps[pic]=reportArtStamp(images,pic,src);
+  }catch{} // Losing the desktop drive must not prevent settlement.
+ }
+}
+function reportPicture(q,r,images){
+ if(!q.pic)return;
+ try{
+  images??=r?.deckId&&deckById(r.deckId)?.images;
+  const src=images instanceof Map?images.get(q.pic):images?.[q.pic];
+  if(!src)return;
+  // Legacy reports have filenames only. Retry unavailable originals each time.
+  if(r?.pictureStamps&&r.pictureStamps[q.pic]!==reportArtStamp(images,q.pic,src))return null;
+  return src;
+ }catch{return}
+}
 function reportArt(q,r){
  if(!q.pic)return '';
- // The desktop bridge can lose access to a picture after a report was saved.
- // Keep text, answers and practice usable. Reopening a review retries the read.
- const images=r?.deckId&&deckById(r.deckId)?.images;
- let src;try{src=images?.[q.pic]}catch{}
+ const src=reportPicture(q,r);
+ if(src===null)return '<span class="note">原题图已变更或无法核对，已隐藏配图。请恢复原图后再查看。</span>';
  return src?`<img loading="lazy" class="reportArt" src="${esc(src)}" alt="题图">`:
   '<span class="note">题图暂时无法读取，请检查原题库或重新连接存储设备。</span>';
 }
@@ -256,7 +296,8 @@ function updateSequence(out,kind,picks,choices,total){
  if(kind==='排序题')out.nextElementSibling.textContent=orderCount(picks.length,total);
  followSequence(out);
 }
-function inputPanel(q,p,practiceMode=false){
+function inputPanel(q,p,practiceMode=false,action=practiceMode?'practiceInput':'mixInput'){
+ if(q.chem)return chemInput.panel(q,p,action,!practiceMode&&mode==='solo'&&p.i===1);
  const number=isDigitKind(q.kind,q.answer),ordered=isSequence(q.kind,q.answer),disabled=!practiceMode&&mode==='solo'&&p.i===1;
  const hints=practiceMode||mode==='multi'||mode==='silk'&&p.i>1||disabled?'ABCD':keys[p.i];
  const key=(label,v,style='')=>`<button class="mixKey ${style}" data-do="${practiceMode?'practiceInput':'mixInput'}" data-v="${p.i}:${v}:${p.stamp}" ${disabled?'disabled':''}>${label}</button>`;
@@ -291,12 +332,13 @@ function followSequence(out){
  sequenceScroll.add(out);
 }
 function pickInput(q,p,key,root){
+ if(q.chem)return chemInput.pick(q,p,key,root);
  const number=isDigitKind(q.kind,q.answer),ordered=isSequence(q.kind,q.answer),auto=q.kind==='填空题';
  const total=ordered&&q.answer?answerParts(q.kind,q.answer).length:q.options?.length;
  const a=p.picks;
  if(key==='pen'){togglePad(root,p);return}
  if(key==='write'){
-  if(number&&p.pad?.commit()&&auto&&fillNumberReady(q.answer,a.join('')))return a.join('');
+  if(number&&p.pad?.writing&&p.pad.commit()&&auto&&fillNumberReady(q.answer,a.join('')))return a.join('');
   return;
  }
  if(p.pad?.writing){
@@ -342,7 +384,8 @@ function pickInput(q,p,key,root){
  });
  if(key==='group')choices[p.tilePage*4]?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-function lockInput(root,q,conceal){
+function lockInput(root,q,conceal,value){
+ if(q.chem)return chemInput.lock(root,q,conceal,value);
  root.querySelectorAll('.mixKey').forEach(b=>b.disabled=true);
  if(!conceal){
   const bar=root.querySelector('.mixBar');if(bar)bar.innerHTML='<output>答案　'+typeset(q.answer)+'</output>';

@@ -115,7 +115,14 @@ const chronicle=(()=>{
  for(const [a,b,title,story] of chapters){
   Object.assign(entries[a],{partner:b,title,story});Object.assign(entries[b],{partner:a,title,story});
  }
- const get=h=>h&&!h.img&&/^nova\d\d$/.test(h.id)?entries[Number(h.id.slice(4))]:null;
+ const get=h=>{
+  if(!h||!/^nova\d\d$/.test(h.id))return null;
+  const item=entries[Number(h.id.slice(4))];
+  if(typeof starBridge==='undefined'||!starBridge)return h.img?null:item;
+  if(!item)return null;
+  const i=starters.indexOf(h),partner=starters.findIndex(x=>Number(x.id.slice(4))===item.partner);
+  return {...item,i,partner:partner<0?(i+1)%starters.length:partner};
+ };
  const linked=(a,b)=>{const x=get(a);return !!x&&x.partner===get(b)?.i};
  function emblem(h,cls=''){
   const it=get(h);if(!it)return icon('star');

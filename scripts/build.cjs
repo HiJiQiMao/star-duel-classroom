@@ -6,6 +6,12 @@ const r=name=>readText(path.join(root,'src',name));
 const uri=(type,bytes)=>`data:${type};base64,`+Buffer.from(bytes).toString('base64');
 const asset=(file,type)=>uri(type,fs.readFileSync(path.join(root,'src/art',file)));
 const heroes=JSON.parse(r('nova.json'));
+// Keep subject labels alongside their source rows. Only the standard eight
+// question columns enter the bank, so it can be edited or exported directly.
+const examples=JSON.parse(r('quiz-examples.json'));
+const exampleBank={id:'quiz-samples',name:'多学科题型示例',tag:'综合',
+ subjects:examples.map(row=>row[0]),list:examples.map(row=>row.slice(1)),
+ images:{'借阅记录.png':asset('quiz-books.png','image/png'),'气温记录.png':asset('quiz-weather.png','image/png')}};
 function portraitStyle({id,focus:[x,y,w]}){
  const pc=v=>Number(v.toFixed(3))+'%';
  // Locate each face in a common square mask regardless of the composition of the original art.
@@ -37,7 +43,7 @@ const legacyColors=`@supports not (color:color-mix(in srgb,red,transparent)){
  @media(min-aspect-ratio:4/5){.wingCaption span{border-block:1px solid #fff4d07a}}
 }`;
 const artwork=Object.fromEntries(['sky',...heroes.map(h=>h.id)].map(id=>[id,asset(id+'.webp','image/webp')]));
-const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard','silk-gate'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
+const css=['style','heroes','lobby','battle','responsive','modes','draft','variants','show','nova','party','polish','pairs','motion','spotlight','bank-scroll','banks','goals','classroom','aura','theatre','cinema','ring','aurora','dialogs','arena-ui','trial','highlights','startup','rich','chemistry','boss-lobby','boss','bomb','expedition','roster-stage','leaderboard','reward','relay','fun','chronicle','starlight','voyage','fleet','voyage-results','whiteboard','silk-gate'].map(stylesheet).concat(legacyColors).join('\n').replace('@TITLE@',asset('title.woff2','font/woff2'))+'\n'+heroes.map(portraitStyle).join('\n');
 const version=require('../package.json').version;
 const gameTitle=`星穹对决 ${version} · 星装觉醒`;
 const preview=process.argv.includes('--preview');
@@ -97,14 +103,15 @@ const resources={
  WALTZ:mediaRef('music-waltz',fs.readFileSync(path.join(root,'src/silk/audio/waltz.mp3')).toString('base64')),
  SILKROUND:mediaRef('music-round',fs.readFileSync(path.join(root,'src/silk/audio/round.mp3')).toString('base64')),
  NOVA:JSON.stringify(heroes).replace(/</g,'\\u003c'),
- PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')+'\n'+stylesheet('bank-scroll')),
+ PREPHTML:JSON.stringify(r('prep.html')),PREPCSS:JSON.stringify(stylesheet('prep')+'\n'+stylesheet('bank-scroll')+'\n'+stylesheet('chemistry')),
+ EXAMPLEBANK:JSON.stringify(exampleBank).replace(/</g,'\\u003c'),
  DECKS:r('decks.json'),QUESTIONS:r('questions.json'),AUDIO:mediaSet('words',JSON.parse(r('clips.json'))),MANDARIN:mediaSet('mandarin',JSON.parse(r('ring/voices/mandarin.json'))),
  IGNITE:mediaRef('music-ignite',fs.readFileSync(path.join(root,'src/ignite.mp3')).toString('base64')),
  SKYWARD:mediaRef('music-skyward',fs.readFileSync(path.join(root,'src/skyward.mp3')).toString('base64'))
 };
 const modules=[
- 'resources','visuals','app','picture-store','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
- 'download','illustrated-workbook','workbook','workbook-art','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
+ 'bridge-adapter','resources','visuals','app','picture-store','reward-settings','portable','mode-info','modes','draw','decks','heroes','lesson-setup','voice','teams','fx',
+ 'download','illustrated-workbook','workbook','workbook-art','chem-formula','chemistry','chem-input','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','goals','lobby','typography','battle','variants',
  'report','history','leaderboard','reward','relay','fun','results','whiteboard','batches','rotation','party','boss-lobby','boss','flower-art','flower-audio','bomb','expedition','chronicle','voyage-rules','voyage-art','voyage-setup','voyage-duo','voyage-flags','voyage-results','voyage','cover','scene','spells','pairs','soundtrack','motion','classroom','lecture','actors','storm.min','storm-worker','cinema','rally','hero-motion','arcade','wardrobe','awakening','firefox','cinder','prism','choreography','ensemble','rigs-real/workshop-rig','rigs-real/techniques','real-cast','skill-effects','duelist','ring','theatre','trial','highlights','class-play','roster','prep','silk-gate','boot'
 ];
 const used=new Set();
@@ -113,7 +120,8 @@ const folderCode=sourceEdition?[
  require('../desktop/classroom-format.cjs').toString(),
  r('source-files.js'),r('source.js')
 ].join('\n'):'';
-const rosterFormat=require('../desktop/classroom-format.cjs')().checkedFixedGroups.toString().replace(/\r\n/g,'\n');
+const {checkedFixedGroups,checkedRewards}=require('../desktop/classroom-format.cjs')();
+const rosterFormat=[checkedFixedGroups,checkedRewards].join('\n').replace(/\r\n/g,'\n');
 const renderModule=name=>(name==='portable'?rosterFormat+'\n':'')+r(name+'.js').replace(/@([A-Z]+)@/g,(_,id)=>{
  if(!Object.hasOwn(resources,id))throw Error('Unknown resource '+id+' in '+name);
  used.add(id);return resources[id];
@@ -179,13 +187,13 @@ if(process.argv.includes('--split')){
  fs.mkdirSync(out,{recursive:true});
  const management=new Set(['workbook','workbook-art','rich-editor','library','banks','collections','pack','websave','history','roster','prep']);
  const game=modules.filter(id=>!management.has(id)&&id!=='boot').concat('desktop-switch','desktop-game','boot');
- const teacher=['visuals','app','picture-store','portable','mode-info','draw','decks','heroes','lesson-setup','download','illustrated-workbook',
-  'workbook','workbook-art','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','class-play','roster',
+ const teacher=['visuals','app','picture-store','reward-settings','portable','mode-info','draw','decks','heroes','lesson-setup','download','illustrated-workbook',
+  'workbook','workbook-art','chem-formula','chemistry','chem-input','rich','rich-editor','bank-scroll','library','banks','collections','pack','websave','class-play','roster',
   'report','lecture','history','leaderboard','prep','desktop-switch','workbench'];
  resources.TEACHERART=JSON.stringify(artwork.nova05);
  // Review cards, practice buttons and classroom grids share the game's
  // dialog styles. No battle code or character sprite sheets are needed.
- const teacherCSS=['style','lobby','battle','responsive','variants','party','bank-scroll','banks','classroom','aurora','dialogs','startup','rich','leaderboard'].map(stylesheet).join('\n')
+ const teacherCSS=['style','lobby','battle','responsive','variants','party','bank-scroll','banks','classroom','aurora','dialogs','startup','rich','leaderboard','chemistry'].map(stylesheet).join('\n')
   .replace('@TITLE@',asset('title.woff2','font/woff2'))+
   '\nbody[data-view=prep] #stars,body[data-view=prep] #landscape{display:none}body[data-view=prep]{background:#0c1630}';
  const teacherHead=head.replace(css,()=>teacherCSS).replace('</title>',' · 教师工作台</title>');

@@ -21,6 +21,7 @@ function settle(){
  stopGame();if(distinctPick()||g.mode==='grid'||g.mode==='gomoku')draftFirst=S.nextFirst;saveFinishedReport(report,g.bomb?.draw);
 }
 function saveFinishedReport(report,draw){
+ rememberReportPictures(report);
  S.history.unshift(report);S.history.length=Math.min(S.history.length,30);recordLeaderboard(report);save();showResult(report,draw);
 }
 function resultPrizes(r,winner=outcome(r)){

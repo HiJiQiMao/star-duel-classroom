@@ -711,7 +711,13 @@ function chaosCanAnswer(g, p) {
 
 // The wardrobe tracks a live index. Hero players advance with their log.
 const taskPosition=p=>p.index??p.log.length;
-const sameTask=(a,b)=>a.prompt===b.prompt&&(a.pic||'')===(b.pic||'');
+function sameTask(a,b){
+ if((a.pic||'')!==(b.pic||''))return false;
+ // A challenge can hide coefficients and show identical reactants for two
+ // different equations. Match the original reaction, not its display text.
+ if(a.chem||b.chem)return !!a.chem&&!!b.chem&&(a.chem.formula||a.answer)===(b.chem.formula||b.answer)&&a.chem.condition===b.chem.condition;
+ return a.prompt===b.prompt;
+}
 function canTradeTasks(a,b){
  const x=a.questions[taskPosition(a)],y=b.questions[taskPosition(b)];
  if(!x||!y||a.picks?.length||b.picks?.length||a.pad||b.pad)return false;

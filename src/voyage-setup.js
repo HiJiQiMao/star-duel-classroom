@@ -11,7 +11,7 @@ const voyageSetup=(()=>{
   const chosen=(heroes||coverPair()).map(h=>h.id);
   const source=c?(storedGroups(c.id)?.length?c.id:quick):S.useGroups&&S.groups?.length&&!sampleGroups(S.groups)&&!groupSource(S.groups)?free:quick;
   return {id,duo,source,roster:c?.id||'',heroes:chosen,names:['1 号选手','2 号选手'],
-   number:9,excluded:new Set(),goal:Math.max(1,Math.min(duo?6:8,capacity(deck(),S.rules,id))),route:1,seconds:0};
+   number:9,excluded:new Set(),goal:Math.max(1,Math.min(duo?6:8,capacity(deck(),S.rules,id))),route:1,seconds:0,...(typeof starBridge!=='undefined'&&starBridge&&!heroes?starBridge.voyage(id):{})};
  }
  function start(id,heroes){cfg=initial(id,heroes);refresh()}
  function readTeams(){
@@ -111,7 +111,7 @@ const voyageSetup=(()=>{
   </div>`;
  }
  act.vShuffle=()=>{
-  const pick=shuffle(starters.filter(h=>!cfg.heroes.includes(h.id)))[0];
+  const pick=shuffle(starters.filter(h=>!cfg.heroes.includes(h.id)))[0]||starters[1];
   cfg.heroes=[pick.id,starters[chronicle.get(pick).partner].id];updateScene();play('join');
  };
  act.vHero=i=>{
@@ -180,7 +180,7 @@ const voyageSetup=(()=>{
   $$('.vRoutes button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===cfg.route)));
  };
  function settings(){
-  const duo=cfg.duo,d=deck(),count=available();
+  const duo=cfg.duo,d=S.rules.chemScope?chemistry.filtered(deck(),S.rules):deck(),count=available();
   const routes=rules.routes.map((r,i)=>`<button data-do="vRoute" data-v="${i}" class="vSky${i}" aria-pressed="${cfg.route===i}"><i></i><b>${r.name}</b><small>${r.level}</small></button>`).join('');
   const time=[0,10,15,20,30,45,60,90,120].map(sec=>choice(sec,sec?sec+' 秒':'不限时',cfg.seconds===sec)).join('');
   return `<div class="vRules">

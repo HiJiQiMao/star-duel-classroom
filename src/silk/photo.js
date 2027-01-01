@@ -28,7 +28,7 @@ function photoPanel(initial,scene,source){
  let active=group.slice(),generation=0,working=false,valid=true;
  // The active mirror can be newer than its last saved look. Re-adding its
  // model to a group must preserve the exact outfit shown in the preview.
- const cards=trial?idxList(30).flatMap(i=>[i,30+i]).map(i=>i===group[0].person?group[0]:
+ const cards=trial?idxList(30).flatMap(i=>[i,30+i]).filter(inPool).map(i=>i===group[0].person?group[0]:
   fitting.changes.get(i)||fitting.looks.get(i)||defaults(i)):group;
  const canPick=trial||group.length>1&&!saved;
  const list=canPick?`<section><h3>${trial?'邀请合影 · 最多 4 人':'选人拍照'}</h3><div class="silkPhotoPicks">${cards.map((l,i)=>action('PhotoPick',face(l.person)+`<span>${trial?'':(i+1)+'P · '}${esc(PEOPLE[l.person].name)}</span>`,trial?l.person:i)).join('')}</div></section>`:'';

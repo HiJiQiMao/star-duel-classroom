@@ -174,6 +174,7 @@ function hasCompetitionActivity(report) {
 
 function recordLeaderboard(report) {
   if (!report || (report.temporary&&!report.tempSeries) || !Array.isArray(report.sides) || countedReports.has(report)) return;
+  if(typeof starBridge!=='undefined'&&starBridge)starBridge.beforeScoring();
   const ranked = hasCompetitionActivity(report);
   const relay = report.mode==='relay' && report.objective?.relaySummary;
   if (!ranked && !(relay && report.unranked)) return;

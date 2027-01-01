@@ -5,20 +5,30 @@ function openSourceData(id){
  let files=null,ready=false,starting=false,writing=false,heartbeat=0,misses=0;
  let warning='',notice='',pending=null,unsaved=false;
  let dirty=S.folderDraft&&typeof S.folderDraft==='object'?{...S.folderDraft}:{};
- let refs=classroomRefs();
+ const folderRefs=()=>[...classroomRefs(),S.rewards,S.rewardPublic!==false];
+ let refs=folderRefs();
  try{
   if(location.protocol==='http:'&&location.hostname==='127.0.0.1')files=openSourceServer(classroomFormat(),token);
   else warning='请双击外层「启动星穹对决.exe」。直接打开 index.html 时，题库和名单无法写入当前文件夹。';
  }catch(err){warning=err.message}
  const keys=['banks','roster'];
- const value=key=>key==='banks'?bankFields(S):rosterFields(S);
+ const value=key=>key==='banks'?bankFields(S):classroomFields(S);
  const initial={banks:{decks:[],unitChanges:{},current:units[0].id},roster:{classes:[],lastClass:''}};
- const changed=()=>keys.some(key=>dirty[key]);
+ const changed=(fields=dirty)=>keys.some(key=>fields[key]);
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- function profile(){
-  const local={...S,folderDraft:!ready&&changed()?dirty:undefined};
-  if(ready||!dirty.banks)Object.assign(local,initial.banks);
-  if(!ready&&dirty.roster)return local;
+ function pendingChanges(next){
+  const fields={...dirty};
+  if(next.slice(0,3).some((v,i)=>v!==refs[i]))fields.banks=true;
+  if(next.slice(3).some((v,i)=>v!==refs[i+3]))fields.roster=true;
+  return fields;
+ }
+ function profile(strict=false){
+  // A disconnected strict edit needs its recovery marker in the same local
+  // write. Only track() may accept it after that write succeeds.
+  const fields=!ready&&strict?pendingChanges(folderRefs()):dirty;
+  const local={...S,folderDraft:!ready&&changed(fields)?fields:undefined};
+  if(ready||!fields.banks)Object.assign(local,initial.banks);
+  if(!ready&&fields.roster)return local;
   if(!ready&&!S.classes.length)return local;
   return classProfile(local,id,initial.roster);
  }
@@ -33,6 +43,7 @@ function openSourceData(id){
  function apply(key,next){
   if(key==='banks')Object.assign(S,next);
   else{
+   if(next.rewards)Object.assign(S,rewardFields(next));
    const migrated=installRoster(S,next,id);notice+=restoreClassProgress(S,id);
    pair=null;pairCounted=false;rollForm=undefined;
    return migrated;
@@ -42,8 +53,8 @@ function openSourceData(id){
   if(unsaved)return '未能写入文件夹或浏览器，请立即导出含名单的课件。';
   if(warning)return warning+(!ready&&changed()?' 修改暂存在本机，尚未写入文件夹。':'');
   if(starting)return '正在读取当前文件夹的课堂数据…';
-  if(writing)return '正在保存题库和班级名单，请稍候…';
-  return ready?'题库和名单已自动保存到「游戏文件 → 课堂数据」':'课堂数据尚未连接';
+  if(writing)return '正在保存题库、名单和奖惩，请稍候…';
+  return ready?'题库、名单和奖惩已自动保存到「游戏文件 → 课堂数据」':'课堂数据尚未连接';
  }
  function banner(inClass=false,where='library'){
   if(ready&&!warning&&!starting)return '';
@@ -79,6 +90,9 @@ function openSourceData(id){
  }
  async function finishLoad(disk,choice=''){
   const local={banks:value('banks'),roster:value('roster')};
+  // Source profiles already have a unique per-folder ID. Promote an older
+  // local prize list without carrying any of the draw records.
+  const upgradeRewards=!dirty.roster&&!disk.roster?.rewards&&customRewards(S);
   const conflicts=keys.filter(key=>dirty[key]&&disk[key]&&!same(local[key],disk[key]));
   if(conflicts.length&&!choice){
    pending=disk;ready=false;
@@ -88,19 +102,25 @@ function openSourceData(id){
   const writes={},incoming={};
   for(const key of keys){
    if(conflicts.includes(key)){
-    if(choice==='local')writes[key]=local[key];else incoming[key]=disk[key];
+    if(choice==='local')writes[key]=local[key];
+    else if(key==='roster'&&!disk.roster.rewards){
+     // A legacy roster has no prize settings. Clear the rejected draft before
+     // caching this choice, or the next startup will migrate it into the folder.
+     incoming.roster={...disk.roster,rewards:DEFAULT_REWARDS(),rewardPublic:true};
+    }else incoming[key]=disk[key];
    }else if(dirty[key]){
     if(disk[key])incoming[key]=disk[key];else writes[key]=local[key];
    }else if(disk[key])incoming[key]=disk[key];
    else incoming[key]=writes[key]=initial[key];
   }
+  if(upgradeRewards)writes.roster=incoming.roster={...incoming.roster,...rewardFields(S)};
   if(disk.backup&&!writes.banks)writes.banks=disk.banks;
   if(Object.keys(writes).length)await files.save(writes);
   notice=disk.backup?'题库主文件异常，已修复。请核对题目。':'';
   for(const key of keys)if(incoming[key]&&apply(key,incoming[key])){
    dirty.roster=true;await files.save({roster:value('roster')});
   }
-  ready=true;pending=null;warning='';dirty={};refs=classroomRefs();misses=0;
+  ready=true;pending=null;warning='';dirty={};refs=folderRefs();misses=0;
   persistDraft();return true;
  }
  async function start(){
@@ -136,9 +156,8 @@ function openSourceData(id){
   }
  }
  function track(){
-  const next=classroomRefs();
-  if(next.slice(0,3).some((v,i)=>v!==refs[i]))dirty.banks=true;
-  if(next.slice(3).some((v,i)=>v!==refs[i+3]))dirty.roster=true;
+  const next=folderRefs();
+  dirty=pendingChanges(next);
   refs=next;
   if(!changed())return false;
   if(!ready){queueMicrotask(()=>say(status(),7000));return false}

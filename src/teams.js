@@ -96,6 +96,7 @@ function useLineup(id,people,quick,temp=null){
  matchTeams=temp;
  if(id==='solo'){soloName=people[0].name;soloClass=people[0].classId}
  else duelPlayers=people;
+ if(typeof starBridge!=='undefined'&&starBridge&&!temp){starBridge.lineup(people);dismiss();return home()}
  dismiss();if(id==='relay')refreshRelaySetup();else refreshLineup();
 }
 function eligiblePeople(c){

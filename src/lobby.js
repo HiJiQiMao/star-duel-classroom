@@ -1,7 +1,10 @@
 let rosterPage=[0,0],locked=[false,false],previewStamp=[-1000,-1000];
 const mark=`<svg class="crest" viewBox="0 0 72 64" aria-hidden="true"><g fill="currentColor"><path d="m35 4 11 20-10 22-11-22zM4 14l16 6 10 24L13 33l7-1zm64 0-16 6-10 24 17-11-7-1zM16 40l14 8 6 12 6-12 14-8-20 9z"/></g><path d="m36 15 4 10-4 10-4-10z" fill="#713939"/></svg>`;
 function mast(){return `<div class="wordmark">${mark}<b>星穹对决</b></div>`}
-function ornament(s){return `<div class="ornament"><i></i><h1>${s}</h1><i></i></div>`}
+function ornament(s){
+ const title=s==='选择英雄'&&typeof starBridge!=='undefined'&&starBridge?.title;
+ return `<div class="ornament"><i></i><h1${title?' style="max-width:35vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(title)+'"':''}>${title?esc(title):s}</h1><i></i></div>`;
+}
 function podium(){return `<span class="summon" aria-hidden="true"><i class="aura"></i><i class="disc"><b></b><em></em></i><i class="radius"></i></span>`}
 function displayHero(i,t){
  const h=heroOf(mode==='solo'?sideData(i):t,i),k=spellOf(h);
@@ -122,7 +125,7 @@ act.lock=v=>{
    if(!locked[i])locked[other]=false;
    syncPick(other,false);refreshRelaySeat(other);return;
   }
-  if(taken(other,heroOf(S.teams[other],other).id))choose(other,realmHeroes[rosterPage[other]].find(h=>!taken(other,h.id)).id,null);
+  if(taken(other,heroOf(S.teams[other],other).id))choose(other,(realmHeroes[rosterPage[other]].find(h=>!taken(other,h.id))||starters.find(h=>!taken(other,h.id))).id,null);
   syncPick(other);
  }
 };
@@ -145,6 +148,22 @@ function motionRow(row){
 function settingsFooter(){
  return btn('practiceSettings',icon('flame')+'保存并进入演武场','subtle')+'<i class="fill"></i>'+btn('close','取消')+btn('saveRules','确定','primary');
 }
+function chemistrySettings(row){
+ const d=deck(),data=chemistry.info(d);
+ if(!data.count)return '';
+ const names=data.names,selected=chemistry.selections(d,options).filter(v=>names.includes(v));
+ const count=chemistry.filtered(d,options).list.length;
+ const unit=(v,i,on)=>btn('chemScope',esc(v),'pick '+(on?'active':''),i,'aria-pressed="'+on+'"');
+ const groups=names.length?`<div class="fieldrow"><div><b>化学单元</b><p>${selected.length?'仅抽所选单元':'全部题型'} · ${count} 题</p></div><div class="chemUnitList">${unit('全部',-1,!selected.length)}${names.map((v,i)=>unit(v,i,selected.includes(v))).join('')}</div></div>`:'';
+ return row('chemLevel','化学方程式','基础给出条件，标准需选条件和符号，挑战再填配平系数。',Object.entries(chemistry.labels))+
+  row('chemBoard','生成物面板','分组时每组最多 3 题，固定 8 个选项。完整面板可翻页。',[['group','分组 8 项'],['full','完整面板']])+groups;
+}
+act.chemScope=v=>{
+ const d=deck(),name=chemistry.info(d).names[+v],chosen=new Set(chemistry.selections(d,options));
+ if(!name)chosen.clear();else if(chosen.has(name))chosen.delete(name);else chosen.add(name);
+ if(chosen.size)options.chemScope={id:d.id,units:[...chosen]};else delete options.chemScope;
+ rulesForm();
+};
 function rulesForm(){
  const row=(key,title,hint,values)=>`<div class="fieldrow"><div><b>${title}</b><p>${hint}</p></div><div class="choices">${values.map(([v,t])=>btn('setRule',t,'pick '+(v===options[key]?'active':''),key+':'+JSON.stringify(v),`aria-pressed="${v===options[key]}"`)).join('')}</div></div>`;
  if(mode==='pairs'){pairRules(row);bindGoal();return}
@@ -153,7 +172,7 @@ function rulesForm(){
  const rule=duelKey(screen==='modes'?'classic':mode),classic=rule==='duelFinish';
  const hint=options[rule]==='hp'?lifeHint+'。清零即胜，否则比剩余血量。':options[rule]==='first'?'首位全对者立即获胜。无人全对时比总分。':'答完或到时比总分，同分平局。';
  panel(icon('gear')+'对局设置',[
-  goalControl(goalTitle),
+  goalControl(goalTitle),chemistrySettings(row),
   row('timer','整场时间','开场倒计时结束后开始。',[[60,'60 秒'],[90,'90 秒'],[120,'2 分钟'],[180,'3 分钟'],[0,'不限时']]),
   rule?row(rule,classic?'经典与随机双人':mode==='rush'?'抢答胜负':'单人对战胜负',hint,[['hp','血量对战'],['score','比总分'],...(classic?[['first','满分即胜']]:[])]):'',
   screen==='modes'||mode==='multi'?row('finish','多人 PK','分批上场统一比总分。',[['score','比总分'],['first','满分即胜']]):'',

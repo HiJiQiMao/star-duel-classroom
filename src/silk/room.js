@@ -52,11 +52,12 @@ function readTrial(){
  try{store=JSON.parse(localStorage.getItem(trialKey))}catch{}
  const looks=new Map();
  for(const l of Array.isArray(store?.looks)?store.looks:[])if(Number.isInteger(l?.person)&&PEOPLE[l.person])looks.set(l.person,cleanLook(l));
- const id=looks.has(store?.last)?store.last:defaultGuests[0];
- return {look:looks.get(id)||putOn(defaults(0),'suit',40),looks,scene:scenes.some(row=>row[0]===store?.scene)?store.scene:1};
+ const id=workbenchCast?.pick??(looks.has(store?.last)&&inPool(store.last)?store.last:defaultGuests[0]);
+ return {look:looks.get(id)||(id===0?putOn(defaults(0),'suit',40):defaults(id)),looks,scene:scenes.some(row=>row[0]===store?.scene)?store.scene:1};
 }
 let fitting=null;
 function startTrial(fromSetup=false){
+ if(typeof starBridge!=='undefined'&&starBridge&&!starBridge.trial)return;
  const state=readTrial();
  fitting={...state,record:null,trial:true,fromSetup,part:'suit',history:[],changes:new Map(),seat:-1};
  drawRoomView();
@@ -69,7 +70,7 @@ function openMirror(i){
 }
 function drawRoomView(){
  const v=fitting;
- const starter=v.record&&!v.record.items.length&&castFor(v.record).length===2;
+ const starter=v.record&&!v.record.items.length&&visibleCast(v.record).length===2;
  const header=topLine(['CloseMirror',v.trial&&!v.fromSetup?'体验馆':'返回开局'],v.trial?'试衣间':esc(v.name)+'的衣橱');
  const caption=starter?'每 3 件不同单品解锁新角色':v.trial?'自由试穿 · 仅保存在本机':v.record?'只显示已拥有的单品':'本局试穿 · 不保存到学生衣橱';
  const actions=action('ShuffleLook',icon('swap')+'随机搭配','','silkSoft')+action('ResetLook','还原','','silkSoft')+action('UndoLook','撤回','','silkSoft');
@@ -112,18 +113,18 @@ function drawShelf(reuse=false,animated=false){
  // Keep all categories visible on the projector, including school uniforms.
  tabs.classList.toggle('silkTwinRail',tabs.children.length>10);
  tabs.scrollLeft=left;tabs.scrollTop=rail;
- if(v.trial)$('.silkCaseHead b').textContent=v.part==='roles'?'角色 · 60':labelFor(v.part,l)+' · '+sets.find(row=>row[0]===v.part)[2].length;
+ if(v.trial)$('.silkCaseHead b').textContent=v.part==='roles'?'角色 · '+visibleCast(null).length:labelFor(v.part,l)+' · '+sets.find(row=>row[0]===v.part)[2].length;
  shelf.dataset.category=v.part;
  $('.silkNameTag').innerHTML=`<strong>${esc(info.name)}</strong><span>${esc(info.role)}</span>`;
  const undo=$('[data-do=silkUndoLook]');if(undo)undo.disabled=!v.history.length;
  const pin=$('[data-do=silkPin]');
  if(pin)pin.textContent=v.record.pinned[person]?'更新定妆':'保存定妆';
  const set=sets.find(row=>row[0]===v.part);
- const roles=castFor(v.record);
+ const roles=visibleCast(v.record);
  if(!set){
   const ordered=roles.length===PEOPLE.length?idxList(30).flatMap(i=>[i,30+i]):roles;
   const hint=v.record?nextRoleHint(roles,person,v.record.items.length):'';
-  const progress=v.record?`已解锁 ${roles.length} / ${PEOPLE.length} 位 · ${v.record.items.length} 件单品 · ${hint}`:'';
+  const progress=v.record?`已解锁 ${roles.length} / ${visibleCast(null).length} 位 · ${v.record.items.length} 件单品 · ${hint}`:'';
   const tip=v.record?`<p class="silkHint">${esc(progress)}</p>`:'';
   if(v.record&&$('.silkStarter'))$('.silkCaseHead small').textContent=hint;
   // A role change within this mirror never unlocks another character.
@@ -169,7 +170,7 @@ act.silkWish=value=>{
  for(const b of $$('.silkWishes button'))b.setAttribute('aria-pressed',String(b.dataset.v===value));
 };
 act.silkRole=raw=>{
- const v=fitting,i=+raw;if(!v||!castFor(v.record).includes(i)||v.look.person===i)return;
+ const v=fitting,i=+raw;if(!v||!visibleCast(v.record).includes(i)||v.look.person===i)return;
  changeMirror(v.changes.get(i)||v.looks.get(i)||(v.record?savedLook(v.record,i):defaults(i)));
 };
 act.silkItem=value=>{

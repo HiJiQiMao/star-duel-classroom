@@ -35,7 +35,7 @@ function bombReady(options=bombOptions(),quiet=false){
 }
 function bombLobby(){
  stopRolling();
- const opts=bombOptions(),{sources,source,list,pass,time,penalty}=opts,d=deck(),goal=questionCount();
+ const opts=bombOptions(),{sources,source,list,pass,time,penalty}=opts,d=S.rules.chemScope?chemistry.filtered(deck(),S.rules):deck(),goal=questionCount();
  const penalties=[...new Set(S.rewards.lose)],ready=bombReady(opts,true);
  const soundHint=window.AudioContext||window.webkitAudioContext?'':'此环境不支持鼓声，请看鼓槌和倒计时。';
  const row=(label,body,help='')=>`<div class="expSetting"><b>${label}</b><div class="expRoster">${body}</div>${help?`<small>${help}</small>`:''}</div>`;

@@ -117,7 +117,7 @@ const voyageRules=(()=>{
    if(!pick){append(p,{missed:true,gain:0});continue}
    const {right,chosen,timeout,retry}=pick;
    tally.attempts++;if(right){tally.stars++;tally.hits++}
-   append(p,{...q,player:v.names[p.i],right,chosen,gain:Number(right),sync,
+   append(p,{...q,...(pick.chemErrors?{chemErrors:pick.chemErrors}:{}),player:v.names[p.i],right,chosen,gain:Number(right),sync,
     ...(timeout?{timeout:true}:{}),...(retry?{retry:retry.chosen,helpRight:retry.right,helpTimeout:!!retry.timeout}:{})});
   }
   return finishStep(g);

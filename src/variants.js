@@ -59,15 +59,15 @@ function afterAnswer(g,p,right,delay){
  const o=updateMission(g);
  if(o?.finish)closeRound(o.finish);else if(queuesDone(g))closeRound(completedLabel(g));
 }
-function appendSkip(p,missed=false){
+function appendSkip(p){
  const n=p.log.length,q=p.questions[n];
- recordAnswer(p,{...q,chosen:'',right:false,gain:0,missed,player:player(p.i,n)});scoreView(p);
+ recordAnswer(p,{...q,chosen:'',right:false,gain:0,missed:true,player:player(p.i,n)});scoreView(p);
 }
 // A wrong first tap locks only that side. Reveal the key when the race has ended.
 function resolveRush(g,p,right,delay){
  if(!right&&g.rushPending===null){g.rushPending=p.i;updateMission(g);return}
  const other=g.sides[1-p.i],panel=$('#board'+other.i),unclaimed=g.rushPending===null;
- if(unclaimed){appendSkip(other,true);panel.classList.add('lostRace');panel.querySelector('.track .now').className='lost'}
+ if(unclaimed){appendSkip(other);panel.classList.add('lostRace');panel.querySelector('.track .now').className='lost'}
  const item=other.log[other.log.length-1];
  panel.querySelector('.status').textContent=unclaimed?'对方抢先答对':'再接再厉';
  if(compound(item))lockInput(panel,item,false);

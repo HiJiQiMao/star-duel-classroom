@@ -23,16 +23,17 @@ function changeQuestion(d,i,row,subject){
  if(!Number.isInteger(i)||i<0||i>d.list.length||(!row&&i===d.list.length))throw Error('请重新选择题目');
  if(!row)return withoutQuestions(d,new Set([i]));
  const list=d.list.slice(),subjects=d.subjects?.slice(),prompt=questionKey(clean(row[0]));
- if(!prompt||!clean(row[1]))throw Error('请填写题目和正确答案');
- if(list.some((r,k)=>k!==i&&questionKey(clean(r[0]))===prompt&&(r[7]||'')===(row[7]||'')))throw Error('已有相同题目，请修改题干');
+ if(!prompt||!norm(row[1])&&row[6]!=='化学方程式')throw Error('请填写题目和正确答案');
+ if(row[6]!=='化学方程式'&&list.some((r,k)=>k!==i&&r[6]!=='化学方程式'&&questionKey(clean(r[0]))===prompt&&(r[7]||'')===(row[7]||'')))throw Error('已有相同题目，请修改题干');
  list[i]=row.map(clean);
  if(subjects)subjects[i]=clean(subject)||subjects[i]||'自选';
  const checked=prepareRows(list,false);
+ if(checked.list.length!==list.length)throw Error('已有相同题目，请检查物质顺序、下标和配图');
  if(row[6]||row[7])list[i]=checked.list[i];
  return attachImages({...d,list,...(subjects?{subjects}:{})},d.images);
 }
-let openedDeck,undoBank=null,bankScroll=0,tableScroll=0,checkedRows=null;
-function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=''}
+let openedDeck,undoBank=null,bankScroll=0,tableScroll=0,checkedRows=null,bankKind='';
+function resetPage(){checkedRows=null;pageNo=tableScroll=0;search=bankKind=''}
 function leaveLibrary(){
  stopVoice();undoBank=null;
  if(screen==='prep')return refreshSetup();
@@ -52,7 +53,7 @@ act.useDeck=()=>{
 act.topic=id=>{const d=deckById(id);if(!d)return;viewed=d;stopVoice();resetPage();library()};
 function commitDeck(next,message,{reset=false,restore=false,imported=false,focusRow}={}){
  const before={decks:S.decks,unitChanges:S.unitChanges,current:S.current};
- const oldView={id:viewed.id,search,pageNo,tableScroll,bankScroll};
+ const oldView={id:viewed.id,search,bankKind,pageNo,tableScroll,bankScroll};
  const id=restore||next?.id||viewed.id;
  applyDeckChange(id,restore?undefined:next);
  undoBank={before,oldView};
@@ -75,7 +76,7 @@ act.undoBank=()=>{
  const {before,oldView}=undoBank;
  Object.assign(S,before);undoBank=checkedRows=null;
  viewed=deckById(oldView.id)||deck();
- ({search,pageNo,tableScroll,bankScroll}=oldView);
+ ({search,bankKind='',pageNo,tableScroll,bankScroll}=oldView);
  save();library();say('已撤销上次修改');
 };
 act.removeDeck=()=>{
@@ -100,7 +101,18 @@ act.restoreBank=id=>{
 function subjectIcon(d){
  if(!baseDeck(d.id))return 'folder';
  if(d.id.startsWith('en'))return 'letter';
- return {mix:'layers',math:'math',sub0:'book',sub1:'flask',sub2:'globe',sub3:'temple'}[d.id]||'book';
+ return {mix:'layers','quiz-samples':'layers',math:'math',sub0:'book',sub1:'flask',sub2:'globe',sub3:'temple'}[d.id]||'book';
+}
+const rowKind=row=>row[6]||'单选题';
+function kindMenu(d){
+ const cache=indexOfDeck(d);
+ if(!cache.kinds){
+  const kinds=new Set(d.list.map(rowKind));
+  cache.kinds=questionKinds.filter(k=>kinds.has(k));
+ }
+ if(!cache.kinds.includes(bankKind)||cache.kinds.length<2)bankKind='';
+ if(cache.kinds.length<2)return '';
+ return `<select id="bankKind" aria-label="按题型筛选"><option value="">全部题型</option>${cache.kinds.map(k=>`<option${k===bankKind?' selected':''}>${esc(k)}</option>`).join('')}</select>`;
 }
 function library(){
  delete act.saveQuestion;
@@ -115,7 +127,7 @@ function library(){
  ${empty?'':btn('manageBanks',icon('selectList')+'批量删题库','sm subtle','','aria-label="批量删除题库" title="批量删除题库"')}</div></aside>`;
  const tools=`<div class="bankHead"><h3 title="${esc(viewed.name)}">${esc(viewed.name)}</h3><div class="bankTools">
  ${checkedRows?`<b id="selectionCount" aria-live="polite"></b>${btn('batch','取消选择','sm')+btn('deleteBatch','删除所选','sm bad')}`:btn('editDeck',icon('edit')+'编辑题库','sm subtle')+btn('copyDeck',icon('copy')+'复制题库','sm subtle')+btn('removeDeck',icon('trash')+'删除题库','sm subtle dangerLink')}</div></div>
- <div class="searchRow"><label>${icon('find')}<input id="wSearch" type="search" aria-label="搜索题目" placeholder="搜索题目或答案" value="${esc(search)}"></label>
+ <div class="searchRow"><label>${icon('find')}<input id="wSearch" type="search" aria-label="搜索题目" placeholder="搜索题目、答案、学科或题型" value="${esc(search)}"></label>${empty?'':kindMenu(viewed)}
  ${checkedRows?'':btn('batch',icon('selectList')+'批量删题目','sm','','aria-label="批量删除题目"')+btn('addQuestion',icon('plus')+'添加题目','sm addRow')}</div>`;
  const table=`<div class="tableScroll"><table class="vocab bankTable"><thead><tr><th>序号</th><th>题目</th><th>正确答案</th><th>干扰项</th><th>${checkedRows?'<label class="checkRow"><input type="checkbox" id="selectPage">选本页</label>':'操作'}</th></tr></thead><tbody id="vList"></tbody></table></div>
  <div class="spread pager"><span id="countWords" aria-live="polite"></span><nav aria-label="题目分页">${ib('page','back','上一页','-1','sm subtle')}<span id="pageText"></span>${ib('page','right','下一页','1','sm subtle')}</nav></div>`;
@@ -136,42 +148,48 @@ function library(){
  }
  scrollControl.refresh();
  $('#decks').onchange=e=>act.topic(e.target.value);
+ const picker=$('#bankKind');
+ if(picker)picker.onchange=e=>{bankKind=e.target.value;pageNo=0;displayRows()};
  $('#wSearch').oninput=e=>{search=e.target.value;pageNo=0;displayRows()};
  displayRows(tableScroll);
 }
 // Keep at most one search result per immutable deck. A page turn is a slice,
 // a refined query checks only previous matches, and an empty search indexes nothing.
-function matchingRows(d,needle){
- if(!needle)return null;
+function matchingRows(d,needle,kind=''){
+ if(!needle&&!kind)return null;
  const cache=indexOfDeck(d),previous=cache.search;
- if(previous?.needle===needle)return previous.matches;
- const keys=cache.keys||(cache.keys=d.list.map(([q,a])=>norm(q+' '+a)));
+ if(previous?.needle===needle&&previous.kind===kind)return previous.matches;
+ if(needle&&!cache.keys)cache.keys=d.list.map((r,i)=>norm([r[0],r[1],d.subjects?.[i]||d.tag||'',rowKind(r)].join(' ')));
  const matches=[];
- if(previous&&needle.startsWith(previous.needle)){
-  for(const i of previous.matches)if(keys[i].includes(needle))matches.push(i);
+ const check=i=>{if((!kind||rowKind(d.list[i])===kind)&&(!needle||cache.keys[i].includes(needle)))matches.push(i)};
+ if(previous&&(!previous.kind||previous.kind===kind)&&needle.startsWith(previous.needle)){
+  for(const i of previous.matches)check(i);
  }else{
-  for(let i=0;i<keys.length;i++)if(keys[i].includes(needle))matches.push(i);
+  for(let i=0;i<d.list.length;i++)check(i);
  }
- cache.search={needle,matches};
+ cache.search={needle,kind,matches};
  return matches;
 }
 function displayRows(top=0){
- const needle=norm(search),matches=matchingRows(viewed,needle),count=matches?.length??viewed.list.length;
+ const needle=norm(search),matches=matchingRows(viewed,needle,bankKind),count=matches?.length??viewed.list.length;
  const total=Math.max(1,Math.ceil(count/pageSize));
  pageNo=clamp(pageNo,0,total-1);
  const start=pageNo*pageSize,end=Math.min(count,start+pageSize);
  const page=matches?matches.slice(start,end):Array.from({length:end-start},(_,i)=>i+start);
  $('#vList').innerHTML=page.map(i=>{
   const [w,m,b,c,d,n]=viewed.list[i];
-  const options=[b,c,d].filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
+  const kind=rowKind(viewed.list[i]),chem=kind==='化学方程式',pic=viewed.list[i][7];
+  const subject=viewed.subjects?.[i],info=[subject,kind,chem&&b!==subject&&b,pic].filter(Boolean).join(' · ');
+  const fallback=kind==='整题截图'?'见题图':kind==='排序题'||kind==='单词拼写'||isDigitKind(kind,m)?'无':'自动生成';
+  const options=(chem?[]:[b,c,d]).filter(Boolean).map(value=>`<span>${typeset(value)}</span>`);
   return `<tr>
- <td>${i+1}</td><td>${typeset(w)}${viewed.list[i][6]||viewed.list[i][7]?`<small>${esc(viewed.list[i][6]||"单选题")}　${esc(viewed.list[i][7])}</small>`:""}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
- <td>${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||((viewed.list[i][6]==='排序题'||viewed.list[i][6]==='单词拼写'||isDigitKind(viewed.list[i][6],m))?'<em>无</em>':'<em>自动生成</em>')}</td>
+ <td>${i+1}</td><td>${typeset(w)}${subject||viewed.list[i][6]||pic?`<small>${esc(info)}</small>`:''}${typeof clipIndex!=='undefined'&&clipIndex.has(norm(w))?ib('sayWord','sound','朗读 '+w,i,'xs subtle'):''}</td>
+ <td>${chem?'条件 · ':''}${typeset(m)}${n?`<small>${typeset(n)}</small>`:''}</td><td class="distractors">${options.join('<i> / </i>')||`<em>${fallback}</em>`}</td>
  <td>${checkedRows?`<label class="checkRow"><input type="checkbox" data-row="${i}" aria-label="选择第 ${i+1} 题" ${checkedRows.has(i)?'checked':''}>第 ${i+1} 题</label>`:`<div class="questionLinks">${ib('editQuestion','edit','编辑第 '+(i+1)+' 题',i,'sm subtle')}${ib('removeQuestion','trash','删除第 '+(i+1)+' 题',i,'sm subtle dangerLink')}</div>`}</td></tr>`;
  }).join('')||`<tr><td colspan="5" class="centerText">${icon('find')}没有匹配的题目${btn('clearSearch','清空搜索','sm subtle')}</td></tr>`;
  if(checkedRows)bindRowSelection();
  const scroll=$('.tableScroll');scroll.scrollTop=top;tableScroll=scroll.scrollTop;scroll.onscroll=()=>{tableScroll=scroll.scrollTop};
- $('#countWords').textContent=(needle?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(screen==='silkSetup'?silkHub.quantity(viewed):mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
+ $('#countWords').textContent=(needle||bankKind?'找到 '+count+' / ':'共 ')+viewed.list.length+' 题 · '+(screen==='silkSetup'?silkHub.quantity(viewed):mode==='pairs'?'每人 '+questionCount(viewed)+' 对':(screen==='modes'?'异题每队 '+questionCount(viewed,S.rules,'classic')+' 题 · 同题共 '+questionCount(viewed,S.rules,'rush'):(mode==='rush'?'共 ':['multi','random','randomOne','solo'].includes(mode)?'每人 ':'每队 ')+questionCount(viewed))+' 题');
  $('#pageText').innerHTML=pageLinks(pageNo,total);
  $$('[data-do="page"]').forEach(b=>b.disabled=+b.dataset.v>0?pageNo===total-1:pageNo===0);
 }
@@ -188,7 +206,7 @@ function pageLinks(current,total){
  if(total>1)add(total-1);
  return links.join('');
 }
-act.clearSearch=()=>{search='';pageNo=0;$('#wSearch').value='';displayRows();$('#wSearch').focus()};
+act.clearSearch=()=>{search=bankKind='';const picker=$('#bankKind');if(picker)picker.value='';pageNo=0;$('#wSearch').value='';displayRows();$('#wSearch').focus()};
 act.goPage=v=>{pageNo=+v;displayRows();$('#pageText [aria-current]')?.focus({preventScroll:true})};
 act.page=v=>{pageNo+=+v;displayRows()};act.sayWord=v=>speak(viewed.list[v][0]);
 
@@ -253,7 +271,7 @@ function questionForm(i,draft,images={...viewed.images},kind,pic){
   const values=read();
   let next;
   try{
-   const row=values.slice(0,6);if(info.kind||info.pic)row.push(info.kind,info.pic);
+   const row=values.slice(0,6);if(info.kind==='化学方程式')row[3]=row[4]='';if(info.kind||info.pic)row.push(info.kind,info.pic);
    next=changeQuestion({...viewed,images},i,row,values[6]);
   }
   catch(e){$('#rowError').textContent=e.message;$('#rowError').scrollIntoView({block:'nearest'});return}

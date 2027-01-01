@@ -308,9 +308,10 @@ act.classroomList=where=>{
   S.classes=editing?prev.map(c=>c===editing?chosen:c):[...prev,chosen];
   const prior=S.lastClass,priorGroups={groups:S.groups,groupSets:S.groupSets,useGroups:S.useGroups};S.lastClass=chosen.id;
   if(session.fixedGroups)activateClassGroups(S,[rosterGroupSet(chosen.id,session.fixedGroups)],chosen.id);
+  else selectRosterGroups(S,chosen.id);
   const saved=save(),added=!editing;
   if(!saved&&!(standaloneHTML()&&added)){S.classes=prev;S.lastClass=prior;S.roll=oldRoll;Object.assign(S,priorGroups);chosen=old;return say('本机空间不足，名单未保存')}
-  if(session.fixedGroups&&typeof duelPlayers!=='undefined'){duelPlayers=null;matchTeams=null}
+  if((session.fixedGroups||prior!==chosen.id)&&typeof duelPlayers!=='undefined'){duelPlayers=null;matchTeams=null}
   // Saving a roster selects it in S.lastClass. Return to this class even
   // if the wardrobe was previously using an anonymous number range.
   if(where==='silk')silkHub.roster(false);
@@ -320,10 +321,10 @@ act.classroomList=where=>{
   if(added&&offerHTMLSave('已添加「'+chosen.label+'」 · '+chosen.people.length+' 人',show,saved))return;
   show();say(portableClasses?(portableClasses.status().warning||'班级已保存到游戏文件夹'):htmlStatus());
  };
- const snapshot=()=>({classes:classes(),lastClass:S.lastClass,roll:S.roll,chosen,pair,pairCounted});
+ const snapshot=()=>({classes:classes(),lastClass:S.lastClass,roll:S.roll,groups:S.groups,groupSets:S.groupSets,useGroups:S.useGroups,chosen,pair,pairCounted});
  function applyRoster(next){
   const before=snapshot();
-  const put=s=>{S.classes=s.classes;S.lastClass=s.lastClass;S.roll=s.roll;chosen=s.chosen;pair=s.pair;pairCounted=s.pairCounted};
+  const put=s=>{S.classes=s.classes;S.lastClass=s.lastClass;S.roll=s.roll;S.groups=s.groups;S.groupSets=s.groupSets;S.useGroups=s.useGroups;chosen=s.chosen;pair=s.pair;pairCounted=s.pairCounted};
   put(next);
   if(!save()){put(before);show();return false}
   picked.length=0;
@@ -334,9 +335,20 @@ act.classroomList=where=>{
   const prev=snapshot(),next=classes().filter(c=>!ids.has(c.id));
   const keep=next.includes(chosen)?chosen:next[0];
   const change={...prev,classes:next,chosen:keep,lastClass:ids.has(S.lastClass)?keep?.id:S.lastClass};
+  if(ids.has(S.groups?.[0]?.classId)||ids.has(S.lastClass)){
+   selectRosterGroups(change,change.lastClass);
+   if(S.useGroups===false)change.useGroups=false;
+  }
+  if(change.groupSets)change.groupSets=change.groupSets.filter(set=>!ids.has(set?.[0]?.classId));
   if(ids.has(S.roll?.classId))Object.assign(change,{roll:numericRoll(numberRange(),S.numberProgress,S.roll.single),pair:null,pairCounted:false});
   if(!applyRoster(change))return;
-  undoClasses=prev;show();say('已删除 '+ids.size+' 个班级，可撤销');
+  const seats=[];
+  if(typeof party!=='undefined')for(const s of party)if(ids.has(s.classId)){
+   seats.push({seat:s,name:s.name,classId:s.classId});s.name='';delete s.classId;
+  }
+  if(typeof duelPlayers!=='undefined'&&duelPlayers?.some(p=>ids.has(p.classId)))duelPlayers=null;
+  if(typeof matchTeams!=='undefined'&&matchTeams?.some(t=>ids.has(t.classId)))matchTeams=null;
+  undoClasses={...prev,removed:ids,seats};show();say('已删除 '+ids.size+' 个班级，可撤销');
  }
  const removalHint='可在当前窗口撤销本次删除。如需保留个人衣橱，请在删除前到「班级衣橱」做私人备份。';
  act.deleteClass=()=>confirmBox('删除班级',`<p>删除「${esc(chosen.label)}」和它的抽签记录。已保存的阵容和历史战报保留。</p>`+(rosterOutfits(chosen.id)?.names.size?`<p>${removalHint}</p>`:''),'删除',()=>removeClasses(new Set([chosen.id])),show,'bad');
@@ -358,6 +370,22 @@ act.classroomList=where=>{
   if(!applyRoster(change))return;
   undoClasses=prev;show();say('已从本班移除 '+ids.size+' 名学生，可撤销');
  },show,rosterOutfits(chosen.id)?.names.size?removalHint:undefined);
- act.undoClasses=()=>{if(undoClasses&&applyRoster(undoClasses)){undoClasses=null;show();say('已撤销删除')}};
+ act.undoClasses=()=>{
+  if(!undoClasses)return;
+  // Other classes may have been regrouped while the undo button was visible.
+  // Keep those live sets (including their current names and rotation progress).
+  const prev=undoClasses,restored={...prev,groups:S.groups,groupSets:S.groupSets,useGroups:S.useGroups};
+  if(prev.removed){
+   const removed=[prev.groups,...(prev.groupSets||[])].filter(set=>prev.removed.has(set?.[0]?.classId));
+   restored.groupSets=[...(S.groupSets||[]),...removed];
+   if(prev.removed.has(prev.lastClass)||prev.removed.has(prev.groups?.[0]?.classId)){
+    selectRosterGroups(restored,prev.lastClass);
+    restored.useGroups=prev.useGroups;
+   }
+  }
+  if(!applyRoster(restored))return;
+  for(const {seat,name,classId} of prev.seats||[])if(!seat.name&&!seat.classId)Object.assign(seat,{name,classId});
+  undoClasses=null;show();say('已撤销删除');
+ };
  show();
 };

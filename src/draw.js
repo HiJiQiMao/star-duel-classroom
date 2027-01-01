@@ -216,6 +216,10 @@ function openSingleDraw(){
 function drawRoom(){
  stopGame();stopRolling();const r=rollData(),{list,left,played,guest}=rollStatus(r);
  const single=!!r.single;
+ if(pair&&typeof starBridge!=='undefined'&&starBridge){
+  if(single)party[0].hero=starBridge.heroFor(pair[0],starters[0].id);
+  else starBridge.lineup(pair.map(name=>({name})));
+ }
  mode=single?'randomOne':'random';
  const tabs=`<div class="rollTabs" role="group" aria-label="抽人方式">${btn('rollSize','双人 PK','','2',`aria-pressed="${!single}"`)}${btn('rollSize','单人随机','','1',`aria-pressed="${single}"`)}</div>`;
  const prompt=guest?'最后一位同学将和一名随机陪赛同学上场':!left.length?'本轮全员已上场，可以开始下一轮':single?`独立答 ${questionCount()} 题 · 开答才算上场，随机抽人不重复`:'本轮不重复抽取 · 开始答题后记为已上场';

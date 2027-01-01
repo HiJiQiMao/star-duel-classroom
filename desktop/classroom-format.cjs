@@ -30,7 +30,7 @@ function classroomFormat(){
      ||!d.subjects.every(s=>text(s,40))))throw Error('subjects');
   const images=Object.create(null);
   for(const row of d.list){
-   if(row[6]&&!['判断题','数字填空','填空题','多选题','排序题','整题截图','单词拼写'].includes(row[6]))throw Error('type');
+   if(row[6]&&!['判断题','数字填空','填空题','多选题','排序题','整题截图','单词拼写','化学方程式'].includes(row[6]))throw Error('type');
    const name=row[7];if(!name||images[name])continue;
    const url=d.images?.[name];
    if(name.length>120||/[\\/:*?"<>|]/.test(name)||!/\.(png|webp|jpe?g)$/i.test(name)
@@ -65,6 +65,20 @@ function classroomFormat(){
    return {name:g.name,members:g.members.slice()};
   });
  }
+ // Also embedded in both renderers. Keep duplicates: each occurrence is a wheel sector.
+ function checkedRewards(value){
+  if(value?.rewards===undefined)return {};
+  if(!value.rewards||typeof value.rewards!=='object'||Array.isArray(value.rewards)||
+     (value.rewardPublic!==undefined&&typeof value.rewardPublic!=='boolean'))throw Error('rewards');
+  function list(items){
+   if(!Array.isArray(items)||!items.length||items.length>1000)throw Error('rewards');
+   return items.map(item=>{
+    if(typeof item!=='string'||!item.trim()||item.length>2000||/[\u0000-\u001f\u007f]/.test(item))throw Error('rewards');
+    return item.trim();
+   });
+  }
+  return {rewards:{win:list(value.rewards.win),lose:list(value.rewards.lose)},rewardPublic:value.rewardPublic!==false};
+ }
  function classesOnly(value){
   if(!value||!Array.isArray(value.classes))throw Error('classes');
   const ids=new Set(),labels=new Set();
@@ -76,8 +90,8 @@ function classroomFormat(){
    const groups=checkedFixedGroups(c.fixedGroups,c.people);
    return {id:c.id,label:c.label,people:c.people,...(groups?{fixedGroups:groups}:{})};
   });
-  return {classes,lastClass:ids.has(value.lastClass)?value.lastClass:classes[0]?.id||''};
+  return {classes,lastClass:ids.has(value.lastClass)?value.lastClass:classes[0]?.id||'',...checkedRewards(value)};
  }
- return {limit,idOK,banksOnly,classesOnly,checkedFixedGroups};
+ return {limit,idOK,banksOnly,classesOnly,checkedFixedGroups,checkedRewards};
 }
 module.exports=classroomFormat;

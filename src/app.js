@@ -12,7 +12,7 @@ const norm=v=>clean(v).normalize('NFKC').toLowerCase();
 const builtins=@DECKS@;
 const groups=@QUESTIONS@;
 // Each row is [prompt, correct, ...distractors, note]. Built-in English distractors are sampled from the same level.
-const units=makeUnits();
+const units=makeUnits(@EXAMPLEBANK@);
 const faces=['🦊','🐺','🐯','🐼','🦁','🐨','🐻','🐰','🐶','🐱','🐸','🐵','🦉','🐧','🐲','🐹','🦄','🐥','🐙','🐬'];
 const sideLabel=['红方','蓝方'];
 const defaults=i=>({name:['赤焰队','冰霜队'][i],hero:['nova00','nova03'][i],members:idxList(5).map(k=>({name:'',face:k*2+i}))});
@@ -27,7 +27,7 @@ function duelPreferences(raw,legacyCourse=false){
 function relayPreference(r,legacyCourse=false){
  return ['hp','classic'].includes(r?.relayRule)?r.relayRule:legacyCourse?'classic':'hp';
 }
-const defaultRules={...duelPreferences(),relayRule:'hp',finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
+const defaultRules={...duelPreferences(),chemLevel:'standard',chemBoard:'group',relayRule:'hp',finish:'score',partySize:3,pairSize:2,draft:'free',timer:90,goal:8,bombGoal:5,bossGoal:10,bossLevel:1,singleGoal:1,effects:true,stageStyle:"ring",illustrated:true,turns:false,pace:1,relaySize:3,relayHelp:true,relayChest:true,heroStyle:'real'};
 const bundle=JSON.parse($('#pack').textContent);
 // Source distributions reach the game only through their own launcher.
 const sourceMarker=!bundle&&!window.starDuelBanks&&document.body?.dataset?.classroom;
@@ -37,6 +37,10 @@ let profileAtOpen=null;
 function initData(){
  const full=bundle?.library;
  const start={silkRules:bundle?.silkRules,unitChanges:full?.unitChanges||{},coverArt:bundle?.coverArt,partyHeroes:bundle?.partyHeroes,rewardPublic:bundle?.rewardPublic!==false,announcer:bundle?.announcer||'en',rules:{...defaultRules,...bundle?.rules,...duelPreferences(bundle?.rules,!!bundle),relayRule:relayPreference(bundle?.rules,!!bundle),effects:defaultRules.effects},sound:true,music:true,teams:bundle?.teams||[defaults(0),defaults(1)],decks:full?.decks||(bundle?.deck?[bundle.deck]:[]),current:full?.current??bundle?.deck?.id??units[0].id,history:[],classes:bundle?.roster?.classes||[],lastClass:bundle?.roster?.lastClass};
+ if(bundle?.rewards!==undefined){
+  try{Object.assign(start,checkedRewards(bundle))}
+  catch{queueMicrotask(()=>say('课件中的奖惩清单无法读取，请核对抽奖设置。',6500))}
+ }
  try{
   profileAtOpen=localStorage.getItem(storeKey);
   const s=JSON.parse(profileAtOpen);if(s&&Array.isArray(s.teams)&&s.teams.length===2&&Array.isArray(s.decks)){
@@ -60,6 +64,7 @@ function initData(){
  return start;
 }
 let S=initData(),screen='',msgTimer,exitModal=()=>{},ignoreClose=false;
+ensureRewards();
 if(!['zh','en','off'].includes(S.announcer))S.announcer='en';
 // Older lessons and profiles can request retired or legacy stages. Always use the ring arena.
 if(S.rules.stageStyle!=='ring')S.rules.stageStyle='ring';
@@ -124,12 +129,13 @@ function browserProfile(){
 }
 function save(requireProfile=false){
  clearTimeout(selectionSave);selectionSave=0;
+ if(typeof starBridge!=='undefined'&&starBridge){starBridge.saved();return true}
  portableBanks?.write();
  // Strict edits (especially team changes) can roll back on profile failure.
  // Do not publish the draft to the portable folder before that point.
  const rosterSaved=!requireProfile&&portableClasses?.write();
  const queued=!requireProfile&&sourceData?.track();
- const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile():browserProfile();
+ const profile=portableBanks?portableBanks.profile():sourceData?sourceData.profile(requireProfile):browserProfile();
  try{
   const local=portableClasses?portableClasses.profile(profile):profile;
   if(typeof pictureStore!=='undefined')pictureStore.save(local,requireProfile===true);
@@ -137,7 +143,7 @@ function save(requireProfile=false){
   sourceData?.cached(true);
  }
  catch{
-  sourceData?.cached(false);
+  if(!requireProfile)sourceData?.cached(false);
   // A successful roster or deck write cannot persist scores or prize settings.
   if(requireProfile===true){
    if(typeof pictureStore!=='undefined'&&pictureStore.blocked)queueMicrotask(()=>say(pictureSaveHint(false),7000));
@@ -152,7 +158,10 @@ function save(requireProfile=false){
   });
   return !!(rosterSaved||queued);
  }
- if(requireProfile){portableClasses?.write();sourceData?.track()}
+ if(requireProfile){
+  if(portableClasses?.write(false,true)===false)return false;
+  sourceData?.track();
+ }
  if(!portableBanks&&!sourceData&&typeof trackHTMLChanges==='function')trackHTMLChanges();
  return true;
 }

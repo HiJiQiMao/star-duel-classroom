@@ -78,7 +78,7 @@ const voyageDuo=(()=>{
   card.innerHTML=`<div class="vFeedbackHead"><b>${i+1}P　${esc(v.names[i])}</b><strong class="${q.right||q.helpRight?'good':'oops'}">${icon(q.right||q.helpRight?'check':'restore')}${first}</strong></div>
    <div class="vFeedbackBody ${q.pic?'withArt':''}">${pictureSlot(q.pic)}<div><h3>${typeset(q.prompt)}</h3>
     <p class="${q.right?'good':'oops'}"><b>${q.right?'回答正确':'首次作答'}</b>${typeset(response)}</p>${help}
-    ${q.right?'':`<p class="good"><b>正确答案</b>${typeset(q.answer)}</p>`}${q.note?`<p class="vNote">${typeset(q.note)}</p>`:''}</div></div>`;
+    ${q.chem?`<p class="${q.right?'good':'oops'}">${esc(chemistry.diagnose(q.chemErrors))}</p>${chemInput.equation(q.chem)}`:q.right?'':`<p class="good"><b>正确答案</b>${typeset(q.answer)}</p>`}${q.note?`<p class="vNote">${typeset(q.note)}</p>`:''}</div></div>`;
   if(q.pic)showArt(card,deck().images,q.pic);
  }
  function phase(g){

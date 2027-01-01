@@ -73,8 +73,8 @@ function participated(s){
 function prepareStandings(r){
  const reason=unrankedReason(r);
  if(reason)r.unranked=reason;
- // In an independent race the winner can finish before another seat even plays.
- if(r.finish==='hp'||r.mode==='silk'||canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
+ // Early settlement can leave the other player without even one attempt.
+ if(r.finish==='hp'||['silk','rush','tug','chaos','grid','gomoku'].includes(r.mode)||canRace(r.mode)||(r.mode==='pairs'&&r.sides.length>1)){
   for(const s of r.sides)if(!participated(s))s.inactive=true;
  }
 }

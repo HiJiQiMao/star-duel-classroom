@@ -203,6 +203,7 @@ function populateQuestion(p){
  if(mode==='rush'&&i===0&&(shared||game.hasCenter)){drawCenter(q);game.hasCenter=!!shared}
  board.classList.toggle('hasArt',!!q.pic&&!shared);
  board.classList.toggle('isMixed',compound(q));
+ board.classList.toggle('chemBoard',!!q.chem);
  p.picks=[];p.tilePage=0;p.pad=null;
  const ai=mode==='solo'&&i===1;board.classList.toggle('aiBoard',ai);
  const turn=player(i,n),serial=++p.stamp;
@@ -245,6 +246,7 @@ act.jumpAnswer=(_,button)=>{
  }
 };
 function soloCompoundAnswer(q,hit){
+ if(q.chem)return chemistry.computer(q,hit);
  if(q.kind==='多选题')return hit?splitAnswer(q.answer):[q.options[0]];
  if(hit)return q.answer;
  if(isDigitKind(q.kind,q.answer))return Number(q.answer)===0?'1':'0';
@@ -257,7 +259,11 @@ function scheduleSoloAI(g,p){
  if(!g||g.mode!=='solo'||p?.i!==1||g.state!=='play'||p.until!==null||!p.questions[p.log.length])return;
  clearTimeout(soloTimer);
  const stamp=p.stamp,question=p.questions[p.log.length];
- const delay=(1250+(p.log.length%3)*340)*S.rules.pace;
+ // Give the pupil time for the extra picks, paging and coefficient entry.
+ const c=question.chem;
+ const extra=c?c.right.length*460+(c.level==='basic'?0:600)+(c.level==='challenge'?(c.left.length+c.right.length)*630:0)
+   +Math.min(3000,440*(Math.ceil(question.options.length/8)-1)):0;
+ const delay=(1250+(p.log.length%3)*340+extra)*S.rules.pace;
  soloTimer=setTimeout(()=>{
   soloTimer=0;if(game!==g||g.state!=='play'||p.stamp!==stamp||p.until!==null)return;
   const answer=question.options.findIndex(x=>x===question.answer),hit=Math.random()<.72;
@@ -338,12 +344,12 @@ function submitChoice(i,j,serial,value){
  const right=isRight(q,value),strike=g.mode==='boss'?raidStrike(g.boss,p,right):null,hit=lifeStrike(g,p,right);
  const ultimate=strike?strike.ultimate:right&&(p.hits+1)%3===0,rawGain=strike?strike.gain:right?scoreFor(p.hits+1):0;
  const gain=g.mode==='chaos'&&typeof chaosScoreGain==='function'?chaosScoreGain(g,i,rawGain):rawGain;
- recordAnswer(p,{...q,chosen:chosenText(value),right,gain,player:player(i,n),...strike,...hit});
+ recordAnswer(p,{...q,...(q.chem?chemistry.record(q,value):{}),chosen:chosenText(value),right,gain,player:player(i,n),...strike,...hit});
  const conceal=g.mode==='rush'&&!right&&g.rushPending===null;
  const board=$('#board'+i),st=board.querySelector('.status');
  board.classList.add(right?'success':'miss');st.textContent=right?ultimate?`大招爆发 +${gain}`:p.chain>1?`${p.chain} 连对 +${gain}`:`答对了 +${gain}`:conceal?'答错了，等待对方':'再接再厉';
  if(hit)st.textContent=right?`${lifeMove(hit)} · 对方 −${hit.damage}`:conceal?'答错了，等待对方':'答错不扣血';
- if(compound(q))lockInput(board,q,conceal);
+ if(compound(q))lockInput(board,q,conceal,value);
  else board.querySelectorAll('.ans').forEach(b=>{b.disabled=true;const k=Number(b.dataset.v.split(':')[1]),good=q.options[k]===q.answer;if((good&&!conceal)||k===j){b.classList.add(good?'correct':'incorrect');b.querySelector('i').innerHTML=icon(good?'check':'close')}});
  const marker=board.querySelector('.track .now');if(marker)marker.className=right?'ok':'no';
  if(g.bomb)return resolveBomb(g,p,board,st);
@@ -472,6 +478,13 @@ window.addEventListener('keydown',e=>{
  if(game?.state==='count'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();act.startNow();return}
  if(game?.state!=='play')return;
  if(e.code==='Space'||e.code==='Escape'){e.preventDefault();paused();return}
+ if(/^(?:Digit\d|Numpad\d|Delete|Backspace|KeyQ|KeyU)$/.test(e.code)){
+  const i=Number(e.code.startsWith('Numpad')||e.code==='Delete'||e.code==='KeyU'),seat=game.sides[i],q=seat?.questions[seat.log.length];
+  if(q?.chem&&canAnswer(game,seat)){
+   const key=chemInput.shortcut(q,seat,e.code);
+   if(key){e.preventDefault();act.mixInput(`${i}:${key}:${seat.stamp}`);return}
+  }
+ }
  if(game.mode==='grid'&&/^(Digit|Numpad)[1-9]$/.test(e.code)){e.preventDefault();act.place(String(Number(e.code.slice(-1))-1));return}
  if(usesSeats(game.mode)&&game.mode!=='randomOne')return;
  if(['Enter','NumpadEnter'].includes(e.code)){
@@ -485,7 +498,7 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const k=shortcuts.indexOf(e.code);if(k<0||(k>=4&&(game.mode==='solo'||game.sides.length<2)))return;e.preventDefault();const i=k>>2,p=game.sides[i],q=p.questions[p.log.length];
- if(q&&(q.kind==='多选题'||isSequence(q.kind,q.answer)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
+ if(q&&(q.chem||q.kind==='多选题'||isSequence(q.kind,q.answer)))return act.mixInput(`${i}:${4*(p.tilePage||0)+k%4}:${p.stamp}`);
  act.respond(`${i}:${k%4}:${game.sides[i].stamp}`);
 });
 document.addEventListener('visibilitychange',()=>{

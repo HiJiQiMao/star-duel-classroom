@@ -45,9 +45,18 @@ const mixedExamples=[
  ['连词成句：我每天去上学。','I、go、to、school、every、day','','','','','排序题',''],
  ['按从小到大的顺序排列所有数字','3、5、5、9、12、18','','','','相同数字都要选。','排序题','']
 ];
+const chemistryExamples=[
+ ['2H2O=2H2↑+O2↑','通电','自然界的水','电解水时，氢气与氧气的体积比约为 2∶1。'],
+ ['2H2O2=2H2O+O2↑','MnO2','空气和氧气','二氧化锰作催化剂，反应前后质量和化学性质不变。'],
+ ['2KMnO4=K2MnO4+MnO2+O2↑','加热','空气和氧气','这里的二氧化锰是生成物。'],
+ ['Fe+CuSO4=FeSO4+Cu','','金属材料','铁表面有红色固体析出。'],
+ ['CO2+Ca(OH)2=CaCO3↓+H2O','','碳和碳的氧化物','澄清石灰水变浑浊。']
+];
+const chemistryColumns=['化学方程式','反应条件','单元','解析'];
+act.chemTemplate=()=>exportWorkbook('星穹对决-化学方程式模板',[chemistryColumns,...chemistryExamples],'化学方程式');
 const sequenceExamples=mixedExamples.slice(5);
 const sequenceTip='A 列填「医生」，B 列填 doctor，G 列选「单词拼写」。排序题按正确顺序填，例如 3、5、5、9、12、18。C 至 E 列可留空，或每格填一个干扰项。';
-act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples]);
+act.mixedTemplate=()=>exportWorkbook('星穹对决-混合题库模板',[mixedColumns,...mixedExamples,...chemistryExamples.slice(0,2).map(([q,a,,note])=>[q,a,'','','',note,'化学方程式',''])]);
 act.fillTemplate=()=>exportWorkbook('星穹对决-三列填空题示例',[
  ['题目','正确答案','题型'],['fēn fēn','纷纷','填空题'],['画蛇添（ ）','足','填空题'],
  ['12＋8','20','填空题'],['苹果的英文','apple','填空题']
@@ -59,6 +68,7 @@ const excelProblem=v=>/^【Excel 公式.*】$|^#(?:DIV\/0!|VALUE!|REF!|NAME\?|NU
 // Editor rows are re-read without the spreadsheet header. A and B may be actual answers.
 function questionHeader(row=[]){
  if(/^(?:题号|序号|编号)$/.test(norm(row[0])))row=row.slice(1);
+ if(/^(?:完整)?化学方程式$/.test(norm(row[0]))&&/^(?:反应条件(?:或催化剂)?|条件)$/.test(norm(row[1])))return 'chemistry';
  if(!/^(题目|问题|题干|试题|题目内容|题干内容|单词|英文|question|word|prompt)$/.test(norm(row[0])))return '';
  const second=norm(row[1]);
  if(/^(?:(?:正确|参考|标准)?答案|answer)$/.test(second)&&/^(?:题型|题目类型|type)$/.test(norm(row[2]))&&!row.slice(3).some(clean))return 'compact';
@@ -92,13 +102,18 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
  const offset=questionOffset(rows[0],header);
  const positional=oldKeys&&/正确选项|^key\b/.test(norm(rows[0][offset+5]));
  if(review)review.header=header?data[lines[0]-1]:null;
+ const chemHeader=header==='chemistry'?rows[0].slice(offset).map(norm):null;
  if(header){rows.shift();lines.shift()}
  if(rows.length>5000)throw Error('一次最多导入 5000 道题');
- const list=[],seen=new Map();
+ const list=[],seen=new Map(),reactions=new Map();
  // Keep a reference to the original row. Never discard edited choices or
  // explanations just because the question and correct answer match.
  const promptId=(text,pic)=>questionKey(text)+(pic?'\t'+pic:'');
- for(const r of review?.existing||[])seen.set(promptId(r[0],r[7]),r);
+ for(const [i,r] of (review?.existing||[]).entries()){
+  if(r[6]==='化学方程式'){
+   try{reactions.set(chemFormula.parse(r[0],r[1]).key+'\t'+(r[7]||''),{existing:i})}catch{}
+  }else seen.set(promptId(r[0],r[7]),r);
+ }
  let skipped=0;
  rows.forEach((row,idx)=>{
   const line=lines[idx];
@@ -112,6 +127,11 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   const badCell=row.findIndex(excelProblem);
   if(badCell>=0)fail(' · '+String.fromCharCode(65+offset+badCell)+' 列公式报错或未计算，请在 Excel 中重新计算并保存，或粘贴为值');
   // Only a named third column can displace the traditional first distractor.
+  if(chemHeader){
+   const unit=chemHeader.findIndex(v=>v==='单元'||v==='所属单元'),note=chemHeader.findIndex(v=>v==='解析'||v==='提示');
+   if(row.some((v,i)=>v&&i>1&&i!==unit&&i!==note))fail('化学表只支持「化学方程式、反应条件、单元、解析」四列，后两列可省略');
+   row=[row[0],row[1]||'',row[unit]||'','','',row[note]||'','化学方程式',''];
+  }
   if(header==='compact'){
    if(row.slice(3).some(Boolean))fail('超出三列表头，请只填题目、正确答案和题型，或改用混合模板');
    row=[row[0],row[1],'','','','',row[2]||'',''];
@@ -132,7 +152,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   // A full screenshot may already contain all the wording. Keep a unique
   // picture in the duplicate key, and still require its actual answer.
   if(!q&&pic&&(kind==='整题截图'||kind==='截图题'))q='看图作答';
-  if(!q||!a)fail('缺少题目或正确答案');
+  if(!q||!a&&!/^(?:化学方程式|化学方程式题)$/.test(kind))fail('缺少题目或正确答案');
   if(row.slice(oldKeys?7:8).some(Boolean))fail('的列数过多，请按模板填写，含逗号的内容建议从表格粘贴');
   check(q,questionLimits.prompt,'A','题目');
   if(oldKeys){
@@ -145,6 +165,21 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   if(!oldKeys&&kind!=='多选题'&&kind!=='排序题')check(a,questionLimits.option,'B','正确答案');
   if(pic&&!imageName(pic))fail('的配图请填文件名，例如 地图.png');
   if(kind==='整题截图'&&!pic)fail('的整题截图需要填写配图文件名');
+  if(kind==='化学方程式'){
+   try{
+    const parsed=chemFormula.row([q,a,b,c,d,note,kind,pic]);
+    const id=parsed.key+'\t'+pic,prev=reactions.get(id);
+    if(prev){
+     const old=prev.existing==null?list[prev.at]:review.replacements?.get(prev.existing)||review.existing[prev.existing];
+     if(old[1]!==parsed.row[1])fail('同一方程式的反应条件不同，请核对');
+     const merged=chemFormula.merge(old,parsed.row);
+     if(prev.existing==null)list[prev.at]=merged;
+     else if(merged[2]!==old[2]||merged[5]!==old[5])(review.replacements??=new Map()).set(prev.existing,merged);
+     skipped++;return;
+    }
+    reactions.set(id,{at:list.length});list.push(parsed.row);return;
+   }catch(e){if(e.line)throw e;fail(' · '+e.message)}
+  }
   if(kind==='判断题'){
    const yes=['对','正确','是','√','✓','true'],no=['错','错误','否','×','✗','false'];
    if(![...yes,...no].includes(norm(a)))fail('的判断题答案请填 对 或 错');
@@ -230,7 +265,7 @@ function exportWorkbook(name,rows,tab='题库',issues=null){
  try{
   const XLSX=sheetAPI();
   const wb=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(rows);
-  sheet['!cols']=[44,30,20,20,20,48,17,25].slice(0,rows[0].length).map(wch=>({wch}));
+  sheet['!cols']=(rows[0]===chemistryColumns?[44,18,26,66]:[44,30,25,20,20,58,20,25]).slice(0,rows[0].length).map(wch=>({wch}));
   XLSX.utils.book_append_sheet(wb,sheet,tab);
   if(issues){
    const notes=XLSX.utils.aoa_to_sheet([['待修改表行号','原表行号','需要检查的内容'],...issues.map((e,i)=>[i+2,e.line,e.message])]);
@@ -270,8 +305,8 @@ function editor(){
  }
  panel(icon('edit')+(existing?'批量编辑题库':editDeck.list.length?'复制题库':'新建题库'),`<label class="fieldTitle" for="deckName">题库名称</label><input id="deckName" maxlength="30" placeholder="例如 五年级科学复习" value="${esc(editDeck.name)}">
  ${mode==='pairs'?'':rowCreator()}
- <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('fillTemplate','三列填空模板','sm subtle')+btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
- <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断、填空和单词拼写题，至少需要两种不同的正确答案。':'填空可只用三列，表头写「题目、正确答案、题型」，题型填「填空题」，答案直接填纷纷、足、20 或 apple。混合模板仍用 G 列选题型，留空为单选，H 列可插图。合并多张表请用备课室。'}</p>
+ <div class="row io"><label for="raw">题目内容</label><i class="fill"></i>${btn('readFile',icon('upload')+'导入表格','sm')}${btn('template',icon('download')+'下载模板','sm subtle')}${mode==='pairs'?'':btn('fillTemplate','三列填空模板','sm subtle')+btn('chemTemplate','化学方程式模板','sm subtle')+btn('mixedTemplate','混合模板','sm subtle')+'<label class="artPicker">批量配图<input id="batchPictures" hidden type="file" accept="'+pictureAccept+'" multiple></label>'}${btn('sample','填入示例','sm subtle')}${btn('clearRaw','清空','sm subtle')}<input type="file" id="file" hidden accept=".xlsx,.xls,.csv,.tsv,.txt"></div>
+ <p class="note">${mode==='pairs'?'每行一对，例如「医生,doctor」和「香蕉,banana」。可用无图单选、判断、填空和单词拼写题，至少需要两种不同的正确答案。':'化学题可用「化学方程式、反应条件」两列，单元和解析选填。混合模板选 G 列「化学方程式」，A 填完整方程式，B 填条件，无特殊条件可留空。填空可用「题目、正确答案、题型」三列。'}</p>
  ${mode==='pairs'?'':`<div class="sequenceSample">${btn('sequenceSample','填入拼写和排序示例','sm subtle')}<span>${sequenceTip}</span></div>`}
  ${mode==='pairs'?'':'<div class="columnGuide"><b>题目</b><b>正确答案</b><span>干扰项 1</span><span>干扰项 2</span><span>干扰项 3</span><span>解析</span><span>题型</span><span>配图</span></div>'}
  <textarea id="raw" class="raw" aria-label="编辑题目" spellcheck="false" rows="5" placeholder="粘贴 Excel 表格，或用英文逗号分隔&#10;一年有几个月？,12,10,11,13&#10;地球是恒星吗？,否,是">${esc(initial)}</textarea>${mode==='pairs'?'':'<p class="note">也支持带「题目、A、B、C、D、答案、解析」表头的表格。</p>'}<div class="note" id="validation" aria-live="polite"></div>`,btn('close','返回')+btn('saveDeck',existing?'保存修改':'保存并使用','primary'),{size:'wide deckEditor',block:true,close:back});
@@ -294,8 +329,9 @@ function editor(){
   const incoming=prepareRows(rows,true,true,review);
   const count=incoming.list.length;
   if(!count&&!review.issues.length&&!incoming.skipped)throw Error('表格中没有题目');
-  if(count){
+  if(count||review.replacements?.size){
    const all=current.concat(incoming.list);
+   for(const [i,r] of review.replacements||[])all[i]=r;
    if(all.length>5000)throw Error('合并后超过 5000 道题，请分批导入其他题库');
    if(pictures)for(const r of incoming.list)if(r[7]&&pictures.has(r[7])){
     images[r[7]]=pictures.get(r[7]);changedArt=true;
@@ -375,7 +411,7 @@ function editor(){
    const first=rows.find(r=>r.some(clean));
    if(questionHeader(first)==='compact')rows=prepareRows(rows,true,true).list;
    if(questionHeader(first)==='indexed')return say('当前为 A 至 D 选项表，请在新题库中使用拼写和排序示例');
-   const seen=new Set(rows.map(r=>questionKey(clean(r[0])))),add=sequenceExamples.filter(r=>!seen.has(questionKey(clean(r[0]))));
+   const seen=new Set(rows.map(r=>questionKey(clean(r[0])))),add=sequenceExamples.filter(r=>!seen.has(questionKey(r[0])));
    if(!add.length)return say('示例已在题库中');
    if(first&&/^(?:序号|题号|编号)$/.test(norm(first[0])))return say('当前表格有编号列，请在新题库中使用拼写和排序示例');
    raw.value=asText(rows.concat(add));if(!name.value)name.value='拼写与排序练习';raw.oninput();
@@ -440,8 +476,11 @@ function editor(){
   const d={id:editDeck.id,name:title,list,tag:editDeck.tag||'自选'};
   try{attachImages(d,images)}catch(e){return say(e.message,5000)}
   if(editDeck.subjects){
-   const previous=new Map(editDeck.list.map((r,i)=>[questionKey(clean(r[0])),editDeck.subjects[i]]));
-   d.subjects=list.map((r,i)=>previous.get(questionKey(clean(r[0])))||(list.length===editDeck.list.length&&editDeck.subjects[i])||'自选');
+   // The same caption ("看图作答") can denote different subjects. Match
+   // the same prompt and picture pair used for duplicate detection.
+   const key=r=>questionKey(r[0])+'\t'+(r[7]||'');
+   const previous=new Map(editDeck.list.map((r,i)=>[key(r),editDeck.subjects[i]]));
+   d.subjects=list.map((r,i)=>previous.get(key(r))||(list.length===editDeck.list.length&&editDeck.subjects[i])||'自选');
   }
   const ask=imported&&(changedArt||raw.value!==initial);
   disposeEditor();
@@ -487,7 +526,7 @@ async function lessonData(file){
  // as one additional deck, just like its JSON counterpart.
  const lib=data.library;
  if(lib?.decks?.length===1&&lib.decks[0]?.id===lib.current&&
-    (data.scope==='one'||(!data.scope&&units.every(u=>lib.unitChanges?.[u.id]===null)))){
+    (data.scope==='one'||(!data.scope&&units.every(u=>u.id==='quiz-samples'||lib.unitChanges?.[u.id]===null)))){
   data.deck=lib.decks[0];delete data.library;
  }
  return data;
@@ -562,6 +601,7 @@ function courseRoster(raw){
 function courseRules(r){
  const rules={...defaultRules,...duelPreferences(r,true),relayRule:relayPreference(r,true),effects:S.motion!=='lite',heroStyle:S.rules?.heroStyle==='cartoon'?'cartoon':'real'};
  const choices={
+  chemLevel:['basic','standard','challenge'],chemBoard:['group','full'],
   finish:['first','score'],pairSize:[1,2,3,4],partySize:idxList(10).map(i=>i+3),
   draft:['free','turn'],timer:[0,60,90,120,180],pace:[.75,1,2],
   illustrated:[true,false],turns:[true,false],bossLevel:[0,1,2],
@@ -589,7 +629,21 @@ async function loadCourse(e,drop){
   const names=optional?`<label class="saveFollow"><input id="courseReplaceClasses" type="checkbox">用课件的 ${roster.classes.length} 个班替换本机 ${S.classes.length} 个班</label>
    <p class="note">${groupNote}默认保留本机名单和分组。替换会重置抽签进度，新班级不会继承原有衣橱，请先做好私人备份。</p>`:
    roster?`将导入课件中的 ${roster.classes.length} 个班级。${groupNote}`:'班级名单和固定分组保留。';
+  // Old lessons may contain just the display flag. Leave existing lists and visibility together.
+  let prizes;
+  try{prizes=checkedRewards(data)}
+  catch{throw Object.assign(Error('课件奖惩清单无效，未导入。请在原机核对后重新导出。'),{lesson:true})}
+  const different=prizes.rewards&&!sameRewards(S,prizes),protect=different&&customRewards(S);
+  const prizeChoice=different?`<label class="saveFollow"><input type="checkbox" id="courseRewards" ${protect?'':'checked'}>使用课件奖惩（奖励 ${prizes.rewards.win.length} 项、惩罚 ${prizes.rewards.lose.length} 项，${prizes.rewardPublic?'公开清单':'抽中揭晓'}）</label>`+
+   (protect?'<p class="note">本机已有自定义奖惩。勾选后替换，取消勾选则保留。</p>':''):'';
   const rules=courseRules(r);
+  if(r.chemScope?.id===(data.library?.current||data.deck?.id)&&Array.isArray(r.chemScope?.units)){
+   const bank=availableDecks(incoming).find(d=>d.id===incoming.current);
+   if(bank){
+    const valid=new Set(chemistry.info(bank).names),units=r.chemScope.units.filter(v=>valid.has(v));
+    if(units.length)rules.chemScope={id:bank.id,units:[...new Set(units)]};
+   }
+  }
   const custom=(materialsOnly?[]:data.heroes||[]).slice(0,14).filter(h=>typeof h.img==='string'&&/^data:image\/(png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(h.img)&&/^custom[a-z0-9]+$/.test(h.id)&&Number.isInteger(h.kit)&&kits[h.kit]).map(h=>({id:h.id,name:clean(h.name).slice(0,7),img:h.img,kit:h.kit,photo:!!h.photo}));
   const teams=materialsOnly?null:data.teams.map((t,i)=>{if(!Array.isArray(t.members)||!t.members.length)throw Error();return {name:clean(t.name).slice(0,8)||defaults(i).name,hero:[...starters,...custom].some(h=>h.id===t.hero)?t.hero:defaults(i).hero,members:t.members.slice(0,60).map(m=>({name:clean(m.name).slice(0,12),face:Number.isInteger(m.face)&&faces[m.face]?m.face:0}))}});
   const importedBanks=data.library?[...incoming.decks,...Object.values(incoming.unitChanges)]:[incoming.decks[0]];
@@ -599,7 +653,7 @@ async function loadCourse(e,drop){
   const portable=portableClasses?.status()||sourceData?.connected();
   const carry=roster&&portable?'<p class="note">导入后，学生姓名会随整个游戏文件夹一起复制。请勿公开分享。</p>':'';
   const scope=materialsOnly?'保留本机队伍、英雄、对局设置和战报。':'使用课件的队伍、英雄和对局设置，战报保留。';
-  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+carry+'<p class="note">'+scope+'</p>',data.library?'确认替换并导入':'确认导入',()=>{
+  confirmBox('导入课堂课件','<p>'+message+'</p><p>'+names+'</p>'+prizeChoice+carry+'<p class="note">'+scope+'</p>',data.library?'确认替换并导入':'确认导入',()=>{
    const takeClasses=roster&&(!optional||$('#courseReplaceClasses').checked);
    if(!materialsOnly){
     for(const h of custom){const old=gallery.find(x=>x.id===h.id);if(!old)gallery.push(h);else if(old.img!==h.img){const id='custom'+uid();[...teams,...seats].forEach(t=>{if(t.hero===h.id)t.hero=id});gallery.push({...h,id})}}
@@ -609,13 +663,19 @@ async function loadCourse(e,drop){
     S.rules=rules;
     if(data.silkRules)S.silkRules=silkPreferences(data.silkRules);
    }
+   const takeRewards=different&&$('#courseRewards').checked;
+   if(takeRewards)Object.assign(S,prizes);
    Object.assign(S,incoming);
    if(takeClasses){installRoster(S,roster);if(S.roll?.classId)S.roll=numericRoll(numberRange(),S.numberProgress,S.roll.single)}
    if(screen!=='prep')syncMotion();const saved=save();
    if(screen==='prep'||screen==='silkSetup')refreshSetup();
    else if(data.startMode==='silk'&&deck().id)act.silkSetup();
    else if(data.startMode==='randomOne'&&deck().id)openSingleDraw();else if(data.startMode==='pairs'&&deck().id){mode='pairs';home()}else hall();
-   if(!offerHTMLSave(takeClasses?'课件中的题库和名单已导入':'课件中的题库已导入',dismiss,saved))say('课件已导入');
+   const summary='课件中的题库'+(takeClasses?'、名单':'')+(takeRewards?'、抽奖奖惩':'')+'已导入';
+   if(!offerHTMLSave(summary,dismiss,saved)){
+    const warning=portableClasses?.status().warning||portableBanks?.status().warning;
+    say(warning||summary,warning?6500:3000);
+   }
   },library,data.library?'bad':'primary');
   if(optional&&!data.library)$('#courseReplaceClasses').onchange=e=>{
    const target=$('#modal [data-do=yes]'),replace=e.target.checked;

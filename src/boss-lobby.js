@@ -49,7 +49,7 @@ act.partyVariant=id=>{
 };
 function bossLobby(){
  stopRolling();
- const c=bossClass(),d=deck(),level=bossLevel(),n=questionCount();
+ const c=bossClass(),d=S.rules.chemScope?chemistry.filtered(deck(),S.rules):deck(),level=bossLevel(),n=questionCount();
  const {chapter,stars}=raidRecord(c),ch=raidChapters[chapter],enemy=starterById.get(ch.hero);
  const select=(S.classes||[]).map(item=>`<option value="${esc(item.id)}"${item.id===c?.id?' selected':''}>姓名抽签 · ${esc(item.label)}</option>`).join('');
  const roster=`<div class="expRoster"><label class="expControl">${icon('people')}<select aria-label="点名方式" id="bossClass"><option id="bossNumberOption" value="${bossNumberId}"${c?.byId?' selected':''}>${bossNumbers().option}</option>${select}<option value=""${c?'':' selected'}>老师点名（不抽签）</option></select>${icon('down')}</label>${btn('bossRange','设置学号','expRange')}</div>`;
@@ -101,12 +101,12 @@ function syncExpedition(){
  const timed=raidRecord(c).chapter===3;
  $('#expHP').textContent=`${n?bossMax(n,bossLevel()):0} 血量`+(timed&&n?' · '+raidSeconds(n)+' 秒':'');
  $('#bossGoal').disabled=!n;
- for(const b of $$('[data-do="bossStep"]'))b.disabled=!n||(+b.dataset.v>0?n>=Math.min(deck().list.length,maxGoal):n<=1);
+ for(const b of $$('[data-do="bossStep"]'))b.disabled=!n||(+b.dataset.v>0?n>=Math.min(capacity(deck(),S.rules,'boss'),maxGoal):n<=1);
  $('[data-do="partyStart"]').disabled=!n||!!status&&!status.total;
  for(const b of $$('[data-do="bossDifficulty"]'))b.setAttribute('aria-pressed',+b.dataset.v===bossLevel());
 }
 function setExpeditionGoal(value){
- const limit=Math.min(deck().list.length,maxGoal);
+ const limit=Math.min(capacity(deck(),S.rules,'boss'),maxGoal);
  if(!limit)return;
  const parsed=String(value).normalize('NFKC').trim(),n=/^\d+$/.test(parsed)?Number(parsed):null;
  if(!n||n>limit)say(`可选 1 至 ${limit} 题`);

@@ -1,4 +1,4 @@
-function makeUnits(){
+function makeUnits(examples){
  const rows=[];
  const addMath=(s,n,d=1)=>{
   const o=[n,n+d,n-d,n+2*d];rows.push([s+' = ?',...o.map(String),'']);
@@ -16,7 +16,7 @@ function makeUnits(){
  const mix=fresh('全科挑战',mixed.flatMap(d=>d.list),'mix','综合');
  // Keep the subject tag in course copies, including offline lessons.
  mix.subjects=mixed.flatMap(d=>d.list.map(()=>d.tag));
- return [mix,...subs.slice(0,2),english[1],...subs.slice(2),english[2],english[0],english[3]];
+ return [mix,examples,...subs.slice(0,2),english[1],...subs.slice(2),english[2],english[0],english[3]];
 }
 const partyCount=(r=S.rules)=>Number.isInteger(r.partySize)?clamp(r.partySize,3,12):3;
 const seatCount=(r=S.rules,id=mode)=>id==='randomOne'?1:id==='pairs'?(Number.isInteger(r.pairSize)?clamp(r.pairSize,1,4):2):partyCount(r);
@@ -30,7 +30,8 @@ function requestedGoal(r,id){
 }
 function capacity(d,r,id){
  if(id==='pairs')return pairPool(d).length;
- const seats=id==='rush'||id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?partyCount(r):2;
+ if(r?.chemScope)d=chemistry.filtered(d,r);
+ const seats=id==='rush'||id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?seatCount(r,id):2;
  return Math.floor(d.list.length/seats);
 }
 function questionCount(d=deck(),r=S.rules,id=mode){
@@ -82,6 +83,7 @@ function otherAnswers(rows,answer){
 }
 function bankQuestion(d,row,tag,list){
  const [prompt,answer,b,c,e,note]=row;
+ if(row[6]==='化学方程式')return chemistry.question(row,tag,S.rules);
  if(row[6])return mixedQuestion(row,tag);
  let wrong=[b,c,e].filter(Boolean);
  if(!wrong.length){
@@ -89,10 +91,17 @@ function bankQuestion(d,row,tag,list){
 }
  return {prompt,answer,...(row[7]?{pic:row[7]}:{}),note:note||'',tag,options:shuffle([answer,...wrong]),english:tag==='英语'||clipIndex.has(norm(prompt))};
 }
-function drawQuestions(d,goal,id='classic',size=partyCount()){
+function drawQuestions(d,goal,id='classic',size=seatCount(S.rules,id)){
+ if(S.rules?.chemScope)d=chemistry.filtered(d,S.rules);
  const count=id==='randomOne'||id==='boss'||id==='bomb'||id==='flags'?1:id==='multi'?size:2,indices=idxList(count),q=indices.map(()=>[]);
  const packs=groupRows(d).map(({tag,list})=>({tag,list,used:0}));
- const make=(row,tag,list)=>bankQuestion(d,row,tag,list);
+ let hasChemistry=false;
+ const make=(row,tag,list)=>{
+  const item=bankQuestion(d,row,tag,list);
+  if(item.chem)hasChemistry=true;
+  return item;
+ };
+ const finish=()=>hasChemistry?chemistry.arrange(q,d,S.rules,id==='rush'):q;
  // Most teacher spreadsheets have one subject. No per-question bucket scans
  // or one-element shuffle allocations in full-bank sessions.
  if(packs.length===1){
@@ -107,27 +116,32 @@ function drawQuestions(d,goal,id='classic',size=partyCount()){
     for(let side=0;side<count;side++)q[side].push(make(drawAt(list,at++),tag,list));
    }
   }
-  return q;
+  return finish();
  }
- if(id==='rush'){
-  while(q[0].length<goal){
-   const candidates=shuffle(packs.filter(p=>p.used<p.list.length));if(!candidates.length)break;
-   for(const p of candidates){
-    const item=make(drawAt(p.list,p.used++),p.tag,p.list);q[0].push(item);q[1].push({...item,options:[...item.options]});
-    if(q[0].length===goal)break;
-   }
+ // Visit each eligible subject once per pass. Retire exhausted subjects and
+ // stop shuffling as soon as this round has enough questions.
+ const shared=id==='rush',step=shared?1:count;
+ const eligible=p=>p.list.length-p.used>=step;
+ const take=p=>make(drawAt(p.list,p.used++),p.tag,p.list);
+ let usable=packs.filter(eligible);
+ while(usable.length&&q[0].length<goal){
+  for(let k=0;k<usable.length;k++){
+   const p=drawAt(usable,k);
+   if(shared){
+    const item=take(p);q[0].push(item);q[1].push({...item,options:[...item.options]});
+   }else for(const i of indices)q[i].push(take(p));
+   if(q[0].length===goal)return finish();
   }
-  return q;
+  usable=usable.filter(eligible);
  }
- while(q[0].length<goal){
-  const usable=shuffle(packs.filter(p=>p.list.length-p.used>=count));if(!usable.length)break;
-  for(const p of usable){for(const side of shuffle(indices))q[side].push(make(drawAt(p.list,p.used++),p.tag,p.list));if(q[0].length===goal)break}
+ if(shared||q[0].length>=goal)return finish();
+ // One entry per remaining row weights each subject by its size. Draw only
+ // the required prefix, without allocating a wrapper and a slice per row.
+ const leftovers=[];
+ for(const p of packs)for(let k=p.used;k<p.list.length;k++)leftovers.push(p);
+ let at=0;
+ while(q[0].length<goal&&leftovers.length-at>=count){
+  for(const i of indices)q[i].push(take(drawAt(leftovers,at++)));
  }
- // Never generate thousands of unused distractor sets once every seat has a full deck.
- if(q[0].length===goal)return q;
- const leftovers=shuffle(packs.flatMap(p=>p.list.slice(p.used).map(row=>({row,p}))));
- while(q[0].length<goal&&leftovers.length>=count){
-  for(const i of shuffle(indices)){const {row,p}=leftovers.pop();q[i].push(make(row,p.tag,p.list))}
- }
- return q;
+ return finish();
 }

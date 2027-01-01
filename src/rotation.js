@@ -11,7 +11,7 @@ function planRotation(total,limit,bankSize,wanted){
 const classRotation=(()=>{
  function offer(c,back=dismiss,leave=()=>{},previous){
   if(!c||game||mode!=='multi')return;
-  const eligible=presentNames(c),bank=deck(),old=previous?.roster;
+  const eligible=presentNames(c),bank=S.rules.chemScope?chemistry.filtered(deck(),S.rules):deck(),old=previous?.roster;
   const bench=new Set(old?.bench||[]);
   let names=old?.order?.slice()||eligible.slice();
   let limit=previous?.limit||(partyCount()===3?3:4),random=old?.random||false;
@@ -97,6 +97,7 @@ const classRotation=(()=>{
    indices.forEach((i,j)=>{series.hands[i]=next[j]});
   }
   series.lineup=indices.map((i,j)=>({...party[j],name:series.roster.names[i],classId:series.roster.id,rotation:true}));
+  if(typeof starBridge!=='undefined'&&starBridge)series.lineup.forEach((seat,j)=>{seat.hero=starBridge.heroFor(seat.name,starters[j%starters.length].id)});
   series.currentHeat=at;
  }
  return {offer,adjust,again,prepare};
