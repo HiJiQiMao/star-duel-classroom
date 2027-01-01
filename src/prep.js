@@ -255,7 +255,7 @@ function scan(b){
   if(!clean(r[0]))return '缺题干';
   if(!clean(r[1]))return '缺答案';
   if((r[7]&&!b.pics.has(r[7]))||(r[6]==='整题截图'&&!r[7]))return '缺图';
-  const key=norm(r[0])+'\t'+norm(r[7]);if(seen.has(key))return '重复';seen.add(key);
+  const key=questionKey(clean(r[0]))+'\t'+clean(r[7]);if(seen.has(key))return '重复';seen.add(key);
   if(!checkedRows.has(r))try{prepareRows([r],false,true);checkedRows.add(r)}catch{return '格式'}
   return ''
  });
@@ -729,7 +729,7 @@ function repeatMisses(){
   const r=source.rows[at].slice(),src=r[7]&&source.pics.get(r[7]);
   if(r[7]&&!src||!clean(r[1]))continue;
   if(src){r[7]=uniqueName(b.pics,r[7],src);b.pics.set(r[7],src)}
-  const key=norm(r[0])+'\t'+norm(r[7]);
+  const key=questionKey(clean(r[0]))+'\t'+clean(r[7]);
   if(seen.has(key))continue;
   seen.add(key);b.rows.push(r)
  }

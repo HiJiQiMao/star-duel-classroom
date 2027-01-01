@@ -75,7 +75,7 @@ function bankProblem(list){
  for(const row of list){
   if(row[6])continue;
   if(!row[2]&&!row[3]&&!row[4])needsOptions=true;
-  const key=norm(row[1]);
+  const key=optionKey(row[1]);
   if(first!==undefined&&first!==key)return '';
   first=key;
  }
@@ -90,13 +90,15 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
  });
  const header=detectHeader&&questionHeader(rows[0]),oldKeys=header==='indexed';
  const offset=questionOffset(rows[0],header);
+ const positional=oldKeys&&/正确选项|^key\b/.test(norm(rows[0][offset+5]));
  if(review)review.header=header?data[lines[0]-1]:null;
  if(header){rows.shift();lines.shift()}
  if(rows.length>5000)throw Error('一次最多导入 5000 道题');
  const list=[],seen=new Map();
- // Values are already whitespace-normalised. Derive each comparison key once.
- const keyOf=value=>value.normalize('NFKC').toLowerCase();
- for(const r of review?.existing||[])seen.set(keyOf(r[0])+(r[7]?'\t'+r[7]:''),(r[6]||'')+'\t'+keyOf(r[1]));
+ // Keep a reference to the original row. Never discard edited choices or
+ // explanations just because the question and correct answer match.
+ const promptId=(text,pic)=>questionKey(text)+(pic?'\t'+pic:'');
+ for(const r of review?.existing||[])seen.set(promptId(r[0],r[7]),r);
  let skipped=0;
  rows.forEach((row,idx)=>{
   const line=lines[idx];
@@ -117,7 +119,13 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
   let [q,a,b,c,d,note,kind='',pic='']=row;
   if(oldKeys){
    kind=pic='';
-   const choices=[a,b,c,d],key=norm(row[5]).toUpperCase(),pos=/^[A-D]$/.test(key)?'ABCD'.indexOf(key):choices.findIndex(v=>v&&norm(v)===norm(key));
+   const choices=[a,b,c,d],key=optionKey(row[5]||'');
+   const text=choices.findIndex(v=>v&&optionKey(v)===key);
+   const letter=/^(?:选项\s*)?([A-Da-d])$/.exec(key);
+   const index=letter?'ABCD'.indexOf(letter[1].toUpperCase()):-1;
+   if(!positional&&/^[A-D]$/.test(key)&&text>=0&&text!==index)
+    fail('的答案同时匹配选项序号和另一项原文，请明确填写“选项'+key+'”或“选项'+'ABCD'[text]+'”');
+   const pos=index<0||(!positional&&/^[a-d]$/.test(key)&&text>=0)?text:index;
    if(pos<0||!choices[pos])fail('的答案请填 A、B、C、D 或选项原文');
    a=choices.splice(pos,1)[0];[b,c,d]=choices;note=row[6];
   }
@@ -143,17 +151,17 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    a=yes.includes(norm(a))?'对':'错';b=a==='对'?'错':'对';c=d='';
   }
   if(kind==='整题截图'){
-   a=a.normalize('NFKC').toUpperCase();if(!/^[A-D]$/.test(a))fail('的截图答案请填 A 至 D');
+   a=optionKey(a).toUpperCase();if(!/^[A-D]$/.test(a))fail('的截图答案请填 A 至 D');
    b=c=d='';
   }
   if(kind==='填空题'){
-   a=a.normalize('NFKC').replace('−','-');
+   a=optionKey(a).replace('−','-');
    if(/^\p{Script=Han}(?:\s*[、|]\s*\p{Script=Han})+$/u.test(a))a=splitAnswer(a).join('');
    if(!validNumber(a)&&!/^\p{Script=Han}{1,16}$/u.test(a)&&!/^[a-zA-Z]{1,16}$/.test(a))
     fail('的填空题答案请填 1 至 16 个汉字、一个英文单词（最多 16 个字母）或数字（含负号和小数点最多 14 位）');
   }
   if(kind==='数字填空'){
-   a=a.normalize('NFKC').replace('−','-');
+   a=optionKey(a).replace('−','-');
    if(!validNumber(a))fail('的填空答案应为最多 14 位的数字，可含负号和小数点');
   }
   let parts;
@@ -164,7 +172,7 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    if(parts.length+[b,c,d].filter(Boolean).length>16)fail('的填空题含干扰项最多 16 个字或字母');
   }else if(kind==='多选题'||isSequence(kind,a)){
    if(kind==='单词拼写'){
-    a=a.normalize('NFKC');
+    a=optionKey(a);
     if(!/^[a-zA-Z]{2,16}$/.test(a))fail('的单词拼写请直接填写 2 至 16 个英文字母，例如 doctor。短语请用排序题');
     if([b,c,d].some(x=>x&&!/^[a-zA-Z]$/.test(x)))fail('的拼写干扰项每格只能填一个英文字母');
    }
@@ -174,27 +182,29 @@ function prepareRows(data,detectHeader=true,partial=false,review=null){
    parts.forEach((x,i)=>check(x,questionLimits.option,'B','正确答案第 '+(i+1)+' 项'));
    if(kind==='多选题'){
     if(!b&&!c&&!d)fail('的多选题需要至少一个干扰项');
-    if(new Set(parts.map(keyOf)).size!==parts.length)fail('有重复选项');
+    if(new Set(parts.map(optionKey)).size!==parts.length)fail('有重复选项');
    }
    if(kind==='排序题'&&[b,c,d].some(x=>x&&/[、|｜]/.test(x)))fail('的排序干扰项每格只能填一项');
    a=kind==='单词拼写'?a:parts.join('、');
   }
   if(isDigitKind(kind,a)&&(b||c||d))fail('的数字填空请留空干扰项');
-  const promptKey=keyOf(q)+(pic?'\t'+pic:''),answerKey=keyOf(a);
-  if(seen.has(promptKey)){
-   if(seen.get(promptKey)!==kind+'\t'+answerKey)fail('与前面的同名题答案不同');
-   skipped++;return;
-  }
   if(b||c||d){
-   const choices=new Set(parts?parts.map(keyOf):[answerKey]);
+   const choices=new Set(parts?parts.map(optionKey):[optionKey(a)]);
    for(const value of [b,c,d])if(value){
-    const key=keyOf(value);
+    const key=optionKey(value);
     if(choices.has(key))fail('有重复选项，请改成不同的答案');
     choices.add(key);
    }
   }
-  seen.set(promptKey,kind+'\t'+answerKey);
-  list.push([q,a,b||'',c||'',d||'',note||'',...(kind||pic?[kind,pic]:[])]);
+  const item=[q,a,b||'',c||'',d||'',note||'',...(kind||pic?[kind,pic]:[])];
+  const id=promptId(q,pic),prior=seen.get(id);
+  if(prior){
+   if((prior[6]||'')!==kind||optionKey(prior[1])!==optionKey(a))fail('与前面的同名题答案不同或题型不同');
+   if([2,3,4,5].some(i=>optionKey(prior[i]||'')!==optionKey(item[i])))
+    fail('与前面的同名题选项或解析不同，请核对后修改题干');
+   skipped++;return;
+  }
+  seen.set(id,item);list.push(item);
   }catch(e){
    if(!review||e.line!==line)throw e;
    review.issues.push({line,message:e.message,row:data[line-1]});
@@ -365,7 +375,7 @@ function editor(){
    const first=rows.find(r=>r.some(clean));
    if(questionHeader(first)==='compact')rows=prepareRows(rows,true,true).list;
    if(questionHeader(first)==='indexed')return say('当前为 A 至 D 选项表，请在新题库中使用拼写和排序示例');
-   const seen=new Set(rows.map(r=>norm(r[0]))),add=sequenceExamples.filter(r=>!seen.has(norm(r[0])));
+   const seen=new Set(rows.map(r=>questionKey(clean(r[0])))),add=sequenceExamples.filter(r=>!seen.has(questionKey(clean(r[0]))));
    if(!add.length)return say('示例已在题库中');
    if(first&&/^(?:序号|题号|编号)$/.test(norm(first[0])))return say('当前表格有编号列，请在新题库中使用拼写和排序示例');
    raw.value=asText(rows.concat(add));if(!name.value)name.value='拼写与排序练习';raw.oninput();
@@ -430,8 +440,8 @@ function editor(){
   const d={id:editDeck.id,name:title,list,tag:editDeck.tag||'自选'};
   try{attachImages(d,images)}catch(e){return say(e.message,5000)}
   if(editDeck.subjects){
-   const previous=new Map(editDeck.list.map((r,i)=>[norm(r[0]),editDeck.subjects[i]]));
-   d.subjects=list.map((r,i)=>previous.get(norm(r[0]))||(list.length===editDeck.list.length&&editDeck.subjects[i])||'自选');
+   const previous=new Map(editDeck.list.map((r,i)=>[questionKey(clean(r[0])),editDeck.subjects[i]]));
+   d.subjects=list.map((r,i)=>previous.get(questionKey(clean(r[0])))||(list.length===editDeck.list.length&&editDeck.subjects[i])||'自选');
   }
   const ask=imported&&(changedArt||raw.value!==initial);
   disposeEditor();

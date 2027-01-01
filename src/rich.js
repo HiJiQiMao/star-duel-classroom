@@ -1,5 +1,12 @@
 // Optional G/H columns. Old six-column banks stay unchanged.
 const splitAnswer=a=>a.split(/[、|｜]/).map(clean);
+// Accept full-width keyboards without changing scientific notation or case.
+// NFKC would turn 2² into 22 and CO and Co must remain different options.
+function optionKey(text){
+ return text.normalize('NFC').replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0));
+}
+// Bank identity and grading preserve case. Only search uses the folded norm().
+const questionKey=optionKey;
 const validNumber=s=>typeof s==='string'&&s.length<=14&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s);
 const isDigitKind=(kind,answer)=>kind==='数字填空'||kind==='填空题'&&validNumber(answer);
 const isSequence=(kind,answer)=>kind==='排序题'||kind==='单词拼写'||kind==='填空题'&&!validNumber(answer);

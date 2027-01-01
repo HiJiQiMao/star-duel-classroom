@@ -27,7 +27,7 @@ function pairPool(d){
   // A spelling clue can be matched with the complete word. Never turn the
   // letter tiles or distractors into cards, or change the source row.
   if(kind&&kind!=='判断题'&&!characterTiles(kind))return;
-  const key=norm(prompt),answerKey=norm(answer);
+  const key=optionKey(clean(prompt)),answerKey=optionKey(clean(answer));
   if(!key||!answerKey)return;
   stats.eligible++;
   if(seen.has(key))return;

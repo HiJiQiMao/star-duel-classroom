@@ -22,9 +22,9 @@ function withoutQuestions(d,indices){
 function changeQuestion(d,i,row,subject){
  if(!Number.isInteger(i)||i<0||i>d.list.length||(!row&&i===d.list.length))throw Error('请重新选择题目');
  if(!row)return withoutQuestions(d,new Set([i]));
- const list=d.list.slice(),subjects=d.subjects?.slice(),prompt=norm(row[0]);
- if(!prompt||!norm(row[1]))throw Error('请填写题目和正确答案');
- if(list.some((r,k)=>k!==i&&norm(r[0])===prompt&&(r[7]||'')===(row[7]||'')))throw Error('已有相同题目，请修改题干');
+ const list=d.list.slice(),subjects=d.subjects?.slice(),prompt=questionKey(clean(row[0]));
+ if(!prompt||!clean(row[1]))throw Error('请填写题目和正确答案');
+ if(list.some((r,k)=>k!==i&&questionKey(clean(r[0]))===prompt&&(r[7]||'')===(row[7]||'')))throw Error('已有相同题目，请修改题干');
  list[i]=row.map(clean);
  if(subjects)subjects[i]=clean(subject)||subjects[i]||'自选';
  const checked=prepareRows(list,false);

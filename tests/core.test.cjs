@@ -17,7 +17,7 @@ const mediaNodes=new Map(Array.from(html.matchAll(/<i id="(art-[a-z0-9-]+)">([^<
 context.document.getElementById=id=>id==='battleMedia'?{content:{getElementById:key=>mediaNodes.get(key)}}:null;
 // Exercise the game module separately from the asynchronous password gate.
 const api=vm.runInNewContext('(()=>{"use strict";'+source.slice(source.indexOf('function runGame(startupGate){')+'function runGame(startupGate){'.length,source.indexOf('const instant=new Set('))+`
- return {lifeLimit,lifeStrike,lifeLeft,lifeEnabled,duelPreferences,sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
+ return {optionKey,lifeLimit,lifeStrike,lifeLeft,lifeEnabled,duelPreferences,sequenceMarkup,bindBankScroll,preparationSheets,pictureFile,checkLessonPictures,questionHeader,prepPictureColumn,soloCompoundAnswer,prepareStandings,afterAnswer,undoAnswer,prepImportKind,checkPictureNames,protectedLesson,pausedFinish,bossCallButtons,misses,courseRules,pickInput,chosenText,bossMax,bossStrike,bossNumberClass,bossClass,bossRoster,bossDraw,bossDeal,bossBeats,bossCandidates,bossCommit,bossObjective,arcade,heroMotion,S,prepareDigits,attachImages,mixedExamples,mixedColumns,typeset,isRight,pageLinks,subjectIcon,introLength,beatLength,detectRoster,rosterPreview,rally,defaultRules,ringStage,viewCombat,actors,sampleNames,matchingRows,reportRows,workbookFile,fitLabels,classroomJSON,recordAnswer,reportIndex,teachingList,starSigns,indexOfDeck,planFor,starts,parseGoal,questionProgress,validGoal,applyDeckChange,availableDecks,changeQuestion,withoutQuestions,scene,SOLO_BOSS,musicLevel,units,drawQuestions,questionCount,drawPairs,waveSize,pairPool,pairIssue,seatCount,clips,clipIndex,norm,prepareRows,parseText,asText,readLocalFile,columns,examples,csvItem,getScores,esc,fmtTime,clockValue,partySetup,starters,kits,rankings,realmHeroes,spellOf,partyCount,canRace,modes,objective,outcome,boardLine,pullLimit,drawNames,nextPair,rollStatus,attempts,defaultRoll,scoreFor,canAnswer,resultTitle,resultDetail};})();`,context);
 const json=value=>JSON.parse(JSON.stringify(value));
 const {units,drawQuestions,questionCount,norm,prepareRows,parseText,asText,clips,clipIndex,kits}=api;
 test('Preparation reads reading-comprehension sheets, excludes instructions and respects the question header',()=>{
@@ -213,6 +213,9 @@ test('The versioned teacher guide offers the same templates and examples as the 
  const fills='题目,正确答案,题型\nfēn fēn,纷纷,填空题\n画蛇添（ ）,足,填空题\n12＋8,20,填空题\n苹果的英文,apple,填空题';
  assert.deepEqual(json(checker.prepareRows(checker.parseText(fills)).list),json(prepareRows(parseText(fills)).list));
  for(const parser of [api,checker]){
+  const cases=[["US","美国"],["us","我们"],["CO","一氧化碳"],["Co","钴"],["原式","2²","22"],["字母","A","a"]];
+  assert.deepEqual(json(parser.prepareRows(cases).list.map(r=>r.slice(0,2))),cases.map(r=>r.slice(0,2)));
+  assert.throws(()=>parser.prepareRows([["原式","2²","","","","","填空题"]],false,true),/填空/);
   const photoRow=['','B','','','','','整题截图','周长.png'];
   assert.equal(parser.prepareRows([photoRow],false,true).list[0][0],'看图作答');
   assert.throws(()=>parser.prepareRows([[...photoRow.slice(0,7),'']],false,true));
@@ -322,7 +325,7 @@ test('2-column, true/false, letter-key, TSV and CSV imports round-trip',()=>{
  const {list}=prepareRows(parseText(t));assert.equal(list.length,3);assert.equal(list[0][5],'阅读提示，选"人名"');assert.deepEqual(prepareRows(parseText(asText(list))).list,list);
  const rows=prepareRows(parseText('题目\tA\tB\tC\tD\t答案\t解析\n一加一\t0\t1\t2\t3\tＣ\t算术\n夏天冷吗\t对\t错\t\t\t错\t气温')).list;
  assert.equal(rows[0][1],'2');assert.equal(rows[0][5],'算术');assert.equal(rows[1][1],'错');
- assert.equal(prepareRows(parseText('apple,苹果\r\nmoon,月亮\r\nAPPLE,苹果')).skipped,1);
+ assert.equal(prepareRows(parseText('apple,苹果\r\nmoon,月亮\r\nAPPLE,苹果')).skipped,0);
  const odd=prepareRows(parseText('甲,红\n乙,蓝\n丙,白\n丁,黑\n戊,绿')).list;
  const d={list:odd,subjects:['a','b','b','c','d']};assert.equal(questionCount(d,{goal:8}),2);
  for(const q of drawQuestions(d,2).flat())assert.ok(q.options.length>=2);
@@ -461,14 +464,14 @@ test('Matching deals unique cards, shares short decks fairly and avoids trivial 
   assert.equal(hands.length,size);
   for(const h of hands){
    assert.equal(h.length,count);
-   for(const key of ['prompt','answer'])assert.equal(new Set(h.map(q=>norm(q[key]))).size,count);
+   for(const key of ['prompt','answer'])assert.equal(new Set(h.map(q=>api.optionKey(q[key]))).size,count);
   }
   const unique=api.pairPool(d).length;
-  for(const n of [api.waveSize(count),count])if(unique>=n*size)assert.equal(new Set(hands.flatMap(h=>h.slice(0,n).map(q=>norm(q.answer)))).size,n*size);
+  for(const n of [api.waveSize(count),count])if(unique>=n*size)assert.equal(new Set(hands.flatMap(h=>h.slice(0,n).map(q=>api.optionKey(q.answer)))).size,n*size);
  }
  const short={list:[['a','Ａ'],['b','a'],['c','B'],['d','B'],['c','D']]};
- assert.equal(questionCount(short,{goal:8},'pairs'),2);
- assert.equal(questionCount({list:short.list.slice(0,2)},{goal:8},'pairs'),0);
+ assert.equal(questionCount(short,{goal:8},'pairs'),3);
+ assert.equal(questionCount({list:short.list.slice(0,2)},{goal:8},'pairs'),2);
  assert.equal(api.drawPairs(short,2,4).length,4);
  const custom={list:[['哪个词语写法正确？','我'],['题目二','你']]};
  assert.equal(api.pairPool(custom)[0][0].prompt,custom.list[0][0]);
@@ -1045,11 +1048,12 @@ test('Export includes every page, skips lost races and retains student and team 
 });
 
 test('Bulk validation handles duplicate prompts, normalised answers and incomplete choices',()=>{
- const {list,skipped}=api.prepareRows([['Ａ','一'],['a','一'],['B','二']]);
- assert.equal(list.length,2);assert.equal(skipped,1);
- assert.throws(()=>api.prepareRows([['Ａ','一'],['a','二']]),/同名题/);
+ const {list,skipped}=api.prepareRows([['Ａ','一'],['a','一'],['B','二'],['A','一']]);
+ assert.equal(list.length,3);assert.equal(skipped,1);
+ assert.throws(()=>api.prepareRows([['Ａ','一'],['A','二']]),/同名题/);
  assert.throws(()=>api.prepareRows([['甲','B','Ｂ'],['乙','A']]),/重复选项/);
- assert.throws(()=>api.prepareRows([['甲','Ａ'],['乙','a','b']]),/答案全部相同/);
+ assert.throws(()=>api.prepareRows([['甲','Ａ'],['乙','A','b']]),/答案全部相同/);
+ assert.equal(api.prepareRows([['甲','Ａ'],['乙','a','b']]).list.length,2);
  assert.equal(api.prepareRows([['甲','Ａ','b'],['乙','a','c']]).list.length,2);
 });
 
@@ -1664,7 +1668,8 @@ test('Matching supports whole spelling words, identifies exclusions and keeps th
  assert.match(issue([['一','12','','','','','数字填空']]),/无图/);
  assert.match(issue([['一','甲']]),/1 道/);
  assert.match(issue([['一','甲'],['一','乙']]),/题目内容重复/);
- assert.match(issue([['一','abc'],['二','ABC']]),/答案只有 1 种/);
+ assert.equal(issue([['一','abc'],['二','ABC']]),'');
+ assert.match(issue([['一','abc'],['二','ａｂｃ']]),/答案只有 1 种/);
 });
 test('Multi-select grades whole options and preserves a compound distractor in reports and mistake decks',()=>{
  const submit=(q,picks)=>api.pickInput(q,{picks},'ok');
@@ -1792,7 +1797,8 @@ test('Sequence limits are independent of multiple choice, including optional ext
  assert.equal(validate(row('1、2','3'))[2],'3');
  for(const r of [row('a'),row('a、、b'),row(long.join('、'),'x'),row('a、b','x、y'),row('1、2、3、4','5','多选题'),
   ...['abc123','d、o、c','a','abcdefghijklmnopq','go home'].map(x=>row(x,'','单词拼写')),
-  row('doctor','O','单词拼写'),row('doctor','xx','单词拼写'),row('abcdefghijklmnop','x','单词拼写')])assert.throws(()=>validate(r));
+  row('doctor','o','单词拼写'),row('doctor','xx','单词拼写'),row('abcdefghijklmnop','x','单词拼写')])assert.throws(()=>validate(r));
+ assert.equal(validate(row('doctor','O','单词拼写'))[2],'O');
 });
 test('Reject malformed compound questions and missing pictures, and drop unused image data',()=>{
  const bad=[['1、1','3','多选题'],['1、2','2','多选题'],['0.0.1','','数字填空'],['1、2','2','排序题'],['B','','整题截图'],['X','','判断题']];
@@ -1832,4 +1838,42 @@ test('Single-letter scripts and braced labels work in answers and order tiles',(
  for(const v of ['a_b_c','first_name','A_B.png','test_a','_f','a_nice'])assert.equal(api.typeset(v),v);
  assert.match(api.sequenceMarkup('排序题',[0],['F_x'],1),/F<sub>x<\/sub>/);
  assert.ok(!api.typeset('F_{<i>}').includes('<i>'));
+});
+
+test('Custom banks keep case across paste, Excel, append, edit, generated options and quiz lookup',()=>{
+ const raw=[['CO','一氧化碳'],['Co','钴'],['US','美国'],['us','我们'],['apple','苹果'],['APPLE','苹果'],['2²','平方'],['22','二十二']];
+ const sheet=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(sheet,XLSX.utils.aoa_to_sheet([['题目','答案'],...raw]),'大小写');
+ const bytes=XLSX.write(sheet,{type:'array',bookType:'xlsx'});
+ const imported=api.readLocalFile({name:'大小写.xlsx'},new Uint8Array(bytes));
+ for(const rows of [imported,parseText(asText(raw))]){
+  const got=prepareRows(rows);
+  assert.equal(got.skipped,0);assert.deepEqual(json(got.list.map(r=>r.slice(0,2))),raw);
+ }
+ const base=prepareRows([raw[0],raw[2]]).list,review={issues:[],existing:base};
+ const append=prepareRows(raw,false,true,review);
+ assert.equal(review.issues.length,0);assert.equal(append.skipped,2);assert.equal(append.list.length,6);
+ const changed=api.changeQuestion({list:base},2,raw[1]);
+ assert.equal(changed.list.length,3);
+ assert.deepEqual(json(api.matchingRows(changed,'co')),[0,2]);
+ const d={list:prepareRows([['大写','A'],['小写','a']]).list};
+ for(const [q] of drawQuestions(d,1,'classic')){
+  assert.deepEqual([...q.options].sort(),['A','a']);
+  assert.equal(api.isRight(q,q.answer==='A'?'a':'A'),false);
+ }
+});
+
+test('Import only skips identical rows and flags conflicting choices and notes for review',()=>{
+ const original=['找字母','A','a','B','b','说明'];
+ const data=[original,original,['找字母','A','a','B','b','另外的解析'],['找字母','A','x','B','b','说明'],['找字母','a','A','B','b','说明']];
+ const review={issues:[]},got=prepareRows(data,false,true,review);
+ assert.equal(got.list.length,1);assert.equal(got.skipped,1);
+ assert.deepEqual(review.issues.map(x=>x.row),data.slice(2));
+ const head=['题目','A','B','C','D','正确答案'];
+ const letters=['找小写','A','a','X','x','a'];
+ assert.equal(prepareRows([head,letters],true,true).list[0][1],'a');
+ const ambiguous=['第三项','x','y','A','z','A'];
+ assert.throws(()=>prepareRows([head,ambiguous],true,true),/选项序号/);
+ assert.equal(prepareRows([head,[...ambiguous.slice(0,5),'选项C']],true,true).list[0][1],'A');
+ assert.equal(prepareRows([[...head.slice(0,5),'正确选项'],letters],true,true).list[0][1],'A');
 });

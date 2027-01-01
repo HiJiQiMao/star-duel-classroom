@@ -70,10 +70,10 @@ function otherAnswers(rows,answer){
  let pool=answerPools.get(rows);
  if(!pool){
   const distinct=new Map();
-  for(const row of rows)if(!row[6])distinct.set(norm(row[1]),row[1]);
+  for(const row of rows)if(!row[6])distinct.set(optionKey(row[1]),row[1]);
   pool=Array.from(distinct);answerPools.set(rows,pool);
  }
- const key=norm(answer),out=[];
+ const key=optionKey(answer),out=[];
  for(let i=0;i<pool.length&&out.length<3;i++){
   const [id,value]=drawAt(pool,i);
   if(id!==key)out.push(value);
